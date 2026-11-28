@@ -30,6 +30,8 @@ pub struct Holder {
 pub struct BridgeSnapshot {
     pub state: Option<String>,
     pub state_at_ms: u64,
+    #[serde(default)]
+    pub state_retained: bool,
     pub coordinator_ieee: Option<String>,
     pub pan_id: Option<u16>,
     pub channel: Option<u8>,
@@ -44,6 +46,11 @@ pub enum Event {
     Raw {
         at_ms: u64,
         ieee: Option<String>,
+        endpoint: Option<u8>,
+        cluster: Option<serde_json::Value>,
+        message_type: Option<String>,
+        tsn: Option<u8>,
+        manufacturer_code: Option<u16>,
         bytes: Vec<u8>,
     },
     /// Successfully decoded device state published on MQTT.
@@ -51,6 +58,8 @@ pub enum Event {
         at_ms: u64,
         ieee: String,
         payload: serde_json::Value,
+        /// `true` only for an MQTT retained replay, never for a live publish.
+        retained: bool,
     },
 }
 

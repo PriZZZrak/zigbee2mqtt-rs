@@ -1,10 +1,10 @@
 {
   "session_id": "hil-20261129T000000Z",
   "duration_s": 5400,
-  "poll_s": 5,
+  "poll_s": 1,
   "report_after_s": 3900,
   "service_timeout_s": 90,
-  "min_free_kb": 8192,
+  "min_free_kb": 1536,
   "mqtt_host": "localhost",
   "base_topic": "zigbee2mqtt",
   "serial_port": "/dev/ttyUSB0",
@@ -20,6 +20,15 @@
   "sensor_ieee": "0xa4c13887bf43cc0f",
   "expected_pan_id": 6754,
   "expected_channel": 11,
-  "raw_source": null,
-  "orchestrator_heartbeat": null
+  "raw_source": "/tmp/zigbee2mqtt-evidence.ndjson",
+  "orchestrator_heartbeat": null,
+  "health_s": 60,
+  "publish_timeout_s": 15,
+  "finish_on_confirmed": true,
+  "max_log_bytes": 262144,
+  "max_raw_bytes": 262144,
+  "backup_checksums": null,
+  "require_backup_checksums": true,
+  "require_backup_confirmed": true,
+  "backup_root": "/root/hil/backups"
 }

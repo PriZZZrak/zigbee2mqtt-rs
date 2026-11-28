@@ -3,7 +3,31 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 fn default_poll_s() -> u64 {
-    5
+    1
+}
+
+fn default_health_s() -> u64 {
+    60
+}
+
+fn default_publish_timeout_s() -> u64 {
+    15
+}
+
+fn default_max_log_bytes() -> u64 {
+    256 * 1024
+}
+
+fn default_max_raw_bytes() -> u64 {
+    256 * 1024
+}
+
+fn default_finish_on_confirmed() -> bool {
+    true
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_timeout_s() -> u64 {
@@ -19,7 +43,8 @@ fn default_report_after_s() -> u64 {
 }
 
 fn default_min_free_kb() -> u64 {
-    8 * 1024
+    // Routerich overlay is ~3.8 MiB free. Keep 2 MiB protected headroom.
+    1536
 }
 
 fn default_mqtt_host() -> String {
@@ -63,8 +88,24 @@ pub struct Config {
     pub session_id: String,
     #[serde(default = "default_duration_s")]
     pub duration_s: u64,
+    /// Event-loop poll interval (MQTT/raw events, stop flag).
     #[serde(default = "default_poll_s")]
     pub poll_s: u64,
+    /// Process/disk/bridge health sample interval.
+    #[serde(default = "default_health_s")]
+    pub health_s: u64,
+    /// How long a received ZCL report may take to appear on MQTT.
+    #[serde(default = "default_publish_timeout_s")]
+    pub publish_timeout_s: u64,
+    /// Finish as soon as a fresh sensor publication is confirmed.
+    #[serde(default = "default_finish_on_confirmed")]
+    pub finish_on_confirmed: bool,
+    /// Rotate the event/health logs at this size (two files are kept).
+    #[serde(default = "default_max_log_bytes")]
+    pub max_log_bytes: u64,
+    /// Rotate the archived raw-frame file at this size (two files kept).
+    #[serde(default = "default_max_raw_bytes")]
+    pub max_raw_bytes: u64,
     #[serde(default = "default_report_after_s")]
     pub report_after_s: u64,
     #[serde(default = "default_timeout_s")]
@@ -86,6 +127,16 @@ pub struct Config {
     #[serde(default = "default_free_path")]
     pub free_path: PathBuf,
     pub backup_dir: PathBuf,
+    /// Optional checksum manifest; defaults to `backup_dir/SHA256SUMS`.
+    #[serde(default)]
+    pub backup_checksums: Option<PathBuf>,
+    #[serde(default = "default_true")]
+    pub require_backup_checksums: bool,
+    #[serde(default = "default_true")]
+    pub require_backup_confirmed: bool,
+    /// Root for the `backup` mode (new timestamped confirmed copies).
+    #[serde(default)]
+    pub backup_root: Option<PathBuf>,
     pub report_dir: PathBuf,
     #[serde(default = "default_node_service")]
     pub node_service: String,

@@ -10,6 +10,21 @@ pub enum Verdict {
     Pass,
     Fail,
     Inconclusive,
+    /// The MQTT path was observed, but the RX->decode loss check needs a raw
+    /// ZCL capture that was not available.
+    Limited,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum DataQuality {
+    /// Raw ZCL capture and MQTT capture were both available.
+    Full,
+    /// Only MQTT was captured; incoming Zigbee events are unknown.
+    MqttOnly,
+    /// Neither a raw sensor report nor a sensor publication was observed.
+    #[default]
+    Insufficient,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -50,10 +65,22 @@ pub struct SessionReport {
     /// Requested observation window from the configuration.
     pub configured_duration_s: u64,
     pub devices: Vec<DeviceInfo>,
-    pub incoming_reports: u64,
-    pub decoded_reports: u64,
-    pub fresh_publications: u64,
-    pub losses: u64,
+    /// All raw ZCL frames consumed from the capture source.
+    pub raw_rx_total: u64,
+    /// Raw frames from the target sensor that are report/response candidates.
+    pub raw_rx_sensor: u64,
+    /// Sensor raw reports that produced a fresh sensor MQTT publication.
+    pub decoded_events: u64,
+    /// Fresh, non-retained MQTT publications for any device.
+    pub mqtt_publications_total: u64,
+    /// Fresh, non-retained MQTT publications for the target sensor.
+    pub mqtt_publications_sensor: u64,
+    /// Retained MQTT messages ignored as Node/session baseline.
+    pub retained_ignored: u64,
+    /// `raw_rx_sensor - decoded_events` when raw capture exists; `None`
+    /// without raw capture (losses are unknown, not zero).
+    pub losses: Option<u64>,
+    pub data_quality: DataQuality,
     pub first_temperature_at: Option<String>,
     pub first_humidity_at: Option<String>,
     pub latency_ms: Option<Latency>,
@@ -73,10 +100,14 @@ impl SessionReport {
             duration_s: 0,
             configured_duration_s: config.duration_s,
             devices: Vec::new(),
-            incoming_reports: 0,
-            decoded_reports: 0,
-            fresh_publications: 0,
-            losses: 0,
+            raw_rx_total: 0,
+            raw_rx_sensor: 0,
+            decoded_events: 0,
+            mqtt_publications_total: 0,
+            mqtt_publications_sensor: 0,
+            retained_ignored: 0,
+            losses: None,
+            data_quality: DataQuality::Insufficient,
             first_temperature_at: None,
             first_humidity_at: None,
             latency_ms: None,

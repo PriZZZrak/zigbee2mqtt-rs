@@ -162,15 +162,19 @@ impl OfflineMockTransport {
                     .unwrap_or_default();
                 let mut result = Map::new();
                 for attribute in attributes {
-                    let Some(attribute) = attribute.as_str() else {
-                        return Err("read attribute must be a string".to_owned());
-                    };
+                    // ZCL attributes are identified by name or numeric id
+                    // (e.g. the Tuya `0xfffe` basic attribute). Both are valid.
+                    let attribute = attribute
+                        .as_str()
+                        .map(str::to_owned)
+                        .or_else(|| attribute.as_u64().map(|value| value.to_string()))
+                        .ok_or_else(|| "read attribute must be a string or number".to_owned())?;
                     // Known attributes are checked against the shared catalog;
                     // unknown ones remain valid for the offline mock.
-                    let _ = Self::known_attribute(cluster, attribute);
+                    let _ = Self::known_attribute(cluster, &attribute);
                     result.insert(
-                        attribute.to_owned(),
-                        self.read_value(&request.device, cluster, attribute),
+                        attribute.clone(),
+                        self.read_value(&request.device, cluster, &attribute),
                     );
                 }
                 Ok(Value::Object(result))

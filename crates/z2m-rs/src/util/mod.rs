@@ -1,5 +1,6 @@
 pub mod abort;
 pub mod data;
+pub mod hil_evidence;
 pub mod logger;
 pub mod object_assign_deep;
 pub mod onboarding;

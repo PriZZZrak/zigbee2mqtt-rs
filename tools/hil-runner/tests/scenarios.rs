@@ -18,6 +18,14 @@ fn work_dir(name: &str) -> PathBuf {
     std::fs::create_dir_all(dir.join("report")).unwrap();
     std::fs::create_dir_all(dir.join("backup")).unwrap();
     std::fs::write(dir.join("backup").join("node-data.tar.gz"), b"backup").unwrap();
+    let sums = std::process::Command::new("sha256sum")
+        .arg("node-data.tar.gz")
+        .current_dir(dir.join("backup"))
+        .output()
+        .unwrap();
+    std::fs::write(dir.join("backup").join("SHA256SUMS"), sums.stdout).unwrap();
+    std::fs::write(dir.join("backup").join("CONFIRMED"), b"confirmed\n").unwrap();
+    std::fs::create_dir_all(dir.join("backups")).unwrap();
     std::fs::create_dir_all(dir.join("data")).unwrap();
     std::fs::write(dir.join("data").join("configuration.yaml"), b"serial: test").unwrap();
     dir
@@ -27,10 +35,15 @@ fn config(dir: &Path, session: &str) -> Config {
     Config {
         session_id: session.to_owned(),
         duration_s: 90 * 60,
-        poll_s: 60,
+        poll_s: 1,
+        health_s: 60,
+        publish_timeout_s: 15,
+        finish_on_confirmed: true,
+        max_log_bytes: 256 * 1024,
+        max_raw_bytes: 256 * 1024,
         report_after_s: 65 * 60,
         service_timeout_s: 90,
-        min_free_kb: 8 * 1024,
+        min_free_kb: 1536,
         mqtt_host: "localhost".to_owned(),
         base_topic: "zigbee2mqtt".to_owned(),
         serial_port: "/dev/ttyUSB0".to_owned(),
@@ -38,6 +51,10 @@ fn config(dir: &Path, session: &str) -> Config {
         node_data_dir: dir.join("data"),
         free_path: dir.join("data"),
         backup_dir: dir.join("backup"),
+        backup_checksums: None,
+        require_backup_checksums: true,
+        require_backup_confirmed: true,
+        backup_root: Some(dir.join("backups")),
         report_dir: dir.join("report"),
         node_service: "/etc/init.d/zigbee2mqtt".to_owned(),
         rust_service: "/etc/init.d/zigbee2mqtt-rs-hil".to_owned(),
@@ -71,10 +88,12 @@ fn report_after_65_virtual_minutes_passes() {
     let report = run_with(config.clone(), env);
 
     assert_eq!(report.verdict, Verdict::Pass, "{report:#?}");
-    assert_eq!(report.incoming_reports, 1);
-    assert_eq!(report.decoded_reports, 1);
-    assert_eq!(report.fresh_publications, 1);
-    assert_eq!(report.losses, 0);
+    assert_eq!(report.raw_rx_total, 1);
+    assert_eq!(report.raw_rx_sensor, 1);
+    assert_eq!(report.decoded_events, 1);
+    assert_eq!(report.mqtt_publications_sensor, 1);
+    assert_eq!(report.mqtt_publications_total, 1);
+    assert_eq!(report.losses, Some(0));
     assert_eq!(report.first_temperature_at, Some(iso8601(at)));
     assert_eq!(report.first_humidity_at, Some(iso8601(at)));
     let latency = report.latency_ms.expect("latency from raw frame");
@@ -87,6 +106,21 @@ fn report_after_65_virtual_minutes_passes() {
     );
     assert!(config.report_json_path().is_file());
     assert!(config.report_md_path().is_file());
+    assert!(
+        report.duration_s < 90 * 60,
+        "success must finish after confirmation, got {} s",
+        report.duration_s
+    );
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|note| note.contains("finishing early"))
+    );
+    let events = std::fs::read_to_string(config.report_dir.join("events.ndjson")).unwrap();
+    assert!(events.contains("\"type\":\"frame\""), "{events}");
+    assert!(events.contains("\"type\":\"publication\""), "{events}");
+    assert!(events.contains("\"type\":\"health\""), "{events}");
     let state = std::fs::read_to_string(config.state_path()).unwrap();
     assert!(state.contains("\"phase\": \"done\""), "{state}");
 }
@@ -99,7 +133,8 @@ fn no_report_before_deadline_is_inconclusive() {
     let report = run_with(config, env);
 
     assert_eq!(report.verdict, Verdict::Inconclusive, "{report:#?}");
-    assert_eq!(report.incoming_reports, 0);
+    assert_eq!(report.raw_rx_total, 0);
+    assert_eq!(report.losses, Some(0));
     assert!(report.rollback.ok);
     assert!(
         report
@@ -124,10 +159,17 @@ fn received_report_without_mqtt_publication_fails() {
     let report = run_with(config, env);
 
     assert_eq!(report.verdict, Verdict::Fail, "{report:#?}");
-    assert_eq!(report.incoming_reports, 1);
-    assert_eq!(report.decoded_reports, 0);
-    assert_eq!(report.fresh_publications, 0);
-    assert_eq!(report.losses, 1);
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|error| error.contains("stage: fromZigbee -> state -> publish")),
+        "{report:#?}"
+    );
+    assert_eq!(report.raw_rx_sensor, 1);
+    assert_eq!(report.decoded_events, 0);
+    assert_eq!(report.mqtt_publications_sensor, 0);
+    assert_eq!(report.losses, Some(1));
     assert!(report.rollback.ok);
 }
 
@@ -155,13 +197,11 @@ fn ssh_disconnect_does_not_gate_the_deadline() {
     let mut config = config(&dir, "ssh-drop");
     config.orchestrator_heartbeat = Some(dir.join("absent-heartbeat"));
     let at = START_MS + 65 * MINUTE_MS;
-    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![publication(
-        at,
-        &config.sensor_ieee,
-        24.0,
-        40.0,
-    )]);
-    let report = run_with(config, env);
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        raw(at - 80, &config.sensor_ieee, &[0x18]),
+        publication(at, &config.sensor_ieee, 24.0, 40.0),
+    ]);
+    let report = run_with(config.clone(), env);
 
     assert_eq!(report.verdict, Verdict::Pass, "{report:#?}");
     assert!(
@@ -171,6 +211,8 @@ fn ssh_disconnect_does_not_gate_the_deadline() {
             .any(|note| note.contains("heartbeat is stale")),
         "{report:#?}"
     );
+    let events = std::fs::read_to_string(config.report_dir.join("events.ndjson")).unwrap();
+    assert!(events.contains("\"type\":\"publication\""), "{events}");
 }
 
 #[test]
@@ -204,8 +246,14 @@ fn reboot_recovery_restores_node_and_marks_fail() {
     )
     .unwrap();
 
+    std::fs::write(
+        config.report_dir.join("events.ndjson"),
+        b"{\"type\":\"frame\",\"at\":1}\n",
+    )
+    .unwrap();
     let mut env = MockEnv::new(clock.clone(), &config).with_rust_running(&config);
     let report = recover(&config, clock.as_ref(), &mut env).unwrap();
+    assert!(config.report_dir.join("events.ndjson").is_file());
 
     assert_eq!(report.verdict, Verdict::Fail);
     assert!(report.rollback.node_online, "{:#?}", report.rollback);
@@ -340,12 +388,10 @@ fn report_contains_every_required_field() {
     let dir = work_dir("schema");
     let config = config(&dir, "schema");
     let at = START_MS + 65 * MINUTE_MS;
-    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![publication(
-        at,
-        &config.sensor_ieee,
-        22.5,
-        51.0,
-    )]);
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        raw(at - 100, &config.sensor_ieee, &[0x18]),
+        publication(at, &config.sensor_ieee, 22.5, 51.0),
+    ]);
     let report = run_with(config, env);
     let value = serde_json::to_value(&report).unwrap();
     for key in [
@@ -355,10 +401,14 @@ fn report_contains_every_required_field() {
         "duration_s",
         "configured_duration_s",
         "devices",
-        "incoming_reports",
-        "decoded_reports",
-        "fresh_publications",
+        "raw_rx_total",
+        "raw_rx_sensor",
+        "decoded_events",
+        "mqtt_publications_total",
+        "mqtt_publications_sensor",
+        "retained_ignored",
         "losses",
+        "data_quality",
         "first_temperature_at",
         "first_humidity_at",
         "latency_ms",
@@ -369,5 +419,271 @@ fn report_contains_every_required_field() {
     ] {
         assert!(value.get(key).is_some(), "missing {key}");
     }
-    assert_eq!(value["verdict"], "PASS");
+    assert_eq!(value["verdict"], "PASS", "{report:#?}");
+}
+
+#[test]
+fn retained_publication_is_not_counted_as_fresh() {
+    let dir = work_dir("retained");
+    let mut config = config(&dir, "retained");
+    config.raw_source = None;
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        publication(START_MS - 5_000, &config.sensor_ieee, 20.0, 45.0),
+        publication(at, &config.sensor_ieee, 25.0, 50.0),
+    ]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.retained_ignored, 1);
+    assert_eq!(report.mqtt_publications_total, 1);
+    assert_eq!(report.mqtt_publications_sensor, 1);
+    assert_eq!(report.first_temperature_at, Some(iso8601(at)));
+    // No raw capture: the best possible result is LIMITED, never PASS.
+    assert_eq!(report.verdict, Verdict::Limited);
+    assert_eq!(report.losses, None);
+}
+
+#[test]
+fn backup_creates_confirmed_copies_without_deleting_previous() {
+    let dir = work_dir("backup-copies");
+    let config = config(&dir, "backup-copies");
+    std::fs::write(dir.join("data").join("configuration.yaml"), b"conf").unwrap();
+    std::fs::write(dir.join("data").join("database.db"), b"db").unwrap();
+    let first = hil_runner::create_backup(&config, 1).unwrap();
+    let second = hil_runner::create_backup(&config, 2).unwrap();
+    assert!(first.is_dir() && second.is_dir());
+    assert!(first.join("SHA256SUMS").is_file());
+    assert!(first.join("CONFIRMED").is_file());
+    assert!(second.join("CONFIRMED").is_file());
+    assert!(
+        first.join("node-data.tar.gz").is_file(),
+        "the previous confirmed copy must not be deleted"
+    );
+    let verify = std::process::Command::new("sha256sum")
+        .arg("-c")
+        .arg("SHA256SUMS")
+        .current_dir(&first)
+        .output()
+        .unwrap();
+    assert!(verify.status.success(), "{verify:?}");
+}
+
+#[test]
+fn preflight_rejects_a_bad_backup_checksum() {
+    let dir = work_dir("backup-bad-sum");
+    let config = config(&dir, "backup-bad-sum");
+    std::fs::write(
+        dir.join("backup").join("SHA256SUMS"),
+        b"0000000000000000000000000000000000000000000000000000000000000000  node-data.tar.gz\n",
+    )
+    .unwrap();
+    let env = MockEnv::new(MockClock::new(START_MS), &config);
+    let clock = env.clock.clone();
+    let mut env = env;
+    let report = Runner::new(config, clock.as_ref(), &mut env).run();
+
+    assert_eq!(report.verdict, Verdict::Fail);
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|error| error.contains("checksum mismatch")),
+        "{report:#?}"
+    );
+    assert!(!env.services.iter().any(|(action, _)| action == "start"));
+}
+
+#[test]
+fn foreign_temperature_does_not_pass_or_set_sensor_timestamps() {
+    let dir = work_dir("foreign");
+    let config = config(&dir, "foreign");
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![publication(
+        at,
+        "0x404ccafffe5c4ce0",
+        30.0,
+        50.0,
+    )]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.mqtt_publications_total, 1);
+    assert_eq!(report.mqtt_publications_sensor, 0);
+    assert_eq!(report.decoded_events, 0);
+    assert_eq!(report.first_temperature_at, None);
+    assert_eq!(report.verdict, Verdict::Inconclusive, "{report:#?}");
+}
+
+#[test]
+fn retained_temperature_alone_is_not_a_pass() {
+    let dir = work_dir("retained-only");
+    let config = config(&dir, "retained-only");
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        hil_runner::retained_publication(at, &config.sensor_ieee, 25.0, 50.0),
+    ]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.retained_ignored, 1);
+    assert_eq!(report.mqtt_publications_sensor, 0);
+    assert_eq!(report.first_temperature_at, None);
+    assert_eq!(report.verdict, Verdict::Inconclusive, "{report:#?}");
+}
+
+#[test]
+fn mqtt_without_raw_is_limited_and_losses_are_unknown() {
+    let dir = work_dir("mqtt-only");
+    let mut config = config(&dir, "mqtt-only");
+    config.raw_source = None;
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![publication(
+        at,
+        &config.sensor_ieee,
+        25.0,
+        50.0,
+    )]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.verdict, Verdict::Limited, "{report:#?}");
+    assert_eq!(report.losses, None);
+    assert_eq!(report.raw_rx_sensor, 0);
+    assert_eq!(report.mqtt_publications_sensor, 1);
+    assert_eq!(
+        report.data_quality,
+        hil_runner::model::DataQuality::MqttOnly
+    );
+}
+
+#[test]
+fn report_after_window_notes_without_premature_fail() {
+    let dir = work_dir("report-after");
+    let config = config(&dir, "report-after");
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.verdict, Verdict::Inconclusive);
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|note| note.contains("sleep window is still open")),
+        "{report:#?}"
+    );
+    assert!(
+        !report.errors.iter().any(|error| error.contains("publish")),
+        "{report:#?}"
+    );
+}
+
+#[test]
+fn event_log_rotation_bounds_evidence_size() {
+    let dir = work_dir("log-fill");
+    let mut config = config(&dir, "log-fill");
+    config.max_log_bytes = 512;
+    let at = START_MS + 65 * MINUTE_MS;
+    let mut script = Vec::new();
+    for index in 0..200 {
+        script.push(raw(
+            at - 200 + index,
+            &config.sensor_ieee,
+            &[0x18, index as u8],
+        ));
+    }
+    script.push(publication(at, &config.sensor_ieee, 25.0, 50.0));
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(script);
+    let report = run_with(config.clone(), env);
+
+    let events = std::fs::metadata(config.report_dir.join("events.ndjson"))
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
+    assert!(events <= 512, "events.ndjson grew to {events} bytes");
+    assert!(config.report_dir.join("events.ndjson.1").is_file());
+    assert_eq!(report.raw_rx_sensor, 200);
+    assert_eq!(report.losses, Some(199));
+    assert_eq!(report.verdict, Verdict::Fail, "{report:#?}");
+}
+
+#[test]
+fn boot_hook_installs_and_is_verified_offline() {
+    let dir = work_dir("hook");
+    let config = config(&dir, "hook");
+    std::fs::write(config.state_path(), b"{}").unwrap();
+    let root = dir.join("root");
+    std::fs::create_dir_all(&root).unwrap();
+    let init =
+        hil_runner::install_hook(&root, &config, std::path::Path::new("/usr/bin/hil-runner"))
+            .unwrap();
+    assert!(init.is_file());
+    hil_runner::check_hook(&root, &config).unwrap();
+
+    let text = std::fs::read_to_string(&init).unwrap();
+    assert!(text.contains("recover --config"), "{text}");
+    std::fs::remove_file(hil_runner::hook::rc_path(&root)).unwrap();
+    assert!(hil_runner::check_hook(&root, &config).is_err());
+    // No service or hardware action was performed by install/check.
+}
+
+#[test]
+fn collect_copies_evidence_without_deleting_originals() {
+    let dir = work_dir("collect");
+    let config = config(&dir, "collect");
+    std::fs::write(config.report_dir.join("events.ndjson"), b"events\n").unwrap();
+    std::fs::write(config.report_dir.join("raw-frames.ndjson"), b"raw\n").unwrap();
+    std::fs::write(config.report_dir.join("report.json"), b"{}\n").unwrap();
+    let dest = hil_runner::collect_evidence(&config, 1).unwrap();
+    assert!(dest.join("events.ndjson").is_file());
+    assert!(dest.join("raw-frames.ndjson").is_file());
+    assert!(dest.join("collect.json").is_file());
+    assert!(config.report_dir.join("events.ndjson").is_file());
+    assert!(config.report_dir.join("raw-frames.ndjson").is_file());
+}
+
+#[test]
+fn boot_recovery_of_a_done_session_is_a_noop() {
+    let dir = work_dir("hook-done");
+    let config = config(&dir, "hook-done");
+    let report = SessionReport::empty(&config);
+    let state = SessionState {
+        session_id: config.session_id.clone(),
+        phase: Phase::Done,
+        started_ms: START_MS,
+        deadline_ms: START_MS + 1000,
+        baseline_hashes: BTreeMap::new(),
+        report,
+        config: config.clone(),
+    };
+    std::fs::write(
+        config.state_path(),
+        serde_json::to_string_pretty(&state).unwrap(),
+    )
+    .unwrap();
+    let clock = MockClock::new(START_MS);
+    let mut env = MockEnv::new(clock.clone(), &config);
+    let report = recover(&config, clock.as_ref(), &mut env).unwrap();
+    assert_eq!(report.verdict, Verdict::Inconclusive);
+    assert!(
+        env.services.is_empty(),
+        "a finished session must not touch services: {:?}",
+        env.services
+    );
+}
+
+#[test]
+fn stop_flag_rolls_back_and_keeps_evidence_files() {
+    let dir = work_dir("stop-flag");
+    let config = config(&dir, "stop-flag");
+    std::fs::write(config.report_dir.join("STOP"), b"stop\n").unwrap();
+    let env = MockEnv::new(MockClock::new(START_MS), &config);
+    let report = run_with(config.clone(), env);
+
+    assert_eq!(report.verdict, Verdict::Fail);
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|error| error.contains("stop requested"))
+    );
+    assert!(report.rollback.ok);
+    assert!(config.report_dir.join("report.json").is_file());
+    assert!(config.report_dir.join("session-state.json").is_file());
+    assert!(!config.report_dir.join("STOP").exists());
 }

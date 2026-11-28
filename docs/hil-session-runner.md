@@ -28,9 +28,12 @@ preflight -> stopping_node -> starting_rust -> running -> rolling_back -> done
                          \-> rolling_back (any fatal error)
 ```
 
-Preflight verifies: backup directory (non-empty, not `/tmp`), report directory
-(not `/tmp`), free space (`free_path`, default `/`), Node.js owns the serial
-port, no Rust process owns it, configuration/database hashes are captured.
+Preflight verifies: backup directory (non-empty, not `/tmp`) with a valid
+`SHA256SUMS` and a `CONFIRMED` marker, report directory (not `/tmp`), free
+space (`free_path`, default `/`; 1.5 MiB protected on the 3.8 MiB overlay),
+Node.js owns the serial port, no Rust process owns it, configuration/database
+hashes are captured. It never deletes a backup; `backup` creates new
+timestamped copies and refuses to overwrite an existing one.
 
 During `running` every poll checks: Rust holds the port alone, Node is absent,
 `bridge/state=online`, PAN/channel/coordinator unchanged, free space above the
@@ -50,31 +53,69 @@ expected to change during Node shutdown and are not invariants.
 - The runner never relies on SSH liveness. A stale/missing
   `orchestrator_heartbeat` produces a note only.
 - `hil-runner recover --config ...` reads the state and rolls back an
-  interrupted session. `hil-recover.init` is an optional boot hook; it is not
-  installed automatically. The Rust HIL service must stay disabled at boot.
+  interrupted session.
+- `hil-runner install-hook` installs the boot hook and enables
+  `S99hil-recover`; `hil-runner check-hook` verifies the script, symlink and
+  state without touching services. The hook invokes `recover`, which starts
+  Node.js if the session was interrupted. It is **not installed** until the
+  operator approves the maintenance window; unattended HIL is allowed only
+  after `check-hook` passes. The Rust HIL service must stay disabled at boot.
 - An already `done` session is returned unchanged.
+- `start/status/stop/collect/backup/report` are the operator modes. `start`
+  launches the detached session (use it instead of a bare SSH command),
+  `stop` writes a stop flag and the runner rolls back, `collect` snapshots
+  logs/raw/report with `logread` and `collect.json`.
 
-## Report
+## Report and evidence
 
-JSON and Markdown contain: session id; start/end/actual duration/configured
-window; devices (IEEE/model/definition); incoming, decoded and fresh MQTT
-counts; losses; first temperature/humidity timestamps; RX→MQTT latency
-(min/median/max when raw frames exist); raw frame count; errors; rollback
-verification; verdict.
+JSON and Markdown separate the counters:
+
+- `raw_rx_total`, `raw_rx_sensor` — raw ZCL frames (target sensor report
+  candidates only in the second counter);
+- `decoded_events` — target-sensor raw reports that produced a fresh sensor
+  MQTT publication;
+- `mqtt_publications_total`, `mqtt_publications_sensor` — fresh, non-retained
+  MQTT publications;
+- `retained_ignored` — retained MQTT replays (Node baseline) excluded;
+- `losses` — `raw_rx_sensor - decoded_events`, or `null` when no raw capture
+  exists (losses are unknown, not zero);
+- `data_quality` — `full`, `mqtt_only` or `insufficient`;
+- first temperature/humidity only from the **target `sensor_ieee`**;
+- RX→MQTT latency when raw frames exist.
+
+The MQTT capture uses `mosquitto_sub -F '%t\t%r\t%p'`; `%r` is the broker
+retain flag. Retained replays are ignored, and a live publication is only
+accepted after the Rust session start and a live (non-retained)
+`bridge/state=online`. This makes attribution to the active Rust session
+explicit.
 
 Verdict rules:
 
-- `FAIL` — fatal condition, a received report without an MQTT publication, or
-  failed rollback verification;
-- `INCONCLUSIVE` — no fresh temperature/humidity publication in the window
-  (the sleepy sensor is never polled);
-- `PASS` — fresh temperature/humidity published and rollback verified.
+- `PASS` — with raw capture: a target-sensor ZCL report was observed, decoded
+  and published, `losses == 0`, rollback verified;
+- `FAIL` — fatal condition, a target-sensor ZCL report without a fresh MQTT
+  publication, any target-sensor loss, or failed rollback;
+- `INCONCLUSIVE` — no target-sensor ZCL report/publication in the window (the
+  sleepy sensor is never polled);
+- `LIMITED` — MQTT-only evidence: a fresh target-sensor publication exists but
+  no raw capture, so RX→decode losses cannot be claimed.
 
-Raw ZCL frames: optional `raw_source` NDJSON
-(`{"at":ms,"ieee":"0x…","bytes":"hex"}`) is copied to
-`report/raw-frames.ndjson`; incoming/loss accounting then uses raw frames.
-Without a raw source the runner records `incoming = decoded` and says so in
-the notes.
+Foreign devices are counted separately and never affect the verdict.
+
+The Rust HIL init must export `Z2M_HIL_EVIDENCE` (e.g.
+`/tmp/zigbee2mqtt-evidence.ndjson`) and a bounded `Z2M_HIL_EVIDENCE_MAX`
+(4 MiB is enough for a 90-minute window); the runner reads it as `raw_source`
+and archives consumed target frames into the durable report directory. The
+bridge recorder writes NDJSON with IEEE, endpoint, cluster, message type, TSN,
+manufacturer code, raw hex and decoded data; it never blocks the event loop.
+
+Evidence: timestamped `report/events.ndjson` (frames with IEEE, endpoint,
+cluster, messageType, TSN, manufacturerCode, raw hex; decoded/confirmed
+publications; retained/stale rejects; health samples with RSS/VmSize) and
+`report/raw-frames.ndjson`. Both rotate at 256 KiB, keep one previous file,
+and live in the durable report directory. `collect` snapshots the evidence
+without deleting the originals; `recover` leaves it intact across SSH loss or
+reboot.
 
 ## Offline test matrix
 
@@ -83,17 +124,23 @@ minutes run in milliseconds):
 
 | scenario | expected |
 |---|---|
-| report at 65 virtual minutes | PASS, first temp/humidity set, latency from raw |
-| no report before deadline | INCONCLUSIVE, rollback verified |
-| raw report without MQTT publication | FAIL, losses=1 |
-| Rust crash | FAIL, rollback verified |
+| target sensor report at 65 virtual minutes | PASS, sensor timestamps, latency |
+| no report before deadline | INCONCLUSIVE, intermediate check note, rollback |
+| raw target report without MQTT | FAIL with the loss stage, losses=1 |
+| foreign temperature publication | counters only, INCONCLUSIVE, no sensor timestamps |
+| retained target temperature | ignored, INCONCLUSIVE, never PASS |
+| MQTT without raw RX | LIMITED, losses unknown |
+| Rust crash | FAIL, rollback |
 | SSH/orchestrator heartbeat missing | session continues, PASS, note |
-| reboot during session (`recover`) | FAIL, Node restored, state done |
-| low disk before start | FAIL, Rust never started |
-| low disk during run | FAIL, rollback |
+| reboot during session (`recover`) | FAIL, Node restored, evidence preserved |
+| low disk before/after start | FAIL, no Rust start / rollback |
 | Node reappears on the port | FAIL, rollback |
 | configuration hash change | FAIL, rollback verification failed |
-| backup in `/tmp` | FAIL, no Rust start |
+| backup in `/tmp`, bad checksum | FAIL, no Rust start |
+| hung Rust | SIGTERM/SIGKILL of confirmed port holder, rollback |
+| event log filling | rotation bounded, no runaway file |
+| boot hook install/check | offline temp root, no services touched |
+| confirmed backup copies | new timestamped copy, previous copy preserved |
 
 The same matrix is available as
 `cargo run -p hil-runner -- simulate --scenario <name>`.

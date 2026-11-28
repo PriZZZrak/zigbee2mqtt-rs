@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::config::Config;
 use crate::env::{Clock, Environment, Event, Holder, ServiceAction};
@@ -24,7 +24,12 @@ pub struct Runner<'a, C: Clock, E: Environment> {
     fatal: Option<String>,
     heartbeat_warned: bool,
     pending_raw: Vec<(u64, Option<String>)>,
+    sensor_raw_pending: Vec<u64>,
     latencies: Vec<u64>,
+    success_seen: bool,
+    report_after_noted: bool,
+    last_health_ms: u64,
+    lock_path: std::path::PathBuf,
 }
 
 impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
@@ -44,13 +49,24 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
             fatal: None,
             heartbeat_warned: false,
             pending_raw: Vec::new(),
+            sensor_raw_pending: Vec::new(),
             latencies: Vec::new(),
+            success_seen: false,
+            report_after_noted: false,
+            last_health_ms: 0,
+            lock_path: std::path::PathBuf::new(),
         }
     }
 
     /// Full session: preflight, switch to Rust, bounded observation window,
     /// mandatory rollback to Node.js.
     pub fn run(mut self) -> SessionReport {
+        if let Err(error) = self.acquire_lock() {
+            self.fatal = Some(format!("session lock: {error}"));
+            self.report.errors.push(format!("session lock: {error}"));
+            self.finalize();
+            return self.report;
+        }
         if let Err(error) = self.preflight() {
             self.fatal = Some(format!("preflight: {error}"));
             self.report.errors.push(format!("preflight: {error}"));
@@ -82,6 +98,102 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
         self.report
     }
 
+    fn acquire_lock(&mut self) -> Result<(), String> {
+        std::fs::create_dir_all(&self.config.report_dir)
+            .map_err(|error| format!("create report dir: {error}"))?;
+        self.lock_path = self.config.report_dir.join("session.lock");
+        if let Ok(text) = std::fs::read_to_string(&self.lock_path) {
+            if let Some(pid) = text
+                .lines()
+                .next()
+                .and_then(|line| line.strip_prefix("pid="))
+                .and_then(|value| value.parse::<u32>().ok())
+                && Path::new(&format!("/proc/{pid}")).exists()
+            {
+                return Err(format!(
+                    "another HIL session is active (pid {pid}, lock {})",
+                    self.lock_path.display()
+                ));
+            }
+            let _ = std::fs::remove_file(&self.lock_path);
+        }
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&self.lock_path)
+            .map_err(|error| format!("create {}: {error}", self.lock_path.display()))?;
+        use std::io::Write;
+        writeln!(file, "pid={}", std::process::id())
+            .and_then(|_| writeln!(file, "session={}", self.config.session_id))
+            .map_err(|error| format!("write lock: {error}"))?;
+        Ok(())
+    }
+
+    fn release_lock(&mut self) {
+        let _ = std::fs::remove_file(&self.lock_path);
+        let _ = std::fs::remove_file(self.config.report_dir.join("STOP"));
+    }
+
+    fn stop_requested(&self) -> bool {
+        self.config.report_dir.join("STOP").is_file()
+    }
+
+    fn check_publish_timeout(&mut self) {
+        if self.sensor_raw_pending.is_empty() {
+            return;
+        }
+        let timeout = self.config.publish_timeout_s.saturating_mul(1000);
+        let now = self.clock.now_ms();
+        if let Some(first) = self.sensor_raw_pending.first().copied()
+            && now.saturating_sub(first) > timeout
+        {
+            self.fatal = Some(format!(
+                "ZCL report for {} received at {} but no fresh MQTT publication within {} s (stage: fromZigbee -> state -> publish)",
+                self.config.sensor_ieee,
+                iso8601(first),
+                self.config.publish_timeout_s
+            ));
+        }
+    }
+
+    fn log_health(&mut self) {
+        let holders = self.env.port_holders().unwrap_or_default();
+        let bridge = self.env.bridge().unwrap_or_default();
+        let free_kb = self.env.free_kb().unwrap_or(0);
+        let metrics = holders
+            .iter()
+            .map(|holder| {
+                let (rss_kb, vm_kb) = process_metrics(holder.pid);
+                json!({
+                    "pid": holder.pid,
+                    "command": holder.command,
+                    "rss_kb": rss_kb,
+                    "vm_kb": vm_kb,
+                    "alive": Path::new(&format!("/proc/{}", holder.pid)).exists(),
+                })
+            })
+            .collect::<Vec<_>>();
+        self.log_event(json!({
+            "type": "health",
+            "at": self.clock.now_ms(),
+            "phase": "running",
+            "free_kb": free_kb,
+            "min_free_kb": self.config.min_free_kb,
+            "bridge_state": bridge.state,
+            "bridge_state_at": bridge.state_at_ms,
+            "pan_id": bridge.pan_id,
+            "channel": bridge.channel,
+            "coordinator": bridge.coordinator_ieee,
+            "processes": metrics,
+            "evidence_dropped": 0,
+        }));
+    }
+
+    fn log_event(&self, value: Value) {
+        let path = self.config.report_dir.join("events.ndjson");
+        append_log(&path, &value, self.config.max_log_bytes);
+    }
+
     fn preflight(&mut self) -> Result<(), String> {
         self.config.validate()?;
         self.write_state(Phase::Preflight)?;
@@ -98,6 +210,7 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                 self.config.backup_dir.display()
             ));
         }
+        verify_backup(&self.config)?;
         std::fs::create_dir_all(&self.config.report_dir)
             .map_err(|error| format!("create report dir: {error}"))?;
 
@@ -217,6 +330,10 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
 
     fn observe(&mut self) {
         loop {
+            if self.stop_requested() {
+                self.fatal = Some("stop requested by the operator".to_owned());
+                return;
+            }
             if let Some(fatal) = self.check_health() {
                 self.fatal = Some(fatal);
                 return;
@@ -229,12 +346,44 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                 }
             }
             self.check_heartbeat();
+            self.check_publish_timeout();
+            if !self.report_after_noted
+                && !self.success_seen
+                && self.clock.now_ms()
+                    >= self
+                        .started_ms
+                        .saturating_add(self.config.report_after_s * 1000)
+            {
+                self.report_after_noted = true;
+                self.report.notes.push(format!(
+                    "no target-sensor publication after {} s; the sleep window is still open and INCONCLUSIVE remains possible",
+                    self.config.report_after_s
+                ));
+                self.log_event(json!({
+                    "type": "intermediate_check",
+                    "at": self.clock.now_ms(),
+                    "sensor_publications": self.report.mqtt_publications_sensor,
+                    "verdict": "not_failed",
+                }));
+            }
+            if self.success_seen && self.config.finish_on_confirmed {
+                self.report
+                    .notes
+                    .push("fresh sensor publication confirmed; finishing early".to_owned());
+                return;
+            }
             if self.clock.now_ms() >= self.deadline_ms {
                 self.report.notes.push(format!(
                     "observation window ended after {} s",
                     self.config.duration_s
                 ));
                 return;
+            }
+            if self.clock.now_ms().saturating_sub(self.last_health_ms)
+                >= self.config.health_s.saturating_mul(1000)
+            {
+                self.last_health_ms = self.clock.now_ms();
+                self.log_health();
             }
             self.clock
                 .sleep(Duration::from_millis(self.config.poll_s * 1000));
@@ -323,10 +472,39 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
     fn consume_events(&mut self, events: Vec<Event>) {
         for event in events {
             match event {
-                Event::Raw { at_ms, ieee, bytes } => {
-                    self.report.incoming_reports += 1;
+                Event::Raw {
+                    at_ms,
+                    ieee,
+                    endpoint,
+                    cluster,
+                    message_type,
+                    tsn,
+                    manufacturer_code,
+                    bytes,
+                } => {
+                    self.report.raw_rx_total += 1;
                     self.report.raw_frames += 1;
-                    self.pending_raw.push((at_ms, ieee));
+                    let sensor = ieee
+                        .as_deref()
+                        .is_some_and(|ieee| ieee.eq_ignore_ascii_case(&self.config.sensor_ieee));
+                    let report_candidate = message_type.as_deref().is_none_or(is_report_type);
+                    if sensor && report_candidate {
+                        self.report.raw_rx_sensor += 1;
+                        self.sensor_raw_pending.push(at_ms);
+                    }
+                    self.pending_raw.push((at_ms, ieee.clone()));
+                    self.log_event(json!({
+                        "type": "frame",
+                        "at": at_ms,
+                        "ieee": ieee,
+                        "endpoint": endpoint,
+                        "cluster": cluster,
+                        "messageType": message_type,
+                        "tsn": tsn,
+                        "manufacturerCode": manufacturer_code,
+                        "bytes": bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
+                        "target": sensor,
+                    }));
                     if let Err(error) = self.save_raw(at_ms, bytes) {
                         self.report
                             .errors
@@ -337,31 +515,75 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                     at_ms,
                     ieee,
                     payload,
+                    retained,
                 } => {
-                    self.report.decoded_reports += 1;
-                    if at_ms >= self.started_ms {
-                        self.report.fresh_publications += 1;
+                    if retained {
+                        self.report.retained_ignored += 1;
+                        self.log_event(json!({
+                            "type": "retained_ignored",
+                            "at": at_ms,
+                            "ieee": ieee,
+                            "payload": payload,
+                        }));
+                        continue;
                     }
-                    if self.report.first_temperature_at.is_none()
-                        && payload.get("temperature").and_then(Value::as_f64).is_some()
-                    {
-                        self.report.first_temperature_at = Some(iso8601(at_ms));
+                    let fresh = at_ms >= self.started_ms;
+                    if !fresh {
+                        self.report.retained_ignored += 1;
+                        self.log_event(json!({
+                            "type": "stale_ignored",
+                            "at": at_ms,
+                            "ieee": ieee,
+                            "payload": payload,
+                        }));
+                        continue;
                     }
-                    if self.report.first_humidity_at.is_none()
-                        && payload.get("humidity").and_then(Value::as_f64).is_some()
-                    {
-                        self.report.first_humidity_at = Some(iso8601(at_ms));
+                    let sensor = ieee.eq_ignore_ascii_case(&self.config.sensor_ieee);
+                    self.report.mqtt_publications_total += 1;
+                    if sensor {
+                        self.report.mqtt_publications_sensor += 1;
                     }
-                    if let Some(latency) = self.match_latency(&ieee, at_ms) {
+
+                    let has_report = payload.get("temperature").and_then(Value::as_f64).is_some()
+                        || payload.get("humidity").and_then(Value::as_f64).is_some();
+                    if sensor && has_report {
+                        if self.report.first_temperature_at.is_none()
+                            && payload.get("temperature").and_then(Value::as_f64).is_some()
+                        {
+                            self.report.first_temperature_at = Some(iso8601(at_ms));
+                        }
+                        if self.report.first_humidity_at.is_none()
+                            && payload.get("humidity").and_then(Value::as_f64).is_some()
+                        {
+                            self.report.first_humidity_at = Some(iso8601(at_ms));
+                        }
+                    }
+
+                    let latency = self.match_latency(&ieee, at_ms);
+                    if let Some(latency) = latency {
                         self.latencies.push(latency);
                     }
+                    let confirmed = sensor
+                        && has_report
+                        && (self.config.raw_source.is_none() || latency.is_some());
+                    if confirmed {
+                        self.report.decoded_events += 1;
+                        if !self.sensor_raw_pending.is_empty() {
+                            self.sensor_raw_pending.remove(0);
+                        }
+                        self.success_seen = true;
+                    }
+                    self.log_event(json!({
+                        "type": "publication",
+                        "at": at_ms,
+                        "ieee": ieee,
+                        "target": sensor,
+                        "fresh": true,
+                        "confirmed": confirmed,
+                        "payload": payload,
+                    }));
                 }
             }
-        }
-        if self.config.raw_source.is_none() {
-            // Without a raw source the MQTT publication is the earliest
-            // observable event; incoming and decoded are the same stream.
-            self.report.incoming_reports = self.report.decoded_reports;
         }
     }
 
@@ -505,17 +727,43 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
     }
 
     fn finalize(&mut self) {
+        if !self.sensor_raw_pending.is_empty() && self.config.raw_source.is_some() {
+            let message = format!(
+                "ZCL report for {} was received but no MQTT publication was observed (stage: fromZigbee -> state -> publish)",
+                self.config.sensor_ieee
+            );
+            self.report.errors.push(message.clone());
+            self.fatal.get_or_insert(message);
+        }
+        self.release_lock();
         self.report.ended_at = Some(iso8601(self.clock.now_ms()));
         if self.started_ms > 0 {
             self.report.duration_s = self.clock.now_ms().saturating_sub(self.started_ms) / 1000;
         }
-        self.report.losses = if self.config.raw_source.is_some() {
-            self.report
-                .incoming_reports
-                .saturating_sub(self.report.decoded_reports)
+
+        if self.config.raw_source.is_some() {
+            self.report.losses = Some(
+                self.report
+                    .raw_rx_sensor
+                    .saturating_sub(self.report.decoded_events),
+            );
+            self.report.data_quality =
+                if self.report.raw_rx_sensor > 0 || self.report.mqtt_publications_sensor > 0 {
+                    crate::model::DataQuality::Full
+                } else {
+                    crate::model::DataQuality::Insufficient
+                };
         } else {
-            0
-        };
+            // MQTT is not a substitute for raw Zigbee evidence: losses remain
+            // unknown and the best possible verdict is LIMITED.
+            self.report.losses = None;
+            self.report.data_quality = if self.report.mqtt_publications_sensor > 0 {
+                crate::model::DataQuality::MqttOnly
+            } else {
+                crate::model::DataQuality::Insufficient
+            };
+        }
+
         if !self.latencies.is_empty() {
             self.latencies.sort_unstable();
             let median = self.latencies[self.latencies.len() / 2];
@@ -528,30 +776,37 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
         }
 
         let rollback_ok = self.report.rollback.ok;
-        let pipeline_missing = self.report.incoming_reports > 0
-            && (self.report.decoded_reports == 0 || self.report.fresh_publications == 0);
-        let report_present =
-            self.report.first_temperature_at.is_some() || self.report.first_humidity_at.is_some();
-
         self.report
             .errors
             .extend(self.report.rollback.errors.clone());
-        self.report.verdict = if self.fatal.is_some() || !rollback_ok || pipeline_missing {
+        self.report.verdict = if self.fatal.is_some() || !rollback_ok {
             Verdict::Fail
-        } else if !report_present {
+        } else if self.config.raw_source.is_some() {
+            if self.report.raw_rx_sensor == 0 {
+                self.report.notes.push(
+                    "no ZCL report from the target sensor inside the window; the sleepy sensor was not polled"
+                        .to_owned(),
+                );
+                Verdict::Inconclusive
+            } else if self.report.decoded_events == 0 || self.report.losses.unwrap_or(0) > 0 {
+                Verdict::Fail
+            } else {
+                Verdict::Pass
+            }
+        } else if self.report.mqtt_publications_sensor > 0 {
             self.report.notes.push(
-                "no fresh temperature/humidity publication inside the observation window; the sleepy sensor was not polled"
-                    .to_owned(),
+                "MQTT-only evidence: RX->decode losses are unknown; verdict is LIMITED".to_owned(),
             );
-            Verdict::Inconclusive
+            Verdict::Limited
         } else {
-            Verdict::Pass
+            self.report
+                .notes
+                .push("no fresh publication from the target sensor inside the window".to_owned());
+            Verdict::Inconclusive
         };
+
         if self.report.started_at.is_empty() {
             self.report.started_at = iso8601(self.clock.now_ms());
-        }
-        if self.report.ended_at.is_none() {
-            self.report.ended_at = Some(iso8601(self.clock.now_ms()));
         }
         let _ = self.write_report();
         let _ = self.write_state(Phase::Done);
@@ -596,6 +851,13 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
     fn save_raw(&mut self, at_ms: u64, bytes: Vec<u8>) -> Result<(), String> {
         use std::io::Write;
         let path = self.config.raw_frames_path();
+        let size = std::fs::metadata(&path)
+            .map(|metadata| metadata.len())
+            .unwrap_or(0);
+        if size >= self.config.max_raw_bytes {
+            let rotated = path.with_extension("ndjson.1");
+            let _ = std::fs::rename(&path, rotated);
+        }
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -684,6 +946,204 @@ pub fn recover<C: Clock, E: Environment>(
     Ok(runner.report)
 }
 
+/// Create a new confirmed backup copy under `backup_root`. The function never
+/// overwrites or deletes an existing copy; a partial failed copy is left for
+/// inspection and is not marked CONFIRMED.
+pub fn create_backup(config: &Config, stamp: u64) -> Result<std::path::PathBuf, String> {
+    let root = config
+        .backup_root
+        .as_ref()
+        .ok_or_else(|| "backup_root is not configured".to_owned())?;
+    std::fs::create_dir_all(root).map_err(|error| format!("create backup root: {error}"))?;
+    let dest = root.join(format!("node-{stamp}"));
+    if dest.exists() {
+        return Err(format!(
+            "backup destination already exists: {}",
+            dest.display()
+        ));
+    }
+    let source_bytes = directory_size(&config.node_data_dir)?;
+    let free_kb = df_free_kb(root)?;
+    let needed_kb = source_bytes / 1024 + config.min_free_kb;
+    if free_kb < needed_kb {
+        return Err(format!(
+            "not enough space for backup: free {free_kb} KiB, need {needed_kb} KiB"
+        ));
+    }
+    std::fs::create_dir(&dest).map_err(|error| format!("create {}: {error}", dest.display()))?;
+    let archive = dest.join("node-data.tar.gz");
+    let status = std::process::Command::new("tar")
+        .arg("-czf")
+        .arg(&archive)
+        .arg("-C")
+        .arg(&config.node_data_dir)
+        .arg(".")
+        .status()
+        .map_err(|error| format!("tar: {error}"))?;
+    if !status.success() {
+        return Err(format!("tar failed with {status}"));
+    }
+    let output = std::process::Command::new("sha256sum")
+        .arg("node-data.tar.gz")
+        .current_dir(&dest)
+        .output()
+        .map_err(|error| format!("sha256sum: {error}"))?;
+    if !output.status.success() {
+        return Err("sha256sum failed".to_owned());
+    }
+    std::fs::write(dest.join("SHA256SUMS"), output.stdout)
+        .map_err(|error| format!("write SHA256SUMS: {error}"))?;
+    verify_backup_dir(&dest)?;
+    std::fs::write(dest.join("CONFIRMED"), b"copy verified\n")
+        .map_err(|error| format!("write CONFIRMED: {error}"))?;
+    Ok(dest)
+}
+
+fn verify_backup(config: &Config) -> Result<(), String> {
+    let dir = &config.backup_dir;
+    let sums = config
+        .backup_checksums
+        .clone()
+        .unwrap_or_else(|| dir.join("SHA256SUMS"));
+    if !sums.is_file() {
+        if config.require_backup_checksums {
+            return Err(format!(
+                "backup checksum manifest is missing: {}",
+                sums.display()
+            ));
+        }
+        return Ok(());
+    }
+    verify_checksums(dir, &sums)?;
+    if config.require_backup_confirmed && !dir.join("CONFIRMED").is_file() {
+        return Err(format!(
+            "backup is not marked CONFIRMED: {}",
+            dir.join("CONFIRMED").display()
+        ));
+    }
+    Ok(())
+}
+
+fn verify_backup_dir(dir: &Path) -> Result<(), String> {
+    verify_checksums(dir, &dir.join("SHA256SUMS"))
+}
+
+fn verify_checksums(dir: &Path, sums: &Path) -> Result<(), String> {
+    let text = std::fs::read_to_string(sums)
+        .map_err(|error| format!("read {}: {error}", sums.display()))?;
+    let base = sums.parent().unwrap_or(dir);
+    for (index, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut parts = line.split_whitespace();
+        let expected = parts
+            .next()
+            .ok_or_else(|| format!("bad checksum line {}", index + 1))?;
+        let name = parts
+            .next()
+            .ok_or_else(|| format!("bad checksum line {}", index + 1))?
+            .trim_start_matches('*');
+        let path = if Path::new(name).is_absolute() {
+            Path::new(name).to_path_buf()
+        } else {
+            base.join(name)
+        };
+        let output = std::process::Command::new("sha256sum")
+            .arg(&path)
+            .output()
+            .map_err(|error| format!("sha256sum {}: {error}", path.display()))?;
+        if !output.status.success() {
+            return Err(format!("checksum target is unreadable: {}", path.display()));
+        }
+        let actual = String::from_utf8_lossy(&output.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+        if actual != expected {
+            return Err(format!(
+                "checksum mismatch for {}: expected {expected}, got {actual}",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn directory_size(path: &Path) -> Result<u64, String> {
+    let mut total = 0u64;
+    let entries =
+        std::fs::read_dir(path).map_err(|error| format!("read {}: {error}", path.display()))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            total = total.saturating_add(directory_size(&path)?);
+        } else if let Ok(metadata) = path.metadata() {
+            total = total.saturating_add(metadata.len());
+        }
+    }
+    Ok(total)
+}
+
+fn df_free_kb(path: &Path) -> Result<u64, String> {
+    let output = std::process::Command::new("df")
+        .arg("-k")
+        .arg(path)
+        .output()
+        .map_err(|error| format!("df: {error}"))?;
+    if !output.status.success() {
+        return Err("df failed".to_owned());
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.lines().last().unwrap_or_default();
+    line.split_whitespace()
+        .nth(3)
+        .and_then(|value| value.parse().ok())
+        .ok_or_else(|| format!("unexpected df output: {line}"))
+}
+
+/// Snapshot the evidence files without deleting or moving the originals.
+pub fn collect_evidence(config: &Config, stamp: u64) -> Result<std::path::PathBuf, String> {
+    let dest = config.report_dir.join(format!("collect-{stamp}"));
+    if dest.exists() {
+        return Err(format!("collection destination exists: {}", dest.display()));
+    }
+    std::fs::create_dir_all(&dest)
+        .map_err(|error| format!("create {}: {error}", dest.display()))?;
+    let mut copied = Vec::new();
+    for name in [
+        "events.ndjson",
+        "events.ndjson.1",
+        "raw-frames.ndjson",
+        "raw-frames.ndjson.1",
+        "report.json",
+        "report.md",
+        "session-state.json",
+        "runner.log",
+    ] {
+        let source = config.report_dir.join(name);
+        if source.is_file() {
+            let target = dest.join(name);
+            std::fs::copy(&source, &target)
+                .map_err(|error| format!("copy {}: {error}", source.display()))?;
+            copied.push(target);
+        }
+    }
+    let summary = serde_json::json!({
+        "session_id": config.session_id,
+        "collected_at": stamp,
+        "files": copied,
+    });
+    std::fs::write(
+        dest.join("collect.json"),
+        serde_json::to_string_pretty(&summary).unwrap_or_default(),
+    )
+    .map_err(|error| format!("write collect.json: {error}"))?;
+    Ok(dest)
+}
+
 fn write_json_atomic<T: serde::Serialize>(path: &Path, value: &T) -> Result<(), String> {
     let json = serde_json::to_string_pretty(value)
         .map_err(|error| format!("serialize {}: {error}", path.display()))?;
@@ -729,17 +1189,36 @@ fn render_markdown(report: &SessionReport) -> String {
         ));
     }
     markdown.push_str("\n## Counters\n\n");
+    markdown.push_str(&format!("- raw RX total: {}\n", report.raw_rx_total));
     markdown.push_str(&format!(
-        "- incoming reports: {}\n",
-        report.incoming_reports
+        "- raw RX target sensor: {}\n",
+        report.raw_rx_sensor
     ));
-    markdown.push_str(&format!("- decoded reports: {}\n", report.decoded_reports));
     markdown.push_str(&format!(
-        "- fresh MQTT publications: {}\n",
-        report.fresh_publications
+        "- decoded target events: {}\n",
+        report.decoded_events
     ));
-    markdown.push_str(&format!("- losses: {}\n", report.losses));
-    markdown.push_str(&format!("- raw frames: {}\n", report.raw_frames));
+    markdown.push_str(&format!(
+        "- MQTT publications total: {}\n",
+        report.mqtt_publications_total
+    ));
+    markdown.push_str(&format!(
+        "- MQTT publications target sensor: {}\n",
+        report.mqtt_publications_sensor
+    ));
+    markdown.push_str(&format!(
+        "- retained ignored: {}\n",
+        report.retained_ignored
+    ));
+    markdown.push_str(&format!(
+        "- losses: {}\n",
+        report
+            .losses
+            .map(|losses| losses.to_string())
+            .unwrap_or_else(|| "unknown (no raw capture)".to_owned())
+    ));
+    markdown.push_str(&format!("- data quality: {:?}\n", report.data_quality));
+    markdown.push_str(&format!("- raw frames archived: {}\n", report.raw_frames));
     markdown.push_str(&format!(
         "- first temperature: {}\n",
         report.first_temperature_at.as_deref().unwrap_or("n/a")
@@ -855,4 +1334,49 @@ fn stable_hashes_equal(
         }
     }
     (compared > 0).then_some(true)
+}
+
+fn process_metrics(pid: u32) -> (Option<u64>, Option<u64>) {
+    let Ok(status) = std::fs::read_to_string(format!("/proc/{pid}/status")) else {
+        return (None, None);
+    };
+    let mut rss = None;
+    let mut vm = None;
+    for line in status.lines() {
+        if let Some(value) = line.strip_prefix("VmRSS:") {
+            rss = value.split_whitespace().next().and_then(|v| v.parse().ok());
+        } else if let Some(value) = line.strip_prefix("VmSize:") {
+            vm = value.split_whitespace().next().and_then(|v| v.parse().ok());
+        }
+    }
+    (rss, vm)
+}
+
+fn append_log(path: &Path, value: &Value, max_bytes: u64) {
+    use std::io::Write;
+    let line = match serde_json::to_string(value) {
+        Ok(line) => line,
+        Err(_) => return,
+    };
+    let size = std::fs::metadata(path)
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
+    if size.saturating_add(line.len() as u64 + 1) > max_bytes {
+        let rotated = path.with_extension("ndjson.1");
+        let _ = std::fs::rename(path, rotated);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
+fn is_report_type(message_type: &str) -> bool {
+    matches!(
+        message_type,
+        "attributeReport" | "commandDataReport" | "commandDataResponse" | "readResponse"
+    )
 }

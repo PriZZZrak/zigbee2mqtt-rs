@@ -18,16 +18,31 @@ fn arg(name: &str, fallback: Option<&str>) -> Option<String> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mode = args.first().map(String::as_str).unwrap_or("help");
-    let result = match mode {
-        "run" => run(),
-        "recover" => recover(),
-        "simulate" => simulate(),
-        "report" => report(),
+    match mode {
+        "status" => status(),
+        "start" => start(),
+        "stop" => stop(),
+        "collect" => collect(),
+        "backup" => backup(),
+        "install-hook" => hook_install(),
+        "check-hook" => hook_check(),
         _ => {
-            usage();
-            std::process::exit(2);
+            let result = match mode {
+                "run" => run(),
+                "recover" => recover(),
+                "simulate" => simulate(),
+                "report" => report(),
+                _ => {
+                    usage();
+                    std::process::exit(2);
+                }
+            };
+            finish(result);
         }
-    };
+    }
+}
+
+fn finish(result: Result<SessionReport, String>) {
     match result {
         Ok(report) => {
             println!(
@@ -39,6 +54,7 @@ fn main() {
                 Verdict::Pass => 0,
                 Verdict::Fail => 1,
                 Verdict::Inconclusive => 2,
+                Verdict::Limited => 4,
             });
         }
         Err(error) => {
@@ -48,9 +64,281 @@ fn main() {
     }
 }
 
+fn status() {
+    let path = match config_path() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let config = match Config::load(&path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    match std::fs::read_to_string(config.state_path()) {
+        Ok(text) => {
+            println!("{text}");
+            if text.contains("\"phase\": \"done\"") {
+                std::process::exit(0);
+            }
+            std::process::exit(0);
+        }
+        Err(error) => {
+            eprintln!(
+                "no session state at {}: {error}",
+                config.state_path().display()
+            );
+            std::process::exit(2);
+        }
+    }
+}
+
+fn start() {
+    let path = match config_path() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let config = match Config::load(&path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let lock = config.report_dir.join("session.lock");
+    if let Ok(text) = std::fs::read_to_string(&lock)
+        && let Some(pid) = text
+            .lines()
+            .next()
+            .and_then(|line| line.strip_prefix("pid="))
+            .and_then(|value| value.parse::<u32>().ok())
+        && std::path::Path::new(&format!("/proc/{pid}")).exists()
+    {
+        eprintln!("hil-runner: another session is active (pid {pid})");
+        std::process::exit(3);
+    }
+    let _ = std::fs::create_dir_all(&config.report_dir);
+    let log = config.report_dir.join("runner.log");
+    let stdout = match std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log)
+    {
+        Ok(file) => file,
+        Err(error) => {
+            eprintln!("hil-runner: open {}: {error}", log.display());
+            std::process::exit(3);
+        }
+    };
+    let stderr = match stdout.try_clone() {
+        Ok(file) => file,
+        Err(error) => {
+            eprintln!("hil-runner: clone log: {error}");
+            std::process::exit(3);
+        }
+    };
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(error) => {
+            eprintln!("hil-runner: current exe: {error}");
+            std::process::exit(3);
+        }
+    };
+    let child = std::process::Command::new("setsid")
+        .arg(exe)
+        .arg("run")
+        .arg("--config")
+        .arg(&path)
+        .stdin(std::process::Stdio::null())
+        .stdout(stdout)
+        .stderr(stderr)
+        .spawn();
+    match child {
+        Ok(child) => {
+            println!(
+                "{}",
+                serde_json::json!({"started": true, "pid": child.id(), "log": log})
+            );
+            std::process::exit(0);
+        }
+        Err(error) => {
+            eprintln!("hil-runner: start: {error}");
+            std::process::exit(3);
+        }
+    }
+}
+
+fn stop() {
+    let path = match config_path() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let config = match Config::load(&path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let _ = std::fs::write(config.report_dir.join("STOP"), b"stop\n");
+    println!("stop requested; the runner will roll back to Node.js");
+    std::process::exit(0);
+}
+
+fn hook_install() {
+    let config = match Config::load(&config_path().unwrap_or_default()) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(error) => {
+            eprintln!("hil-runner: current exe: {error}");
+            std::process::exit(3);
+        }
+    };
+    match hil_runner::install_hook(&hil_runner::hook::root_from_env(), &config, &exe) {
+        Ok(path) => {
+            println!("{}", serde_json::json!({"installed": path}));
+            std::process::exit(0);
+        }
+        Err(error) => {
+            eprintln!("hil-runner: install-hook: {error}");
+            std::process::exit(3);
+        }
+    }
+}
+
+fn hook_check() {
+    let config = match Config::load(&config_path().unwrap_or_default()) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    match hil_runner::check_hook(&hil_runner::hook::root_from_env(), &config) {
+        Ok(()) => {
+            println!("{}", serde_json::json!({"hook": "ok"}));
+            std::process::exit(0);
+        }
+        Err(error) => {
+            eprintln!("hil-runner: check-hook: {error}");
+            std::process::exit(3);
+        }
+    }
+}
+
+fn backup() {
+    let path = match config_path() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let config = match Config::load(&path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    match hil_runner::create_backup(&config, stamp) {
+        Ok(dest) => {
+            println!("{}", serde_json::json!({"backup": dest, "confirmed": true}));
+            std::process::exit(0);
+        }
+        Err(error) => {
+            eprintln!("hil-runner: backup: {error}");
+            std::process::exit(3);
+        }
+    }
+}
+
+fn collect() {
+    let path = match config_path() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let config = match Config::load(&path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("hil-runner: {error}");
+            std::process::exit(3);
+        }
+    };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    let dest = config.report_dir.join(format!("collect-{stamp}"));
+    if let Err(error) = std::fs::create_dir_all(&dest) {
+        eprintln!("hil-runner: create {}: {error}", dest.display());
+        std::process::exit(3);
+    }
+    let mut copied = Vec::new();
+    for name in [
+        "events.ndjson",
+        "events.ndjson.1",
+        "raw-frames.ndjson",
+        "raw-frames.ndjson.1",
+        "report.json",
+        "report.md",
+        "session-state.json",
+        "runner.log",
+    ] {
+        let source = config.report_dir.join(name);
+        if source.is_file() {
+            let target = dest.join(name);
+            if std::fs::copy(&source, &target).is_ok() {
+                copied.push(target);
+            }
+        }
+    }
+    if let Ok(output) = std::process::Command::new("logread").output() {
+        let _ = std::fs::write(dest.join("logread.txt"), output.stdout);
+    }
+    let summary = serde_json::json!({
+        "session_id": config.session_id,
+        "collected_at": stamp,
+        "files": copied,
+        "free_kb": config.min_free_kb,
+    });
+    let _ = std::fs::write(
+        dest.join("collect.json"),
+        serde_json::to_string_pretty(&summary).unwrap_or_default(),
+    );
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&summary).unwrap_or_default()
+    );
+    std::process::exit(0);
+}
+
 fn usage() {
     eprintln!(
-        "usage:\n  hil-runner run --config <session.json>\n  hil-runner recover --config <session.json>\n  hil-runner simulate --scenario <name> [--dir <path>]\n  hil-runner report --config <session.json>"
+        "usage:\n  hil-runner start   --config <session.json>\n  hil-runner status  --config <session.json>\n  hil-runner stop    --config <session.json>\n  hil-runner collect --config <session.json>\n  hil-runner backup  --config <session.json>\n  hil-runner install-hook --config <session.json>\n  hil-runner check-hook   --config <session.json>\n  hil-runner report  --config <session.json>\n  hil-runner recover --config <session.json>\n  hil-runner run     --config <session.json>   (requires HIL_APPROVED=1)\n  hil-runner simulate --scenario <name> [--dir <path>]"
     );
 }
 
@@ -104,12 +392,10 @@ fn simulate() -> Result<SessionReport, String> {
             let mut config = config.clone();
             config.orchestrator_heartbeat = Some(dir.join("absent-heartbeat"));
             let mut env = MockEnv::new(clock.clone(), &config);
-            env = env.script(vec![publication(
-                report_at,
-                &config.sensor_ieee,
-                25.4,
-                33.0,
-            )]);
+            env = env.script(vec![
+                raw(report_at - 100, &config.sensor_ieee, &[0x18]),
+                publication(report_at, &config.sensor_ieee, 25.4, 33.0),
+            ]);
             let clock_for_runner = clock.clone();
             return finish_simulation(config, &clock_for_runner, env);
         }
@@ -154,6 +440,15 @@ fn prepare_dir(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(&backup).map_err(|error| format!("create sim backup dir: {error}"))?;
     std::fs::write(backup.join("node-data.tar.gz"), b"simulated backup")
         .map_err(|error| format!("write sim backup: {error}"))?;
+    let sums = std::process::Command::new("sha256sum")
+        .arg("node-data.tar.gz")
+        .current_dir(&backup)
+        .output()
+        .map_err(|error| format!("sha256sum: {error}"))?;
+    std::fs::write(backup.join("SHA256SUMS"), sums.stdout)
+        .map_err(|error| format!("write sim checksums: {error}"))?;
+    std::fs::write(backup.join("CONFIRMED"), b"simulated\n")
+        .map_err(|error| format!("write sim confirmed: {error}"))?;
     Ok(())
 }
 
@@ -161,10 +456,15 @@ fn simulation_config(dir: &Path, scenario: &str) -> Config {
     let config = Config {
         session_id: format!("sim-{scenario}"),
         duration_s: 90 * 60,
-        poll_s: 60,
+        poll_s: 1,
+        health_s: 60,
+        publish_timeout_s: 15,
+        finish_on_confirmed: true,
+        max_log_bytes: 256 * 1024,
+        max_raw_bytes: 256 * 1024,
         report_after_s: 65 * 60,
         service_timeout_s: 90,
-        min_free_kb: 8 * 1024,
+        min_free_kb: 1536,
         mqtt_host: "localhost".to_owned(),
         base_topic: "zigbee2mqtt".to_owned(),
         serial_port: "/dev/ttyUSB0".to_owned(),
@@ -172,6 +472,10 @@ fn simulation_config(dir: &Path, scenario: &str) -> Config {
         node_data_dir: dir.join("data"),
         free_path: dir.join("data"),
         backup_dir: dir.join("backup"),
+        backup_checksums: None,
+        require_backup_checksums: true,
+        require_backup_confirmed: true,
+        backup_root: Some(dir.join("backups")),
         report_dir: dir.join("report"),
         node_service: "/etc/init.d/zigbee2mqtt".to_owned(),
         rust_service: "/etc/init.d/zigbee2mqtt-rs-hil".to_owned(),
@@ -180,7 +484,7 @@ fn simulation_config(dir: &Path, scenario: &str) -> Config {
         sensor_ieee: "0xa4c13887bf43cc0f".to_owned(),
         expected_pan_id: Some(0x1a62),
         expected_channel: Some(11),
-        raw_source: (scenario == "no-publish").then(|| dir.join("raw.ndjson")),
+        raw_source: Some(dir.join("raw.ndjson")),
         orchestrator_heartbeat: None,
         simulate_services: true,
     };

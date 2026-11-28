@@ -52,6 +52,7 @@ pub enum Scripted {
         at_ms: u64,
         ieee: String,
         payload: serde_json::Value,
+        retained: bool,
     },
     Raw {
         at_ms: u64,
@@ -79,6 +80,7 @@ pub struct MockEnv {
     pub services: Vec<(String, String)>,
     bridge_state: Option<String>,
     bridge_state_at: u64,
+    state_retained: bool,
     bridge_info_at: u64,
     bridge_devices_at: u64,
     pending_role: Option<&'static str>,
@@ -125,6 +127,7 @@ impl MockEnv {
             services: Vec::new(),
             bridge_state: Some("online".to_owned()),
             bridge_state_at: 0,
+            state_retained: true,
             bridge_info_at: 0,
             bridge_devices_at: 0,
             pending_role: None,
@@ -171,12 +174,14 @@ impl MockEnv {
                 }
                 self.bridge_state = Some("online".to_owned());
                 self.bridge_state_at = self.pending_at;
+                self.state_retained = false;
                 self.bridge_info_at = self.pending_at;
                 self.bridge_devices_at = self.pending_at;
             }
             Some("rust") => {
                 self.bridge_state = Some("online".to_owned());
                 self.bridge_state_at = self.pending_at;
+                self.state_retained = false;
                 self.bridge_info_at = self.pending_at;
                 self.bridge_devices_at = self.pending_at;
             }
@@ -208,6 +213,7 @@ impl MockEnv {
                             .retain(|holder| !holder.command.contains("zigbee2mqtt-rs"));
                         self.bridge_state = Some("offline".to_owned());
                         self.bridge_state_at = now;
+                        self.state_retained = false;
                     }
                     Fault::NodeAppears => {
                         self.node_alive = true;
@@ -220,6 +226,7 @@ impl MockEnv {
                     Fault::BridgeOffline => {
                         self.bridge_state = Some("offline".to_owned());
                         self.bridge_state_at = now;
+                        self.state_retained = false;
                     }
                     Fault::HashesChange => {
                         self.hashes
@@ -293,6 +300,7 @@ impl Environment for MockEnv {
         Ok(BridgeSnapshot {
             state: self.bridge_state.clone(),
             state_at_ms: self.bridge_state_at,
+            state_retained: self.state_retained,
             coordinator_ieee: Some(self.coordinator.clone()),
             pan_id: Some(self.pan_id),
             channel: Some(self.channel),
@@ -312,16 +320,23 @@ impl Environment for MockEnv {
                     at_ms,
                     ieee,
                     payload,
+                    retained,
                 } if *at_ms <= now => {
                     events.push(Event::Publication {
                         at_ms: *at_ms,
                         ieee: ieee.clone(),
                         payload: payload.clone(),
+                        retained: *retained,
                     });
                 }
                 Scripted::Raw { at_ms, ieee, bytes } if *at_ms <= now => events.push(Event::Raw {
                     at_ms: *at_ms,
                     ieee: ieee.clone(),
+                    endpoint: Some(1),
+                    cluster: None,
+                    message_type: Some("attributeReport".to_owned()),
+                    tsn: None,
+                    manufacturer_code: None,
                     bytes: bytes.clone(),
                 }),
                 _ => {}
@@ -354,6 +369,21 @@ pub fn publication(at_ms: u64, ieee: &str, temperature: f64, humidity: f64) -> S
     Scripted::Publication {
         at_ms,
         ieee: ieee.to_owned(),
+        retained: false,
+        payload: json!({
+            "temperature": temperature,
+            "humidity": humidity,
+            "battery": 35,
+            "linkquality": 163
+        }),
+    }
+}
+
+pub fn retained_publication(at_ms: u64, ieee: &str, temperature: f64, humidity: f64) -> Scripted {
+    Scripted::Publication {
+        at_ms,
+        ieee: ieee.to_owned(),
+        retained: true,
         payload: json!({
             "temperature": temperature,
             "humidity": humidity,

@@ -1,0 +1,891 @@
+{
+  "profile": "hil-2026-11-27",
+  "devices": {
+    "0xa4c13887bf43cc0f": {
+      "model": "SZ-T04",
+      "vendor": "Nous",
+      "description": "Temperature and humidity sensor with clock",
+      "source": "package",
+      "file": "nous.js",
+      "index": 3,
+      "exposes": [
+        {
+          "name": "temperature",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "humidity",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "battery",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "temperature_report_interval",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "humidity_report_interval",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "temperature_unit_convert",
+          "type": "enum",
+          "access": 3
+        },
+        {
+          "name": "temperature_alarm",
+          "type": "enum",
+          "access": 1
+        },
+        {
+          "name": "max_temperature",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "min_temperature",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "temperature_sensitivity",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "humidity_alarm",
+          "type": "enum",
+          "access": 1
+        },
+        {
+          "name": "max_humidity",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "min_humidity",
+          "type": "numeric",
+          "access": 3
+        },
+        {
+          "name": "humidity_sensitivity",
+          "type": "numeric",
+          "access": 3
+        }
+      ],
+      "toZigbee": {
+        "keys": [
+          "command",
+          "humidity_report_interval",
+          "humidity_sensitivity",
+          "max_humidity",
+          "max_temperature",
+          "min_humidity",
+          "min_temperature",
+          "read",
+          "reset",
+          "scene_add",
+          "scene_recall",
+          "scene_remove",
+          "scene_remove_all",
+          "scene_rename",
+          "scene_store",
+          "temperature_report_interval",
+          "temperature_sensitivity",
+          "temperature_unit_convert",
+          "write",
+          "zclcommand"
+        ],
+        "set": [
+          "command",
+          "humidity_report_interval",
+          "humidity_sensitivity",
+          "max_humidity",
+          "max_temperature",
+          "min_humidity",
+          "min_temperature",
+          "read",
+          "reset",
+          "scene_add",
+          "scene_recall",
+          "scene_remove",
+          "scene_remove_all",
+          "scene_rename",
+          "scene_store",
+          "temperature_report_interval",
+          "temperature_sensitivity",
+          "temperature_unit_convert",
+          "write",
+          "zclcommand"
+        ],
+        "get": []
+      },
+      "hasConfigure": true,
+      "hasOnEvent": true
+    },
+    "0x404ccafffe5c4ce0": {
+      "model": "L101Ze.v2",
+      "vendor": "Lytko",
+      "description": "Термостат тёплого пола Lytko 101 NS, Zigbee",
+      "source": "external",
+      "file": null,
+      "index": null,
+      "exposes": [
+        {
+          "name": null,
+          "type": "climate",
+          "access": null
+        },
+        {
+          "name": "sensor_type",
+          "type": "enum",
+          "access": 7
+        },
+        {
+          "name": "hysteresis",
+          "type": "numeric",
+          "access": 7
+        },
+        {
+          "name": "correction",
+          "type": "numeric",
+          "access": 7
+        },
+        {
+          "name": "current",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "power",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "energy",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "fault_reason",
+          "type": "enum",
+          "access": 1
+        },
+        {
+          "name": "fault_mask",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "fault_heating_while_off",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_heater_open",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_overcurrent",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_element_degraded",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_sensor",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_current_invalid",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_overload_trip",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "action",
+          "type": "enum",
+          "access": 1
+        },
+        {
+          "name": "contact",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "recovery",
+          "type": "binary",
+          "access": 3
+        }
+      ],
+      "toZigbee": {
+        "keys": [
+          "command",
+          "correction",
+          "hysteresis",
+          "local_temperature",
+          "occupied_heating_setpoint",
+          "read",
+          "recovery",
+          "reset",
+          "running_state",
+          "scene_add",
+          "scene_recall",
+          "scene_remove",
+          "scene_remove_all",
+          "scene_rename",
+          "scene_store",
+          "sensor_type",
+          "system_mode",
+          "write",
+          "zclcommand"
+        ],
+        "set": [
+          "command",
+          "correction",
+          "hysteresis",
+          "occupied_heating_setpoint",
+          "read",
+          "recovery",
+          "reset",
+          "scene_add",
+          "scene_recall",
+          "scene_remove",
+          "scene_remove_all",
+          "scene_rename",
+          "scene_store",
+          "sensor_type",
+          "system_mode",
+          "write",
+          "zclcommand"
+        ],
+        "get": [
+          "correction",
+          "hysteresis",
+          "local_temperature",
+          "occupied_heating_setpoint",
+          "running_state",
+          "sensor_type",
+          "system_mode"
+        ]
+      },
+      "hasConfigure": true,
+      "hasOnEvent": false
+    },
+    "0x1020bafffef50ee8": {
+      "model": "L101Ze.v2-TT",
+      "vendor": "Lytko",
+      "description": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+      "source": "external",
+      "file": null,
+      "index": null,
+      "exposes": [
+        {
+          "name": null,
+          "type": "climate",
+          "access": null
+        },
+        {
+          "name": "sensor_type",
+          "type": "enum",
+          "access": 7
+        },
+        {
+          "name": "hysteresis",
+          "type": "numeric",
+          "access": 7
+        },
+        {
+          "name": "correction",
+          "type": "numeric",
+          "access": 7
+        },
+        {
+          "name": "current",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "power",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "energy",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "fault_reason",
+          "type": "enum",
+          "access": 1
+        },
+        {
+          "name": "fault_mask",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "fault_heating_while_off",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_heater_open",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_overcurrent",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_element_degraded",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_sensor",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_current_invalid",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_overload_trip",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": null,
+          "type": "climate",
+          "access": null
+        },
+        {
+          "name": "sensor_type",
+          "type": "enum",
+          "access": 7
+        },
+        {
+          "name": "hysteresis",
+          "type": "numeric",
+          "access": 7
+        },
+        {
+          "name": "correction",
+          "type": "numeric",
+          "access": 7
+        },
+        {
+          "name": "current",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "power",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "energy",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "fault_reason",
+          "type": "enum",
+          "access": 1
+        },
+        {
+          "name": "fault_mask",
+          "type": "numeric",
+          "access": 1
+        },
+        {
+          "name": "fault_heating_while_off",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_heater_open",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_overcurrent",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_element_degraded",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_sensor",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_current_invalid",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "fault_overload_trip",
+          "type": "binary",
+          "access": 1
+        },
+        {
+          "name": "recovery",
+          "type": "binary",
+          "access": 3
+        }
+      ],
+      "toZigbee": {
+        "keys": [
+          "command",
+          "correction",
+          "decoupled",
+          "hysteresis",
+          "local_temperature",
+          "occupied_heating_setpoint",
+          "off_wait_time",
+          "on_time",
+          "read",
+          "recovery",
+          "reset",
+          "running_state",
+          "scene_add",
+          "scene_recall",
+          "scene_remove",
+          "scene_remove_all",
+          "scene_rename",
+          "scene_store",
+          "sensor_type",
+          "state",
+          "switch_type",
+          "system_mode",
+          "write",
+          "zclcommand"
+        ],
+        "set": [
+          "command",
+          "correction",
+          "decoupled",
+          "hysteresis",
+          "occupied_heating_setpoint",
+          "off_wait_time",
+          "on_time",
+          "read",
+          "recovery",
+          "reset",
+          "scene_add",
+          "scene_recall",
+          "scene_remove",
+          "scene_remove_all",
+          "scene_rename",
+          "scene_store",
+          "sensor_type",
+          "state",
+          "switch_type",
+          "system_mode",
+          "write",
+          "zclcommand"
+        ],
+        "get": [
+          "correction",
+          "decoupled",
+          "hysteresis",
+          "local_temperature",
+          "occupied_heating_setpoint",
+          "off_wait_time",
+          "on_time",
+          "running_state",
+          "sensor_type",
+          "state",
+          "switch_type",
+          "system_mode"
+        ]
+      },
+      "hasConfigure": true,
+      "hasOnEvent": false
+    }
+  },
+  "fromZigbee": [
+    {
+      "ieee": "0xa4c13887bf43cc0f",
+      "cluster": "manuSpecificTuya",
+      "type": "commandDataReport",
+      "data": {
+        "dpValues": [
+          {
+            "dp": 1,
+            "datatype": 2,
+            "data": [
+              0,
+              0,
+              0,
+              254
+            ]
+          },
+          {
+            "dp": 2,
+            "datatype": 2,
+            "data": [
+              0,
+              0,
+              0,
+              33
+            ]
+          },
+          {
+            "dp": 4,
+            "datatype": 2,
+            "data": [
+              0,
+              0,
+              0,
+              35
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "temperature": 25.4,
+          "humidity": 33,
+          "battery": 35
+        },
+        "calls": [
+          {
+            "op": "command",
+            "endpoint": 1,
+            "cluster": "manuSpecificTuya",
+            "command": "mcuSyncTime",
+            "payload": {
+              "payloadSize": 8,
+              "payload": [
+                107,
+                11,
+                45,
+                180,
+                107,
+                11,
+                101,
+                244
+              ]
+            },
+            "options": {}
+          }
+        ]
+      }
+    },
+    {
+      "ieee": "0x404ccafffe5c4ce0",
+      "cluster": "hvacThermostat",
+      "type": "attributeReport",
+      "data": {
+        "localTemp": 2887,
+        "occupiedHeatingSetpoint": 2800,
+        "systemMode": 0,
+        "runningState": 0
+      },
+      "expected": {
+        "result": {
+          "local_temperature": 28.87,
+          "occupied_heating_setpoint": 28,
+          "system_mode": "off",
+          "running_state": "idle"
+        },
+        "calls": []
+      }
+    },
+    {
+      "ieee": "0x1020bafffef50ee8",
+      "cluster": "hvacThermostat",
+      "type": "attributeReport",
+      "data": {
+        "localTemp": 2800,
+        "occupiedHeatingSetpoint": 2800,
+        "systemMode": 0,
+        "runningState": 0
+      },
+      "expected": {
+        "result": {
+          "local_temperature_l2": 28,
+          "occupied_heating_setpoint_l2": 28,
+          "system_mode_l2": "off",
+          "running_state_l2": "idle"
+        },
+        "calls": []
+      }
+    }
+  ],
+  "commands": [
+    {
+      "ieee": "0xa4c13887bf43cc0f",
+      "key": "temperature_report_interval",
+      "kind": "set",
+      "value": 30,
+      "expected": {
+        "result": null,
+        "calls": [
+          {
+            "op": "command",
+            "endpoint": 1,
+            "cluster": "manuSpecificTuya",
+            "command": "dataRequest",
+            "payload": {
+              "seq": 0,
+              "dpValues": [
+                {
+                  "dp": 17,
+                  "datatype": 2,
+                  "data": [
+                    0,
+                    0,
+                    0,
+                    30
+                  ]
+                }
+              ]
+            },
+            "options": {
+              "disableDefaultResponse": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ieee": "0x404ccafffe5c4ce0",
+      "key": "occupied_heating_setpoint",
+      "kind": "set",
+      "value": 28.5,
+      "expected": {
+        "result": {
+          "state": {
+            "occupied_heating_setpoint": 28.5
+          }
+        },
+        "calls": [
+          {
+            "op": "write",
+            "endpoint": 1,
+            "cluster": "hvacThermostat",
+            "attributes": {
+              "occupiedHeatingSetpoint": 2850
+            },
+            "options": {}
+          }
+        ]
+      }
+    },
+    {
+      "ieee": "0x404ccafffe5c4ce0",
+      "key": "local_temperature",
+      "kind": "get",
+      "expected": {
+        "result": null,
+        "calls": [
+          {
+            "op": "read",
+            "endpoint": 1,
+            "cluster": "hvacThermostat",
+            "attributes": [
+              "localTemp"
+            ],
+            "options": {}
+          }
+        ]
+      }
+    }
+  ],
+  "configure": [
+    {
+      "ieee": "0xa4c13887bf43cc0f",
+      "expected": {
+        "result": null,
+        "calls": [
+          {
+            "op": "bind",
+            "endpoint": 1,
+            "cluster": "genBasic",
+            "target": {
+              "type": "endpoint",
+              "ieeeAddr": "0x00124b0000000000",
+              "endpoint": 1
+            },
+            "options": {}
+          },
+          {
+            "op": "addCustomCluster",
+            "name": "genBasic"
+          },
+          {
+            "op": "addCustomCluster",
+            "name": "genGroups"
+          },
+          {
+            "op": "addCustomCluster",
+            "name": "genOnOff"
+          },
+          {
+            "op": "addCustomCluster",
+            "name": "genLevelCtrl"
+          },
+          {
+            "op": "addCustomCluster",
+            "name": "manuSpecificTuya2"
+          },
+          {
+            "op": "addCustomCluster",
+            "name": "manuSpecificTuya3"
+          },
+          {
+            "op": "read",
+            "endpoint": 1,
+            "cluster": "genBasic",
+            "attributes": [
+              "manufacturerName",
+              "zclVersion",
+              "appVersion",
+              "modelId",
+              "powerSource",
+              65534
+            ],
+            "options": {}
+          }
+        ]
+      }
+    },
+    {
+      "ieee": "0x404ccafffe5c4ce0",
+      "expected": {
+        "result": null,
+        "calls": [
+          {
+            "op": "bind",
+            "endpoint": 1,
+            "cluster": "hvacThermostat",
+            "target": {
+              "type": "endpoint",
+              "ieeeAddr": "0x00124b0000000000",
+              "endpoint": 1
+            },
+            "options": {}
+          },
+          {
+            "op": "bind",
+            "endpoint": 1,
+            "cluster": "haElectricalMeasurement",
+            "target": {
+              "type": "endpoint",
+              "ieeeAddr": "0x00124b0000000000",
+              "endpoint": 1
+            },
+            "options": {}
+          },
+          {
+            "op": "bind",
+            "endpoint": 1,
+            "cluster": "seMetering",
+            "target": {
+              "type": "endpoint",
+              "ieeeAddr": "0x00124b0000000000",
+              "endpoint": 1
+            },
+            "options": {}
+          },
+          {
+            "op": "read",
+            "endpoint": 1,
+            "cluster": "hvacThermostat",
+            "attributes": [
+              "localTemp",
+              "occupiedHeatingSetpoint",
+              "systemMode",
+              "runningState"
+            ],
+            "options": {}
+          },
+          {
+            "op": "read",
+            "endpoint": 1,
+            "cluster": "hvacThermostat",
+            "attributes": [
+              65280,
+              65281,
+              65282,
+              65285
+            ],
+            "options": {
+              "manufacturerCode": 30583
+            }
+          },
+          {
+            "op": "read",
+            "endpoint": 1,
+            "cluster": "haElectricalMeasurement",
+            "attributes": [
+              1288,
+              1295,
+              2048
+            ],
+            "options": {}
+          },
+          {
+            "op": "read",
+            "endpoint": 1,
+            "cluster": "seMetering",
+            "attributes": [
+              "currentSummDelivered"
+            ],
+            "options": {}
+          },
+          {
+            "op": "bind",
+            "endpoint": 3,
+            "cluster": "genBinaryInput",
+            "target": {
+              "type": "endpoint",
+              "ieeeAddr": "0x00124b0000000000",
+              "endpoint": 1
+            },
+            "options": {}
+          },
+          {
+            "op": "read",
+            "endpoint": 3,
+            "cluster": "genBinaryInput",
+            "attributes": [
+              "presentValue"
+            ],
+            "options": {}
+          }
+        ]
+      }
+    }
+  ]
+}

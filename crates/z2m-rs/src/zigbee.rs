@@ -168,10 +168,7 @@ impl Zigbee {
     /// Install the converter runtime used by the bridge. Definitions are
     /// prepared after the coordinator starts and before extensions resolve
     /// devices.
-    pub fn set_converter_dispatcher(
-        &self,
-        dispatcher: Arc<crate::converter::ConverterDispatcher>,
-    ) {
+    pub fn set_converter_dispatcher(&self, dispatcher: Arc<crate::converter::ConverterDispatcher>) {
         *self.converter_dispatcher.lock().unwrap() = Some(dispatcher);
     }
 
@@ -766,6 +763,16 @@ impl Zigbee {
         device.resolve_definition(false);
 
         let from_coordinator = device.zh.r#type() == DeviceType::Coordinator;
+        crate::util::hil_evidence::frame(
+            &payload.device.ieee_addr(),
+            payload.endpoint.ID,
+            &payload.cluster,
+            &payload.r#type,
+            payload.meta.zcl_transaction_sequence_number,
+            payload.meta.manufacturer_code,
+            &payload.meta.raw_data,
+            &payload.data,
+        );
         self.logger.lock().unwrap().debug(
             &format!(
                 "Received Zigbee message from '{}', type '{}', cluster '{}', data '{}' from endpoint {}{}{}",

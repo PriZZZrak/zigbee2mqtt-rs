@@ -37,7 +37,7 @@ impl SystemEnv {
     }
 
     fn parse_capture_line(&self, line: &str) {
-        let Some((topic, payload)) = line.split_once(' ') else {
+        let Some((topic, payload, retained)) = split_capture(line) else {
             return;
         };
         let now = now_ms();
@@ -53,6 +53,7 @@ impl SystemEnv {
                     let mut bridge = self.bridge.lock().unwrap();
                     bridge.state = Some(state.to_owned());
                     bridge.state_at_ms = now;
+                    bridge.state_retained = retained;
                 }
             }
             "bridge/info" => {
@@ -128,6 +129,7 @@ impl SystemEnv {
                     at_ms: now,
                     ieee,
                     payload,
+                    retained,
                 });
             }
         }
@@ -172,6 +174,7 @@ impl SystemEnv {
                 let ieee = value.get("ieee").and_then(Value::as_str).map(str::to_owned);
                 let bytes = value
                     .get("bytes")
+                    .or_else(|| value.get("rawData"))
                     .and_then(Value::as_str)
                     .map(|hex| {
                         (0..hex.len() / 2)
@@ -184,6 +187,23 @@ impl SystemEnv {
                 self.events.lock().unwrap().push(Event::Raw {
                     at_ms: at,
                     ieee,
+                    endpoint: value
+                        .get("endpoint")
+                        .and_then(Value::as_u64)
+                        .map(|value| value as u8),
+                    cluster: value.get("cluster").cloned(),
+                    message_type: value
+                        .get("messageType")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                    tsn: value
+                        .get("tsn")
+                        .and_then(Value::as_u64)
+                        .map(|value| value as u8),
+                    manufacturer_code: value
+                        .get("manufacturerCode")
+                        .and_then(Value::as_u64)
+                        .map(|value| value as u16),
                     bytes,
                 });
             }
@@ -358,7 +378,8 @@ fn spawn_capture(config: &Config) -> Result<(Child, Receiver<String>), String> {
         .arg(&config.mqtt_host)
         .arg("-t")
         .arg(topic)
-        .arg("-v")
+        .arg("-F")
+        .arg("%t\t%r\t%p")
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
@@ -384,4 +405,38 @@ fn now_ms() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0)
+}
+
+/// Parse `mosquitto_sub -F '%t\t%r\t%p'` output without confusing a payload
+/// containing spaces or tabs.
+fn split_capture(line: &str) -> Option<(&str, &str, bool)> {
+    let mut parts = line.splitn(3, '\t');
+    let (topic, retained, payload) = (parts.next()?, parts.next()?, parts.next()?);
+    Some((topic, payload, retained.trim() == "1"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_capture;
+
+    #[test]
+    fn capture_format_distinguishes_retained_and_live() {
+        assert_eq!(
+            split_capture("zigbee2mqtt/Датчик температуры\t1\t{\"temperature\":25.4}"),
+            Some((
+                "zigbee2mqtt/Датчик температуры",
+                "{\"temperature\":25.4}",
+                true
+            ))
+        );
+        assert_eq!(
+            split_capture("zigbee2mqtt/Датчик температуры\t0\t{\"temperature\":25.4}"),
+            Some((
+                "zigbee2mqtt/Датчик температуры",
+                "{\"temperature\":25.4}",
+                false
+            ))
+        );
+        assert_eq!(split_capture("no tabs"), None);
+    }
 }

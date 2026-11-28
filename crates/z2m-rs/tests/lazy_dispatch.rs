@@ -1,7 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use converter_artifact::{CacheConfig, FetchError, LazyConfig, ModuleFetcher, ModuleRecord};
+use converter_artifact::{
+    read_database, CacheConfig, FetchError, LazyConfig, ModuleFetcher, ModuleRecord,
+};
 use serde_json::json;
 use zigbee_apiarist::controller::database::{Database, DeviceType};
 use zigbee_apiarist::controller::model::device::{Device as ZhDevice, InterviewState};
@@ -237,6 +239,99 @@ async fn external_lytko_still_prepares_when_lazy_artifact_has_no_definition() {
         let prepared = dispatcher.prepare(&variant).await;
         assert!(prepared.is_ok(), "{model}: {prepared:?}");
         assert_eq!(prepared.unwrap().metadata.model, model);
+    }
+    dispatcher.shutdown().await;
+}
+
+/// Every device in the saved HIL profile must resolve to its exact definition:
+/// TS0601 -> SZ-T04 (nous.js #3), both Lytko variants -> their own external
+/// model. This is the regression for the 2026-11-27 D5Z false match and the
+/// external metadata cache collision.
+#[tokio::test]
+async fn hil_profile_selects_exact_definitions_for_all_devices() {
+    let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
+        return;
+    };
+    let artifact = PathBuf::from(artifact);
+    let external = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tools/bench/fixtures/external/L101Ze_z2m.js");
+    let profile =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hil-profile/database.db");
+    if !external.is_file() || !profile.is_file() {
+        return;
+    }
+    let work = temp("hil-profile");
+    let cache = work.join("cache");
+    let runtime_root = work.join("runtime");
+    let mut config = DispatcherConfig::new(
+        &artifact,
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.upstream/zigbee2mqtt/node_modules/zigbee-herdsman"),
+    );
+    config.runtime.external_path = external;
+    let transport: Arc<dyn z2m_rs::converter::ConverterTransport> =
+        Arc::new(z2m_rs::converter::OfflineMockTransport::new());
+    let dispatcher = ConverterDispatcher::start_lazy(
+        config,
+        transport,
+        LazyConfig {
+            artifact_dir: artifact.clone(),
+            cache: CacheConfig::new(&cache),
+            host_abi: 1,
+            engine: "quickjs-oxide".to_owned(),
+            engine_version: "0.5.0".to_owned(),
+        },
+        profile.clone(),
+        Arc::new(Source { dir: artifact }),
+        runtime_root,
+        true,
+    )
+    .await
+    .unwrap();
+
+    let records = read_database(&profile).unwrap();
+    assert_eq!(records.len(), 3);
+    let mut expected = std::collections::BTreeMap::new();
+    expected.insert("0xa4c13887bf43cc0f", "SZ-T04");
+    expected.insert("0x404ccafffe5c4ce0", "L101Ze.v2");
+    expected.insert("0x1020bafffef50ee8", "L101Ze.v2-TT");
+
+    inject_database(Arc::new(std::sync::Mutex::new(Database::open(
+        work.join("probe.db"),
+    ))));
+    ZhDevice::reset_cache();
+    for (index, record) in records.iter().enumerate() {
+        let device_type = match record.r#type.as_deref() {
+            Some("Router") => DeviceType::Router,
+            Some("EndDevice") => DeviceType::EndDevice,
+            other => panic!("unexpected device type {other:?}"),
+        };
+        let zh = ZhDevice::create(
+            device_type,
+            &record.ieee_addr,
+            0x2000 + index as u16,
+            record.manufacturer_id.map(|id| id as u16),
+            record.manufacturer_name.clone(),
+            record.power_source.clone(),
+            record.model_id.clone(),
+            InterviewState::Successful,
+            None,
+        )
+        .unwrap();
+        for endpoint in &record.endpoints {
+            if let Some(id) = endpoint.id {
+                let _ = zh.create_endpoint(id);
+            }
+        }
+        let prepared = dispatcher.prepare(&zh).await;
+        assert!(prepared.is_ok(), "{}: {prepared:?}", record.ieee_addr);
+        let prepared = prepared.unwrap();
+        assert_eq!(
+            prepared.metadata.model,
+            *expected.get(record.ieee_addr.as_str()).unwrap(),
+            "{} definition mismatch",
+            record.ieee_addr
+        );
     }
     dispatcher.shutdown().await;
 }

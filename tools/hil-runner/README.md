@@ -12,8 +12,9 @@ reads `/proc` and MQTT, and checks disk/configuration hashes.
 
 ## Safety invariants
 
-- Preflight verifies the backup directory (not under `/tmp`), free space,
-  Node.js baseline, the serial-port owner and the configuration hashes before
+- Preflight verifies a non-`/tmp` backup directory with `SHA256SUMS` and a
+  `CONFIRMED` marker, free space (1.5 MiB protected on the 3.8 MiB overlay),
+  Node.js baseline, the serial-port owner and configuration hashes before
   anything is stopped.
 - Node.js and Rust must never hold the serial port together. The runner
   refuses to start if Rust already owns it and aborts if Node reappears.
@@ -24,8 +25,12 @@ reads `/proc` and MQTT, and checks disk/configuration hashes.
   the session; a stale orchestrator heartbeat is only a note.
 - `recover` (also usable from a boot hook) always stops Rust, waits for the
   port, starts Node.js and verifies online/coordinator/configuration.
+- `install-hook`/`check-hook` install and verify the `S99hil-recover` boot
+  hook; `check-hook` is covered by an offline temp-root test. `setsid` alone
+  is not accepted as reboot recovery.
 - No device reads, writes, `permit_join`, reporting changes, channel/PAN
-  changes, `StartCommissioning` or NV restore are implemented.
+  changes, `StartCommissioning` or NV restore are implemented. The target
+  sensor is never polled.
 
 ## Build
 
@@ -48,6 +53,17 @@ See `session.example.json`. Important paths:
 - `data_dir` — Rust data directory (may be `/tmp` in the approved HIL setup);
 - `rust_service` — the temporary HIL init for the Rust binary;
 - `sensor_ieee` — the sleepy sensor whose slow report is expected.
+
+## Operator modes
+
+`start` (detached), `status`, `stop`, `collect`, `backup`, `report`,
+`install-hook`, `check-hook`, `recover`; `run` is the foreground worker and
+requires `HIL_APPROVED=1`. A lock file prevents two sessions. `collect`
+snapshots events/raw/report/`logread` without deleting the originals.
+
+The HIL Rust init (`hil-rust.init.example`) exports `Z2M_HIL_EVIDENCE` to a
+tmpfs file and bounds it with `Z2M_HIL_EVIDENCE_MAX`; point `raw_source` at
+that file. The runner archives consumed target frames into `report/`.
 
 ## Running (only with approval)
 
@@ -86,16 +102,27 @@ counts, losses, first temperature/humidity timestamp, RX→MQTT latency
 verification (Node online, coordinator, config unchanged, port owner) and the
 verdict:
 
-- `PASS` — a fresh temperature/humidity publication was observed and rollback
-  verified;
-- `FAIL` — fatal condition, missing publication after a received report, or
-  rollback verification failed;
-- `INCONCLUSIVE` — no slow sensor report inside the window (the sensor is
-  never forced to report).
+- `PASS` — with raw capture: a target-sensor (`sensor_ieee`) ZCL report was
+  decoded and published, `losses == 0`, rollback verified;
+- `FAIL` — fatal condition, target-sensor report without a fresh publication,
+  target-sensor loss, or rollback verification failed;
+- `INCONCLUSIVE` — no target-sensor raw report/publication inside the window
+  (the sensor is never forced to report);
+- `LIMITED` — a fresh target-sensor publication exists but no raw capture;
+  losses are unknown, never claimed as zero.
 
-Raw ZCL frames are read from the optional `raw_source` NDJSON
-(`{"at":ms,"ieee":"0x…","bytes":"hex"}`) and copied to
-`report/raw-frames.ndjson` for offline replay.
+Counters are separate: `raw_rx_total`, `raw_rx_sensor`, `decoded_events`,
+`mqtt_publications_total`, `mqtt_publications_sensor`, `retained_ignored`,
+`losses` (`null` without raw) and `data_quality`. Retained MQTT replays are
+ignored using `mosquitto_sub -F '%t\t%r\t%p'`; foreign devices never affect
+the verdict.
+
+Raw ZCL frames are read from the optional `raw_source` NDJSON. The bridge
+recorder writes `{"at":ms,"type":"frame","ieee":"0x…","endpoint":1,
+"cluster":"…","messageType":"…","tsn":…,"manufacturerCode":…,"rawData":"hex",
+"data":{...}}` when the Rust HIL init exports `Z2M_HIL_EVIDENCE`; the runner
+also accepts the legacy `{"at":ms,"ieee":"0x…","bytes":"hex"}` shape and
+copies consumed frames to `report/raw-frames.ndjson` for offline replay.
 
 ## Offline simulations
 

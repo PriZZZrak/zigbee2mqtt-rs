@@ -16,6 +16,7 @@
 
 pub mod config;
 pub mod env;
+pub mod hook;
 pub mod mock;
 pub mod model;
 pub mod runner;
@@ -23,7 +24,12 @@ pub mod system;
 
 pub use config::Config;
 pub use env::{BridgeSnapshot, Clock, Environment, Event, Holder, ServiceAction, SystemClock};
-pub use mock::{Fault, MockClock, MockEnv, Scripted, fault, publication, raw};
-pub use model::{DeviceInfo, Latency, Phase, RollbackStatus, SessionReport, SessionState, Verdict};
-pub use runner::{Runner, iso8601, recover};
+pub use hook::{check as check_hook, install as install_hook};
+pub use mock::{
+    Fault, MockClock, MockEnv, Scripted, fault, publication, raw, retained_publication,
+};
+pub use model::{
+    DataQuality, DeviceInfo, Latency, Phase, RollbackStatus, SessionReport, SessionState, Verdict,
+};
+pub use runner::{Runner, collect_evidence, create_backup, iso8601, recover};
 pub use system::SystemEnv;

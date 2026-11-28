@@ -292,6 +292,11 @@ impl Receive {
             return;
         }
         let definition = definition.unwrap();
+        crate::util::hil_evidence::definition(
+            &device.entity_id().key(),
+            &definition.model,
+            &definition.vendor,
+        );
 
         let r#type = data["type"].as_str().unwrap_or_default().to_string();
         let cluster = data["cluster"].as_str().unwrap_or_default().to_string();
@@ -362,6 +367,11 @@ impl Receive {
                 }
                 Ok(None) => {}
                 Err(error) => {
+                    crate::util::hil_evidence::error(
+                        &device.entity_id().key(),
+                        "fromZigbee",
+                        &error.to_string(),
+                    );
                     self.logger.lock().unwrap().error(
                         &format!("Exception while calling fromZigbee converter: {error}}}"),
                         "z2m",
@@ -377,13 +387,22 @@ impl Receive {
                 .map(|zh| zh.gen_basic())
                 .unwrap_or(Value::Null);
             for error in zigbee_converters::utils::post_process_converted_from_zigbee_message(
-                &definition, map, &options, &basic,
+                &definition,
+                map,
+                &options,
+                &basic,
             ) {
                 self.logger.lock().unwrap().error(&error, "z2m");
             }
         }
 
         if !utils::object_is_empty(&payload) {
+            crate::util::hil_evidence::decoded(
+                &device.entity_id().key(),
+                &definition.model,
+                &cluster,
+                &payload,
+            );
             self.publish(device, payload, None).await;
         } else if self.applied()["advanced"]["last_seen"]
             .as_str()
@@ -437,6 +456,7 @@ impl Receive {
 
     /// Upstream debounce/throttle callbacks publish through `publishEntityState`.
     async fn publish_now(&self, device: Arc<dyn Entity>, payload: Value, reason: Option<String>) {
+        crate::util::hil_evidence::publish(&device.entity_id().key(), &device.name(), &payload);
         (self.publish_entity_state)(device, payload, reason).await;
     }
 
@@ -546,9 +566,7 @@ impl crate::extension::extension::Extension for Receive {
         &self.context
     }
 
-    fn start(
-        self: Arc<Self>,
-    ) -> crate::extension::extension::ExtensionFuture {
+    fn start(self: Arc<Self>) -> crate::extension::extension::ExtensionFuture {
         let this = self.clone();
         Box::pin(async move {
             this.attach(this.context.key);
