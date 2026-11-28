@@ -7,9 +7,9 @@ use serde_json::{json, Value};
 
 use z2m_rs::controller::Controller;
 use z2m_rs::event_bus::EventBus;
+use z2m_rs::extension::frontend::windfront_assets_dir;
 use z2m_rs::mqtt::Mqtt;
 use z2m_rs::state::State;
-use z2m_rs::extension::frontend::windfront_assets_dir;
 use z2m_rs::util::logger::Logger;
 use z2m_rs::util::onboarding;
 use z2m_rs::util::settings::Settings;
@@ -53,12 +53,8 @@ async fn main() {
             .map(|dir| dir.join("onboarding"))
             .filter(|dir| dir.is_dir())
             .unwrap_or_else(|| data_path.join("onboarding"));
-        if let Err(error) = onboarding::run_server(
-            settings.clone(),
-            data_path.clone(),
-            static_dir,
-        )
-        .await
+        if let Err(error) =
+            onboarding::run_server(settings.clone(), data_path.clone(), static_dir).await
         {
             eprintln!("Failed to start onboarding server: {error}");
             std::process::exit(1);
@@ -68,7 +64,9 @@ async fn main() {
 
     let errors = settings.lock().unwrap().validate();
     if !errors.is_empty() {
-        eprintln!("Refusing to start because configuration is not valid, found the following errors:");
+        eprintln!(
+            "Refusing to start because configuration is not valid, found the following errors:"
+        );
         for error in &errors {
             eprintln!("- {error}");
         }
@@ -116,48 +114,31 @@ async fn main() {
         Box::pin(async move { std::process::exit(code) })
     }));
 
-    match z2m_rs::converter::startup::install_from_env(&zigbee, &data_path).await {
+    match z2m_rs::converter::startup::install_from_env(&zigbee, &data_path, &applied).await {
         Ok(true) => controller
             .logger
             .lock()
             .unwrap()
             .info("Lazy converter runtime enabled", "z2m"),
         Ok(false) => {}
-        Err(error) => controller.logger.lock().unwrap().error(
-            &format!("Lazy converter runtime disabled: {error}"),
-            "z2m",
-        ),
-    }
-
-    match z2m_rs::converter::startup::install_from_env(&zigbee, &data_path).await {
-        Ok(true) => controller
+        Err(error) => controller
             .logger
             .lock()
             .unwrap()
-            .info("Lazy converter runtime enabled", "z2m"),
-        Ok(false) => {}
-        Err(error) => controller.logger.lock().unwrap().error(
-            &format!("Lazy converter runtime disabled: {error}"),
-            "z2m",
-        ),
+            .error(&format!("Lazy converter runtime disabled: {error}"), "z2m"),
     }
 
     if let Err(error) = controller.start().await {
-        controller
-            .logger
-            .lock()
-            .unwrap()
-            .error(&error, "z2m");
+        controller.logger.lock().unwrap().error(&error, "z2m");
         controller.stop(false, 1).await;
         return;
     }
 
     if let Err(error) = tokio::signal::ctrl_c().await {
-        controller
-            .logger
-            .lock()
-            .unwrap()
-            .error(&format!("Failed to listen for shutdown signal: {error}"), "z2m");
+        controller.logger.lock().unwrap().error(
+            &format!("Failed to listen for shutdown signal: {error}"),
+            "z2m",
+        );
     }
     controller.stop(false, 0).await;
 }

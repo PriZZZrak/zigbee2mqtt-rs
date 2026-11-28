@@ -74,11 +74,25 @@ pub struct DefinitionMetadata {
     meta: Value,
 }
 
+/// Exact location of a prepared definition inside a package module. Upstream
+/// `findDefinition` (`zigbee-herdsman-converters/dist/index.js`) receives the
+/// module and index from `findByDevice`; the lazy path must carry both so a
+/// later `fromZigbee`/`onEvent` job does not fall back to the first
+/// `models-index.json` candidate for the device modelID.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DefinitionLocator {
+    /// `devices/<file>.js` relative to the artifact root; `None` for external.
+    pub file: Option<String>,
+    /// Zero-based index in the module `definitions` array.
+    pub index: Option<u32>,
+}
+
 #[derive(Clone, Debug)]
 pub struct PreparedDefinition {
     pub definition: DefinitionRef,
     pub metadata: DefinitionMetadata,
     pub source: String,
+    pub locator: DefinitionLocator,
     /// Model key used to locate the definition in the runtime (the device
     /// modelID / zigbeeModel that matched the index).
     pub lookup_model: String,
@@ -342,37 +356,101 @@ impl ConverterDispatcher {
         }
     }
 
-    fn definition_spec(source: &str, model: &str) -> Value {
-        json!({"source": source, "model": model})
+    fn definition_spec(source: &str, model: &str, locator: &DefinitionLocator) -> Value {
+        let mut spec = json!({"source": source, "model": model});
+        if let Some(file) = &locator.file {
+            spec["file"] = json!(file);
+        }
+        if let Some(index) = locator.index {
+            spec["index"] = json!(index);
+        }
+        spec
     }
 
-    fn base_scenario(&self, source: &str, model: &str) -> Map<String, Value> {
+    fn base_scenario(
+        &self,
+        source: &str,
+        model: &str,
+        locator: &DefinitionLocator,
+    ) -> Map<String, Value> {
         let mut scenario = Map::new();
         scenario.insert(
             "definition".to_owned(),
-            Self::definition_spec(source, model),
+            Self::definition_spec(source, model, locator),
         );
         scenario.insert("__useHostReadResult".to_owned(), json!(true));
         scenario
     }
 
     /// Prepare (evaluate and merge) a definition in the JS realm and expose it
-    /// as an ordinary Definition for the existing extensions.
+    /// as an ordinary Definition for the existing extensions. When the lazy
+    /// loader resolved the device, the exact module and index are carried into
+    /// the runtime so bootstrap does not guess a different catalog entry.
     pub async fn prepare(self: &Arc<Self>, zh: &ZhDevice) -> Result<PreparedDefinition, String> {
-        self.prepare_with_file(zh, None).await
+        let resolution = {
+            let lazy = self.lazy.lock().unwrap();
+            lazy.as_ref().map(|lazy| lazy.resolve(&device_profile(zh)))
+        };
+        match resolution {
+            Some(Some(resolution)) => {
+                self.prepare_with_locator(
+                    zh,
+                    DefinitionLocator {
+                        file: Some(runtime_definition_file(&resolution.file.path)),
+                        index: Some(resolution.file_index),
+                    },
+                )
+                .await
+            }
+            // A configured lazy loader that found no catalog entry must not
+            // fall back to the first same-model catalog file: upstream
+            // `findByDevice` returns undefined and the device stays
+            // definition-less. Only an external definition may still match.
+            Some(None) => {
+                if self.config.prefer_external
+                    && !self.config.runtime.external_path.as_os_str().is_empty()
+                {
+                    self.prepare_with_sources(zh, DefinitionLocator::default(), &["external"])
+                        .await
+                } else {
+                    Err(format!(
+                        "no definition for '{}'",
+                        zh.model_id().unwrap_or_default()
+                    ))
+                }
+            }
+            None => {
+                self.prepare_with_locator(zh, DefinitionLocator::default())
+                    .await
+            }
+        }
     }
 
-    /// Prepare a definition with an explicit artifact module file. The lazy
-    /// loader uses this so bootstrap does not fall back to an unselected
-    /// catalog file.
+    /// Prepare a definition with an explicit artifact module file. Kept for
+    /// callers that do not know the index; the lazy path uses
+    /// [`Self::prepare_with_locator`].
     pub async fn prepare_with_file(
         self: &Arc<Self>,
         zh: &ZhDevice,
         definition_file: Option<&str>,
     ) -> Result<PreparedDefinition, String> {
-        let model = zh
-            .model_id()
-            .ok_or_else(|| "device has no modelID".to_owned())?;
+        self.prepare_with_locator(
+            zh,
+            DefinitionLocator {
+                file: definition_file.map(str::to_owned),
+                index: None,
+            },
+        )
+        .await
+    }
+
+    /// Prepare a definition addressed by module file and index. The pair is
+    /// forwarded to every later converter job for this definition.
+    pub async fn prepare_with_locator(
+        self: &Arc<Self>,
+        zh: &ZhDevice,
+        locator: DefinitionLocator,
+    ) -> Result<PreparedDefinition, String> {
         let sources: &[&str] = if self.config.prefer_external
             && !self.config.runtime.external_path.as_os_str().is_empty()
         {
@@ -380,8 +458,28 @@ impl ConverterDispatcher {
         } else {
             &["package"]
         };
-        let cache_key =
-            |source: &str| format!("{source}|{}|{model}", definition_file.unwrap_or_default());
+        self.prepare_with_sources(zh, locator, sources).await
+    }
+
+    async fn prepare_with_sources(
+        self: &Arc<Self>,
+        zh: &ZhDevice,
+        locator: DefinitionLocator,
+        sources: &[&str],
+    ) -> Result<PreparedDefinition, String> {
+        let model = zh
+            .model_id()
+            .ok_or_else(|| "device has no modelID".to_owned())?;
+        let cache_key = |source: &str| {
+            format!(
+                "{source}|{}|{}|{model}",
+                locator.file.as_deref().unwrap_or_default(),
+                locator
+                    .index
+                    .map(|index| index.to_string())
+                    .unwrap_or_default()
+            )
+        };
         for source in sources {
             if let Some(cached) = self
                 .prepared_cache
@@ -395,15 +493,12 @@ impl ConverterDispatcher {
         }
         let mut last_error = String::new();
         for source in sources {
-            let mut scenario = self.base_scenario(source, &model);
-            if let Some(file) = definition_file {
-                if let Some(definition) = scenario
-                    .get_mut("definition")
-                    .and_then(Value::as_object_mut)
-                {
-                    definition.insert("file".to_owned(), json!(file));
-                }
-            }
+            let scenario_locator = if *source == "external" {
+                DefinitionLocator::default()
+            } else {
+                locator.clone()
+            };
+            let mut scenario = self.base_scenario(source, &model, &scenario_locator);
             scenario.insert("id".to_owned(), json!("bridge-prepare"));
             scenario.insert("kind".to_owned(), json!("prepare"));
             scenario.insert("__metadata".to_owned(), json!(true));
@@ -430,11 +525,18 @@ impl ConverterDispatcher {
             };
             let metadata_value = result.get("result").cloned().unwrap_or(Value::Null);
             let metadata = parse_metadata(&metadata_value)?;
-            let definition = build_definition(Arc::clone(self), source, &model, &metadata);
+            let definition = build_definition(
+                Arc::clone(self),
+                source,
+                &model,
+                &scenario_locator,
+                &metadata,
+            );
             let prepared = PreparedDefinition {
                 definition,
                 metadata,
                 source: (*source).to_owned(),
+                locator: scenario_locator,
                 lookup_model: model.clone(),
             };
             if prepared.metadata.static_exposes {
@@ -460,17 +562,7 @@ impl ConverterDispatcher {
         for device in zigbee.devices_iterator(|device| {
             device.r#type() != zigbee_apiarist::controller::database::DeviceType::Coordinator
         }) {
-            let definition_file = self
-                .lazy
-                .lock()
-                .unwrap()
-                .as_ref()
-                .and_then(|lazy| lazy.resolve(&device_profile(&device.zh)))
-                .map(|resolution| runtime_definition_file(&resolution.file.path));
-            match self
-                .prepare_with_file(&device.zh, definition_file.as_deref())
-                .await
-            {
+            match self.prepare(&device.zh).await {
                 Ok(prepared) => {
                     zigbee
                         .converters()
@@ -506,12 +598,13 @@ impl ConverterDispatcher {
         &self,
         source: &str,
         model: &str,
+        locator: &DefinitionLocator,
         data: ConvertData,
         publish: PublishCallback,
         options: Value,
         meta: ConvertMeta,
     ) -> Result<(Option<Value>, converter_runtime::JobMetrics), String> {
-        let mut scenario = self.base_scenario(source, model);
+        let mut scenario = self.base_scenario(source, model, locator);
         scenario.insert("id".to_owned(), json!("bridge-from-zigbee"));
         scenario.insert("kind".to_owned(), json!("fromZigbee"));
         scenario.insert("device".to_owned(), device_spec(&data.device));
@@ -553,6 +646,7 @@ impl ConverterDispatcher {
         &self,
         source: &str,
         model: &str,
+        locator: &DefinitionLocator,
         kind: &str,
         target: ToTarget,
         key: String,
@@ -572,7 +666,7 @@ impl ConverterDispatcher {
             .clone()
             .map(|device| device_spec(&device))
             .unwrap_or_else(|| endpoint_device_spec(&endpoint));
-        let mut scenario = self.base_scenario(source, model);
+        let mut scenario = self.base_scenario(source, model, locator);
         scenario.insert("id".to_owned(), json!("bridge-to-zigbee"));
         scenario.insert("kind".to_owned(), json!(kind));
         scenario.insert("device".to_owned(), device);
@@ -612,9 +706,10 @@ impl ConverterDispatcher {
         &self,
         source: &str,
         model: &str,
+        locator: &DefinitionLocator,
         device: Arc<ZhDevice>,
     ) -> Result<converter_runtime::JobMetrics, String> {
-        let mut scenario = self.base_scenario(source, model);
+        let mut scenario = self.base_scenario(source, model, locator);
         scenario.insert("id".to_owned(), json!("bridge-configure"));
         scenario.insert("kind".to_owned(), json!("configure"));
         scenario.insert("device".to_owned(), device_spec(&device));
@@ -630,6 +725,7 @@ impl ConverterDispatcher {
         &self,
         source: &str,
         model: &str,
+        locator: &DefinitionLocator,
         device: Arc<ZhDevice>,
         event: OnEventEvent,
     ) -> Result<(), String> {
@@ -644,7 +740,7 @@ impl ConverterDispatcher {
             OnEventEvent::DeviceOptionsChanged { .. } => ("deviceOptionsChanged", None),
             OnEventEvent::Stop { .. } => ("stop", None),
         };
-        let mut scenario = self.base_scenario(source, model);
+        let mut scenario = self.base_scenario(source, model, locator);
         scenario.insert("id".to_owned(), json!("bridge-on-event"));
         scenario.insert("kind".to_owned(), json!("onEvent"));
         scenario.insert("eventType".to_owned(), json!(event_type));
@@ -683,6 +779,7 @@ impl ConverterDispatcher {
             .clone()
             .ok_or_else(|| "runtime root not configured".to_owned())?;
         let profile = device_profile(zh);
+        let has_catalog_definition = lazy.resolve(&profile).is_some();
         let lazy_for_task = Arc::clone(&lazy);
         let device = tokio::task::spawn_blocking(move || {
             let device = lazy_for_task.load_device(&profile, fetcher.as_ref(), true)?;
@@ -690,10 +787,26 @@ impl ConverterDispatcher {
             Ok::<_, converter_artifact::ArtifactError>(device)
         })
         .await
-        .map_err(|error| format!("pairing task: {error}"))?
-        .map_err(|error| error.to_string())?;
-        self.prepare_with_file(zh, Some(&runtime_definition_file(&device.file)))
-            .await
+        .map_err(|error| format!("pairing task: {error}"))?;
+        match device {
+            Ok(device) => {
+                self.prepare_with_locator(
+                    zh,
+                    DefinitionLocator {
+                        file: Some(runtime_definition_file(&device.file)),
+                        index: Some(device.index),
+                    },
+                )
+                .await
+            }
+            // A device that only exists in an external converter has no
+            // catalog module to fetch; let the external source match it.
+            Err(error) if !has_catalog_definition => self
+                .prepare(zh)
+                .await
+                .map_err(|external| format!("{error}; {external}")),
+            Err(error) => Err(error.to_string()),
+        }
     }
 
     /// Stop the old worker, fail pending work explicitly and create a fresh
@@ -915,6 +1028,7 @@ fn build_definition(
     dispatcher: Arc<ConverterDispatcher>,
     source: &str,
     model: &str,
+    locator: &DefinitionLocator,
     metadata: &DefinitionMetadata,
 ) -> DefinitionRef {
     let mut definition = Definition::new(&metadata.model, &metadata.vendor, &metadata.description);
@@ -933,6 +1047,7 @@ fn build_definition(
         let dispatcher = Arc::clone(&dispatcher);
         let source = source.to_owned();
         let model = model.to_owned();
+        let locator = locator.clone();
         let cluster = cluster.clone();
         let types = types.clone();
         definition.from_zigbee.push(FromZigbeeConverter {
@@ -942,9 +1057,10 @@ fn build_definition(
                 let dispatcher = Arc::clone(&dispatcher);
                 let source = source.clone();
                 let model = model.clone();
+                let locator = locator.clone();
                 Box::pin(async move {
                     dispatcher
-                        .from_zigbee(&source, &model, data, publish, options, meta)
+                        .from_zigbee(&source, &model, &locator, data, publish, options, meta)
                         .await
                         .map(|(converted, _)| converted)
                 })
@@ -956,6 +1072,7 @@ fn build_definition(
         let dispatcher = Arc::clone(&dispatcher);
         let source = source.to_owned();
         let model = model.to_owned();
+        let locator = locator.clone();
         let keys = keys.clone();
         definition.to_zigbee.push(ToZigbeeConverter {
             key: keys,
@@ -964,13 +1081,15 @@ fn build_definition(
                 let dispatcher = Arc::clone(&dispatcher);
                 let source = source.clone();
                 let model = model.clone();
+                let locator = locator.clone();
                 move |target, key, value, meta| {
                     let dispatcher = Arc::clone(&dispatcher);
                     let source = source.clone();
                     let model = model.clone();
+                    let locator = locator.clone();
                     Box::pin(async move {
                         dispatcher
-                            .to_zigbee(&source, &model, "set", target, key, value, meta)
+                            .to_zigbee(&source, &model, &locator, "set", target, key, value, meta)
                             .await
                             .map(|(result, _)| result)
                     })
@@ -984,9 +1103,10 @@ fn build_definition(
                     let dispatcher = Arc::clone(&dispatcher);
                     let source = source.clone();
                     let model = model.clone();
+                    let locator = locator.clone();
                     Box::pin(async move {
                         dispatcher
-                            .to_zigbee(&source, &model, "get", target, key, value, meta)
+                            .to_zigbee(&source, &model, &locator, "get", target, key, value, meta)
                             .await
                             .map(|(result, _)| result)
                     })
@@ -999,13 +1119,15 @@ fn build_definition(
         let dispatcher = Arc::clone(&dispatcher);
         let source = source.to_owned();
         let model = model.to_owned();
+        let locator = locator.clone();
         definition.configure = Some(Arc::new(move |device, _coordinator, _definition| {
             let dispatcher = Arc::clone(&dispatcher);
             let source = source.clone();
             let model = model.clone();
+            let locator = locator.clone();
             Box::pin(async move {
                 dispatcher
-                    .configure(&source, &model, device)
+                    .configure(&source, &model, &locator, device)
                     .await
                     .map(|_| ())
             })
@@ -1016,10 +1138,12 @@ fn build_definition(
         let dispatcher = Arc::clone(&dispatcher);
         let source = source.to_owned();
         let model = model.to_owned();
+        let locator = locator.clone();
         definition.on_event.push(Arc::new(move |event| {
             let dispatcher = Arc::clone(&dispatcher);
             let source = source.clone();
             let model = model.clone();
+            let locator = locator.clone();
             let device = match &event {
                 OnEventEvent::Start(data)
                 | OnEventEvent::DeviceJoined(data)
@@ -1033,7 +1157,9 @@ fn build_definition(
                 let Some(device) = device else {
                     return Ok(());
                 };
-                dispatcher.on_event(&source, &model, device, event).await
+                dispatcher
+                    .on_event(&source, &model, &locator, device, event)
+                    .await
             })
         }));
     }

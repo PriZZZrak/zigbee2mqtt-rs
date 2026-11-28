@@ -12,8 +12,9 @@ stage_js_tree() {
 }
 
 # stage_artifact <artifact-dir> <dest-root> [--with-devices]
-# Produces <dest-root>/manifest.json, index.z2idx1, dist/{index.js,models-index.json,
-# converters/,lib/} and, only with --with-devices, dist/devices/.
+# Produces <dest-root>/manifest.json, index.z2idx1, graph.json,
+# dist/{index.js,models-index.json,converters/,lib/} and, only with
+# --with-devices, dist/devices/.
 stage_artifact() {
 	artifact=$1
 	dest=$2
@@ -23,6 +24,7 @@ stage_artifact() {
 	cp "$artifact/manifest.json" "$dest/manifest.json"
 	sha256sum "$dest/manifest.json" | awk '{print $1}' > "$dest/manifest.json.sha256"
 	cp "$artifact/index.z2idx1" "$dest/index.z2idx1"
+	cp "$artifact/graph.json" "$dest/graph.json"
 	cp "$artifact/dist/index.js" "$dest/dist/index.js"
 	cp "$artifact/dist/models-index.json" "$dest/dist/models-index.json"
 	stage_js_tree "$artifact/dist/converters" "$dest/dist/converters"

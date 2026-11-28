@@ -203,6 +203,7 @@ async fn js_definitions_drive_receive_set_on_event_restart_and_leave() {
         .from_zigbee(
             &prepared.source,
             &prepared.lookup_model,
+            &prepared.locator,
             data,
             Arc::new(move |payload| {
                 let sink = Arc::clone(&sink);
@@ -270,6 +271,7 @@ async fn js_definitions_drive_receive_set_on_event_restart_and_leave() {
         .on_event(
             &aurora_prepared.source,
             &aurora_prepared.lookup_model,
+            &aurora_prepared.locator,
             Arc::clone(&aurora),
             OnEventEvent::DeviceAnnounce(OnEventBaseData {
                 device: Arc::clone(&aurora),

@@ -355,8 +355,9 @@ the downloaded assets against the pin and the manifest: artifactId/ABI/engine,
 upstream versions, retrieval URL, index/index.json/graph size and SHA-256, every
 module asset size/SHA-256, `SHA256SUMS`, and rejects unexpected or missing
 files. The package workflow downloads the pinned release, runs this check,
-regenerates locally and requires `cmp` equality of manifest/index, then embeds
-the verified manifest/index and shared tree in the SDK ipk. `manifest.json`, `index.z2idx1`, `index.json`, `graph.json`
+regenerates locally and requires `cmp` equality of manifest/index/graph, then
+embeds the verified manifest/index/graph and shared tree in the SDK ipk.
+`manifest.json`, `index.z2idx1`, `index.json`, `graph.json`
 and 408 flat module assets (`<id>.js`, e.g. `tuya-1.js`) = 412 assets, below
 GitHub's 1000-asset limit. Example:
 

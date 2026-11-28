@@ -110,12 +110,14 @@ async fn main() {
     let prepared = dispatcher.prepare(&devices[0]).await.unwrap();
     let source = prepared.source.clone();
     let definition_model = prepared.lookup_model.clone();
+    let definition_locator = prepared.locator.clone();
 
     let mut tasks = Vec::new();
     for (index, device) in devices.iter().cloned().enumerate() {
         let dispatcher_for_task = Arc::clone(&dispatcher);
         let source_for_task = source.clone();
         let definition_for_task = definition_model.clone();
+        let locator_for_task = definition_locator.clone();
         let mapped_for_task = prepared.definition.clone();
         let mode = mode.clone();
         tasks.push(tokio::spawn(async move {
@@ -133,6 +135,7 @@ async fn main() {
                             .from_zigbee(
                                 &source_for_task,
                                 &definition_for_task,
+                                &locator_for_task,
                                 convert_data(&device),
                                 Arc::new(|_| Box::pin(async {})),
                                 json!({}),
@@ -159,6 +162,7 @@ async fn main() {
                             .to_zigbee(
                                 &source_for_task,
                                 &definition_for_task,
+                                &locator_for_task,
                                 "set",
                                 ToTarget::Endpoint(endpoint),
                                 "state".to_owned(),
@@ -171,7 +175,12 @@ async fn main() {
                     }
                     "configure" => {
                         let metrics = dispatcher_for_task
-                            .configure(&source_for_task, &definition_for_task, device.clone())
+                            .configure(
+                                &source_for_task,
+                                &definition_for_task,
+                                &locator_for_task,
+                                device.clone(),
+                            )
                             .await
                             .unwrap();
                         samples.push((started.elapsed().as_secs_f64() * 1000.0, metrics));

@@ -204,7 +204,89 @@ Rollback steps:
 - PERF-001 (≤0.94 s single-report stall during manual pairing) remains a
   low-priority debt.
 
-## 7. GO / NO-GO
+## 7. HIL run 2026-11-27 (Rust bridge, temporary Node.js removal)
+
+Window: 2026-11-27 19:48–20:24 local (16:48–17:24 UTC), router
+`192.168.0.1`, OpenWrt 24.10.8, Dongle-P `/dev/ttyUSB0`. Node.js was stopped,
+disabled and removed only after the verified backup in
+`backups/node-20261127T150352Z/` (gitignored). The published SDK ipk
+`zigbee2mqtt-rs_0.0.1-hil1-r1_aarch64_cortex-a53.ipk`
+(sha256 `33f7abb8…0648`) was installed; the bridge ran with the Release
+artifact plus the generated `graph.json`, `Z2M_CONVERTER_LAZY=1`, HTTPS fetch
+and `ZIGBEE2MQTT_DATA=/tmp/z2m-rust-hil` (copy of `/etc/zigbee2mqtt` with
+`advanced.pan_id/ext_pan_id/network_key/channel` filled from
+`coordinator_backup.json`).
+
+Passed:
+
+- coordinator resumed the live network (`Started with result 'Resumed'`), no
+  `StartCommissioning`, no NIB/NV restore; PAN `0x1A62`, ext PAN
+  `0x00124b0024c2d400`, channel 11 unchanged;
+- `bridge/state=online`, `bridge/info` version/coordinator/network/permit_join
+  correct, `bridge/devices` lists all 4 entries (coordinator + 3 devices);
+- lazy converter activation fetched and verified one module from the pinned
+  GitHub Release (25,780 B) and created runtime generations;
+- Node rollback: 2.14.3-r1 re-installed (node127 22.23.5-r1, forced
+  `--force-space` because opkg checks uncompressed Installed-Size against the
+  compressed f2fs overlay), `bridge/state=online`, 4 devices, fresh Lytko
+  reports and a successful `Датчик температуры/get`
+  (`temperature=25.4`, `humidity=33`, `battery=35`).
+
+Failed in this build (fixed and re-verified on 2026-11-28):
+
+- `findDefinition`/`prepare` mismatch: the lazy resolver correctly selected
+  the `SZ-T04`/white-label `TH01Z` definition in `devices/nous.js`, but the
+  bridge passed only the file (not the definition index) to the JS bootstrap,
+  which then selected the first `nous.js` candidate (`D5Z`, a TS0601 energy
+  meter) and registered it for the temperature sensor;
+- a later prepare attempted `dist/devices/zemismart.js`, which was not part of
+  the generation, so `onEvent` failed with `No such file or directory`;
+- Lytko devices were reported `Not supported (Router)` because the lazy
+  startup did not pass `external_path`; their MQTT state was only the retained
+  Node cache;
+- the SDK ipk did not contain `graph.json`, so `manifest.verify_package` failed
+  at boot and lazy startup disabled itself unless the file was copied by hand.
+
+## 7a. HIL re-run 2026-11-28 (fix verification)
+
+Window: 2026-11-28 08:57–10:06 local (04:57–06:06 UTC), same router and
+coordinator. Node.js was removed again after a pre-stop snapshot
+(`etc-zigbee2mqtt-hil2-pre.tar.gz`); the ipk was rebuilt locally from the
+OpenWrt SDK input tree because this workspace has no `make`, with the same
+package layout as CI (outer gzipped tar, `control`/`data` tarballs, root
+ownership). Binary sha256 `6f9bea9e…4cdf`, ipk
+`zigbee2mqtt-rs_0.0.3-hil3-r1_aarch64_cortex-a53.ipk` sha256
+`4eca72eb…6a95`, `graph.json` sha256 `b66df4a0…f476`.
+
+Passed:
+
+- `graph.json` is now part of the package and lazy startup loads without any
+  manual copy;
+- `Started with result 'Resumed'` on the live network (PAN/ext PAN/key/channel
+  unchanged, no commissioning/NV restore);
+- all three paired devices resolve:
+  - `Датчик температуры` -> `SZ-T04` (`nous.js` #3), not `D5Z`; no `onEvent`
+    `zemismart.js` error;
+  - `Термостат кухня` -> `L101Ze.v2`;
+  - `Термостат спальная/детская` -> `L101Ze.v2-TT` (all five models exported
+    by the external converter now resolve; the metadata cache was keyed by
+    unset `scenario.model`, so every model had received the first one);
+- `bridge/state=online`, `bridge/devices` shows the three definitions above;
+- fresh converted reports from both Lytko devices after startup, with the
+  external converter's `_l1`/`_l2` fields;
+- VmPeak 69 MB / VmRSS 50 MB with the external converter loaded (limit 128 MB
+  address space), overlay 36.8 MB free while installed;
+- rollback: Node 2.14.3-r1 + node127 22.23.5-r1 re-installed, `bridge/state`
+  online, all three devices resolve (sensor `TH01Z`, Lytko variants), fresh
+  bedroom report after restart, `/etc/zigbee2mqtt` unchanged against the
+  pre-run snapshot.
+
+Known cost of this run: `/root/z2mback` (old 2026-11-06 HIL artifacts, 5.8 MB,
+outside the git tree) was kept in `/tmp/z2mback-hold` during the test and was
+lost when restoring it to a full overlay; the current Node backup in
+`backups/node-20261127T150352Z/` is unaffected.
+
+## 8. GO / NO-GO
 
 **GO for the controlled HIL** (Variant A preferred, Variant B only with the
 approved maintenance window), provided the backups above exist and the exact

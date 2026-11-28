@@ -254,10 +254,12 @@ async fn impact(artifact: &Path) {
     let prepared = dispatcher.prepare(&ikea).await.unwrap();
     let source = prepared.source.clone();
     let model = prepared.lookup_model.clone();
+    let locator = prepared.locator.clone();
     let measure = |dispatcher: Arc<ConverterDispatcher>,
                    ikea: Arc<ZhDevice>,
                    source: String,
                    model: String,
+                   locator: z2m_rs::converter::DefinitionLocator,
                    done: Arc<AtomicBool>| async move {
         let mut samples = Vec::new();
         let mut before_done = 0usize;
@@ -282,6 +284,7 @@ async fn impact(artifact: &Path) {
                 .from_zigbee(
                     &source,
                     &model,
+                    &locator,
                     data,
                     Arc::new(|_| Box::pin(async {})),
                     json!({}),
@@ -302,6 +305,7 @@ async fn impact(artifact: &Path) {
         ikea.clone(),
         source.clone(),
         model.clone(),
+        locator.clone(),
         finished.clone(),
     )
     .await;
@@ -330,6 +334,7 @@ async fn impact(artifact: &Path) {
         ikea.clone(),
         source,
         model,
+        locator,
         finished.clone(),
     )
     .await;

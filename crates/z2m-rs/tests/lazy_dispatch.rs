@@ -8,6 +8,7 @@ use zigbee_apiarist::controller::model::device::{Device as ZhDevice, InterviewSt
 use zigbee_apiarist::controller::model::entity::inject_database;
 
 use z2m_rs::converter::{ConverterDispatcher, DispatcherConfig};
+use zigbee_converters::{ConvertData, ConvertMeta};
 
 struct Source {
     dir: PathBuf,
@@ -92,6 +93,46 @@ async fn lazy_dispatcher_materializes_only_paired_module_and_prepares() {
     zh.create_endpoint(1).unwrap();
     let prepared = dispatcher.pair_device(&zh).await;
     assert!(prepared.is_ok(), "{prepared:?}");
+    let prepared = prepared.unwrap();
+    // The TS0601 candidate list contains hundreds of definitions; the lazy
+    // resolver must select SZ-T04 (nous.js #3), not the first TS0601 entry
+    // (D5Z) that a model-only fallback would pick.
+    assert_eq!(prepared.locator.file.as_deref(), Some("nous.js"));
+    assert_eq!(prepared.locator.index, Some(3));
+    assert_eq!(prepared.metadata.model, "SZ-T04");
+    assert_eq!(prepared.metadata.vendor, "Nous");
+
+    // A later job must reuse the same module/index. Before the locator was
+    // propagated, this path loaded `zemismart.js` and failed with ENOENT.
+    let meta = ConvertMeta {
+        device: zh.clone(),
+        state: json!({}),
+        device_exposes_changed: Arc::new(|| {}),
+    };
+    let data = ConvertData {
+        r#type: "commandDataReport".to_owned(),
+        device: zh.clone(),
+        endpoint: zh.get_endpoint(1).unwrap(),
+        cluster: "manuSpecificTuya".to_owned(),
+        data: json!({"dpValues": [{"dp": 1, "datatype": 2, "data": [0, 0, 0, 250]}]}),
+        group_id: None,
+        linkquality: 120,
+        meta: json!({}),
+    };
+    let (converted, _) = dispatcher
+        .from_zigbee(
+            &prepared.source,
+            &prepared.lookup_model,
+            &prepared.locator,
+            data,
+            Arc::new(|_| Box::pin(async {})),
+            json!({}),
+            meta,
+        )
+        .await
+        .expect("report must use the prepared definition");
+    let converted = converted.expect("temperature report");
+    assert_eq!(converted["temperature"].as_f64(), Some(25.0));
     dispatcher.shutdown().await;
 }
 
@@ -166,5 +207,36 @@ async fn external_lytko_still_prepares_when_lazy_artifact_has_no_definition() {
             .is_empty(),
         "external Lytko exposes must be preserved"
     );
+
+    // The same external module exports five models; every model listed by the
+    // device catalog must resolve, not only the first array entry.
+    for (index, model) in [
+        "L101Ze.v2-S",
+        "L101Ze.v2-TT",
+        "L101Ze.v2-TS",
+        "L101Ze.v2-SS",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let ieee = format!("0x0017880104e455{:02x}", 0x42 + index);
+        let variant = ZhDevice::create(
+            DeviceType::Router,
+            &ieee,
+            0x1240 + index as u16,
+            Some(1),
+            Some("LYTKO".to_owned()),
+            Some("Mains".to_owned()),
+            Some(model.to_owned()),
+            InterviewState::Successful,
+            None,
+        )
+        .unwrap();
+        variant.create_endpoint(1).unwrap();
+        variant.create_endpoint(2).unwrap();
+        let prepared = dispatcher.prepare(&variant).await;
+        assert!(prepared.is_ok(), "{model}: {prepared:?}");
+        assert_eq!(prepared.unwrap().metadata.model, model);
+    }
     dispatcher.shutdown().await;
 }

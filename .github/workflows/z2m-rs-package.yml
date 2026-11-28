@@ -177,6 +177,9 @@ jobs:
           test -x "$work/usr/bin/zigbee2mqtt-rs"
           cmp "$work/usr/share/zigbee2mqtt-rs/artifact/manifest.json" "$RUNNER_TEMP/release/manifest.json"
           cmp "$work/usr/share/zigbee2mqtt-rs/artifact/index.z2idx1" "$RUNNER_TEMP/release/index.z2idx1"
+          # `manifest.verify_package` hashes graph.json; a package without it
+          # disables lazy startup at boot (2026-11-27 HIL).
+          cmp "$work/usr/share/zigbee2mqtt-rs/artifact/graph.json" "$RUNNER_TEMP/release/graph.json"
           test -d "$work/usr/share/zigbee2mqtt-rs/artifact/dist/lib"
           test -d "$work/usr/share/zigbee2mqtt-rs/artifact/dist/converters"
           test ! -e "$work/usr/share/zigbee2mqtt-rs/artifact/dist/devices"

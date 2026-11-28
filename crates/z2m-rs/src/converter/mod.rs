@@ -10,6 +10,7 @@ pub mod startup;
 pub mod transport;
 
 pub use dispatcher::{
-    device_spec, ConverterDispatcher, DefinitionMetadata, DispatcherConfig, PreparedDefinition,
+    device_spec, ConverterDispatcher, DefinitionLocator, DefinitionMetadata, DispatcherConfig,
+    PreparedDefinition,
 };
 pub use transport::{ConverterTransport, OfflineMockTransport, TransportFuture};

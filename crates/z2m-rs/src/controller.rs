@@ -623,7 +623,7 @@ impl Controller {
             return Ok(());
         }
 
-        if settings["advanced"]["enable_external_js"]
+        if !settings["advanced"]["enable_external_js"]
             .as_bool()
             .unwrap_or(false)
         {

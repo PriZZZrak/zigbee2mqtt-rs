@@ -2,7 +2,7 @@
 # Reproducible aarch64-musl build + staged OpenWrt payload.
 # Usage: deploy/build.sh <artifact-dir> <output-dir> [--with-devices]
 #   <artifact-dir> is produced by tools/artifact-generator/generate.js
-#   (manifest.json, index.z2idx1, dist/).
+#   (manifest.json, index.z2idx1, graph.json, dist/).
 #   --with-devices stages dist/devices (offline pairing source). Without it the
 #   payload contains no device catalog; new devices need an HTTPS/local module
 #   source at pairing time.

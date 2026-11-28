@@ -545,8 +545,13 @@
     return device;
   }
 
+  function definitionKey(spec) {
+    return spec.source + "|" + (spec.file || "") + "|" +
+      (spec.index !== undefined ? spec.index : "") + "|" + spec.model;
+  }
+
   function findDefinition(spec) {
-    var key = spec.source + "|" + (spec.file || "") + "|" + spec.model;
+    var key = definitionKey(spec);
     if (definitionCache[key]) return definitionCache[key];
     var coordinate = null;
     var definitions;
@@ -566,7 +571,16 @@
     }
     var normalized = String(spec.model || "").trim().toLowerCase();
     var raw = null;
-    if (spec.index !== undefined) raw = definitions[spec.index];
+    if (spec.index !== undefined) {
+      // The lazy resolver already selected this exact definition. Never fall
+      // back to another catalog entry: a wrong fallback publishes state from a
+      // different device model (HIL 2026-11-27, TS0601 -> D5Z).
+      raw = definitions[spec.index];
+      if (!raw) {
+        throw new Error("definition index " + spec.index + " not found in " +
+          (spec.source === "external" ? "external converter" : spec.file));
+      }
+    }
     if (!raw && coordinate && spec.source !== "external" && (!spec.file || coordinate.some(function (entry) { return entry[0] === spec.file; }))) {
       var chosen = coordinate.find(function (entry) { return !spec.file || entry[0] === spec.file; }) || coordinate[0];
       var coordinateDefinitions = load(join(root, "dist/devices", chosen[0]));
@@ -580,11 +594,7 @@
     }
     if (!raw) {
       raw = definitions.find(function (definition) {
-        var metadataKey = (scenario.source || "") + "|" + ((scenario.definition && scenario.definition.file) || "") + "|" + (scenario.model || "") + "|" + (canCacheMetadata(definition) ? "static" : "dynamic");
-      if (canCacheMetadata(definition) && metadataCache[metadataKey]) {
-        return { result: metadataCache[metadataKey], published: [], calls: [], converterMs: converterMs, hostMs: jobState.hostMs, hostCalls: jobState.hostCalls, perf: jobState.perf };
-      }
-      var zigbeeModels = Array.isArray(definition.zigbeeModel) ? definition.zigbeeModel : [definition.zigbeeModel];
+        var zigbeeModels = Array.isArray(definition.zigbeeModel) ? definition.zigbeeModel : [definition.zigbeeModel];
         return zigbeeModels.some(function (model) {
           return String(model || "").trim().toLowerCase() === normalized;
         });
@@ -597,7 +607,7 @@
 
   var metadataCache = {};
   function prepare(spec) {
-    var key = spec.source + "|" + (spec.file || "") + "|" + spec.model;
+    var key = definitionKey(spec);
     if (!preparedCache[key]) preparedCache[key] = pkg.prepareDefinition(findDefinition(spec));
     return preparedCache[key];
   }
@@ -696,7 +706,16 @@
       if (scenario.__metadata !== true) {
         return { result: null, published: [], calls: [], converterMs: converterMs, hostMs: jobState.hostMs, hostCalls: jobState.hostCalls, perf: jobState.perf };
       }
-      var metadataKey = (scenario.source || "") + "|" + ((scenario.definition && scenario.definition.file) || "") + "|" + (scenario.model || "") + "|" + (canCacheMetadata(definition) ? "static" : "dynamic");
+      // The definition lives in `scenario.definition`; `scenario.source` and
+      // `scenario.model` are unset. Using them made every external definition
+      // share one cache key, so L101Ze.v2-S/-TT/-TS/-SS all received the first
+      // model's metadata (HIL 2026-11-28).
+      var definitionSpec = scenario.definition || {};
+      var metadataKey = (definitionSpec.source || "") + "|" +
+        (definitionSpec.file || "") + "|" +
+        (definitionSpec.index !== undefined ? definitionSpec.index : "") + "|" +
+        (definitionSpec.model || "") + "|" +
+        (canCacheMetadata(definition) ? "static" : "dynamic");
       if (canCacheMetadata(definition) && metadataCache[metadataKey]) {
         return { result: metadataCache[metadataKey], published: [], calls: [], converterMs: converterMs, hostMs: jobState.hostMs, hostCalls: jobState.hostCalls, perf: jobState.perf };
       }

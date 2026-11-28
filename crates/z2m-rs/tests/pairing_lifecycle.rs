@@ -209,6 +209,7 @@ async fn new_device_pairs_in_background_and_reports_survive_pairing() {
     let prepared_ikea = dispatcher.prepare(&ikea.zh).await.unwrap();
     let source = prepared_ikea.source.clone();
     let model = prepared_ikea.lookup_model.clone();
+    let locator = prepared_ikea.locator.clone();
     let third = create_device(
         "0x0017880104e45542",
         0x1241,
@@ -244,6 +245,7 @@ async fn new_device_pairs_in_background_and_reports_survive_pairing() {
             .from_zigbee(
                 &source,
                 &model,
+                &locator,
                 data,
                 Arc::new(|_| Box::pin(async {})),
                 json!({}),

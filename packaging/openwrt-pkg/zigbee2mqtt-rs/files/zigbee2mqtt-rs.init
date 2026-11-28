@@ -34,7 +34,7 @@ start_service() {
 	# recorded in docs/hil-readiness.md. RSS is monitored during HIL.
 	procd_set_param command /bin/sh -c "ulimit -v 131072; exec $PROG"
 	procd_set_param env \
-		Z2M_DATA_DIR="$DATA_DIR" \
+		ZIGBEE2MQTT_DATA="$DATA_DIR" \
 		Z2M_CONVERTER_LAZY=1 \
 		Z2M_CONVERTER_TRANSPORT=endpoint \
 		Z2M_CONVERTER_ARTIFACT_DIR="$SHARE_DIR/artifact" \

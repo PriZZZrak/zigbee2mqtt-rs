@@ -101,8 +101,11 @@ key"). A trailing blank line is harmless. `.sec` (~200 chars) is
 ## Converter artifact package and modes
 
 The `zigbee2mqtt-rs` ipk now carries `manifest.json`, `index.z2idx1`,
-`dist/index.js`, `dist/models-index.json`, `dist/converters/`, `dist/lib/` and
-the pinned herdsman JS. It does **not** carry the device catalog. Two explicit
+`graph.json`, `dist/index.js`, `dist/models-index.json`, `dist/converters/`,
+`dist/lib/` and the pinned herdsman JS. `graph.json` is required:
+`manifest.verify_package` hashes it, and the 2026-11-27 HIL run showed that an
+ipk without it disables lazy startup at boot with
+`graph.json: No such file or directory`. It does **not** carry the device catalog. Two explicit
 modes are selected by `/etc/zigbee2mqtt-rs/mode`:
 
 - `on-demand` (default): `Z2M_CONVERTER_FETCH=https` and
@@ -113,6 +116,14 @@ modes are selected by `/etc/zigbee2mqtt-rs/mode`:
   cache or a package built with `packaging/openwrt-pkg/build.sh ... --with-devices`.
   Missing definitions are reported with the device IEEE and module id; nothing
   falls back silently.
+
+When `advanced.enable_external_js` is true, lazy startup also loads one external
+converter module from `<data>/external_converters/` (`*.js`, `*.cjs`, `*.mjs`;
+`Z2M_CONVERTER_EXTERNAL` overrides the path). The runtime hosts a single
+external module, so a directory with more than one converter is rejected with
+an explicit error instead of choosing one silently. External definitions are
+tried before the package catalog; devices with no catalog match never fall back
+to a same-model entry (that bug was found in the 2026-11-27 HIL run).
 
 The service runs with `ulimit -v 131072` (128 MB address space). Measured
 Routerich VmPeak is 46–53 MB and VmRSS 27–33 MB; the address-space limit is not
