@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+# Boot-time recovery for an interrupted hil-runner session.
+# NOT installed automatically. Install only for an approved HIL window.
+START=99
+STOP=10
+
+start() {
+	[ -r /root/hil/session.json ] || exit 0
+	/usr/bin/hil-runner recover --config /root/hil/session.json \
+		>>/var/log/hil-recover.log 2>&1
+}

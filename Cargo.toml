@@ -6,4 +6,5 @@ members = [
     "crates/converter-runtime",
     "crates/converter-artifact",
     "crates/z2m-rs",
+    "tools/hil-runner",
 ]

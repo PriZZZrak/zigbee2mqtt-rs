@@ -139,6 +139,15 @@ read**. Later phases are approved separately.
 commands, backups and the exact rollback conditions for this build. HIL starts
 only when that report is GO.
 
+## 7a. Session runner
+
+The bounded runner is implemented in `tools/hil-runner/` and documented in
+`docs/hil-session-runner.md`. It owns the deadline, abort/rollback conditions
+(crash, coordinator loss, network mismatch, disk exhaustion, port conflict,
+configuration change) and writes JSON/Markdown evidence. It has only been
+exercised against a mock clock/environment; the real 90-minute run remains
+behind the approval gate below.
+
 ## 8. Approval gate
 
 HIL starts only after the user approves:
