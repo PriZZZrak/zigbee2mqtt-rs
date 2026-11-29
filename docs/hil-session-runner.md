@@ -37,8 +37,9 @@ timestamped copies and refuses to overwrite an existing one.
 
 During `running` every poll checks: Rust holds the port alone, Node is absent,
 `bridge/state=online`, PAN/channel/coordinator unchanged, free space above the
-minimum, and the configuration/database hashes are still the baseline. Any
-violation sets a fatal reason and enters rollback.
+minimum, process RSS below the configured ceiling (96 MiB default), no internal
+event-queue drops, and the configuration/database hashes are still the
+baseline. Any violation sets a fatal reason and enters rollback.
 
 Rollback: stop Rust, wait until it releases the port, start Node.js if it was
 not already running, wait until Node owns the port, `bridge/state=online` and
@@ -80,6 +81,7 @@ JSON and Markdown separate the counters:
 - `losses` — `raw_rx_sensor - decoded_events`, or `null` when no raw capture
   exists (losses are unknown, not zero);
 - `data_quality` — `full`, `mqtt_only` or `insufficient`;
+- `internal_drops` — bounded-queue drops; non-zero is a FAIL;
 - first temperature/humidity only from the **target `sensor_ieee`**;
 - RX→MQTT latency when raw frames exist.
 

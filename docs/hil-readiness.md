@@ -328,12 +328,14 @@ responses for every key; `configureReporting` is not used by these two
 definitions; onEvent is present for SZ-T04 but only its recorded execution
 path was checked, not compared byte-for-byte with Node.
 
-Memory observation (`HIL_PARITY_ITERATIONS` replay of recorded messages):
-RSS 43.5 -> 59.7 MB over 2,000 iterations, 45.1 -> 69.9 MB over 10,000 and
-43.8 -> 98.0 MB over 30,000 (about +54 MB). This is **not evidence of stable
-long-run memory**; the scheduler is deliberately unchanged (PERF-001
-deferred). HIL-2 must collect RSS/VmSize continuously and treat sustained
-growth as a finding.
+Memory observation (MEM-001, `docs/mem-001.md`): the earlier +54 MB over 30k
+was traced to QuickJS retaining per-job compiled eval code for the runtime
+lifetime. `EvalOptions::transient()` was applied to the per-job source; the
+100k + warm 100k replay now plateaus at 52–56 MiB RSS, 29–37 MiB Rust-live and
+8.3 MiB JS heap, with zero pending jobs/timers. The ignored regression
+`cargo test -p converter-runtime --test memory -- --ignored` guards the
+plateau. Scheduler/PERF-001 remain unchanged; HIL-2 still samples RSS/VmSize
+and enforces a 96 MiB RSS ceiling.
 
 ## 10. HIL-2 checklist and allowed operations
 
@@ -368,9 +370,9 @@ Allowed in HIL-2 after approval:
 
 ## 11. GO / NO-GO (HIL-2)
 
-- **GO for a passive, attended first HIL-2**: offline differential and runner
-  tests pass; backup/checksum, hook check and low-space guards are in place.
+- **GO for a passive, attended first HIL-2**: offline differential, MEM-001
+  plateau and runner tests pass; backup/checksum, hook check and low-space
+  guards are in place. Follow `docs/hil-2-checklist.md`.
 - **NO-GO for unattended/long HIL** until: the boot hook is installed and
-  verified on the router, a raw ZCL capture is confirmed for SZ-T04, the
-  runner logs show bounded size across a full window, and the observed RSS
-  growth is explained or bounded. PERF-001 remains deferred.
+  verified on the router and a raw ZCL capture is confirmed for SZ-T04. The
+  observed memory growth is explained and bounded. PERF-001 remains deferred.

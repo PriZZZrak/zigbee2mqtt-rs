@@ -12,19 +12,53 @@ use crate::config::Config;
 use crate::env::{BridgeSnapshot, Environment, Event, Holder, ServiceAction};
 use crate::model::DeviceInfo;
 
+/// Bounded in-process queue. `drain` is called every poll; the cap protects
+/// the process if MQTT bursts faster than the runner consumes.
+pub(crate) struct EventBuffer {
+    events: Vec<Event>,
+    capacity: usize,
+    dropped: u64,
+}
+
+impl EventBuffer {
+    fn new(capacity: usize) -> Self {
+        Self {
+            events: Vec::new(),
+            capacity: capacity.max(1),
+            dropped: 0,
+        }
+    }
+
+    fn push(&mut self, event: Event) {
+        if self.events.len() >= self.capacity {
+            self.events.remove(0);
+            self.dropped = self.dropped.saturating_add(1);
+        }
+        self.events.push(event);
+    }
+
+    fn drain(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events)
+    }
+
+    fn dropped(&self) -> u64 {
+        self.dropped
+    }
+}
+
 pub struct SystemEnv {
     config: Config,
     capture: Option<Child>,
     lines: Option<Receiver<String>>,
     bridge: Arc<Mutex<BridgeSnapshot>>,
-    events: Arc<Mutex<Vec<Event>>>,
+    events: Arc<Mutex<EventBuffer>>,
     raw_offset: u64,
 }
 
 impl SystemEnv {
     pub fn new(config: Config) -> Result<Self, String> {
         let bridge = Arc::new(Mutex::new(BridgeSnapshot::default()));
-        let events = Arc::new(Mutex::new(Vec::new()));
+        let events = Arc::new(Mutex::new(EventBuffer::new(8192)));
         let (child, lines) = spawn_capture(&config)?;
         Ok(Self {
             config,
@@ -342,7 +376,21 @@ impl Environment for SystemEnv {
         }
         self.drain_capture();
         self.drain_raw_source();
-        Ok(std::mem::take(&mut *self.events.lock().unwrap()))
+        Ok(self.events.lock().unwrap().drain())
+    }
+
+    fn process_rss_kb(&self, pid: u32) -> Option<u64> {
+        let status = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+        for line in status.lines() {
+            if let Some(value) = line.strip_prefix("VmRSS:") {
+                return value.split_whitespace().next().and_then(|v| v.parse().ok());
+            }
+        }
+        None
+    }
+
+    fn dropped_events(&self) -> u64 {
+        self.events.lock().unwrap().dropped()
     }
 
     fn kill(&mut self, pid: u32, force: bool) -> Result<(), String> {
@@ -388,7 +436,9 @@ fn spawn_capture(config: &Config) -> Result<(Child, Receiver<String>), String> {
         .stdout
         .take()
         .ok_or_else(|| "mosquitto_sub has no stdout".to_owned())?;
-    let (sender, receiver) = mpsc::channel();
+    // Bounded: a stalled runner backpressures mosquitto_sub instead of
+    // growing an unbounded in-memory channel.
+    let (sender, receiver) = mpsc::sync_channel(1024);
     thread::spawn(move || {
         let reader = BufReader::new(stdout);
         for line in reader.lines().map_while(Result::ok) {
@@ -438,5 +488,32 @@ mod tests {
             ))
         );
         assert_eq!(split_capture("no tabs"), None);
+    }
+}
+
+#[cfg(test)]
+mod buffer_tests {
+    use super::EventBuffer;
+    use crate::env::Event;
+
+    #[test]
+    fn event_buffer_is_bounded_and_counts_drops() {
+        let mut buffer = EventBuffer::new(2);
+        for index in 0..5 {
+            buffer.push(Event::Raw {
+                at_ms: index,
+                ieee: None,
+                endpoint: None,
+                cluster: None,
+                message_type: None,
+                tsn: None,
+                manufacturer_code: None,
+                bytes: Vec::new(),
+            });
+        }
+        assert_eq!(buffer.dropped(), 3);
+        let drained = buffer.drain();
+        assert_eq!(drained.len(), 2);
+        assert!(buffer.drain().is_empty());
     }
 }

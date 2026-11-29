@@ -113,7 +113,7 @@ verdict:
 
 Counters are separate: `raw_rx_total`, `raw_rx_sensor`, `decoded_events`,
 `mqtt_publications_total`, `mqtt_publications_sensor`, `retained_ignored`,
-`losses` (`null` without raw) and `data_quality`. Retained MQTT replays are
+`internal_drops`, `losses` (`null` without raw) and `data_quality`. Retained MQTT replays are
 ignored using `mosquitto_sub -F '%t\t%r\t%p'`; foreign devices never affect
 the verdict.
 

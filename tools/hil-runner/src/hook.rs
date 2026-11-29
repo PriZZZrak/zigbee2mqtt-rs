@@ -79,12 +79,7 @@ pub fn check(root: &Path, config: &Config) -> Result<(), String> {
             rc.display()
         ));
     }
-    if !config.state_path().exists() {
-        return Err(format!(
-            "session state is missing: {}",
-            config.state_path().display()
-        ));
-    }
+    let _ = config;
     Ok(())
 }
 

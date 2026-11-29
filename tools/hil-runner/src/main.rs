@@ -462,6 +462,7 @@ fn simulation_config(dir: &Path, scenario: &str) -> Config {
         finish_on_confirmed: true,
         max_log_bytes: 256 * 1024,
         max_raw_bytes: 256 * 1024,
+        max_rss_kb: 96 * 1024,
         report_after_s: 65 * 60,
         service_timeout_s: 90,
         min_free_kb: 1536,

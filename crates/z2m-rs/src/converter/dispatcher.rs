@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use converter_runtime::{
     CancelDeviceStatus, ConverterRuntime, JobEvent, JobId, JobOutcome, JobRequest, JobState,
-    RuntimeConfig, ShutdownStatus, SubmitError,
+    RuntimeConfig, RuntimeSnapshot, ShutdownStatus, SubmitError,
 };
 use serde_json::{json, Map, Value};
 use tokio::sync::oneshot;
@@ -592,6 +592,12 @@ impl ConverterDispatcher {
     /// call from the bridge loop; the worker polls the shared cancel set.
     pub fn cancel_device(&self, device: impl Into<String>) -> CancelDeviceStatus {
         self.runtime.lock().unwrap().cancel_device(device)
+    }
+
+    /// Runtime gauges used by MEM-001/HIL evidence. This is a read-only
+    /// snapshot; it does not alter scheduling.
+    pub fn runtime_snapshot(&self) -> Option<RuntimeSnapshot> {
+        Some(self.runtime.lock().unwrap().snapshot())
     }
 
     pub async fn from_zigbee(

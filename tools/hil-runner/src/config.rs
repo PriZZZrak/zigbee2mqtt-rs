@@ -22,6 +22,10 @@ fn default_max_raw_bytes() -> u64 {
     256 * 1024
 }
 
+fn default_max_rss_kb() -> u64 {
+    96 * 1024
+}
+
 fn default_finish_on_confirmed() -> bool {
     true
 }
@@ -106,6 +110,10 @@ pub struct Config {
     /// Rotate the archived raw-frame file at this size (two files kept).
     #[serde(default = "default_max_raw_bytes")]
     pub max_raw_bytes: u64,
+    /// Abort if a bridge/Node process RSS exceeds this value. The packaged
+    /// service also runs under a 128 MiB address-space ulimit.
+    #[serde(default = "default_max_rss_kb")]
+    pub max_rss_kb: u64,
     #[serde(default = "default_report_after_s")]
     pub report_after_s: u64,
     #[serde(default = "default_timeout_s")]

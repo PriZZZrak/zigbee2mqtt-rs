@@ -45,11 +45,24 @@ type ReadValues = Arc<Mutex<HashMap<DeviceAttributeKey, Value>>>;
 pub struct OfflineMockTransport {
     reads: Mutex<HashMap<DeviceAttributeKey, Value>>,
     calls: Mutex<Vec<Value>>,
+    recording: std::sync::atomic::AtomicBool,
 }
 
 impl OfflineMockTransport {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            recording: std::sync::atomic::AtomicBool::new(true),
+            ..Self::default()
+        }
+    }
+
+    /// Same deterministic host behavior without retaining a call log. Used by
+    /// long replay measurements so the measurement probe does not grow.
+    pub fn silent() -> Self {
+        Self {
+            recording: std::sync::atomic::AtomicBool::new(false),
+            ..Self::default()
+        }
     }
 
     /// Preload a read value returned by `endpoint.read`.
@@ -71,6 +84,9 @@ impl OfflineMockTransport {
     }
 
     fn record(&self, operation: &Value) {
+        if !self.recording.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
         self.calls.lock().unwrap().push(operation.clone());
     }
 

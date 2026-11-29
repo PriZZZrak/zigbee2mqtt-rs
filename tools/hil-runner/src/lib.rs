@@ -26,7 +26,8 @@ pub use config::Config;
 pub use env::{BridgeSnapshot, Clock, Environment, Event, Holder, ServiceAction, SystemClock};
 pub use hook::{check as check_hook, install as install_hook};
 pub use mock::{
-    Fault, MockClock, MockEnv, Scripted, fault, publication, raw, retained_publication,
+    Fault, MockClock, MockEnv, Scripted, fault, publication, raw, raw_unknown_ieee,
+    retained_publication,
 };
 pub use model::{
     DataQuality, DeviceInfo, Latency, Phase, RollbackStatus, SessionReport, SessionState, Verdict,

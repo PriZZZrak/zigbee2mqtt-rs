@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="220">
+<text x="60" y="14" font-size="12" fill="#222">VmSize (MiB)</text>
+<text x="8" y="20.0" font-size="10" fill="#444">440.9</text><text x="8" y="61.2" font-size="10" fill="#444">439.4</text><text x="8" y="102.5" font-size="10" fill="#444">438.0</text><text x="8" y="143.8" font-size="10" fill="#444">436.5</text><text x="8" y="185.0" font-size="10" fill="#444">435.1</text>
+<line x1="60" y1="185" x2="700" y2="185" stroke="#bbb"/>
+<polyline fill="none" stroke="#ff7f0e" stroke-width="2" points="60.0,20.0 112.2,20.6 242.9,32.9 438.8,185.0 700.0,29.0 60.0,29.0 112.2,45.0 242.9,185.0 438.8,45.0 700.0,45.0"/>
+<text x="540" y="212" font-size="10" fill="#444">iteration 2000..100000</text>
+</svg>

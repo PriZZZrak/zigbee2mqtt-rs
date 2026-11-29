@@ -164,6 +164,7 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
             .iter()
             .map(|holder| {
                 let (rss_kb, vm_kb) = process_metrics(holder.pid);
+                let rss_kb = self.env.process_rss_kb(holder.pid).or(rss_kb);
                 json!({
                     "pid": holder.pid,
                     "command": holder.command,
@@ -456,6 +457,17 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
             self.report.devices = bridge.devices;
         }
 
+        for holder in &holders {
+            if let Some(rss) = self.env.process_rss_kb(holder.pid)
+                && rss > self.config.max_rss_kb
+            {
+                return Some(format!(
+                    "process {} exceeded the RSS limit: {} KiB > {} KiB",
+                    holder.pid, rss, self.config.max_rss_kb
+                ));
+            }
+        }
+
         match self.env.free_kb() {
             Ok(free) if free >= self.config.min_free_kb => {}
             Ok(free) => {
@@ -493,6 +505,14 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                         self.sensor_raw_pending.push(at_ms);
                     }
                     self.pending_raw.push((at_ms, ieee.clone()));
+                    while self.pending_raw.len() > 4096 {
+                        self.pending_raw.remove(0);
+                        self.report.internal_drops += 1;
+                    }
+                    while self.sensor_raw_pending.len() > 512 {
+                        self.sensor_raw_pending.remove(0);
+                        self.report.internal_drops += 1;
+                    }
                     self.log_event(json!({
                         "type": "frame",
                         "at": at_ms,
@@ -562,6 +582,10 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                     let latency = self.match_latency(&ieee, at_ms);
                     if let Some(latency) = latency {
                         self.latencies.push(latency);
+                        while self.latencies.len() > 4096 {
+                            self.latencies.remove(0);
+                            self.report.internal_drops += 1;
+                        }
                     }
                     let confirmed = sensor
                         && has_report
@@ -588,12 +612,14 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
     }
 
     fn match_latency(&mut self, ieee: &str, published_at: u64) -> Option<u64> {
+        // Verification requires a proven IEEE. An unknown raw frame must
+        // never be attached to a publication just because it arrived nearby.
         let position = self.pending_raw.iter().position(|(at, raw_ieee)| {
             *at <= published_at
                 && published_at.saturating_sub(*at) <= 60_000
                 && raw_ieee
                     .as_deref()
-                    .is_none_or(|raw_ieee| raw_ieee.eq_ignore_ascii_case(ieee))
+                    .is_some_and(|raw_ieee| raw_ieee.eq_ignore_ascii_case(ieee))
         })?;
         let (raw_at, _) = self.pending_raw.remove(position);
         Some(published_at.saturating_sub(raw_at))
@@ -741,6 +767,18 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
             self.report.duration_s = self.clock.now_ms().saturating_sub(self.started_ms) / 1000;
         }
 
+        self.report.internal_drops = self
+            .report
+            .internal_drops
+            .saturating_add(self.env.dropped_events());
+        if self.report.internal_drops > 0 {
+            let message = format!(
+                "internal event queue dropped {} event(s); evidence is incomplete",
+                self.report.internal_drops
+            );
+            self.report.errors.push(message.clone());
+            self.fatal.get_or_insert(message);
+        }
         if self.config.raw_source.is_some() {
             self.report.losses = Some(
                 self.report

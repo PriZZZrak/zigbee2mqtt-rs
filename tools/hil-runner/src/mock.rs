@@ -88,6 +88,7 @@ pub struct MockEnv {
     pub devices: Vec<DeviceInfo>,
     /// Stop on the Rust service succeeds but the process keeps the port.
     pub rust_hung: bool,
+    pub rss_kb: BTreeMap<u32, u64>,
 }
 
 impl MockEnv {
@@ -134,7 +135,13 @@ impl MockEnv {
             pending_at: 0,
             devices,
             rust_hung: false,
+            rss_kb: BTreeMap::new(),
         }
+    }
+
+    pub fn with_rss(mut self, pid: u32, rss_kb: u64) -> Self {
+        self.rss_kb.insert(pid, rss_kb);
+        self
     }
 
     pub fn script(mut self, events: Vec<Scripted>) -> Self {
@@ -352,6 +359,10 @@ impl Environment for MockEnv {
         Ok(events)
     }
 
+    fn process_rss_kb(&self, pid: u32) -> Option<u64> {
+        self.rss_kb.get(&pid).copied()
+    }
+
     fn kill(&mut self, pid: u32, _force: bool) -> Result<(), String> {
         self.holders.retain(|holder| holder.pid != pid);
         if !self
@@ -403,4 +414,12 @@ pub fn raw(at_ms: u64, ieee: &str, bytes: &[u8]) -> Scripted {
 
 pub fn fault(at_ms: u64, fault: Fault) -> Scripted {
     Scripted::Fault { at_ms, fault }
+}
+
+pub fn raw_unknown_ieee(at_ms: u64, bytes: &[u8]) -> Scripted {
+    Scripted::Raw {
+        at_ms,
+        ieee: None,
+        bytes: bytes.to_vec(),
+    }
 }

@@ -77,6 +77,8 @@ pub struct SessionReport {
     pub mqtt_publications_sensor: u64,
     /// Retained MQTT messages ignored as Node/session baseline.
     pub retained_ignored: u64,
+    /// Events dropped by bounded internal queues.
+    pub internal_drops: u64,
     /// `raw_rx_sensor - decoded_events` when raw capture exists; `None`
     /// without raw capture (losses are unknown, not zero).
     pub losses: Option<u64>,
@@ -106,6 +108,7 @@ impl SessionReport {
             mqtt_publications_total: 0,
             mqtt_publications_sensor: 0,
             retained_ignored: 0,
+            internal_drops: 0,
             losses: None,
             data_quality: DataQuality::Insufficient,
             first_temperature_at: None,

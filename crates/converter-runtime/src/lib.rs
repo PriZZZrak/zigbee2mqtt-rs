@@ -10,13 +10,13 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, mpsc};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use quickjs_oxide::engine::api::core::{
-    CallableRef, HeapLimits, InterruptHandle, Js, JsBigInt, JsString, PromiseCapability, Runtime,
-    RuntimeError, RuntimeOptions, Scope, Value,
+    CallableRef, EvalOptions, HeapLimits, InterruptHandle, Js, JsBigInt, JsString,
+    PromiseCapability, Runtime, RuntimeError, RuntimeOptions, Scope, Value,
 };
 use quickjs_oxide_host::SystemHost;
 use serde_json::Value as Json;
@@ -202,6 +202,26 @@ pub enum WaitError {
 }
 
 #[derive(Debug, Clone, Default)]
+pub struct RuntimeSnapshot {
+    pub admission_total: usize,
+    pub pending_jobs: usize,
+    pub running_jobs: usize,
+    pub waiting_jobs: usize,
+    pub active_timers: u64,
+    pub rss_bytes: u64,
+    pub heap_live_bytes: u64,
+    pub heap_live_peak_bytes: u64,
+    pub submitted: u64,
+    pub completed: u64,
+    pub failed: u64,
+    pub host_timeouts: u64,
+    pub host_request_backpressure: u64,
+    pub response_backpressure: u64,
+    pub gc_collections: u64,
+    pub gc_max_pause_ms: f64,
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct RuntimeMetrics {
     pub startup_ms: f64,
     pub submitted: u64,
@@ -286,6 +306,7 @@ pub struct ConverterRuntime {
     device_cancel_requests: Arc<Mutex<HashSet<String>>>,
     admitted_ids: Arc<Mutex<HashSet<JobId>>>,
     health: Arc<Mutex<WorkerHealth>>,
+    timer_count: Arc<AtomicU64>,
     last_rss_bytes: Arc<AtomicU64>,
     supervisor_stop: Arc<AtomicBool>,
     supervisor: Option<JoinHandle<()>>,
@@ -317,6 +338,8 @@ impl ConverterRuntime {
         let worker_admitted_ids = Arc::clone(&admitted_ids);
         let health = Arc::new(Mutex::new(WorkerHealth::Starting));
         let worker_health = Arc::clone(&health);
+        let timer_count = Arc::new(AtomicU64::new(0));
+        let worker_timer_count = Arc::clone(&timer_count);
         let last_rss_bytes = Arc::new(AtomicU64::new(0));
         let supervisor_stop = Arc::new(AtomicBool::new(false));
         let heartbeat = Arc::new(Mutex::new(Instant::now()));
@@ -354,6 +377,7 @@ impl ConverterRuntime {
                     worker_admitted_ids,
                     worker_heartbeat,
                     worker_health,
+                    worker_timer_count,
                 );
                 match worker {
                     Ok(mut worker) => {
@@ -379,30 +403,28 @@ impl ConverterRuntime {
         let supervisor_heartbeat = Arc::clone(&heartbeat);
         let supervisor = thread::Builder::new()
             .name("converter-supervisor".into())
-            .spawn(move || {
-                loop {
-                    if supervisor_stop_thread.load(Ordering::Relaxed) {
-                        return;
-                    }
-                    thread::sleep(supervisor_config.rss_poll_interval);
-                    if supervisor_stop_thread.load(Ordering::Relaxed) {
-                        return;
-                    }
-                    let rss = process_rss_bytes();
-                    supervisor_rss.store(rss, Ordering::Relaxed);
-                    let heartbeat_age = supervisor_heartbeat.lock().unwrap().elapsed();
-                    let mut health = supervisor_health.lock().unwrap();
-                    if rss > supervisor_config.max_rss_bytes {
-                        *health = WorkerHealth::RssExceeded;
-                        drop(health);
-                        supervisor_interrupt.interrupt();
-                    } else if heartbeat_age > supervisor_config.worker_heartbeat_timeout {
-                        *health = WorkerHealth::Unresponsive;
-                        drop(health);
-                        supervisor_interrupt.interrupt();
-                    } else if *health != WorkerHealth::Running {
-                        *health = WorkerHealth::Running;
-                    }
+            .spawn(move || loop {
+                if supervisor_stop_thread.load(Ordering::Relaxed) {
+                    return;
+                }
+                thread::sleep(supervisor_config.rss_poll_interval);
+                if supervisor_stop_thread.load(Ordering::Relaxed) {
+                    return;
+                }
+                let rss = process_rss_bytes();
+                supervisor_rss.store(rss, Ordering::Relaxed);
+                let heartbeat_age = supervisor_heartbeat.lock().unwrap().elapsed();
+                let mut health = supervisor_health.lock().unwrap();
+                if rss > supervisor_config.max_rss_bytes {
+                    *health = WorkerHealth::RssExceeded;
+                    drop(health);
+                    supervisor_interrupt.interrupt();
+                } else if heartbeat_age > supervisor_config.worker_heartbeat_timeout {
+                    *health = WorkerHealth::Unresponsive;
+                    drop(health);
+                    supervisor_interrupt.interrupt();
+                } else if *health != WorkerHealth::Running {
+                    *health = WorkerHealth::Running;
                 }
             })
             .map_err(|error| format!("spawn converter supervisor: {error}"))?;
@@ -420,6 +442,7 @@ impl ConverterRuntime {
             device_cancel_requests,
             admitted_ids,
             health,
+            timer_count,
             last_rss_bytes,
             supervisor_stop,
             supervisor: Some(supervisor),
@@ -583,6 +606,31 @@ impl ConverterRuntime {
 
     pub fn metrics(&self) -> RuntimeMetrics {
         self.counters.lock().unwrap().clone()
+    }
+
+    pub fn snapshot(&self) -> RuntimeSnapshot {
+        let admission_total = self.admission.state.lock().unwrap().total;
+        let states = self.states.lock().unwrap();
+        let count = |wanted: JobState| states.values().filter(|state| **state == wanted).count();
+        let metrics = self.counters.lock().unwrap().clone();
+        RuntimeSnapshot {
+            admission_total,
+            pending_jobs: count(JobState::Pending),
+            running_jobs: count(JobState::Running),
+            waiting_jobs: count(JobState::Waiting),
+            active_timers: self.timer_count.load(Ordering::Relaxed),
+            rss_bytes: self.last_rss_bytes.load(Ordering::Relaxed),
+            heap_live_bytes: metrics.heap_live_bytes,
+            heap_live_peak_bytes: metrics.heap_live_peak_bytes,
+            submitted: metrics.submitted,
+            completed: metrics.completed,
+            failed: metrics.failed,
+            host_timeouts: metrics.host_timeouts,
+            host_request_backpressure: metrics.host_request_backpressure,
+            response_backpressure: metrics.response_backpressure,
+            gc_collections: metrics.gc_collections,
+            gc_max_pause_ms: metrics.gc_max_pause_ms,
+        }
     }
 
     /// Recreate the JS worker and supervisor after an unrecoverable worker
@@ -979,6 +1027,7 @@ struct Worker {
     timers: Rc<RefCell<Timers>>,
     heartbeat: Arc<Mutex<Instant>>,
     health: Arc<Mutex<WorkerHealth>>,
+    timer_count: Arc<AtomicU64>,
     startup_ms: f64,
 }
 
@@ -1000,6 +1049,7 @@ impl Worker {
         admitted_ids: Arc<Mutex<HashSet<JobId>>>,
         heartbeat: Arc<Mutex<Instant>>,
         health: Arc<Mutex<WorkerHealth>>,
+        timer_count: Arc<AtomicU64>,
     ) -> Result<Self, String> {
         let options = RuntimeOptions::from(HeapLimits {
             max_bytes: config.heap_limit_bytes,
@@ -1324,6 +1374,7 @@ impl Worker {
             timers,
             heartbeat,
             health,
+            timer_count,
             startup_ms,
         })
     }
@@ -1374,6 +1425,8 @@ impl Worker {
             self.process_cancellations();
             self.check_timeouts();
             self.fire_timers();
+            self.timer_count
+                .store(self.timers.borrow().entries.len() as u64, Ordering::Relaxed);
             self.drain_completions();
             self.start_ready_jobs();
             self.flush_events();
@@ -1493,7 +1546,14 @@ impl Worker {
         );
         let started = Instant::now();
         self.arm_watchdog();
-        let eval_result = self.context.eval(&source);
+        // The per-job source is unique (job id + generation). QuickJS keeps
+        // compiled eval code for the runtime lifetime unless it is transient;
+        // MEM-001 measured ~1.2 KiB retained per job and linear RSS growth
+        // (43 -> 97 MiB over 100k) with the default. Transient code frees the
+        // bytecode once the job no longer references it.
+        let eval_result = self
+            .context
+            .eval_with_options(&source, &EvalOptions::new("__z2m_job").transient());
         if let Err(error) = eval_result {
             self.watchdog.disarm();
             self.handle_pump_error(job_id, &error, "start job");

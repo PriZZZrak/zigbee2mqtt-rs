@@ -41,6 +41,7 @@ fn config(dir: &Path, session: &str) -> Config {
         finish_on_confirmed: true,
         max_log_bytes: 256 * 1024,
         max_raw_bytes: 256 * 1024,
+        max_rss_kb: 96 * 1024,
         report_after_s: 65 * 60,
         service_timeout_s: 90,
         min_free_kb: 1536,
@@ -686,4 +687,40 @@ fn stop_flag_rolls_back_and_keeps_evidence_files() {
     assert!(config.report_dir.join("report.json").is_file());
     assert!(config.report_dir.join("session-state.json").is_file());
     assert!(!config.report_dir.join("STOP").exists());
+}
+
+#[test]
+fn unknown_raw_ieee_is_not_matched_to_the_sensor_publication() {
+    let dir = work_dir("unknown-ieee");
+    let config = config(&dir, "unknown-ieee");
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        hil_runner::raw_unknown_ieee(at - 100, &[0x18]),
+        publication(at, &config.sensor_ieee, 25.0, 50.0),
+    ]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.raw_rx_total, 1);
+    assert_eq!(report.raw_rx_sensor, 0);
+    assert_eq!(report.decoded_events, 0);
+    assert_eq!(report.verdict, Verdict::Inconclusive, "{report:#?}");
+}
+
+#[test]
+fn rss_limit_aborts_and_rolls_back() {
+    let dir = work_dir("rss-limit");
+    let mut config = config(&dir, "rss-limit");
+    config.max_rss_kb = 1024;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).with_rss(200, 4096);
+    let report = run_with(config, env);
+
+    assert_eq!(report.verdict, Verdict::Fail);
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|error| error.contains("RSS limit")),
+        "{report:#?}"
+    );
+    assert!(report.rollback.ok);
 }

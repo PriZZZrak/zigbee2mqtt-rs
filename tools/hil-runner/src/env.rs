@@ -74,6 +74,16 @@ pub trait Environment {
     /// did not release it. Only PIDs already identified as port holders are
     /// passed here.
     fn kill(&mut self, pid: u32, force: bool) -> Result<(), String>;
+
+    /// Events dropped by bounded internal queues. A non-zero value means the
+    /// evidence stream was incomplete.
+    fn dropped_events(&self) -> u64 {
+        0
+    }
+
+    fn process_rss_kb(&self, _pid: u32) -> Option<u64> {
+        None
+    }
 }
 
 pub trait Clock {
