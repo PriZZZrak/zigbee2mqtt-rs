@@ -75,6 +75,11 @@ pub struct SessionReport {
     pub mqtt_publications_total: u64,
     /// Fresh, non-retained MQTT publications for the target sensor.
     pub mqtt_publications_sensor: u64,
+    /// Target-sensor bridge publish evidence (converter-origin).
+    pub bridge_publishes_sensor: u64,
+    /// Live MQTT publications ignored because no bridge publish evidence
+    /// backed them (startup cache/old Node value).
+    pub cached_publications_ignored: u64,
     /// Retained MQTT messages ignored as Node/session baseline.
     pub retained_ignored: u64,
     /// Events dropped by bounded internal queues.
@@ -107,6 +112,8 @@ impl SessionReport {
             decoded_events: 0,
             mqtt_publications_total: 0,
             mqtt_publications_sensor: 0,
+            bridge_publishes_sensor: 0,
+            cached_publications_ignored: 0,
             retained_ignored: 0,
             internal_drops: 0,
             losses: None,

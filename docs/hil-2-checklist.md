@@ -1,6 +1,9 @@
 # HIL-2 attended 90-minute checklist
 
-Status: **not executed.** Requires explicit approval for the maintenance
+Status: **executed 2026-11-29, verdict PASS** (see
+`docs/hil-readiness.md` §12). The run finished early after a confirmed
+target-sensor report; the no-report path was not hardware-exercised.
+Requires explicit approval for the maintenance
 window and the Node→Rust switchover. No hook is installed and no coordinator
 is touched by the preparation steps below.
 

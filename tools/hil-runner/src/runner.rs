@@ -27,6 +27,9 @@ pub struct Runner<'a, C: Clock, E: Environment> {
     sensor_raw_pending: Vec<u64>,
     latencies: Vec<u64>,
     success_seen: bool,
+    last_bridge_report_at: Option<u64>,
+    pending_mqtt_since: Option<u64>,
+    last_sensor_mqtt_at: Option<u64>,
     report_after_noted: bool,
     last_health_ms: u64,
     lock_path: std::path::PathBuf,
@@ -52,6 +55,9 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
             sensor_raw_pending: Vec::new(),
             latencies: Vec::new(),
             success_seen: false,
+            last_bridge_report_at: None,
+            pending_mqtt_since: None,
+            last_sensor_mqtt_at: None,
             report_after_noted: false,
             last_health_ms: 0,
             lock_path: std::path::PathBuf::new(),
@@ -148,7 +154,18 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
             && now.saturating_sub(first) > timeout
         {
             self.fatal = Some(format!(
-                "ZCL report for {} received at {} but no fresh MQTT publication within {} s (stage: fromZigbee -> state -> publish)",
+                "ZCL report for {} received at {} but no converter publish evidence within {} s (stage: fromZigbee)",
+                self.config.sensor_ieee,
+                iso8601(first),
+                self.config.publish_timeout_s
+            ));
+        }
+        if let Some(first) = self.pending_mqtt_since
+            && !self.last_sensor_mqtt_at.is_some_and(|mqtt| mqtt >= first)
+            && now.saturating_sub(first) > timeout
+        {
+            self.fatal = Some(format!(
+                "converter publish evidence for {} at {} has no fresh MQTT publication within {} s (stage: state -> publish)",
                 self.config.sensor_ieee,
                 iso8601(first),
                 self.config.publish_timeout_s
@@ -484,6 +501,34 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
     fn consume_events(&mut self, events: Vec<Event>) {
         for event in events {
             match event {
+                Event::EvidencePublish {
+                    at_ms,
+                    ieee,
+                    payload,
+                } => {
+                    let sensor = ieee.eq_ignore_ascii_case(&self.config.sensor_ieee);
+                    let has_report = payload.get("temperature").and_then(Value::as_f64).is_some()
+                        || payload.get("humidity").and_then(Value::as_f64).is_some();
+                    self.log_event(json!({
+                        "type": "bridge_publish",
+                        "at": at_ms,
+                        "ieee": ieee,
+                        "target": sensor,
+                        "has_report": has_report,
+                        "payload": payload,
+                    }));
+                    if sensor && has_report && at_ms >= self.started_ms {
+                        self.report.bridge_publishes_sensor += 1;
+                        self.last_bridge_report_at = Some(at_ms);
+                        if !self.last_sensor_mqtt_at.is_some_and(|mqtt| mqtt >= at_ms) {
+                            self.pending_mqtt_since = Some(at_ms);
+                        }
+                        if !self.sensor_raw_pending.is_empty() {
+                            self.sensor_raw_pending.remove(0);
+                            self.report.decoded_events += 1;
+                        }
+                    }
+                }
                 Event::Raw {
                     at_ms,
                     ieee,
@@ -493,14 +538,15 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                     tsn,
                     manufacturer_code,
                     bytes,
+                    data,
                 } => {
                     self.report.raw_rx_total += 1;
                     self.report.raw_frames += 1;
                     let sensor = ieee
                         .as_deref()
                         .is_some_and(|ieee| ieee.eq_ignore_ascii_case(&self.config.sensor_ieee));
-                    let report_candidate = message_type.as_deref().is_none_or(is_report_type);
-                    if sensor && report_candidate {
+                    let measurement = data.as_ref().is_some_and(is_sensor_measurement);
+                    if sensor && measurement {
                         self.report.raw_rx_sensor += 1;
                         self.sensor_raw_pending.push(at_ms);
                     }
@@ -524,6 +570,7 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                         "manufacturerCode": manufacturer_code,
                         "bytes": bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
                         "target": sensor,
+                        "measurement": measurement,
                     }));
                     if let Err(error) = self.save_raw(at_ms, bytes) {
                         self.report
@@ -560,12 +607,26 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                     }
                     let sensor = ieee.eq_ignore_ascii_case(&self.config.sensor_ieee);
                     self.report.mqtt_publications_total += 1;
-                    if sensor {
-                        self.report.mqtt_publications_sensor += 1;
-                    }
-
                     let has_report = payload.get("temperature").and_then(Value::as_f64).is_some()
                         || payload.get("humidity").and_then(Value::as_f64).is_some();
+                    let bridge_backed = self
+                        .last_bridge_report_at
+                        .is_some_and(|bridge_at| at_ms >= bridge_at && at_ms - bridge_at <= 5_000);
+                    if sensor && has_report && !bridge_backed {
+                        self.report.cached_publications_ignored += 1;
+                        self.log_event(json!({
+                            "type": "cached_publication_ignored",
+                            "at": at_ms,
+                            "ieee": ieee,
+                            "payload": payload,
+                        }));
+                        continue;
+                    }
+                    if sensor && has_report {
+                        self.report.mqtt_publications_sensor += 1;
+                        self.last_sensor_mqtt_at = Some(at_ms);
+                        self.pending_mqtt_since = None;
+                    }
                     if sensor && has_report {
                         if self.report.first_temperature_at.is_none()
                             && payload.get("temperature").and_then(Value::as_f64).is_some()
@@ -589,12 +650,9 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
                     }
                     let confirmed = sensor
                         && has_report
-                        && (self.config.raw_source.is_none() || latency.is_some());
+                        && bridge_backed
+                        && (self.config.raw_source.is_none() || self.report.decoded_events > 0);
                     if confirmed {
-                        self.report.decoded_events += 1;
-                        if !self.sensor_raw_pending.is_empty() {
-                            self.sensor_raw_pending.remove(0);
-                        }
                         self.success_seen = true;
                     }
                     self.log_event(json!({
@@ -755,8 +813,19 @@ impl<'a, C: Clock, E: Environment> Runner<'a, C, E> {
     fn finalize(&mut self) {
         if !self.sensor_raw_pending.is_empty() && self.config.raw_source.is_some() {
             let message = format!(
-                "ZCL report for {} was received but no MQTT publication was observed (stage: fromZigbee -> state -> publish)",
+                "ZCL report for {} was received but no converter publish evidence was observed (stage: fromZigbee)",
                 self.config.sensor_ieee
+            );
+            self.report.errors.push(message.clone());
+            self.fatal.get_or_insert(message);
+        }
+        if let Some(at) = self.pending_mqtt_since
+            && !self.last_sensor_mqtt_at.is_some_and(|mqtt| mqtt >= at)
+        {
+            let message = format!(
+                "converter publish evidence for {} at {} was not followed by MQTT publication (stage: state -> publish)",
+                self.config.sensor_ieee,
+                iso8601(at)
             );
             self.report.errors.push(message.clone());
             self.fatal.get_or_insert(message);
@@ -1355,23 +1424,20 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (year, month, day)
 }
 
-/// Only the configuration and device database must be byte-identical after a
-/// session. `state.json` and `coordinator_backup.json` are rewritten by normal
-/// Node.js runtime/shutdown activity and are evidence, not invariants.
+/// Only `configuration.yaml` is an invariant. `database.db`, `state.json` and
+/// `coordinator_backup.json` are rewritten by normal Node.js runtime/shutdown
+/// activity (e.g. `lastSeen`), so they are evidence, not rollback failures.
 fn stable_hashes_equal(
     baseline: &BTreeMap<String, String>,
     current: &BTreeMap<String, String>,
 ) -> Option<bool> {
-    let mut compared = 0usize;
-    for key in ["configuration.yaml", "database.db"] {
-        if let (Some(left), Some(right)) = (baseline.get(key), current.get(key)) {
-            compared += 1;
-            if left != right {
-                return Some(false);
-            }
-        }
+    match (
+        baseline.get("configuration.yaml"),
+        current.get("configuration.yaml"),
+    ) {
+        (Some(left), Some(right)) => Some(left == right),
+        _ => None,
     }
-    (compared > 0).then_some(true)
 }
 
 fn process_metrics(pid: u32) -> (Option<u64>, Option<u64>) {
@@ -1412,9 +1478,12 @@ fn append_log(path: &Path, value: &Value, max_bytes: u64) {
     }
 }
 
-fn is_report_type(message_type: &str) -> bool {
-    matches!(
-        message_type,
-        "attributeReport" | "commandDataReport" | "commandDataResponse" | "readResponse"
-    )
+fn is_sensor_measurement(data: &Value) -> bool {
+    data.get("dpValues")
+        .and_then(Value::as_array)
+        .is_some_and(|values| {
+            values
+                .iter()
+                .any(|value| matches!(value.get("dp").and_then(Value::as_u64), Some(1) | Some(2)))
+        })
 }

@@ -202,44 +202,68 @@ impl SystemEnv {
                 break;
             }
             self.raw_offset += read as u64;
-            if let Ok(value) = serde_json::from_str::<Value>(line.trim())
-                && let Some(at) = value.get("at").and_then(Value::as_u64)
-            {
-                let ieee = value.get("ieee").and_then(Value::as_str).map(str::to_owned);
-                let bytes = value
-                    .get("bytes")
-                    .or_else(|| value.get("rawData"))
-                    .and_then(Value::as_str)
-                    .map(|hex| {
-                        (0..hex.len() / 2)
-                            .filter_map(|index| {
-                                u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).ok()
-                            })
-                            .collect::<Vec<u8>>()
-                    })
-                    .unwrap_or_default();
-                self.events.lock().unwrap().push(Event::Raw {
-                    at_ms: at,
-                    ieee,
-                    endpoint: value
-                        .get("endpoint")
-                        .and_then(Value::as_u64)
-                        .map(|value| value as u8),
-                    cluster: value.get("cluster").cloned(),
-                    message_type: value
-                        .get("messageType")
+            let Ok(value) = serde_json::from_str::<Value>(line.trim()) else {
+                line.clear();
+                continue;
+            };
+            let kind = value.get("type").and_then(Value::as_str).unwrap_or("frame");
+            let Some(at) = value.get("at").and_then(Value::as_u64) else {
+                line.clear();
+                continue;
+            };
+            let ieee = value.get("ieee").and_then(Value::as_str).map(str::to_owned);
+            match kind {
+                "publish" => {
+                    if let (Some(ieee), Some(payload)) =
+                        (ieee, value.get("payload").cloned().filter(Value::is_object))
+                    {
+                        self.events.lock().unwrap().push(Event::EvidencePublish {
+                            at_ms: at,
+                            ieee,
+                            payload,
+                        });
+                    }
+                }
+                "frame" => {
+                    let bytes = value
+                        .get("bytes")
+                        .or_else(|| value.get("rawData"))
                         .and_then(Value::as_str)
-                        .map(str::to_owned),
-                    tsn: value
-                        .get("tsn")
-                        .and_then(Value::as_u64)
-                        .map(|value| value as u8),
-                    manufacturer_code: value
-                        .get("manufacturerCode")
-                        .and_then(Value::as_u64)
-                        .map(|value| value as u16),
-                    bytes,
-                });
+                        .map(|hex| {
+                            (0..hex.len() / 2)
+                                .filter_map(|index| {
+                                    u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).ok()
+                                })
+                                .collect::<Vec<u8>>()
+                        })
+                        .unwrap_or_default();
+                    self.events.lock().unwrap().push(Event::Raw {
+                        at_ms: at,
+                        ieee,
+                        endpoint: value
+                            .get("endpoint")
+                            .and_then(Value::as_u64)
+                            .map(|value| value as u8),
+                        cluster: value.get("cluster").cloned(),
+                        message_type: value
+                            .get("messageType")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned),
+                        tsn: value
+                            .get("tsn")
+                            .and_then(Value::as_u64)
+                            .map(|value| value as u8),
+                        manufacturer_code: value
+                            .get("manufacturerCode")
+                            .and_then(Value::as_u64)
+                            .map(|value| value as u16),
+                        bytes,
+                        data: value.get("data").cloned().filter(Value::is_object),
+                    });
+                }
+                // definition/decoded/error are diagnostics; they are not
+                // RX reports and must not increment raw counters.
+                _ => {}
             }
             line.clear();
         }
@@ -374,8 +398,10 @@ impl Environment for SystemEnv {
         if self.lines.is_none() && self.capture.is_some() {
             return Err("MQTT capture stream disconnected".to_owned());
         }
-        self.drain_capture();
+        // Preserve causal order: bridge evidence is written before the MQTT
+        // publish, so feed it to the state machine first.
         self.drain_raw_source();
+        self.drain_capture();
         Ok(self.events.lock().unwrap().drain())
     }
 
@@ -509,6 +535,7 @@ mod buffer_tests {
                 tsn: None,
                 manufacturer_code: None,
                 bytes: Vec::new(),
+                data: None,
             });
         }
         assert_eq!(buffer.dropped(), 3);

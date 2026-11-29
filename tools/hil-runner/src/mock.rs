@@ -58,6 +58,12 @@ pub enum Scripted {
         at_ms: u64,
         ieee: Option<String>,
         bytes: Vec<u8>,
+        data: Option<serde_json::Value>,
+    },
+    EvidencePublish {
+        at_ms: u64,
+        ieee: String,
+        payload: serde_json::Value,
     },
     Fault {
         at_ms: u64,
@@ -205,6 +211,7 @@ impl MockEnv {
             }
             let at = match &item {
                 Scripted::Publication { at_ms, .. }
+                | Scripted::EvidencePublish { at_ms, .. }
                 | Scripted::Raw { at_ms, .. }
                 | Scripted::Fault { at_ms, .. } => *at_ms,
             };
@@ -336,7 +343,23 @@ impl Environment for MockEnv {
                         retained: *retained,
                     });
                 }
-                Scripted::Raw { at_ms, ieee, bytes } if *at_ms <= now => events.push(Event::Raw {
+                Scripted::EvidencePublish {
+                    at_ms,
+                    ieee,
+                    payload,
+                } if *at_ms <= now => {
+                    events.push(Event::EvidencePublish {
+                        at_ms: *at_ms,
+                        ieee: ieee.clone(),
+                        payload: payload.clone(),
+                    });
+                }
+                Scripted::Raw {
+                    at_ms,
+                    ieee,
+                    bytes,
+                    data,
+                } if *at_ms <= now => events.push(Event::Raw {
                     at_ms: *at_ms,
                     ieee: ieee.clone(),
                     endpoint: Some(1),
@@ -345,6 +368,7 @@ impl Environment for MockEnv {
                     tsn: None,
                     manufacturer_code: None,
                     bytes: bytes.clone(),
+                    data: data.clone(),
                 }),
                 _ => {}
             }
@@ -352,7 +376,9 @@ impl Environment for MockEnv {
         // Scripted events are emitted only once; clear them after the applied
         // pass so virtual time cannot duplicate reports.
         self.script.retain(|item| match item {
-            Scripted::Publication { at_ms, .. } | Scripted::Raw { at_ms, .. } => *at_ms > now,
+            Scripted::Publication { at_ms, .. }
+            | Scripted::EvidencePublish { at_ms, .. }
+            | Scripted::Raw { at_ms, .. } => *at_ms > now,
             Scripted::Fault { at_ms, .. } => *at_ms > now,
         });
         self.applied = vec![false; self.script.len()];
@@ -409,6 +435,7 @@ pub fn raw(at_ms: u64, ieee: &str, bytes: &[u8]) -> Scripted {
         at_ms,
         ieee: Some(ieee.to_owned()),
         bytes: bytes.to_vec(),
+        data: None,
     }
 }
 
@@ -416,10 +443,45 @@ pub fn fault(at_ms: u64, fault: Fault) -> Scripted {
     Scripted::Fault { at_ms, fault }
 }
 
+pub fn sensor_measurement(at_ms: u64, ieee: &str, bytes: &[u8]) -> Scripted {
+    Scripted::Raw {
+        at_ms,
+        ieee: Some(ieee.to_owned()),
+        bytes: bytes.to_vec(),
+        data: Some(json!({
+            "dpValues": [
+                {"dp": 1, "datatype": 2, "data": [0, 0, 0, 254]},
+                {"dp": 2, "datatype": 2, "data": [0, 0, 0, 33]}
+            ]
+        })),
+    }
+}
+
+pub fn bridge_publish(at_ms: u64, ieee: &str, temperature: f64, humidity: f64) -> Scripted {
+    Scripted::EvidencePublish {
+        at_ms,
+        ieee: ieee.to_owned(),
+        payload: json!({
+            "temperature": temperature,
+            "humidity": humidity,
+            "battery": 35
+        }),
+    }
+}
+
+pub fn bridge_publish_without_report(at_ms: u64, ieee: &str) -> Scripted {
+    Scripted::EvidencePublish {
+        at_ms,
+        ieee: ieee.to_owned(),
+        payload: json!({"max_humidity": 60}),
+    }
+}
+
 pub fn raw_unknown_ieee(at_ms: u64, bytes: &[u8]) -> Scripted {
     Scripted::Raw {
         at_ms,
         ieee: None,
         bytes: bytes.to_vec(),
+        data: None,
     }
 }

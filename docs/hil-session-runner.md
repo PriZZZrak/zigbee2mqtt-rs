@@ -89,7 +89,10 @@ The MQTT capture uses `mosquitto_sub -F '%t\t%r\t%p'`; `%r` is the broker
 retain flag. Retained replays are ignored, and a live publication is only
 accepted after the Rust session start and a live (non-retained)
 `bridge/state=online`. This makes attribution to the active Rust session
-explicit.
+explicit. In addition, a live MQTT state is only accepted as fresh sensor
+evidence when the bridge recorded a converter-origin `publish` for that
+sensor just before it; startup cached state (old Node values) is counted in
+`cached_publications_ignored` and never produces PASS.
 
 Verdict rules:
 

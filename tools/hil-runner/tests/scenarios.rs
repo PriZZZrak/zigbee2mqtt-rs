@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use hil_runner::{
     Config, Fault, MockClock, MockEnv, Phase, Runner, SessionReport, SessionState, Verdict, fault,
-    iso8601, publication, raw, recover,
+    iso8601, publication, recover,
 };
 
 const START_MS: u64 = 1_764_000_000_000;
@@ -83,7 +83,8 @@ fn report_after_65_virtual_minutes_passes() {
     let clock = MockClock::new(START_MS);
     let at = START_MS + 65 * MINUTE_MS;
     let env = MockEnv::new(clock, &config).script(vec![
-        raw(at - 120, &config.sensor_ieee, &[0x18, 0x01]),
+        hil_runner::sensor_measurement(at - 120, &config.sensor_ieee, &[0x18, 0x01]),
+        hil_runner::bridge_publish(at - 50, &config.sensor_ieee, 25.4, 33.0),
         publication(at, &config.sensor_ieee, 25.4, 33.0),
     ]);
     let report = run_with(config.clone(), env);
@@ -152,11 +153,9 @@ fn received_report_without_mqtt_publication_fails() {
     let dir = work_dir("no-publish");
     let config = config(&dir, "no-publish");
     let at = START_MS + 65 * MINUTE_MS;
-    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![raw(
-        at,
-        &config.sensor_ieee,
-        &[0x18, 0x01],
-    )]);
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        hil_runner::sensor_measurement(at, &config.sensor_ieee, &[0x18, 0x01]),
+    ]);
     let report = run_with(config, env);
 
     assert_eq!(report.verdict, Verdict::Fail, "{report:#?}");
@@ -164,7 +163,7 @@ fn received_report_without_mqtt_publication_fails() {
         report
             .errors
             .iter()
-            .any(|error| error.contains("stage: fromZigbee -> state -> publish")),
+            .any(|error| error.contains("stage: fromZigbee")),
         "{report:#?}"
     );
     assert_eq!(report.raw_rx_sensor, 1);
@@ -199,7 +198,8 @@ fn ssh_disconnect_does_not_gate_the_deadline() {
     config.orchestrator_heartbeat = Some(dir.join("absent-heartbeat"));
     let at = START_MS + 65 * MINUTE_MS;
     let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
-        raw(at - 80, &config.sensor_ieee, &[0x18]),
+        hil_runner::sensor_measurement(at - 80, &config.sensor_ieee, &[0x18]),
+        hil_runner::bridge_publish(at - 40, &config.sensor_ieee, 24.0, 40.0),
         publication(at, &config.sensor_ieee, 24.0, 40.0),
     ]);
     let report = run_with(config.clone(), env);
@@ -390,7 +390,8 @@ fn report_contains_every_required_field() {
     let config = config(&dir, "schema");
     let at = START_MS + 65 * MINUTE_MS;
     let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
-        raw(at - 100, &config.sensor_ieee, &[0x18]),
+        hil_runner::sensor_measurement(at - 100, &config.sensor_ieee, &[0x18]),
+        hil_runner::bridge_publish(at - 50, &config.sensor_ieee, 22.5, 51.0),
         publication(at, &config.sensor_ieee, 22.5, 51.0),
     ]);
     let report = run_with(config, env);
@@ -431,6 +432,7 @@ fn retained_publication_is_not_counted_as_fresh() {
     let at = START_MS + 65 * MINUTE_MS;
     let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
         publication(START_MS - 5_000, &config.sensor_ieee, 20.0, 45.0),
+        hil_runner::bridge_publish(at - 50, &config.sensor_ieee, 25.0, 50.0),
         publication(at, &config.sensor_ieee, 25.0, 50.0),
     ]);
     let report = run_with(config, env);
@@ -536,12 +538,10 @@ fn mqtt_without_raw_is_limited_and_losses_are_unknown() {
     let mut config = config(&dir, "mqtt-only");
     config.raw_source = None;
     let at = START_MS + 65 * MINUTE_MS;
-    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![publication(
-        at,
-        &config.sensor_ieee,
-        25.0,
-        50.0,
-    )]);
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        hil_runner::bridge_publish(at - 50, &config.sensor_ieee, 25.0, 50.0),
+        publication(at, &config.sensor_ieee, 25.0, 50.0),
+    ]);
     let report = run_with(config, env);
 
     assert_eq!(report.verdict, Verdict::Limited, "{report:#?}");
@@ -583,12 +583,18 @@ fn event_log_rotation_bounds_evidence_size() {
     let at = START_MS + 65 * MINUTE_MS;
     let mut script = Vec::new();
     for index in 0..200 {
-        script.push(raw(
+        script.push(hil_runner::sensor_measurement(
             at - 200 + index,
             &config.sensor_ieee,
             &[0x18, index as u8],
         ));
     }
+    script.push(hil_runner::bridge_publish(
+        at - 50,
+        &config.sensor_ieee,
+        25.0,
+        50.0,
+    ));
     script.push(publication(at, &config.sensor_ieee, 25.0, 50.0));
     let env = MockEnv::new(MockClock::new(START_MS), &config).script(script);
     let report = run_with(config.clone(), env);
@@ -723,4 +729,45 @@ fn rss_limit_aborts_and_rolls_back() {
         "{report:#?}"
     );
     assert!(report.rollback.ok);
+}
+
+#[test]
+fn live_cached_state_without_bridge_evidence_is_ignored() {
+    let dir = work_dir("cached-live");
+    let mut config = config(&dir, "cached-live");
+    config.raw_source = None;
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![publication(
+        at,
+        &config.sensor_ieee,
+        25.0,
+        50.0,
+    )]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.cached_publications_ignored, 1);
+    assert_eq!(report.mqtt_publications_sensor, 0);
+    assert_eq!(report.first_temperature_at, None);
+    assert_eq!(report.verdict, Verdict::Inconclusive, "{report:#?}");
+}
+
+#[test]
+fn bridge_publish_without_mqtt_fails_at_publish_stage() {
+    let dir = work_dir("bridge-no-mqtt");
+    let config = config(&dir, "bridge-no-mqtt");
+    let at = START_MS + 65 * MINUTE_MS;
+    let env = MockEnv::new(MockClock::new(START_MS), &config).script(vec![
+        hil_runner::sensor_measurement(at - 100, &config.sensor_ieee, &[0x18]),
+        hil_runner::bridge_publish(at - 50, &config.sensor_ieee, 25.0, 50.0),
+    ]);
+    let report = run_with(config, env);
+
+    assert_eq!(report.verdict, Verdict::Fail);
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|error| error.contains("stage: state -> publish")),
+        "{report:#?}"
+    );
 }

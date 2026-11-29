@@ -376,3 +376,33 @@ Allowed in HIL-2 after approval:
 - **NO-GO for unattended/long HIL** until: the boot hook is installed and
   verified on the router and a raw ZCL capture is confirmed for SZ-T04. The
   observed memory growth is explained and bounded. PERF-001 remains deferred.
+
+
+## 12. HIL-2 result — 2026-11-29
+
+Attended run, staged payload in `/tmp` (no ipk install, Node packages kept),
+hook installed/checked and removed afterwards. Bridge binary sha256
+`13814b4d…f6ac`, runner sha256 `48061081…2244`, live data backup
+`46a92491…27e7` (confirmed copy). Coordinator resumed (`Resumed`), all three
+definitions resolved (`SZ-T04`, `L101Ze.v2`, `L101Ze.v2-TT`).
+
+- verdict: **PASS**, duration 299 s (early finish after confirmation)
+- target sensor raw reports: 2 (temperature DP 24.7 °C, humidity DP 32 %),
+  bridge publish evidence 2, fresh MQTT sensor publications 2, decoded 2,
+  `losses=0`, `data_quality=full`
+- retained ignored: 7; live startup-cache publications ignored: 14; internal
+  drops: 0
+- first temperature/humidity: `2026-11-29T11:56:32.885Z` (15:56:32 local)
+- rollback: Node online, coordinator OK, `configuration.yaml` unchanged,
+  port owner Node; no Rust process left
+- health samples: RSS 47.0–53.1 MiB, VmSize 70.8–74.7 MiB, overlay free
+  3.35–3.55 MiB
+- evidence: `backups/node-20261129T-hil2/hil2-report.json`, `hil2-report.md`,
+  `hil2-events.ndjson`, `hil2-raw-frames.ndjson` (local, gitignored)
+
+The sensor produced a genuine measurement report about five minutes after
+start, so the run did not exhaust the 90-minute window or exercise the
+no-report/INCONCLUSIVE hardware path; that path remains synthetic-only. No
+device writes, reporting changes, bind/configureReporting or permit-join were
+performed. HIL-2 functional GO is based on this verified raw→decoded→MQTT
+path; a 60-minute-quiet sensor sample is not proven by this run.

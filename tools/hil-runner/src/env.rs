@@ -52,6 +52,15 @@ pub enum Event {
         tsn: Option<u8>,
         manufacturer_code: Option<u16>,
         bytes: Vec<u8>,
+        /// Decoded ZCL payload (Tuya DP values, attributes) when available.
+        data: Option<serde_json::Value>,
+    },
+    /// Converter-origin publish evidence emitted by the bridge before MQTT.
+    /// This distinguishes a real fromZigbee result from a cached-state replay.
+    EvidencePublish {
+        at_ms: u64,
+        ieee: String,
+        payload: serde_json::Value,
     },
     /// Successfully decoded device state published on MQTT.
     Publication {
