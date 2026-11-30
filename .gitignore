@@ -30,3 +30,7 @@ scripts/mqtt_log.sh
 *.swp
 *.orig
 *.rej
+
+# Python bytecode
+__pycache__/
+*.pyc

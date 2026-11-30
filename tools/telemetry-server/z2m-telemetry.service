@@ -1,0 +1,28 @@
+[Unit]
+Description=zigbee2mqtt-rs telemetry collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=z2m-telemetry
+Group=z2m-telemetry
+EnvironmentFile=/etc/z2m-telemetry/token.env
+ExecStart=/usr/bin/python3 /opt/z2m-telemetry/server.py \
+  --cert /etc/z2m-telemetry/server.crt \
+  --key /etc/z2m-telemetry/server.key \
+  --dir /var/lib/z2m-telemetry \
+  --port 8443 \
+  --retention-days 30 \
+  --max-session-bytes 268435456
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/z2m-telemetry
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

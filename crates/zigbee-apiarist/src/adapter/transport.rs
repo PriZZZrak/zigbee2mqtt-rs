@@ -203,6 +203,7 @@ impl AdapterTransport {
             let hex: String = data.iter().map(|byte| format!("{byte:02x}")).collect();
             logger().debug(&format!("TX chunk {hex}"), NS);
         }
+        crate::utils::diagnostics::frame("tx", data);
 
         match self.writer.as_mut() {
             Some(TransportWriter::Serial(port)) => {
@@ -318,6 +319,7 @@ impl AdapterTransport {
                                 .collect();
                             logger().debug(&format!("RX chunk {hex}"), NS);
                         }
+                        crate::utils::diagnostics::frame("rx", &buffer[..read]);
                         if tx
                             .send(TransportEvent::Data(buffer[..read].to_vec()))
                             .await
@@ -370,6 +372,7 @@ impl AdapterTransport {
                         return;
                     }
                     Ok(read) => {
+                        crate::utils::diagnostics::frame("rx", &buffer[..read]);
                         if tx
                             .send(TransportEvent::Data(buffer[..read].to_vec()))
                             .await

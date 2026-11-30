@@ -143,6 +143,19 @@ built `feed/zigbee2mqtt-rs_0.0.1-hil1-r1_aarch64_cortex-a53.ipk`
 `Installed-Size: 23,818,240`, `Depends: libc`, manifest/index byte-identical to
 the Release, shared JS present, no device JS, init/mode present.
 
+## Diagnostics and telemetry
+
+The ipk ships `/etc/zigbee2mqtt-rs/diagnostics.env` (conffile) but leaves every
+value commented out, so diagnostics stay disabled by default. Set
+`Z2M_DIAGNOSTICS` and optionally `Z2M_TELEMETRY_URL`/`Z2M_TELEMETRY_TOKEN`
+there; the init script exports only the variables that are set. A
+`Z2M_DIAGNOSTICS_CONTROL` JSON file switches level/IEEE scope without a
+restart. Full traces must set `until` and a small IEEE list. See
+[`observability.md`](observability.md).
+
+The collector runs on the external server, never on the router. Do not put the
+unbounded log file on overlay; use tmpfs or a bounded rotation.
+
 ## Router setup
 
 ```sh

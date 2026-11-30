@@ -29,6 +29,7 @@ endef
 
 define Package/zigbee2mqtt-rs/conffiles
 /etc/zigbee2mqtt-rs/mode
+/etc/zigbee2mqtt-rs/diagnostics.env
 endef
 
 define Build/Prepare
@@ -45,6 +46,7 @@ define Package/zigbee2mqtt-rs/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/zigbee2mqtt-rs $(1)/usr/bin/zigbee2mqtt-rs
 	$(INSTALL_BIN) ./files/zigbee2mqtt-rs.init $(1)/etc/init.d/zigbee2mqtt-rs
 	$(INSTALL_DATA) ./files/mode $(1)/etc/zigbee2mqtt-rs/mode
+	$(INSTALL_DATA) ./files/diagnostics.env $(1)/etc/zigbee2mqtt-rs/diagnostics.env
 	$(INSTALL_DIR) $(1)/usr/share/zigbee2mqtt-rs
 	$(CP) ./files/artifact $(1)/usr/share/zigbee2mqtt-rs/artifact
 	$(CP) ./files/herdsman $(1)/usr/share/zigbee2mqtt-rs/herdsman

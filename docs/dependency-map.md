@@ -21,8 +21,8 @@ Last verified against crates.io / `Cargo.lock`: **2026-11-14**.
 | `md-5` | `0.11.0` | 0.11.0 | 0.11.0 | current; replaces Node `crypto.createHash("md5")` |
 | `tokio-tungstenite` | `0.30` | 0.30.0 | 0.30.0 | handshake only (`default-features = false`); `z2m_rs::extension::frontend` |
 | `futures-util` | `0.3.34` | 0.3.34 | 0.3.34 | `default-features = false, features = ["sink"]`; sink/stream helpers in `frontend` |
-| `rustls` / `tokio-rustls` | `0.23` / `0.26` | 0.23.46 / 0.26.6 | 0.23.46 / 0.26.6 | frontend TLS; default features off (no aws-lc/ring) |
-| `rustls-rustcrypto` | `0.1.0-pre.0` | 0.1.0-pre.0 | 0.1.0-pre.0 (pre-release) | pure-Rust RustCrypto `CryptoProvider` used by frontend TLS |
+| `rustls` / `tokio-rustls` | `0.23` / `0.26` | 0.23.46 / 0.26.6 | 0.23.46 / 0.26.6 | frontend TLS and HTTPS telemetry shipping; default features off (no aws-lc/ring) |
+| `rustls-rustcrypto` | `0.1.0-pre.0` | 0.1.0-pre.0 | 0.1.0-pre.0 (pre-release) | pure-Rust RustCrypto `CryptoProvider` used by frontend TLS and telemetry shipping |
 | `rustls-pemfile` | `2` | 2.2.0 | 2.2.0 | certificate/key parsing for frontend and MQTT TLS |
 | `rustls-native-certs` | `0.8` | 0.8.5 | 0.8.5 | native trust anchors for `mqtts://` |
 | `socket2` | `0.6` | 0.6.5 | 0.6.5 | current |
@@ -111,7 +111,7 @@ module:
 | `zip` | `crates/z2m-rs/src/extension/bridge.rs` (backup archive) |
 | `base64` | `crates/z2m-rs/src/util/utils.rs` (icon data URLs), `crates/z2m-rs/src/extension/bridge.rs` (backup payload) |
 | `md-5` | `crates/z2m-rs/src/util/utils.rs` (`md5_hex`; migration reuses it) |
-| `rustls`, `tokio-rustls`, `rustls-rustcrypto`, `rustls-pemfile`, `rustls-native-certs` | `crates/z2m-rs/src/extension/frontend.rs` (server TLS), `crates/z2m-rs/src/mqtt.rs` (`mqtts://` client TLS) and `crates/z2m-rs/src/converter/http.rs` (artifact retrieval TLS) |
+| `rustls`, `tokio-rustls`, `rustls-rustcrypto`, `rustls-pemfile`, `rustls-native-certs` | `crates/z2m-rs/src/extension/frontend.rs` (server TLS), `crates/z2m-rs/src/mqtt.rs` (`mqtts://` client TLS), `crates/z2m-rs/src/converter/http.rs` (artifact retrieval TLS) and `crates/z2m-rs/src/util/hil_evidence.rs` (HTTPS telemetry shipping) |
 | `tokio-tungstenite`, `futures-util` | `crates/z2m-rs/src/extension/frontend.rs` (WebSocket) |
 | `tokio::net` (TCP client) | `crates/zigbee-apiarist/src/adapter/transport.rs`; `crates/z2m-rs/src/extension/frontend.rs` (server) |
 | `SystemTime::now`, `Date.now()` equivalent | `crates/zigbee-apiarist/src/utils/datetime.rs` |

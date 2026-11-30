@@ -1,0 +1,423 @@
+//! Rust replay for the Virtual Node differential fixture.
+//!
+//! Reads the same `z2m-rs-trace-fixture/1` / `cases` fixture as
+//! `tools/virtual-node/run.mjs`, executes it through the production converter
+//! dispatcher with `OfflineMockTransport`, and writes a comparable JSON result.
+//!
+//! No coordinator, serial port, MQTT broker or Home Assistant is contacted.
+//!
+//! ```text
+//! converter_differential --fixture trace.json --out rust-result.json \
+//!   --artifact target/converter-artifact --external tools/bench/fixtures/... \
+//!   --herdsman .upstream/zigbee2mqtt/node_modules/zigbee-herdsman
+//! ```
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use converter_artifact::{
+    read_database, CacheConfig, FetchError, LazyConfig, ModuleFetcher, ModuleRecord,
+};
+use serde_json::{json, Value};
+use zigbee_apiarist::controller::database::{Database, DeviceType};
+use zigbee_apiarist::controller::model::device::{Device as ZhDevice, InterviewState};
+use zigbee_apiarist::controller::model::entity::inject_database;
+use zigbee_converters::{ConvertData, ConvertMeta, ToMeta, ToTarget};
+
+use z2m_rs::converter::{ConverterDispatcher, DispatcherConfig, OfflineMockTransport};
+
+struct Source {
+    dir: PathBuf,
+}
+
+impl ModuleFetcher for Source {
+    fn fetch(&self, module: &ModuleRecord) -> Result<Vec<u8>, FetchError> {
+        std::fs::read(self.dir.join(&module.file)).map_err(|_| FetchError::NotFound)
+    }
+}
+
+fn arg(name: &str, fallback: &str) -> String {
+    let mut iter = std::env::args().skip(1);
+    while let Some(flag) = iter.next() {
+        if flag == name {
+            return iter.next().expect("missing value");
+        }
+    }
+    fallback.to_owned()
+}
+
+fn device_type(value: Option<&str>) -> DeviceType {
+    match value {
+        Some("Coordinator") => DeviceType::Coordinator,
+        Some("Router") => DeviceType::Router,
+        Some("EndDevice") => DeviceType::EndDevice,
+        _ => DeviceType::Unknown,
+    }
+}
+
+fn create_device(spec: &Value) -> Result<Arc<ZhDevice>, String> {
+    let ieee = spec["ieeeAddr"]
+        .as_str()
+        .ok_or_else(|| "device.ieeeAddr missing".to_owned())?;
+    let zh = ZhDevice::create(
+        device_type(spec["type"].as_str()),
+        ieee,
+        spec["networkAddress"].as_u64().unwrap_or(0) as u16,
+        spec["manufacturerID"].as_u64().map(|value| value as u16),
+        spec["manufacturerName"].as_str().map(str::to_owned),
+        spec["powerSource"].as_str().map(str::to_owned),
+        spec["modelID"].as_str().map(str::to_owned),
+        InterviewState::Successful,
+        None,
+    )?;
+    for endpoint in spec["endpoints"].as_array().into_iter().flatten() {
+        let id = endpoint["id"].as_u64().unwrap_or(1) as u8;
+        let zh_endpoint = zh.create_endpoint(id)?;
+        if let Some(profile) = endpoint["profileID"].as_u64() {
+            *zh_endpoint.profile_id.lock().unwrap() = Some(profile as u16);
+        }
+        if let Some(device) = endpoint["deviceID"].as_u64() {
+            *zh_endpoint.device_id.lock().unwrap() = Some(device as u16);
+        }
+        if let Some(clusters) = endpoint["inputClusters"].as_array() {
+            *zh_endpoint.input_clusters.lock().unwrap() = clusters
+                .iter()
+                .filter_map(Value::as_u64)
+                .map(|value| value as u16)
+                .collect();
+        }
+        if let Some(clusters) = endpoint["outputClusters"].as_array() {
+            *zh_endpoint.output_clusters.lock().unwrap() = clusters
+                .iter()
+                .filter_map(Value::as_u64)
+                .map(|value| value as u16)
+                .collect();
+        }
+    }
+    Ok(zh)
+}
+
+fn definition_spec(case: &Value) -> (String, String, Option<String>, Option<u32>) {
+    let definition = &case["definition"];
+    let source = definition["source"]
+        .as_str()
+        .unwrap_or("package")
+        .to_owned();
+    let model = definition["model"].as_str().unwrap_or_default().to_owned();
+    let file = definition["file"].as_str().map(str::to_owned);
+    let index = definition["index"].as_u64().map(|value| value as u32);
+    (source, model, file, index)
+}
+
+fn cases_from_events(events: &[Value]) -> Vec<Value> {
+    use std::collections::HashMap;
+    let mut identities: HashMap<String, Value> = HashMap::new();
+    let mut cases = Vec::new();
+    for event in events {
+        let kind = event["type"].as_str().unwrap_or_default();
+        if kind == "definition_identity" {
+            identities.insert(
+                event["ieee"].as_str().unwrap_or_default().to_lowercase(),
+                event.clone(),
+            );
+        } else if kind == "frame" {
+            let key = event["ieee"].as_str().unwrap_or_default().to_lowercase();
+            let Some(identity) = identities.get(&key) else {
+                continue;
+            };
+            let fingerprint = &identity["fingerprint"];
+            let external = identity["file"].is_null();
+            cases.push(json!({
+                "id": format!("frame-{}", event["seq"].as_u64().unwrap_or(0)),
+                "kind": "fromZigbee",
+                "whiteLabel": identity["whiteLabel"].as_bool().unwrap_or(false),
+                "definition": {
+                    "source": if external { "external" } else { "package" },
+                    "file": identity["file"],
+                    "index": identity["index"],
+                    "model": fingerprint["model"],
+                },
+                "device": {
+                    "ieeeAddr": event["ieee"],
+                    "networkAddress": fingerprint["networkAddress"].as_u64().unwrap_or(0),
+                    "modelID": fingerprint["model"],
+                    "manufacturerName": fingerprint["manufacturer"],
+                    "manufacturerID": fingerprint["manufacturerID"],
+                    "type": fingerprint["type"],
+                    "powerSource": fingerprint["powerSource"],
+                    "applicationVersion": fingerprint["applicationVersion"],
+                    "stackVersion": fingerprint["stackVersion"],
+                    "hardwareVersion": fingerprint["hardwareVersion"],
+                    "zclVersion": fingerprint["zclVersion"],
+                    "dateCode": fingerprint["dateCode"],
+                    "softwareBuildID": fingerprint["softwareBuildID"],
+                    "endpoints": fingerprint["endpoints"],
+                },
+                "endpointId": event["endpoint"],
+                "msg": {
+                    "cluster": event["cluster"],
+                    "type": event["messageType"],
+                    "data": event["data"],
+                    "linkquality": event["linkquality"].as_u64().unwrap_or(100),
+                    "meta": {
+                        "zclTransactionSequenceNumber": event["tsn"],
+                        "manufacturerCode": event["manufacturerCode"],
+                    },
+                },
+                "state": {},
+                "options": {},
+            }));
+        }
+    }
+    cases
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let fixture_path = PathBuf::from(arg("--fixture", ""));
+    let out_path = arg("--out", "-");
+    let artifact = PathBuf::from(arg("--artifact", "target/converter-artifact"));
+    let herdsman = PathBuf::from(arg(
+        "--herdsman",
+        ".upstream/zigbee2mqtt/node_modules/zigbee-herdsman",
+    ));
+    let external = PathBuf::from(arg(
+        "--external",
+        "tools/bench/fixtures/external/L101Ze_z2m.js",
+    ));
+    let fixture: Value = serde_json::from_str(
+        &std::fs::read_to_string(&fixture_path)
+            .unwrap_or_else(|error| panic!("fixture {}: {error}", fixture_path.display())),
+    )
+    .expect("fixture JSON");
+    let cases: Vec<Value> = if let Some(cases) = fixture["cases"].as_array() {
+        cases.clone()
+    } else {
+        cases_from_events(
+            fixture["events"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or(&[]),
+        )
+    };
+
+    let work = std::env::temp_dir().join(format!("z2m-differential-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir_all(&work).expect("work dir");
+    inject_database(Arc::new(Mutex::new(Database::open(work.join("probe.db")))));
+    ZhDevice::reset_cache();
+
+    let transport = Arc::new(OfflineMockTransport::new());
+    let database = work.join("database.db");
+    std::fs::write(&database, b"").expect("empty database");
+    let mut config = DispatcherConfig::new(&artifact, &herdsman);
+    config.runtime.external_path = external.clone();
+    config.runtime.job_timeout = Duration::from_secs(60);
+    config.runtime.host_timeout = Duration::from_secs(10);
+    let dispatcher = ConverterDispatcher::start_lazy(
+        config,
+        transport.clone(),
+        LazyConfig {
+            artifact_dir: artifact.clone(),
+            cache: CacheConfig::new(work.join("cache")),
+            host_abi: 1,
+            engine: "quickjs-oxide".to_owned(),
+            engine_version: "0.5.0".to_owned(),
+        },
+        database.clone(),
+        Arc::new(Source {
+            dir: artifact.clone(),
+        }),
+        work.join("runtime"),
+        true,
+    )
+    .await
+    .unwrap_or_else(|error| panic!("dispatcher: {error}"));
+    let _ = read_database(&database);
+
+    let mut results = Vec::new();
+    for (case_index, case) in cases.into_iter().enumerate() {
+        let id = case["id"].as_str().unwrap_or("case").to_owned();
+        let kind = case["kind"].as_str().unwrap_or("fromZigbee").to_owned();
+        if case["skip"].as_bool().unwrap_or(false) {
+            results.push(json!({
+                "id": id,
+                "kind": kind,
+                "skipped": true,
+                "reason": case["reason"],
+                "ieee": case["ieee"],
+            }));
+            continue;
+        }
+        let (source, model, _file, _index) = definition_spec(&case);
+        // Each fixture case is an independent device population. A fresh
+        // database prevents a previous case from being re-loaded after the
+        // device cache is reset (Device::create rejects duplicate IEEEs).
+        inject_database(Arc::new(Mutex::new(Database::open(
+            work.join(format!("case-{case_index}.db")),
+        ))));
+        ZhDevice::reset_cache();
+        let device_spec = case["device"].clone();
+        let device = match create_device(&device_spec) {
+            Ok(device) => device,
+            Err(error) => {
+                results.push(json!({"id": id, "kind": kind, "error": error}));
+                continue;
+            }
+        };
+        let prepared = match dispatcher.pair_device(&device).await {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                results.push(json!({"id": id, "kind": kind, "error": error}));
+                continue;
+            }
+        };
+        let calls_before = transport.calls().len();
+        let published = Arc::new(Mutex::new(Vec::<Value>::new()));
+        let publish_sink = Arc::clone(&published);
+        let publish: zigbee_converters::PublishCallback = Arc::new(move |payload| {
+            let sink = Arc::clone(&publish_sink);
+            Box::pin(async move {
+                sink.lock().unwrap().push(payload);
+            })
+        });
+        let endpoint_id = case["endpointId"].as_u64().unwrap_or(1) as u8;
+        let outcome = match kind.as_str() {
+            "fromZigbee" => {
+                let Some(endpoint) = device.get_endpoint(endpoint_id) else {
+                    results.push(json!({"id": id, "kind": kind, "error": "endpoint missing"}));
+                    continue;
+                };
+                let data = ConvertData {
+                    r#type: case["msg"]["type"]
+                        .as_str()
+                        .unwrap_or("attributeReport")
+                        .to_owned(),
+                    device: Arc::clone(&device),
+                    endpoint,
+                    cluster: case["msg"]["cluster"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned(),
+                    data: case["msg"]["data"].clone(),
+                    group_id: case["msg"]["groupID"].as_u64().map(|value| value as u16),
+                    linkquality: case["msg"]["linkquality"].as_u64().unwrap_or(100) as u8,
+                    meta: case["msg"]["meta"].clone(),
+                };
+                let meta = ConvertMeta {
+                    device: Arc::clone(&device),
+                    state: case["state"].clone(),
+                    device_exposes_changed: Arc::new(|| {}),
+                };
+                dispatcher
+                    .from_zigbee(
+                        &source,
+                        &model,
+                        &prepared.locator,
+                        data,
+                        Arc::clone(&publish),
+                        case["options"].clone(),
+                        meta,
+                    )
+                    .await
+                    .map(|(value, _)| json!({"result": value}))
+            }
+            "set" | "get" => {
+                let Some(endpoint) = device.get_endpoint(endpoint_id) else {
+                    results.push(json!({"id": id, "kind": kind, "error": "endpoint missing"}));
+                    continue;
+                };
+                let meta = ToMeta {
+                    endpoint_name: case["endpointName"].as_str().map(str::to_owned),
+                    options: case["options"].clone(),
+                    message: case["message"].clone(),
+                    device: Some(Arc::clone(&device)),
+                    members_state: Value::Null,
+                    state: case["state"].clone(),
+                    mapped: prepared.definition.clone(),
+                    publish: Some(Arc::clone(&publish)),
+                    device_exposes_changed: Some(Arc::new(|| {})),
+                };
+                dispatcher
+                    .to_zigbee(
+                        &source,
+                        &model,
+                        &prepared.locator,
+                        &kind,
+                        ToTarget::Endpoint(endpoint),
+                        case["key"].as_str().unwrap_or_default().to_owned(),
+                        case["value"].clone(),
+                        meta,
+                    )
+                    .await
+                    .map(|(result, _)| json!({"result": {"state": result.state}}))
+            }
+            "configure" => dispatcher
+                .configure(&source, &model, &prepared.locator, Arc::clone(&device))
+                .await
+                .map(|_| json!({"result": null})),
+            other => Err(format!("unsupported case kind {other}")),
+        };
+        let calls = transport.calls()[calls_before..].to_vec();
+        let calls = calls
+            .into_iter()
+            .map(|mut call| {
+                if let Some(object) = call.as_object_mut() {
+                    object.remove("device");
+                    object.remove("jobId");
+                    object.remove("generation");
+                    if object.get("options").is_none_or(Value::is_null) {
+                        object.insert("options".to_owned(), json!({}));
+                    }
+                }
+                call
+            })
+            .collect::<Vec<_>>();
+        match outcome {
+            Ok(mut value) => {
+                if kind == "fromZigbee" && !value["result"].is_null() {
+                    value["published"] = json!([value["result"].clone()]);
+                } else {
+                    value["published"] = json!(published.lock().unwrap().clone());
+                }
+                value["calls"] = json!(calls);
+                value["timers"] = json!([]);
+                value["id"] = json!(id);
+                value["kind"] = json!(kind);
+                value["definition"] = json!({
+                    "file": prepared.locator.file,
+                    "index": prepared.locator.index,
+                    "source": prepared.source,
+                    "model": prepared.metadata.model,
+                    "vendor": prepared.metadata.vendor,
+                    "whiteLabel": dispatcher.is_white_label(&device),
+                });
+                value["error"] = Value::Null;
+                results.push(value);
+            }
+            Err(error) => results.push(json!({"id": id, "kind": kind, "error": error})),
+        }
+    }
+
+    let output = json!({
+        "format": "z2m-rs-differential-rust/1",
+        "fixture": fixture_path.display().to_string(),
+        "upstream": {
+            "zigbee2mqtt": "2.14.3",
+            "zigbee2mqttCommit": "3c841fdfd66c92239921ef84fde8f039c64e1662",
+            "zigbeeHerdsman": "11.2.0",
+            "converters": "26.125.0",
+        },
+        "cases": results,
+        "errors": results.iter().filter(|entry| !entry["error"].is_null()).count(),
+        "skipped": results.iter().filter(|entry| entry["skipped"].as_bool() == Some(true)).count(),
+    });
+    let text = format!("{}\n", serde_json::to_string_pretty(&output).unwrap());
+    if out_path == "-" {
+        println!("{text}");
+    } else {
+        std::fs::write(&out_path, text).expect("write result");
+    }
+    let _ = std::fs::remove_dir_all(&work);
+}

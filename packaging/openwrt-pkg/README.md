@@ -9,7 +9,7 @@
 - `manifest.json`, `index.z2idx1`, `dist/index.js`, `dist/models-index.json`,
   `dist/converters/`, `dist/lib/` (no device catalog by default),
 - the pinned `zigbee-herdsman` JS,
-- the init script and `mode` file,
+- the init script, `mode` file and disabled-by-default `diagnostics.env`,
 
 then runs `make package/zigbee2mqtt-rs/compile` and copies the resulting ipk.
 

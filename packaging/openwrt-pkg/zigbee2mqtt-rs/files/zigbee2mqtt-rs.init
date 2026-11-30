@@ -29,6 +29,20 @@ start_service() {
 	network=$2
 	mkdir -p "$STATE_DIR/cache" "$STATE_DIR/runtime"
 
+	# Optional diagnostics. Secrets are read from the conffile, not from the
+	# process command line; all values are empty unless the operator sets them.
+	[ -r /etc/zigbee2mqtt-rs/diagnostics.env ] && . /etc/zigbee2mqtt-rs/diagnostics.env
+	diag_env=""
+	for name in Z2M_DIAGNOSTICS Z2M_DIAGNOSTICS_LEVEL Z2M_DIAGNOSTICS_MAX_BYTES \
+		Z2M_DIAGNOSTICS_ROTATIONS Z2M_DIAGNOSTICS_RETENTION_DAYS \
+		Z2M_DIAGNOSTICS_CONTROL Z2M_DIAGNOSTICS_SESSION Z2M_DIAGNOSTICS_IEEE \
+		Z2M_DIAGNOSTICS_MAX_EXTENDED Z2M_TELEMETRY_URL Z2M_TELEMETRY_TOKEN \
+		Z2M_TELEMETRY_CA Z2M_TELEMETRY_SPOOL Z2M_TELEMETRY_MAX_BYTES; do
+		eval "value=\${$name-}"
+		[ -n "$value" ] && diag_env="$diag_env $name=$value"
+	done
+	[ -n "${Z2M_DIAGNOSTICS:-}" ] && mkdir -p "${Z2M_DIAGNOSTICS%/*}"
+
 	procd_open_instance
 	# ulimit -v bounds virtual address space; the measured Routerich VmPeak is
 	# recorded in docs/hil-readiness.md. RSS is monitored during HIL.
@@ -42,7 +56,8 @@ start_service() {
 		Z2M_CONVERTER_CACHE_DIR="$STATE_DIR/cache" \
 		Z2M_CONVERTER_RUNTIME_DIR="$STATE_DIR/runtime" \
 		Z2M_CONVERTER_FETCH="$fetch" \
-		Z2M_CONVERTER_ALLOW_NETWORK="$network"
+		Z2M_CONVERTER_ALLOW_NETWORK="$network" \
+		$diag_env
 	procd_set_param respawn 3600 5 5
 	procd_set_param stdout 1
 	procd_set_param stderr 1

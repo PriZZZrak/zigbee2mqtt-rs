@@ -116,6 +116,8 @@ impl Health {
             "devices": devices,
         });
 
+        crate::util::hil_evidence::health(&healthcheck);
+
         if reset_on_check {
             self.clear_stats();
         }

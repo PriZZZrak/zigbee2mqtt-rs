@@ -162,6 +162,7 @@ impl Mqtt {
             .unwrap_or(false);
         let (client, mut eventloop) = AsyncClient::builder(options).capacity(64).build();
         let base_topic = self.base_topic.clone();
+        let server_for_diag = server.to_string();
         let event_bus = self.event_bus.clone();
         let published_topics = self.published_topics.clone();
         let retained_messages = self.retained_messages.clone();
@@ -191,6 +192,7 @@ impl Mqtt {
                         // Upstream uses `payload.toString()`; lossy UTF-8 keeps
                         // the same contract instead of dropping the message.
                         let payload = String::from_utf8_lossy(&publish.payload).to_string();
+                        crate::util::hil_evidence::mqtt_in(&topic, &payload);
                         event_bus.lock().unwrap().emit_mqtt_message(json!({
                             "topic": topic,
                             "message": payload,
@@ -206,6 +208,10 @@ impl Mqtt {
                         unacked.lock().unwrap().remove(&ack.pkid);
                     }
                     Ok(Event::Incoming(Packet::ConnAck(_))) => {
+                        crate::util::hil_evidence::mqtt_state(
+                            "connected",
+                            &format!("{base_topic}: {server_for_diag}"),
+                        );
                         // Upstream publishes the state through its own
                         // `publish()`, so the retained map and the publish event
                         // see it too (znp state is replayed by the frontend).
@@ -220,6 +226,7 @@ impl Mqtt {
                             )
                             .await;
                         let text = String::from_utf8_lossy(&state_payload).to_string();
+                        crate::util::hil_evidence::mqtt_out(&state_topic, &text, 1, true);
                         retained_messages.lock().unwrap().insert(
                             state_topic.clone(),
                             RetainedMessage {
@@ -274,6 +281,7 @@ impl Mqtt {
                     Ok(_) => {}
                     Err(error) => {
                         connected.store(false, Ordering::SeqCst);
+                        crate::util::hil_evidence::mqtt_state("error", &error.to_string());
                         logger().error(&format!("MQTT error: {error}"), "z2m:mqtt");
                         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
                     }
@@ -316,6 +324,12 @@ impl Mqtt {
                     rumqttc::PublishOptions::new(QoS::AtMostOnce).retain(true),
                 )
                 .await;
+            crate::util::hil_evidence::mqtt_out(
+                &offline_topic,
+                &String::from_utf8_lossy(&offline_payload),
+                0,
+                true,
+            );
             self.retained_messages.lock().unwrap().insert(
                 offline_topic.clone(),
                 RetainedMessage {
@@ -392,6 +406,12 @@ impl Mqtt {
         if options.skip_receive {
             self.published_topics.lock().unwrap().insert(topic.clone());
         }
+        crate::util::hil_evidence::mqtt_out(
+            &topic,
+            &String::from_utf8_lossy(&payload),
+            options.qos,
+            retain,
+        );
         if retain {
             self.retained_messages.lock().unwrap().insert(
                 topic.clone(),

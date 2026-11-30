@@ -231,6 +231,7 @@ impl Zigbee {
                 };
                 match dispatcher.pair_device(&device.zh).await {
                     Ok(prepared) => {
+                        dispatcher.record_definition_identity(&device.zh, &prepared);
                         zigbee
                             .converters()
                             .lock()
@@ -770,6 +771,7 @@ impl Zigbee {
             &payload.r#type,
             payload.meta.zcl_transaction_sequence_number,
             payload.meta.manufacturer_code,
+            payload.linkquality,
             &payload.meta.raw_data,
             &payload.data,
         );

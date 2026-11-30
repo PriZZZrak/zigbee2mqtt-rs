@@ -1,0 +1,67 @@
+name: observability and virtual node
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "crates/z2m-rs/src/util/hil_evidence.rs"
+      - "crates/z2m-rs/src/mqtt.rs"
+      - "crates/zigbee-apiarist/src/utils/diagnostics.rs"
+      - "crates/z2m-rs/tests/telemetry_https.rs"
+      - "tools/telemetry-server/**"
+      - "tools/virtual-node/**"
+      - "packaging/openwrt-pkg/**"
+      - ".github/workflows/observability.yml"
+  push:
+    branches: ["main"]
+
+jobs:
+  telemetry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Recorder unit tests
+        run: cargo test -p z2m-rs --lib util::hil_evidence
+      - name: HTTPS collector integration
+        run: cargo test -p z2m-rs --test telemetry_https -- --nocapture
+      - name: Collector outage isolation
+        run: cargo test -p z2m-rs --test telemetry_outage -- --nocapture
+
+  virtual-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned upstream packages
+        run: |
+          set -euo pipefail
+          mkdir -p .github/ci-install
+          cp .github/ci/package.json .github/ci/package-lock.json .github/ci-install/
+          npm ci --ignore-scripts --prefix .github/ci-install
+      - name: Replay recorded SZ-T04/Lytko cases
+        run: |
+          set -euo pipefail
+          node tools/virtual-node/run.mjs \
+            --fixture tools/virtual-node/fixtures/sz-t04-lytko.json \
+            --package .github/ci-install/node_modules/zigbee-herdsman-converters \
+            --external tools/bench/fixtures/external/L101Ze_z2m.js \
+            --out "$RUNNER_TEMP/node-result.json" --strict
+          node -e '
+            const r = require(process.env.RUNNER_TEMP + "/node-result.json");
+            if (r.cases.length < 3) throw new Error("fixture cases missing");
+            const t = r.cases.find((c) => c.id === "sz-t04-report");
+            if (t.result.temperature !== 25.4 || t.result.humidity !== 33 || t.result.battery !== 35) {
+              throw new Error("SZ-T04 decoded state changed: " + JSON.stringify(t.result));
+            }
+            if (r.cases.some((c) => c.error)) throw new Error("oracle case failed");
+          '
+      - name: Python collector and exporter syntax
+        run: |
+          python3 -m py_compile tools/telemetry-server/server.py tools/telemetry-server/export.py
+      - name: Migration script syntax
+        run: |
+          sh -n packaging/migration/z2m-migrate.sh
+          sh -n tools/virtual-node/differential.sh

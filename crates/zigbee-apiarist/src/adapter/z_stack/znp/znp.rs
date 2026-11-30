@@ -159,13 +159,16 @@ impl Znp {
         match catch_unwind(AssertUnwindSafe(|| ZpiObject::from_unpi_frame(&frame))) {
             Ok(object) => {
                 if object.subsystem == Subsystem::ZDO {
-                    logger().debug(
-                        &format!("<-- {}", object.to_string_without_payload()),
-                        NS,
-                    );
+                    logger().debug(&format!("<-- {}", object.to_string_without_payload()), NS);
                 } else {
                     logger().debug(&format!("<-- {}", object.to_string()), NS);
                 }
+                crate::utils::diagnostics::message(
+                    "rx",
+                    object.subsystem.name(),
+                    &object.command.name,
+                    &object.payload,
+                );
                 waitress.resolve(&object).await;
                 let _ = event_tx.send(object.clone());
                 received.lock().await.push(object);
@@ -403,6 +406,12 @@ impl Znp {
             let frame = object.to_unpi_frame();
             let buffer = frame.to_buffer();
             logger().debug(&format!("--> {}", object.to_string()), NS);
+            crate::utils::diagnostics::message(
+                "tx",
+                object.subsystem.name(),
+                &object.command.name,
+                &object.payload,
+            );
             self.transport.write(&buffer).await?;
             let result = receiver.await.map_err(|_| "Waiter dropped".to_string())??;
 
@@ -452,6 +461,12 @@ impl Znp {
                 .await;
 
             self.queue.clear();
+            crate::utils::diagnostics::message(
+                "tx",
+                object.subsystem.name(),
+                &object.command.name,
+                &object.payload,
+            );
             self.transport
                 .write(&object.to_unpi_frame().to_buffer())
                 .await?;
@@ -461,6 +476,12 @@ impl Znp {
         }
 
         if object.r#type == Type::AREQ {
+            crate::utils::diagnostics::message(
+                "tx",
+                object.subsystem.name(),
+                &object.command.name,
+                &object.payload,
+            );
             self.transport
                 .write(&object.to_unpi_frame().to_buffer())
                 .await?;
@@ -509,6 +530,17 @@ impl Znp {
                     payload.clone(),
                     0,
                     0,
+                );
+                crate::utils::diagnostics::message(
+                    "tx",
+                    Subsystem::ZDO.name(),
+                    definition.name,
+                    &Value::Array(
+                        payload
+                            .iter()
+                            .map(|byte| Value::from(*byte))
+                            .collect::<Vec<_>>(),
+                    ),
                 );
                 self.transport.write(&frame.to_buffer()).await?;
 

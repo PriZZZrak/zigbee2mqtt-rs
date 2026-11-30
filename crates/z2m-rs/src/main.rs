@@ -29,8 +29,25 @@ fn read_settings(data_path: &std::path::Path) -> Settings {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    z2m_rs::util::hil_evidence::init();
+    zigbee_apiarist::utils::diagnostics::set_frame_hook(std::sync::Arc::new(|direction, bytes| {
+        z2m_rs::util::hil_evidence::znp_frame(direction, bytes)
+    }));
+    zigbee_apiarist::utils::diagnostics::set_message_hook(std::sync::Arc::new(
+        |direction, subsystem, command, payload| {
+            z2m_rs::util::hil_evidence::znp_message(direction, subsystem, command, payload)
+        },
+    ));
     let data_path = data::get_path();
     let settings = Arc::new(Mutex::new(read_settings(&data_path)));
+    z2m_rs::util::hil_evidence::lifecycle(
+        "start",
+        json!({
+            "pid": std::process::id(),
+            "dataPath": data_path.display().to_string(),
+            "version": env!("CARGO_PKG_VERSION"),
+        }),
+    );
 
     // Upstream `onboard()`: brand-new installs and `Z2M_ONBOARD_FORCE_RUN` start
     // the onboarding server before the bridge comes up.
@@ -129,9 +146,64 @@ async fn main() {
     }
 
     if let Err(error) = controller.start().await {
+        z2m_rs::util::hil_evidence::lifecycle("start_failed", json!({"error": error}));
         controller.logger.lock().unwrap().error(&error, "z2m");
         controller.stop(false, 1).await;
         return;
+    }
+    z2m_rs::util::hil_evidence::bridge_state(
+        "started",
+        json!({
+            "dataPath": data::get_path().display().to_string(),
+        }),
+    );
+
+    // Operational diagnostics: one bounded background task, no per-frame
+    // allocation when diagnostics are disabled.
+    {
+        let zigbee = zigbee.clone();
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(60));
+            ticker.tick().await;
+            loop {
+                ticker.tick().await;
+                let mut snapshot = json!({});
+                if let Some(dispatcher) = zigbee.converter_dispatcher() {
+                    if let Some(runtime) = dispatcher.runtime_snapshot() {
+                        snapshot = json!({
+                            "admission_total": runtime.admission_total,
+                            "pending_jobs": runtime.pending_jobs,
+                            "running_jobs": runtime.running_jobs,
+                            "waiting_jobs": runtime.waiting_jobs,
+                            "active_timers": runtime.active_timers,
+                            "heap_live_bytes": runtime.heap_live_bytes,
+                            "heap_live_peak_bytes": runtime.heap_live_peak_bytes,
+                            "submitted": runtime.submitted,
+                            "completed": runtime.completed,
+                            "failed": runtime.failed,
+                            "host_timeouts": runtime.host_timeouts,
+                            "host_request_backpressure": runtime.host_request_backpressure,
+                            "response_backpressure": runtime.response_backpressure,
+                            "gc_collections": runtime.gc_collections,
+                            "gc_max_pause_ms": runtime.gc_max_pause_ms,
+                        });
+                    }
+                }
+                let (rss_kb, vm_kb) = process_memory();
+                snapshot["rss_kb"] = json!(rss_kb);
+                snapshot["vm_kb"] = json!(vm_kb);
+                snapshot["diagnostics_dropped"] = json!(z2m_rs::util::hil_evidence::dropped());
+                snapshot["telemetry_dropped"] =
+                    json!(z2m_rs::util::hil_evidence::telemetry_dropped());
+                snapshot["diagnostics_written"] =
+                    json!(z2m_rs::util::hil_evidence::diagnostics_written());
+                snapshot["telemetry_shipped"] =
+                    json!(z2m_rs::util::hil_evidence::telemetry_shipped());
+                snapshot["telemetry_failures"] =
+                    json!(z2m_rs::util::hil_evidence::telemetry_failures());
+                z2m_rs::util::hil_evidence::runtime_snapshot(snapshot);
+            }
+        });
     }
 
     if let Err(error) = tokio::signal::ctrl_c().await {
@@ -140,5 +212,28 @@ async fn main() {
             "z2m",
         );
     }
+    z2m_rs::util::hil_evidence::lifecycle("stop", json!({"reason": "signal"}));
     controller.stop(false, 0).await;
+}
+
+fn process_memory() -> (u64, u64) {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let mut rss = 0;
+    let mut vm = 0;
+    for line in status.lines() {
+        if let Some(value) = line.strip_prefix("VmRSS:") {
+            rss = value
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0);
+        } else if let Some(value) = line.strip_prefix("VmSize:") {
+            vm = value
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0);
+        }
+    }
+    (rss, vm)
 }

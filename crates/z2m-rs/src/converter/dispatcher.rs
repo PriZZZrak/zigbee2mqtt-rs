@@ -262,7 +262,17 @@ impl ConverterDispatcher {
         let transport = Arc::clone(&self.transport);
         let host_task = tokio::spawn(async move {
             while let Some(request) = host_rx.recv().await {
+                crate::util::hil_evidence::host_request(&request.device, &request.operation);
                 let result = transport.execute(&request).await;
+                let evidence = match &result {
+                    converter_runtime::HostResult::Ok(value) => value.clone(),
+                    converter_runtime::HostResult::Err(error) => json!({"error": error}),
+                };
+                crate::util::hil_evidence::host_result(
+                    &request.device,
+                    request.correlation_id,
+                    &evidence,
+                );
                 let mut retries = 0;
                 loop {
                     let status = {
@@ -554,6 +564,55 @@ impl ConverterDispatcher {
         })
     }
 
+    /// Whether the fingerprint resolver selected a white-label overlay.
+    pub fn is_white_label(&self, zh: &ZhDevice) -> bool {
+        self.lazy
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|lazy| lazy.resolve(&device_profile(zh)))
+            .is_some_and(|resolution| resolution.white_label)
+    }
+
+    /// Emit the selected definition identity (file/index/model/vendor/
+    /// white-label/fingerprint) for diagnostics. Operational level only; no
+    /// payload/state is included.
+    pub fn record_definition_identity(&self, zh: &ZhDevice, prepared: &PreparedDefinition) {
+        let white_label = self.is_white_label(zh);
+        crate::util::hil_evidence::definition_identity(
+            &zh.ieee_addr(),
+            prepared.locator.file.as_deref(),
+            prepared.locator.index,
+            &prepared.metadata.model,
+            &prepared.metadata.vendor,
+            white_label,
+            &json!({
+                "model": zh.model_id(),
+                "manufacturer": zh.manufacturer_name(),
+                "manufacturerID": zh.manufacturer_id(),
+                "type": format!("{:?}", zh.r#type()),
+                "powerSource": zh.power_source(),
+                "applicationVersion": zh.application_version(),
+                "stackVersion": zh.stack_version(),
+                "hardwareVersion": zh.hardware_version(),
+                "zclVersion": zh.zcl_version(),
+                "dateCode": zh.date_code(),
+                "softwareBuildID": zh.software_build_id(),
+                "endpoints": zh
+                    .endpoints()
+                    .iter()
+                    .map(|endpoint| json!({
+                        "id": endpoint.ID,
+                        "profileID": *endpoint.profile_id.lock().unwrap(),
+                        "deviceID": *endpoint.device_id.lock().unwrap(),
+                        "inputClusters": *endpoint.input_clusters.lock().unwrap(),
+                        "outputClusters": *endpoint.output_clusters.lock().unwrap(),
+                    }))
+                    .collect::<Vec<_>>(),
+            }),
+        );
+    }
+
     /// Prepare every paired device and register the adapter definitions in the
     /// existing registry. Unsupported devices remain definition-less, matching
     /// the upstream not-found fallback.
@@ -564,6 +623,7 @@ impl ConverterDispatcher {
         }) {
             match self.prepare(&device.zh).await {
                 Ok(prepared) => {
+                    self.record_definition_identity(&device.zh, &prepared);
                     zigbee
                         .converters()
                         .lock()
@@ -610,6 +670,7 @@ impl ConverterDispatcher {
         options: Value,
         meta: ConvertMeta,
     ) -> Result<(Option<Value>, converter_runtime::JobMetrics), String> {
+        crate::util::hil_evidence::converter_call(&data.device.ieee_addr(), "fromZigbee", None);
         let mut scenario = self.base_scenario(source, model, locator);
         scenario.insert("id".to_owned(), json!("bridge-from-zigbee"));
         scenario.insert("kind".to_owned(), json!("fromZigbee"));
@@ -659,6 +720,11 @@ impl ConverterDispatcher {
         value: Value,
         meta: ToMeta,
     ) -> Result<(ToZigbeeResult, converter_runtime::JobMetrics), String> {
+        let target_ieee = match &target {
+            ToTarget::Endpoint(endpoint) => endpoint.device_ieee_address.lock().unwrap().clone(),
+            ToTarget::Group(_) => "group".to_owned(),
+        };
+        crate::util::hil_evidence::converter_call(&target_ieee, kind, Some(&key));
         let endpoint = match &target {
             ToTarget::Endpoint(endpoint) => endpoint.clone(),
             ToTarget::Group(_) => {
@@ -715,6 +781,7 @@ impl ConverterDispatcher {
         locator: &DefinitionLocator,
         device: Arc<ZhDevice>,
     ) -> Result<converter_runtime::JobMetrics, String> {
+        crate::util::hil_evidence::converter_call(&device.ieee_addr(), "configure", None);
         let mut scenario = self.base_scenario(source, model, locator);
         scenario.insert("id".to_owned(), json!("bridge-configure"));
         scenario.insert("kind".to_owned(), json!("configure"));
@@ -735,6 +802,7 @@ impl ConverterDispatcher {
         device: Arc<ZhDevice>,
         event: OnEventEvent,
     ) -> Result<(), String> {
+        crate::util::hil_evidence::converter_call(&device.ieee_addr(), "onEvent", None);
         let (event_type, status) = match &event {
             OnEventEvent::Start(_) => ("start", None),
             OnEventEvent::DeviceJoined(_) => ("deviceJoined", None),

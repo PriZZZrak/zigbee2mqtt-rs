@@ -1,0 +1,121 @@
+{
+  "format": "z2m-rs-differential/1",
+  "description": "Recorded/reconstructed SZ-T04 and Lytko cases from the 2026-11-27 HIL profile; no hardware or network.",
+  "cases": [
+    {
+      "id": "sz-t04-report",
+      "kind": "fromZigbee",
+      "whiteLabel": true,
+      "definition": {
+        "source": "package",
+        "file": "nous.js",
+        "index": 3,
+        "model": "TS0601"
+      },
+      "device": {
+        "ieeeAddr": "0xa4c13887bf43cc0f",
+        "networkAddress": 16674,
+        "modelID": "TS0601",
+        "manufacturerName": "_TZE200_locansqn",
+        "manufacturerID": 4417,
+        "type": "EndDevice",
+        "powerSource": "Battery",
+        "endpoints": [
+          {
+            "id": 1,
+            "inputClusters": [61184, 0],
+            "outputClusters": []
+          }
+        ]
+      },
+      "endpointId": 1,
+      "msg": {
+        "cluster": "manuSpecificTuya",
+        "type": "commandDataReport",
+        "data": {
+          "dpValues": [
+            {"dp": 1, "datatype": 2, "data": [0, 0, 0, 254]},
+            {"dp": 2, "datatype": 2, "data": [0, 0, 0, 33]},
+            {"dp": 4, "datatype": 2, "data": [0, 0, 0, 35]}
+          ]
+        }
+      },
+      "state": {},
+      "options": {}
+    },
+    {
+      "id": "lytko-l1-report",
+      "kind": "fromZigbee",
+      "whiteLabel": false,
+      "definition": {
+        "source": "external",
+        "model": "L101Ze.v2"
+      },
+      "device": {
+        "ieeeAddr": "0x404ccafffe5c4ce0",
+        "networkAddress": 18008,
+        "modelID": "L101Ze.v2",
+        "manufacturerName": "LYTKO",
+        "manufacturerID": 30583,
+        "type": "Router",
+        "powerSource": "Mains (single phase)",
+        "endpoints": [
+          {
+            "id": 1,
+            "inputClusters": [513, 1794, 2820],
+            "outputClusters": []
+          },
+          {
+            "id": 3,
+            "inputClusters": [15],
+            "outputClusters": []
+          }
+        ]
+      },
+      "endpointId": 1,
+      "msg": {
+        "cluster": "hvacThermostat",
+        "type": "attributeReport",
+        "data": {
+          "localTemp": 2887,
+          "occupiedHeatingSetpoint": 2800,
+          "systemMode": 0,
+          "runningState": 0
+        }
+      },
+      "state": {},
+      "options": {}
+    },
+    {
+      "id": "lytko-setpoint-set",
+      "kind": "set",
+      "whiteLabel": false,
+      "definition": {
+        "source": "external",
+        "model": "L101Ze.v2"
+      },
+      "device": {
+        "ieeeAddr": "0x404ccafffe5c4ce0",
+        "networkAddress": 18008,
+        "modelID": "L101Ze.v2",
+        "manufacturerName": "LYTKO",
+        "manufacturerID": 30583,
+        "type": "Router",
+        "powerSource": "Mains (single phase)",
+        "endpoints": [
+          {
+            "id": 1,
+            "inputClusters": [513, 1794, 2820],
+            "outputClusters": []
+          }
+        ]
+      },
+      "endpointId": 1,
+      "key": "occupied_heating_setpoint",
+      "value": 28.5,
+      "message": {"occupied_heating_setpoint": 28.5},
+      "state": {},
+      "options": {}
+    }
+  ]
+}
