@@ -42,7 +42,7 @@ stage_js_tree "$HERDSMAN_SRC/dist" "$OUT/usr/share/zigbee2mqtt-rs/herdsman/dist"
 
 LICENSES_OUT="$OUT/usr/share/zigbee2mqtt-rs/licenses"
 mkdir -p "$LICENSES_OUT"
-cp "$ROOT"/licenses/*.txt "$ROOT/THIRD_PARTY_NOTICES.md" "$LICENSES_OUT/"
+cp "$ROOT"/licenses/*.txt "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$LICENSES_OUT/"
 
 sha256sum "$OUT/usr/bin/zigbee2mqtt-rs" > "$OUT/usr/bin/zigbee2mqtt-rs.sha256"
 sha256sum "$OUT/usr/share/zigbee2mqtt-rs/artifact/manifest.json" \

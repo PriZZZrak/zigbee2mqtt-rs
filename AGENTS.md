@@ -86,10 +86,11 @@ for ZNP serial and TCP transports.
 - `rumqttc` remains the `rumqttc-v4-next` alias with
   `default-features = false`, `use-rustls-no-provider` and the pure-Rust
   `rustls-rustcrypto` provider for MQTT TLS.
-- MIT for independently authored code is proposed. Do not add a blanket
-  MIT license or crate SPDX declaration until the GPL-derived bridge material,
-  third-party rights and affected distribution units are resolved. See
-  [third-party notices](THIRD_PARTY_NOTICES.md).
+- The Rust port and repository-authored code are GPL-3.0-only. Preserve
+  original licenses and notices for upstream materials. Exceptions, including
+  separately licensed components and the unlicensed Lytko test input, are
+  listed in [third-party notices](THIRD_PARTY_NOTICES.md). Publish matching
+  Corresponding Source alongside each new public binary package.
 - Production migration and any hardware window require separate explicit
   approval. A maintenance window does not authorize changes to network
   identity or controller NV.

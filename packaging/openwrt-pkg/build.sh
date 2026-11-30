@@ -1,7 +1,8 @@
 #!/bin/sh
 # Build the zigbee2mqtt-rs ipk through the existing OpenWrt SDK.
 # Usage: packaging/openwrt-pkg/build.sh <sdk-dir> <binary> <artifact-dir> <out-dir> [--with-devices] [version]
-# Env: HERDSMAN_DIR (required), ZH_VERSION (default 11.2.0)
+# Env: HERDSMAN_DIR (required), ZH_VERSION (default 11.2.0),
+#      Z2M_SOURCE_NOTICE (path to SOURCE.txt for a public package)
 # The SDK package is the primary packaging path; deploy/build.sh stages the
 # same payload for inspection. Nothing is copied to a router.
 set -eu
@@ -32,6 +33,10 @@ stage_js_tree "$HERDSMAN_DIR/dist" "$STAGE/herdsman/dist"
 cp "$HERDSMAN_DIR/package.json" "$STAGE/herdsman/"
 mkdir -p "$STAGE/licenses"
 cp "$ROOT"/licenses/*.txt "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGE/licenses/"
+cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
+if [ -n "${Z2M_SOURCE_NOTICE:-}" ]; then
+	cp "$Z2M_SOURCE_NOTICE" "$STAGE/licenses/SOURCE.txt"
+fi
 
 make -C "$SDK" package/zigbee2mqtt-rs/compile V=s Z2M_RS_VERSION="$VERSION"
 IPK=$(ls -t $(find "$SDK/bin/packages" -name 'zigbee2mqtt-rs_*.ipk') 2>/dev/null | head -n1)

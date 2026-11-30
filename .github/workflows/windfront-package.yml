@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Resolve version
         id: version
@@ -71,12 +74,35 @@ jobs:
           cp "$RUNNER_TEMP/windfront/package/LICENSE" "$payload/usr/share/zigbee2mqtt/windfront/LICENSE"
           metadata="https://registry.npmjs.org/zigbee2mqtt-windfront/$VERSION"
           source=$(curl -fsSL "$metadata" | jq -er '.gitHead | select(test("^[0-9a-f]{40}$"))')
-          source_url="https://github.com/Nerivec/zigbee2mqtt-windfront/archive/$source.tar.gz"
-          curl -fsSL --head "$source_url" >/dev/null
-          printf 'Windfront %s corresponding upstream source:\n%s\n' "$VERSION" "$source_url" \
-            | tee "$payload/usr/share/zigbee2mqtt/windfront/SOURCE.txt"
-          printf 'source_url=%s\n' "$source_url" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/out"
+          source_name="zigbee2mqtt-windfront_${VERSION}_all.source.tar.gz"
+          source_url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/feed/$source_name"
+          stage="$RUNNER_TEMP/windfront-source"
+          mkdir -p "$stage/windfront" "$stage/packaging/opkg"
+          curl -fsSL "https://codeload.github.com/Nerivec/zigbee2mqtt-windfront/tar.gz/$source" \
+            -o "$RUNNER_TEMP/windfront-source.tgz"
+          tar -xzf "$RUNNER_TEMP/windfront-source.tgz" -C "$stage/windfront" --strip-components=1
+          test -f "$stage/windfront/package-lock.json"
+          cmp "$stage/windfront/LICENSE" "$payload/usr/share/zigbee2mqtt/windfront/LICENSE"
+          npm ci --ignore-scripts --prefix "$stage/windfront"
+          notices="$payload/usr/share/zigbee2mqtt/windfront/dependency-notices"
+          mkdir -p "$notices"
+          (
+            cd "$stage/windfront"
+            find node_modules -type f \
+              \( -iname 'license*' -o -iname 'licence*' -o -iname 'copying*' -o -iname 'notice*' \) \
+              -exec cp --parents -t "$notices" {} +
+          )
+          cp .github/workflows/windfront-package.yml "$stage/packaging/"
+          cp packaging/opkg/build-ipk.sh "$stage/packaging/opkg/"
+          printf 'Windfront upstream commit: %s\nPackaging commit: %s\n' "$source" "$GITHUB_SHA" > "$stage/REVISIONS.txt"
+          tar --exclude='./windfront/node_modules' -czf "$RUNNER_TEMP/out/$source_name" -C "$stage" .
+          (
+            cd "$RUNNER_TEMP/out"
+            printf 'Windfront Corresponding Source (GPL-3.0-or-later):\n%s\n\n' "$source_url"
+            sha256sum "$source_name"
+          ) > "$payload/usr/share/zigbee2mqtt/windfront/SOURCE.txt"
+          printf 'source_url=%s\n' "$source_url" >> "$GITHUB_ENV"
           ./packaging/opkg/build-ipk.sh \
             zigbee2mqtt-windfront "$VERSION" all "" \
             "$payload" "$RUNNER_TEMP/out" \
@@ -101,7 +127,10 @@ jobs:
           dir="$root/feed"
           mkdir -p "$dir"
           rm -f "$dir/ci-error.txt"
-          cp "$RUNNER_TEMP"/out/*.ipk "$RUNNER_TEMP"/out/*.meta "$dir"/
+          for file in "$RUNNER_TEMP"/out/*.ipk "$RUNNER_TEMP"/out/*.meta "$RUNNER_TEMP"/out/*.source.tar.gz; do
+            test ! -e "$dir/${file##*/}" || cmp "$file" "$dir/${file##*/}"
+            cp "$file" "$dir/"
+          done
           if [ -n "${USIGN_PRIVATE_KEY:-}" ]; then
             key="$RUNNER_TEMP/usign.key"
             printf '%s\n' "$USIGN_PRIVATE_KEY" > "$key"
@@ -124,7 +153,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/windfront-v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ runner.temp }}/out/*.ipk
+          files: |
+            ${{ runner.temp }}/out/*.ipk
+            ${{ runner.temp }}/out/*.source.tar.gz
           name: "zigbee2mqtt-windfront ${{ steps.version.outputs.version }}"
           tag_name: ${{ github.ref_name }}
           body: "Windfront is GPL-3.0-or-later. Corresponding upstream source: ${{ env.source_url }}"

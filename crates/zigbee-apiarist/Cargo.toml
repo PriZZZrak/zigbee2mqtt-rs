@@ -2,6 +2,7 @@
 name = "zigbee-apiarist"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }

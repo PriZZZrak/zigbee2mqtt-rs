@@ -15,7 +15,12 @@
 
 then runs `make package/zigbee2mqtt-rs/compile` and copies the resulting ipk.
 See the [packaging guide](../../docs/openwrt-packaging.md) for installation and
-[third-party notices](../../THIRD_PARTY_NOTICES.md) for release license status.
+[third-party notices](../../THIRD_PARTY_NOTICES.md) for licensing.
+For public distribution, run `sh packaging/openwrt-pkg/source.sh <archive>
+<version>` from the exact source checkout. Set `Z2M_SOURCE_NOTICE` to a
+`SOURCE.txt` containing its published URL and SHA-256 when building the IPK,
+and publish the archive alongside the IPK. See the
+[Corresponding Source instructions](../../docs/openwrt-packaging.md#corresponding-source).
 
 Modes (`/etc/zigbee2mqtt-rs/mode`):
 

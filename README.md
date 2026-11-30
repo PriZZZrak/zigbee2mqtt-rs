@@ -51,7 +51,7 @@ See the [documentation index](docs/README.md), [porting and parity procedure](do
 
 ## License
 
-The repository contains material under multiple licenses, including GPL-3.0 material from Zigbee2MQTT. MIT is the proposed license for independently authored project code; the license scope for the Rust bridge and workspace is unresolved. See the [provenance audit and third-party notices](THIRD_PARTY_NOTICES.md) for source locations, component licenses and distribution limitations.
+The Rust port is licensed under [GPL-3.0-only](LICENSE). Upstream components retain their own licenses, including MIT for herdsman and the converter catalog and GPL-3.0-or-later for Windfront. See [third-party notices and provenance](THIRD_PARTY_NOTICES.md) and [Corresponding Source for OpenWrt packages](docs/openwrt-packaging.md#corresponding-source).
 
 ## Acknowledgements
 

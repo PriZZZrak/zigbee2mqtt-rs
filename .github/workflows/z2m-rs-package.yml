@@ -157,6 +157,16 @@ jobs:
           curl -fsSL "$sdk_url" | tar -x --zstd -C "$RUNNER_TEMP/sdk" --strip-components=1
           make -C "$RUNNER_TEMP/sdk" defconfig >/dev/null
           bin="target/aarch64-unknown-linux-musl/release/z2m-rs"
+          mkdir -p "$RUNNER_TEMP/out"
+          source="zigbee2mqtt-rs_${VERSION}-r1_aarch64_cortex-a53.source.tar.gz"
+          sh packaging/openwrt-pkg/source.sh "$RUNNER_TEMP/out/$source" "$VERSION"
+          (
+            cd "$RUNNER_TEMP/out"
+            printf 'Corresponding Source (GPL-3.0-only):\nhttps://%s.github.io/%s/feed/%s\n\n' \
+              "${GITHUB_REPOSITORY_OWNER,,}" "${GITHUB_REPOSITORY#*/}" "$source"
+            sha256sum "$source"
+          ) > "$RUNNER_TEMP/SOURCE.txt"
+          export Z2M_SOURCE_NOTICE="$RUNNER_TEMP/SOURCE.txt"
           LLVM_STRIP=$(find "${RUSTUP_HOME:-$HOME/.rustup}" -path '*/bin/llvm-strip' | head -n1) \
             sh packaging/openwrt-pkg/build.sh \
               "$RUNNER_TEMP/sdk" "$bin" target/converter-artifact \
@@ -183,9 +193,18 @@ jobs:
           test -d "$work/usr/share/zigbee2mqtt-rs/artifact/dist/lib"
           test -d "$work/usr/share/zigbee2mqtt-rs/artifact/dist/converters"
           test ! -e "$work/usr/share/zigbee2mqtt-rs/artifact/dist/devices"
-          for notice in licenses/*.txt THIRD_PARTY_NOTICES.md; do
+          for notice in LICENSE licenses/*.txt THIRD_PARTY_NOTICES.md; do
             cmp "$notice" "$work/usr/share/zigbee2mqtt-rs/licenses/${notice##*/}"
           done
+          cmp "$RUNNER_TEMP/SOURCE.txt" "$work/usr/share/zigbee2mqtt-rs/licenses/SOURCE.txt"
+          source="$(basename "$ipk" .ipk).source.tar.gz"
+          (cd "$RUNNER_TEMP/out" && tail -n 1 "$RUNNER_TEMP/SOURCE.txt" | sha256sum -c -)
+          tar -tzf "$RUNNER_TEMP/out/$source" > "$work/source-files"
+          grep -q '/vendor/.*/Cargo.toml$' "$work/source-files"
+          if grep -q '/tools/bench/fixtures/external/L101Ze_z2m.js$' "$work/source-files"; then
+            echo 'Unlicensed test fixture in source archive' >&2
+            exit 1
+          fi
           test -f "$work/etc/init.d/zigbee2mqtt-rs"
           test -f "$work/etc/zigbee2mqtt-rs/mode"
           python3 - "$work/usr/bin/zigbee2mqtt-rs" <<'PY'
@@ -208,7 +227,10 @@ jobs:
           dir="$root/feed"
           mkdir -p "$dir"
           rm -f "$dir/ci-error.txt"
-          cp "$RUNNER_TEMP"/out/*.ipk "$RUNNER_TEMP"/out/*.meta "$dir"/
+          for file in "$RUNNER_TEMP"/out/*.ipk "$RUNNER_TEMP"/out/*.meta "$RUNNER_TEMP"/out/*.source.tar.gz; do
+            test ! -e "$dir/${file##*/}" || cmp "$file" "$dir/${file##*/}"
+            cp "$file" "$dir/"
+          done
           if [ -n "${USIGN_PRIVATE_KEY:-}" ]; then
             key="$RUNNER_TEMP/usign.key"
             printf '%s\n' "$USIGN_PRIVATE_KEY" > "$key"

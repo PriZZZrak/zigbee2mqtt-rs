@@ -8,3 +8,6 @@ members = [
     "crates/z2m-rs",
     "tools/hil-runner",
 ]
+
+[workspace.package]
+license = "GPL-3.0-only"
