@@ -68,3 +68,6 @@ jobs:
         run: |
           sh -n packaging/migration/z2m-migrate.sh
           sh -n tools/virtual-node/differential.sh
+          sh -n packaging/migration/rehearse.sh
+      - name: Migration rehearsal
+        run: packaging/migration/rehearse.sh

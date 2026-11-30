@@ -16,8 +16,10 @@ remains on Routerich.
   free for the archive and package copies.
 - Verified Rust ipk from the signed feed
   (`zigbee2mqtt-rs_<version>_aarch64_cortex-a53.ipk`) and its SHA-256.
-- Verified Node ipk for disaster recovery, copied to the external server.
-- `mosquitto_sub` available on the router for `bridge/state` checks.
+- Verified Node ipk set for disaster recovery (all recorded node packages,
+  not only `node-zigbee2mqtt`), copied to the external server.
+- `mosquitto_sub` **and** `mosquitto_pub` available on the router for a fresh
+  `bridge/state` check (a retained Node state is not accepted).
 - No pending commissioning, OTA, bind/unbind or reporting change. This plan
   never runs `StartCommissioning`, `beginRestore` or writes NV/PAN/channel/
   network keys.
@@ -28,8 +30,8 @@ Run on the router:
 
 ```sh
 export Z2M_BACKUP_ROOT=/mnt/usb/z2m-migration
-export Z2M_RUST_IPK=/mnt/usb/z2m-migration/zigbee2mqtt-rs.ipk
-export Z2M_NODE_IPK=/mnt/usb/z2m-migration/node-zigbee2mqtt.ipk
+export Z2M_RUST_IPK=/mnt/usb/z2m-migration/rust/zigbee2mqtt-rs.ipk
+export Z2M_NODE_IPK_DIR=/mnt/usb/z2m-migration/node-ipk
 sh /root/z2m-migrate.sh preflight
 sh /root/z2m-migrate.sh backup
 ```
@@ -102,6 +104,23 @@ Every rollback path stops Rust, waits for the port, starts Node, verifies Node
 owns the port and `bridge/state=online`, and never runs commissioning or NV
 restore. See `z2m-migrate.sh rollback`.
 
+### 2b. Isolated rehearsal
+
+`packaging/migration/rehearse.sh` runs the real script against a temporary
+OpenWrt-style root with fake `opkg`, `df`, `fuser`, `mosquitto_sub`,
+`mosquitto_pub` and init scripts. It models overlay free space from package
+`Installed-Size` and never touches Routerich.
+
+| Scenario | Result |
+|---|---|
+| successful apply | Node packages removed, 62,400 KiB freed, Rust installed, fresh online accepted |
+| Rust install failure | automatic rollback reinstalled all 5 Node ipks and started Node with fresh online |
+| only stale retained online | rejected; timeout; automatic rollback succeeded |
+| insufficient space after removal | install refused; rollback also failed for space and script printed `AUTOMATIC ROLLBACK FAILED; manual recovery is required` |
+| incomplete Node ipk set | rejected before stopping Node |
+
+Run: `packaging/migration/rehearse.sh`.
+
 ## 3. Preflight evidence
 
 Record before the window:
@@ -132,11 +151,22 @@ The script:
 1. verifies `CONFIRMED` + `SHA256SUMS` and re-runs preflight;
 2. hashes config/database/PAN/channel;
 3. stops and disables the Node service, waits for the USB port to be released;
-4. installs the Rust ipk with opkg and enables `zigbee2mqtt-rs` only;
-5. waits until the Rust process owns the port and `bridge/state=online`;
-6. re-hashes network identity; config/database/PAN/channel must be unchanged
+4. removes only the recorded Node package set (`node-zigbee2mqtt`, `node127`,
+   `node-bufferutil`, `node-serialport-bindings-cpp`, `node-utf-8-validate`)
+   after the confirmed external backup;
+5. measures overlay free space after removal, compares it with the Rust ipk
+   `Installed-Size` + reserve, and refuses the install on insufficient space;
+6. installs the Rust ipk with opkg and enables `zigbee2mqtt-rs` only;
+7. starts a fresh MQTT subscription before the Rust service, pings it to prove
+   connectivity, and waits for a `bridge/state=online` line **after** that
+   baseline; a retained Node value cannot satisfy the check;
+8. re-hashes network identity; config/database/PAN/channel must be unchanged
    (`state.json` may change);
-7. aborts and reports if Node reappears or identity changed.
+9. on any failure after Node is stopped, attempts a real rollback: stop Rust,
+   restore the pre-migration data, reinstall the full Node ipk set, start Node
+   and require a fresh online state. If that fails, it prints
+   `AUTOMATIC ROLLBACK FAILED; manual recovery is required` and never reports
+   success.
 
 Rust resumes the existing network; no commissioning is invoked.
 
@@ -232,22 +262,24 @@ commissioning, insufficient overlay, or unresolved functional differential.
 | Rust ipk SHA-256 | `87569f8e2a9a3f356f4507148f3b1be512982feef27a371840f5a94b71c27345` |
 | Stripped binary SHA-256 | `e598f84e7c7d7b1a1214fe0b3bf2a469c4ca377da5a0ba4f375ef64d0667b3f2` |
 | Artifact manifest SHA-256 | `29582c64bf46210994032ab2e21882138ae5e5d235c05f974013351910b1837b` |
-| External backup bundle | `backups/production-20261130/` with `CONFIRMED`, `SHA256SUMS`, live data, Node app, system config |
+| External backup bundle | `backups/production-20261130/` and verified copy `/config/z2m-migration-backup-20261130`; `CONFIRMED`, `SHA256SUMS` rechecked |
 | Node disaster-recovery ipks | `node127`, `node-zigbee2mqtt`, `node-bufferutil`, `node-serialport-bindings-cpp`, `node-utf-8-validate` with `SHA256SUMS` |
-| Node removal/install plan | commands in §4 and `z2m-migrate.sh`; not executed |
-| Automatic rollback triggers | §2a |
-| Manual rollback triggers | §2a |
+| Node removal/install plan | commands in §4 and `z2m-migrate.sh`; not executed on Routerich |
+| Automatic rollback | implemented and rehearsed (install failure, stale state, insufficient space) |
+| Manual rollback / disaster recovery | documented; full Node ipk set restored in rehearsal |
 | Log server parameters | §2 |
 | Virtual Node positive/negative | `MATCH` / intentional `DIFF` at `result.temperature` |
 | Routerich diagnostics measurement | offline mock traffic, not HIL; see `hil/2026-11-30-diagnostics-overhead.md` |
 | Real Zigbee-network HIL | **not run**; requires separate approval |
+| Signed CI ipk | **pending**: no package workflow run exists for the current commit and this workspace has no GitHub write token; local verified ipk is the fallback |
 
 The local ipk was built with `packaging/opkg/build-ipk.sh` because this
 workspace has no `make`/SDK build host; it is verified structurally and by
 payload hash, but it is **not** the signed CI feed artifact. A signed feed build
 from the same commit is still required before production installation.
 
-Current verdict: **NO-GO for production cutover now**, because the external
-backup has not been copied to the real external server, the ipk has not been
-published/installed, and the Routerich measurement is mock traffic rather than
-the full bridge on the live network. Offline migration preparation is complete.
+Current verdict: **NO-GO for production cutover now**, because the signed CI
+ipk has not been produced for the current commit, the full bridge has not been
+run on the live Zigbee network, and the Routerich measurement is mock traffic
+rather than the full bridge. Offline migration preparation and the isolated
+rehearsal are complete.
