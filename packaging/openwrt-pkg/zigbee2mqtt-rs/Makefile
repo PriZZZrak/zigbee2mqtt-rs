@@ -3,7 +3,6 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=zigbee2mqtt-rs
 PKG_VERSION:=$(if $(Z2M_RS_VERSION),$(Z2M_RS_VERSION),0.1.0)
 PKG_RELEASE:=1
-PKG_LICENSE:=MIT
 PKG_MAINTAINER:=zigbee2mqtt-rs <noreply@github.com>
 PKG_BUILD_DEPENDS:=
 # The binary is cross-built outside the SDK and staged in files/. Keep
@@ -50,6 +49,7 @@ define Package/zigbee2mqtt-rs/install
 	$(INSTALL_DIR) $(1)/usr/share/zigbee2mqtt-rs
 	$(CP) ./files/artifact $(1)/usr/share/zigbee2mqtt-rs/artifact
 	$(CP) ./files/herdsman $(1)/usr/share/zigbee2mqtt-rs/herdsman
+	$(CP) ./files/licenses $(1)/usr/share/zigbee2mqtt-rs/licenses
 endef
 
 $(eval $(call BuildPackage,zigbee2mqtt-rs))

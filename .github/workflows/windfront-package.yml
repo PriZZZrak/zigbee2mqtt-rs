@@ -68,9 +68,14 @@ jobs:
           mkdir -p "$payload/usr/share/zigbee2mqtt/windfront"
           cp -a "$RUNNER_TEMP/windfront/package/dist/." "$payload/usr/share/zigbee2mqtt/windfront/"
           cp "$RUNNER_TEMP/windfront/package/package.json" "$payload/usr/share/zigbee2mqtt/windfront/package.json"
-          if [ -f "$RUNNER_TEMP/windfront/package/LICENSE" ]; then
-            cp "$RUNNER_TEMP/windfront/package/LICENSE" "$payload/usr/share/zigbee2mqtt/windfront/LICENSE"
-          fi
+          cp "$RUNNER_TEMP/windfront/package/LICENSE" "$payload/usr/share/zigbee2mqtt/windfront/LICENSE"
+          metadata="https://registry.npmjs.org/zigbee2mqtt-windfront/$VERSION"
+          source=$(curl -fsSL "$metadata" | jq -er '.gitHead | select(test("^[0-9a-f]{40}$"))')
+          source_url="https://github.com/Nerivec/zigbee2mqtt-windfront/archive/$source.tar.gz"
+          curl -fsSL --head "$source_url" >/dev/null
+          printf 'Windfront %s corresponding upstream source:\n%s\n' "$VERSION" "$source_url" \
+            | tee "$payload/usr/share/zigbee2mqtt/windfront/SOURCE.txt"
+          printf 'source_url=%s\n' "$source_url" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/out"
           ./packaging/opkg/build-ipk.sh \
             zigbee2mqtt-windfront "$VERSION" all "" \
@@ -122,6 +127,8 @@ jobs:
           files: ${{ runner.temp }}/out/*.ipk
           name: "zigbee2mqtt-windfront ${{ steps.version.outputs.version }}"
           tag_name: ${{ github.ref_name }}
+          body: "Windfront is GPL-3.0-or-later. Corresponding upstream source: ${{ env.source_url }}"
+          overwrite_files: false
 
       # A failing step is invisible without repository admin access, so the
       # failure is recorded next to the feed on the gh-pages branch.

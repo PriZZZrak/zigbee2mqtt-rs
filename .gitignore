@@ -4,6 +4,8 @@ ref/
 .upstream
 .opencode/
 tools/oracle/node_modules/
+/.github/ci-install/
+/.github/ci/node_modules/
 
 # Rust build artifacts
 /target/
@@ -13,6 +15,8 @@ tools/hil-runner/target/
 # Local build/release artifacts
 /backups/
 /dist/
+/crates/z2m-rs/data/
+tools/engine-study/target/
 *.ipk
 *.tar.gz
 *.log
@@ -24,6 +28,7 @@ scripts/mqtt_log.sh
 .env
 .env.*
 !.env.example
+*.sec
 
 # Editor/OS
 .DS_Store

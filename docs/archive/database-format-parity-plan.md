@@ -1,6 +1,6 @@
 # DB/config format parity between the Rust port and upstream Node
 
-Status: complete (2026-11-19) — implementation, tests, oracle and HIL.
+Historical record: complete (2026-11-19) — implementation, tests, oracle and HIL.
 
 Implemented:
 - canonical DB entry writer (omit `undefined`, upstream field order,

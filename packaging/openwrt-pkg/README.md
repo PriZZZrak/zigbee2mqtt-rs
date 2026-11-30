@@ -6,12 +6,16 @@
 `dist/index.js`. It copies this package definition into the SDK, stages:
 
 - the stripped aarch64-musl binary,
-- `manifest.json`, `index.z2idx1`, `dist/index.js`, `dist/models-index.json`,
+- `manifest.json`, `index.z2idx1`, `graph.json`, `dist/index.js`, `dist/models-index.json`,
   `dist/converters/`, `dist/lib/` (no device catalog by default),
 - the pinned `zigbee-herdsman` JS,
 - the init script, `mode` file and disabled-by-default `diagnostics.env`,
+- upstream license texts and third-party notices under
+  `/usr/share/zigbee2mqtt-rs/licenses/`,
 
 then runs `make package/zigbee2mqtt-rs/compile` and copies the resulting ipk.
+See the [packaging guide](../../docs/openwrt-packaging.md) for installation and
+[third-party notices](../../THIRD_PARTY_NOTICES.md) for release license status.
 
 Modes (`/etc/zigbee2mqtt-rs/mode`):
 

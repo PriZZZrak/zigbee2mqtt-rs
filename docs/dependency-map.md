@@ -82,7 +82,7 @@ Notes:
 | `bind-decorator` | `this` binding | language feature | — | omitted |
 | `zigbee-herdsman` | Zigbee stack | `zigbee-apiarist` | workspace crate | PARTIAL |
 | `zigbee-herdsman-converters` | device converters | `crates/zigbee-converters` (separate crate) | `zigbee_converters::{Definition, DefinitionRegistry, Expose, ...}` | PORTED minimal surface required by the bridge; converter database and authoring tooling excluded (AGENTS §5 Q4) |
-| JavaScript engine | executes upstream converter JS | `quickjs-oxide` 0.5.0 | `converter-runtime` worker (`crates/converter-runtime`) | scheduler and bridge dispatcher wired (`z2m_rs::converter`); offline transport validated, real Endpoint transport pending |
+| JavaScript engine | executes upstream converter JS | `quickjs-oxide` 0.5.0 | `converter-runtime` worker (`crates/converter-runtime`) | scheduler and bridge dispatcher wired (`z2m_rs::converter`); offline transport and a hardware report-to-MQTT path verified ([HIL results](hil-readiness.md#12-hil-2-result--2026-11-29)) |
 | artifact retrieval (R1 only; no upstream package) | lazy converter modules fetched from the trusted artifact manifest | `rustls` + `rustls-rustcrypto` over `std::net` | `crates/converter-artifact` (`ModuleCache`), `z2m_rs::converter::http::HttpsFetcher` | HTTPS only, host fixed by `modules.retrieval`, same-host redirects, size/timeout caps, SHA-256 and size verified against the manifest before activation; no device-supplied URLs |
 | `zigbee2mqtt-windfront` | static frontend | served assets | `util::static_file_server` | assets only; the deprecated `zigbee2mqtt-frontend` package is not supported (its enum value remains in the pinned settings schema for parity) |
 

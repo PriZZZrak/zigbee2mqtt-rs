@@ -97,7 +97,7 @@ state.json         44136fa3… (`{}`, 2 bytes)
 
 `configuration.yaml` is byte-identical. **Follow-up (2026-11-19):** the
 database writer and YAML writer were aligned with the upstream formats
-(`database-format-parity-plan.md`); the format differences below are fixed in
+([database format parity plan](../archive/database-format-parity-plan.md)); the format differences below are fixed in
 the current tree and covered by Node golden tests. The `state.json` reset
 was traced to `Controller::stop` pruning the cache without a herdsman
 controller and fixed; the repeat run with a non-empty state file

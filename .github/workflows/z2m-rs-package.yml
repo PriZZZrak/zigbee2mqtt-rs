@@ -183,6 +183,9 @@ jobs:
           test -d "$work/usr/share/zigbee2mqtt-rs/artifact/dist/lib"
           test -d "$work/usr/share/zigbee2mqtt-rs/artifact/dist/converters"
           test ! -e "$work/usr/share/zigbee2mqtt-rs/artifact/dist/devices"
+          for notice in licenses/*.txt THIRD_PARTY_NOTICES.md; do
+            cmp "$notice" "$work/usr/share/zigbee2mqtt-rs/licenses/${notice##*/}"
+          done
           test -f "$work/etc/init.d/zigbee2mqtt-rs"
           test -f "$work/etc/zigbee2mqtt-rs/mode"
           python3 - "$work/usr/bin/zigbee2mqtt-rs" <<'PY'

@@ -1,9 +1,9 @@
 # Converter runtime plan (post-R1)
 
-Status: proposed for external audit; Node.js baseline measured 2026-11-20.
+Historical proposal; Node.js baseline measured 2026-11-20.
 Scope: external converters first, then the full upstream device database.
 This document is a plan, not an implementation claim. The measured baseline is
-[`converter-benchmark-baseline.md`](converter-benchmark-baseline.md).
+[`converter-benchmark-baseline.md`](../converter-benchmark-baseline.md).
 
 ## 1. Position relative to R1
 
@@ -113,8 +113,8 @@ Rules:
 
 ## 5a. Measured Node baseline (2026-11-20)
 
-The complete report is [`converter-benchmark-baseline.md`](converter-benchmark-baseline.md);
-the harness and corpus are in [`../tools/bench/`](../tools/bench/).
+The complete report is [`converter-benchmark-baseline.md`](../converter-benchmark-baseline.md);
+the harness and corpus are in [`tools/bench/`](../../tools/bench/).
 
 Key measured facts on Routerich AX3000 (Node v22.23.4, converters 26.125.0,
 Node service left running):
@@ -140,14 +140,14 @@ thresholds, finalized after the engine spike.
 
 Engine is treated as a replaceable component behind a small host boundary.
 The measured comparison is in
-[`converter-engine-study.md`](converter-engine-study.md); the follow-up async
+[`converter-engine-study.md`](../converter-engine-study.md); the follow-up async
 host study is in
-[`converter-async-host-validation.md`](converter-async-host-validation.md);
+[`converter-async-host-validation.md`](../converter-async-host-validation.md);
 the scheduler prototype is in
-[`converter-runtime-scheduler-prototype.md`](converter-runtime-scheduler-prototype.md)
-and [`../crates/converter-runtime/`](../crates/converter-runtime/); bridge
-contract in [`converter-runtime-bridge-contract.md`](converter-runtime-bridge-contract.md); engine
-prototypes are in [`../tools/engine-study/`](../tools/engine-study/).
+[`converter-runtime-scheduler-prototype.md`](../converter-runtime-scheduler-prototype.md)
+and [`crates/converter-runtime/`](../../crates/converter-runtime/); bridge
+contract in [`converter-runtime-bridge-contract.md`](../converter-runtime-bridge-contract.md); engine
+prototypes are in [`tools/engine-study/`](../../tools/engine-study/).
 
 | Engine | Pure Rust | Real upstream corpus | Guard features | Role |
 |---|---|---:|---|---|

@@ -177,6 +177,7 @@ jobs:
           path: |
             target/artifact-a
             target/release-assets
+            licenses/zigbee-herdsman-converters.MIT.txt
             target/*.json
             target/*.txt
 
@@ -191,9 +192,16 @@ jobs:
             echo "release $TAG already exists; refusing to overwrite" >&2
             exit 1
           fi
+          {
+            printf '%s\n\n' "Verified converter artifacts. Module hashes are in manifest.json and SHA256SUMS."
+            printf '%s\n\n' 'Device converter modules are derived from Koenkk/zigbee-herdsman-converters.'
+            printf '```\n'
+            cat licenses/zigbee-herdsman-converters.MIT.txt
+            printf '```\n'
+          } > "$RUNNER_TEMP/converter-release-notes.md"
           gh release create "$TAG" --draft --latest=false \
             --title "Converter artifacts $TAG" \
-            --notes "Verified converter artifacts. manifest/index hashes are in manifest.json and SHA256SUMS."
+            --notes-file "$RUNNER_TEMP/converter-release-notes.md"
           # Marker: only a draft created by this run may be removed on failure.
           touch "$RUNNER_TEMP/draft-created"
           find target/release-assets -maxdepth 1 -type f -print0 | \

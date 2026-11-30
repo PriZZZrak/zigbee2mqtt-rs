@@ -1,0 +1,25 @@
+name: bilingual README
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  readme-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check both README files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            BASE=$(git hash-object -w -t tree /dev/null)
+          fi
+          python3 tools/docs/check-readmes.py "$BASE"

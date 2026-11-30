@@ -1,8 +1,8 @@
-# OpenWrt deployment (staged, not applied)
+# OpenWrt staging payload
 
-This directory prepares a reproducible payload. Applying it to the router and
-touching `/overlay` requires explicit approval; the live Node.js service and its
-data directory must stay untouched until the HIL window.
+This directory prepares a payload for inspection and approved HIL sessions.
+For the supported IPK installation path and service settings, see the
+[OpenWrt packaging guide](../../docs/openwrt-packaging.md).
 
 ## Layout
 
@@ -11,6 +11,7 @@ data directory must stay untouched until the HIL window.
 /usr/bin/zigbee2mqtt-rs.sha256
 /usr/share/zigbee2mqtt-rs/artifact/{manifest.json,index.z2idx1,dist/...}
 /usr/share/zigbee2mqtt-rs/herdsman/{dist/,package.json}
+/usr/share/zigbee2mqtt-rs/licenses/
 /etc/init.d/zigbee2mqtt-rs
 /var/lib/zigbee2mqtt-rs/cache      (created by procd)
 /var/lib/zigbee2mqtt-rs/runtime
@@ -65,5 +66,5 @@ and last-known-good pointers, so rollback does not require regenerating.
 
 There is exactly one Dongle-P serial device. `procd` and the Node.js init script
 must not be started together: stop one service, wait for the serial port to be
-released, then start the other. The HIL plan (`docs/hil-plan.md`) records the
-exact order and rollback.
+released, then start the other. The [HIL plan](../../docs/hil-plan.md) records
+the exact order and rollback.

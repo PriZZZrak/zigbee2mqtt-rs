@@ -30,6 +30,8 @@ rm -rf "$STAGE/artifact" "$STAGE/herdsman"
 stage_artifact "$ARTIFACT" "$STAGE/artifact" "$WITH_DEVICES"
 stage_js_tree "$HERDSMAN_DIR/dist" "$STAGE/herdsman/dist"
 cp "$HERDSMAN_DIR/package.json" "$STAGE/herdsman/"
+mkdir -p "$STAGE/licenses"
+cp "$ROOT"/licenses/*.txt "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGE/licenses/"
 
 make -C "$SDK" package/zigbee2mqtt-rs/compile V=s Z2M_RS_VERSION="$VERSION"
 IPK=$(ls -t $(find "$SDK/bin/packages" -name 'zigbee2mqtt-rs_*.ipk') 2>/dev/null | head -n1)

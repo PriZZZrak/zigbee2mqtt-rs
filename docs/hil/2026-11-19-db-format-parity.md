@@ -1,6 +1,6 @@
 # HIL: database/config format parity (2026-11-19)
 
-Follow-up to `database-format-parity-plan.md`: make `database.db` and
+Follow-up to the [database format parity plan](../archive/database-format-parity-plan.md): make `database.db` and
 `configuration.yaml` byte-compatible with upstream Zigbee2MQTT, so a data
 directory can be moved between the Rust port and Node without format drift.
 
