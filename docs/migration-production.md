@@ -29,7 +29,7 @@ Run on the router:
 ```sh
 export Z2M_BACKUP_ROOT=/mnt/usb/z2m-migration
 export Z2M_RUST_IPK=/mnt/usb/z2m-migration/zigbee2mqtt-rs.ipk
-export Z2M_NODE_IPK=/mnt/usb/z2m-migration/zigbee2mqtt-node.ipk   # optional but required for DR
+export Z2M_NODE_IPK=/mnt/usb/z2m-migration/node-zigbee2mqtt.ipk
 sh /root/z2m-migrate.sh preflight
 sh /root/z2m-migrate.sh backup
 ```
@@ -50,8 +50,57 @@ sha256sum -c SHA256SUMS
 test -f CONFIRMED
 ```
 
-Do not delete or overwrite the last confirmed backup. Rehearse restore on a
-spare router or in a VM before the window if possible.
+The prepared offline bundle is `backups/production-20261130/` (gitignored)
+with `MANIFEST.md`, `SHA256SUMS`, `CONFIRMED`, the live data archive, the Node
+application archive, all five installed Node ipks and the Rust candidate ipk.
+Do not delete or overwrite the last confirmed backup.
+
+### Log server connection
+
+```sh
+# /etc/zigbee2mqtt-rs/diagnostics.env
+Z2M_DIAGNOSTICS=/var/log/zigbee2mqtt-rs/diagnostics.ndjson
+Z2M_DIAGNOSTICS_LEVEL=operational
+Z2M_DIAGNOSTICS_MAX_BYTES=4194304
+Z2M_DIAGNOSTICS_ROTATIONS=3
+Z2M_DIAGNOSTICS_RETENTION_DAYS=7
+Z2M_TELEMETRY_URL=https://logs.example.net/v1/events
+Z2M_TELEMETRY_TOKEN_FILE=/etc/zigbee2mqtt-rs/telemetry.token
+Z2M_TELEMETRY_CA=/etc/ssl/certs/z2m-logs-ca.pem
+Z2M_TELEMETRY_SPOOL=/tmp/z2m-telemetry.spool
+Z2M_TELEMETRY_MAX_BYTES=524288
+```
+
+`telemetry.token` is root-only (`0600`) and contains the bearer token without
+a trailing command line. The collector must be HTTPS; plain HTTP is refused.
+Outbound access to the collector is required only; no inbound router port.
+The collector default is `--port 8443 --retention-days 30
+--max-session-bytes 268435456`. If the server is unreachable, the bridge keeps
+running and increments `telemetry_dropped/failures`; the spool stays bounded.
+
+## 2a. Rollback triggers
+
+Automatic (migration script or operator immediately):
+
+- Rust service does not start or exits repeatedly;
+- `bridge/state` is not online within 60 s;
+- the serial port is not owned by Rust, or Node reappears;
+- `configuration.yaml`/`database.db`/PAN/channel hashes differ from baseline;
+- coordinator does not resume the existing network (`bridge/info` network
+  identity mismatch);
+- RSS exceeds the 96 MiB observation ceiling or the process restarts in a loop.
+
+Manual (operator decision, same rollback):
+
+- paired devices disappear or stop reporting;
+- SZ-T04 or Lytko reports are missing/wrong for a sustained window;
+- MQTT/HA topics or discovery diverge;
+- converter errors repeat for a paired definition;
+- telemetry overhead or log growth becomes unacceptable.
+
+Every rollback path stops Rust, waits for the port, starts Node, verifies Node
+owns the port and `bridge/state=online`, and never runs commissioning or NV
+restore. See `z2m-migrate.sh rollback`.
 
 ## 3. Preflight evidence
 
@@ -174,3 +223,31 @@ GO only when all are true:
 
 NO-GO on any checksum mismatch, missing Node ipk, unknown port owner, pending
 commissioning, insufficient overlay, or unresolved functional differential.
+
+### 8a. Prepared evidence (2026-11-30)
+
+| Item | Status |
+|---|---|
+| Rust candidate ipk | `zigbee2mqtt-rs_0.1.0-dev-20261130_aarch64_cortex-a53.ipk`, 8.1 MB, payload/control/ELF verified |
+| Rust ipk SHA-256 | `87569f8e2a9a3f356f4507148f3b1be512982feef27a371840f5a94b71c27345` |
+| Stripped binary SHA-256 | `e598f84e7c7d7b1a1214fe0b3bf2a469c4ca377da5a0ba4f375ef64d0667b3f2` |
+| Artifact manifest SHA-256 | `29582c64bf46210994032ab2e21882138ae5e5d235c05f974013351910b1837b` |
+| External backup bundle | `backups/production-20261130/` with `CONFIRMED`, `SHA256SUMS`, live data, Node app, system config |
+| Node disaster-recovery ipks | `node127`, `node-zigbee2mqtt`, `node-bufferutil`, `node-serialport-bindings-cpp`, `node-utf-8-validate` with `SHA256SUMS` |
+| Node removal/install plan | commands in §4 and `z2m-migrate.sh`; not executed |
+| Automatic rollback triggers | §2a |
+| Manual rollback triggers | §2a |
+| Log server parameters | §2 |
+| Virtual Node positive/negative | `MATCH` / intentional `DIFF` at `result.temperature` |
+| Routerich diagnostics measurement | offline mock traffic, not HIL; see `hil/2026-11-30-diagnostics-overhead.md` |
+| Real Zigbee-network HIL | **not run**; requires separate approval |
+
+The local ipk was built with `packaging/opkg/build-ipk.sh` because this
+workspace has no `make`/SDK build host; it is verified structurally and by
+payload hash, but it is **not** the signed CI feed artifact. A signed feed build
+from the same commit is still required before production installation.
+
+Current verdict: **NO-GO for production cutover now**, because the external
+backup has not been copied to the real external server, the ipk has not been
+published/installed, and the Routerich measurement is mock traffic rather than
+the full bridge on the live network. Offline migration preparation is complete.

@@ -169,7 +169,16 @@ fn telemetry_config() -> Option<Telemetry> {
     }
     Some(Telemetry {
         url,
-        token: std::env::var("Z2M_TELEMETRY_TOKEN").unwrap_or_default(),
+        token: std::env::var("Z2M_TELEMETRY_TOKEN")
+            .ok()
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                std::env::var_os("Z2M_TELEMETRY_TOKEN_FILE")
+                    .and_then(|path| std::fs::read_to_string(path).ok())
+                    .map(|value| value.trim().to_owned())
+                    .filter(|value| !value.is_empty())
+            })
+            .unwrap_or_default(),
         spool: std::env::var_os("Z2M_TELEMETRY_SPOOL")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/tmp/zigbee2mqtt-telemetry.spool")),

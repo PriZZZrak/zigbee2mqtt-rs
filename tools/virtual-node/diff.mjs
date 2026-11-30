@@ -105,9 +105,14 @@ for (const id of new Set([...rustCases.keys(), ...nodeCases.keys()])) {
   const left = rustCases.get(id);
   const right = nodeCases.get(id);
   if (!left || !right) {
+    const present = left ?? right;
+    // A trace-only converter_call has no replay input; the oracle reports it
+    // as skipped rather than inventing a message.
+    if (present?.skipped) continue;
     diffs.push({ id, path: "case", rust: left ? "present" : "missing", node: right ? "present" : "missing" });
     continue;
   }
+  if (left.skipped || right.skipped) continue;
   compared += 1;
   const leftCase = {
     kind: left.kind,

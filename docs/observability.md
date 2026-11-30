@@ -59,7 +59,9 @@ changes. This makes a temporary full trace bounded in both dimensions.
 - bridge thread → 4096-line channel (`try_send`, never blocks);
 - writer → 2048-line shipper queue (`try_send`, never blocks);
 - shipper batches up to 64 KiB, HTTPS POST with Bearer token and 10 s
-  connect/read/write timeouts;
+  connect/read/write timeouts; the token may come from
+  `Z2M_TELEMETRY_TOKEN_FILE` so it never appears in the conffile or command
+  line;
 - on failure: bounded local spool (`Z2M_TELEMETRY_MAX_BYTES`, default 512 KiB),
   exponential backoff 1 s → 30 s, no overlay growth;
 - a collector outage never stops Zigbee, MQTT or converters;
@@ -94,8 +96,31 @@ Offline verification (2026-11-30):
   raw hex at full level, secret redaction in nested objects and MQTT payloads;
 - `cargo test -p z2m-rs --test telemetry_outage` — closed collector port, 500
   events, caller returns in < 2 s and the local file receives all events;
+- `cargo test -p z2m-rs --test telemetry_faults` — slow collector (response
+  delayed beyond the client timeout) and HTTP 500 collector; both cases keep
+  the caller non-blocking and preserve all 500 local events;
 - `cargo test -p z2m-rs --lib util::hil_evidence` — redaction, UTF-8
   truncation, HTTPS-only parsing, bounded rotation.
+
+Real export chain (mock traffic, no live Zigbee):
+
+1. `converter_differential --trace` with `Z2M_DIAGNOSTICS_LEVEL=full` emitted
+   `definition_identity`, `frame`, `decoded`, `publish`, `converter_call` and
+   host events through the real recorder;
+2. `export.py` produced `manifest.json`, `events.ndjson`, `frames.ndjson` and
+   `fixture.json`;
+3. the Virtual Node replayed the exported `fixture.json` and the Rust replay
+   read the same file;
+4. `diff.mjs` returned `MATCH` (2 replayable frames, 0 differences); the
+   set-only call was explicitly skipped because the trace carries no inbound
+   frame.
+
+Routerich target measurement (offline mock traffic, not HIL) is recorded in
+[`2026-11-30-diagnostics-overhead.md`](hil/2026-11-30-diagnostics-overhead.md):
+operational adds about 24 µs/event on the target CPU, peak RSS 2.8 MB / VmSize
+7.4 MB for the benchmark, 0 dropped local events; an unreachable collector
+kept the caller non-blocking, bounded the spool at 262 KB and reported
+`telemetryDropped` separately.
 
 ## Secret handling
 

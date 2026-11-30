@@ -13,6 +13,7 @@
 - [Converter artifacts, manifest and resolver](converter-artifact-generator.md) and [bridge integration](converter-bridge-integration.md)
 - [Oracle tooling](../tools/oracle/README.md), [golden corpus](../tools/bench/README.md) and [coverage](coverage.md)
 - [R1 acceptance](hil/2026-11-18-final-r1-acceptance.md), [converter HIL evidence](hil-readiness.md) and [HIL runner](hil-session-runner.md)
+- [Routerich diagnostics overhead (offline mock traffic)](hil/2026-11-30-diagnostics-overhead.md)
 - [Provenance and third-party notices](../THIRD_PARTY_NOTICES.md)
 
 ## Historical material

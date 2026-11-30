@@ -25,6 +25,7 @@ DATA_DIR=${Z2M_DATA_DIR:-/etc/zigbee2mqtt}
 BACKUP_ROOT=${Z2M_BACKUP_ROOT:-}
 RUST_IPK=${Z2M_RUST_IPK:-}
 NODE_IPK=${Z2M_NODE_IPK:-}
+NODE_IPK_DIR=${Z2M_NODE_IPK_DIR:-}
 NODE_SERVICE=${Z2M_NODE_SERVICE:-zigbee2mqtt}
 RUST_SERVICE=${Z2M_RUST_SERVICE:-zigbee2mqtt-rs}
 PORT_WAIT=${Z2M_PORT_WAIT:-30}
@@ -171,6 +172,10 @@ backup() {
 	opkg list-installed > "$dest/opkg-installed.txt"
 	opkg list > "$dest/opkg-available.txt" 2>/dev/null || true
 	[ -n "${NODE_IPK:-}" ] && [ -f "$NODE_IPK" ] && cp "$NODE_IPK" "$dest/node.ipk"
+	if [ -n "${NODE_IPK_DIR:-}" ] && [ -d "$NODE_IPK_DIR" ]; then
+		mkdir -p "$dest/node-ipk"
+		cp "$NODE_IPK_DIR"/*.ipk "$dest/node-ipk/" 2>/dev/null || true
+	fi
 	[ -n "${RUST_IPK:-}" ] && [ -f "$RUST_IPK" ] && cp "$RUST_IPK" "$dest/rust.ipk"
 	network_identity "$dest/network-identity.txt"
 	(

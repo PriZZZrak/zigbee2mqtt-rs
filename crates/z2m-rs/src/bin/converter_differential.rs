@@ -177,6 +177,7 @@ fn cases_from_events(events: &[Value]) -> Vec<Value> {
 async fn main() {
     let fixture_path = PathBuf::from(arg("--fixture", ""));
     let out_path = arg("--out", "-");
+    let trace = std::env::args().any(|arg| arg == "--trace");
     let artifact = PathBuf::from(arg("--artifact", "target/converter-artifact"));
     let herdsman = PathBuf::from(arg(
         "--herdsman",
@@ -274,6 +275,70 @@ async fn main() {
             }
         };
         let calls_before = transport.calls().len();
+        let ieee = device.ieee_addr();
+        let endpoint_id = case["endpointId"].as_u64().unwrap_or(1) as u8;
+        if trace {
+            let device_spec_value = case["device"].clone();
+            let fingerprint = json!({
+                "ieeeAddr": device_spec_value["ieeeAddr"],
+                "networkAddress": device_spec_value["networkAddress"],
+                "model": device_spec_value["modelID"],
+                "manufacturer": device_spec_value["manufacturerName"],
+                "manufacturerID": device_spec_value["manufacturerID"],
+                "type": device_spec_value["type"],
+                "powerSource": device_spec_value["powerSource"],
+                "applicationVersion": device_spec_value["applicationVersion"],
+                "stackVersion": device_spec_value["stackVersion"],
+                "hardwareVersion": device_spec_value["hardwareVersion"],
+                "zclVersion": device_spec_value["zclVersion"],
+                "dateCode": device_spec_value["dateCode"],
+                "softwareBuildID": device_spec_value["softwareBuildID"],
+                "endpoints": device_spec_value["endpoints"],
+            });
+            z2m_rs::util::hil_evidence::definition_identity(
+                &ieee,
+                prepared.locator.file.as_deref(),
+                prepared.locator.index,
+                &prepared.metadata.model,
+                &prepared.metadata.vendor,
+                dispatcher.is_white_label(&device),
+                &fingerprint,
+            );
+            if kind == "fromZigbee" {
+                // A set/configure call has no inbound frame; replaying an empty
+                // frame would create a false converter case.
+                let msg = &case["msg"];
+                let raw: Vec<u8> = case["rawData"]
+                    .as_str()
+                    .map(|value| {
+                        value
+                            .as_bytes()
+                            .chunks(2)
+                            .filter_map(|pair| {
+                                std::str::from_utf8(pair)
+                                    .ok()
+                                    .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                z2m_rs::util::hil_evidence::frame(
+                    &ieee,
+                    endpoint_id,
+                    &msg["cluster"],
+                    msg["type"].as_str().unwrap_or("attributeReport"),
+                    msg["meta"]["zclTransactionSequenceNumber"]
+                        .as_u64()
+                        .map(|value| value as u8),
+                    msg["meta"]["manufacturerCode"]
+                        .as_u64()
+                        .map(|value| value as u16),
+                    msg["linkquality"].as_u64().unwrap_or(100) as u8,
+                    &raw,
+                    &msg["data"],
+                );
+            }
+        }
         let published = Arc::new(Mutex::new(Vec::<Value>::new()));
         let publish_sink = Arc::clone(&published);
         let publish: zigbee_converters::PublishCallback = Arc::new(move |payload| {
@@ -282,7 +347,6 @@ async fn main() {
                 sink.lock().unwrap().push(payload);
             })
         });
-        let endpoint_id = case["endpointId"].as_u64().unwrap_or(1) as u8;
         let outcome = match kind.as_str() {
             "fromZigbee" => {
                 let Some(endpoint) = device.get_endpoint(endpoint_id) else {
@@ -376,6 +440,22 @@ async fn main() {
             .collect::<Vec<_>>();
         match outcome {
             Ok(mut value) => {
+                if trace {
+                    let payload = value["result"].clone();
+                    if !payload.is_null() {
+                        z2m_rs::util::hil_evidence::decoded(
+                            &ieee,
+                            &prepared.metadata.model,
+                            case["msg"]["cluster"].as_str().unwrap_or(kind.as_str()),
+                            &payload,
+                        );
+                        z2m_rs::util::hil_evidence::publish(
+                            &ieee,
+                            &prepared.metadata.model,
+                            &payload,
+                        );
+                    }
+                }
                 if kind == "fromZigbee" && !value["result"].is_null() {
                     value["published"] = json!([value["result"].clone()]);
                 } else {

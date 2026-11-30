@@ -120,6 +120,24 @@ both sides with the pinned packages and the generated artifact:
 `diff.mjs`: `MATCH`, 3 compared, 0 functional differences, 0 errors. The
 fixture is a reconstruction of the saved HIL profile, not a new hardware run.
 
+Export-chain check (2026-11-30):
+
+- `converter_differential --trace` emitted 19 real recorder events
+  (`definition_identity` ×3, `frame` ×3, `decoded`/`publish` ×3,
+  `converter_call` ×3, host request/result ×2) for the same two devices;
+- `tools/telemetry-server/export.py` packaged them; the Virtual Node replayed
+  the exported `fixture.json` and the Rust replay consumed the same file;
+- positive `diff.mjs`: `MATCH`, 2 replayable frames, 0 differences;
+- negative check (`tools/virtual-node/selftest.sh`) intentionally changed
+  `sz-t04-report.result.temperature` by +0.1 in the Node result:
+  `DIFF`, difference at `sz-t04-report.result.temperature`.
+
+Run:
+
+```sh
+tools/virtual-node/selftest.sh /tmp/z2m-selftest target/converter-artifact
+```
+
 ## What is compared
 
 - selected definition (`file`, `index`, `source`, model, vendor, white label);
