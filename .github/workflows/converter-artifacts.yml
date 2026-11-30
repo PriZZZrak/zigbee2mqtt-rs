@@ -152,12 +152,14 @@ jobs:
           UPSTREAM: ${{ runner.temp }}/upstream/node_modules
         run: |
           set -euo pipefail
+          jq -e 'map(select(.definition.source == "package")) | select(length > 0)' \
+            tools/engine-study/fixtures/scenarios.json > target/public-scenarios.json
           target/debug/runtime_probe --mode all --warmup 0 --jobs 8 \
             --max-concurrent 4 --timeout-ms 60000 \
             --package "$UPSTREAM/zigbee-herdsman-converters" \
             --herdsman "$UPSTREAM/zigbee-herdsman" \
-            --scenarios tools/engine-study/fixtures/scenarios.json \
-            --external tools/bench/fixtures/external/L101Ze_z2m.js > target/parity.json
+            --scenarios target/public-scenarios.json \
+            --external "" > target/parity.json
           python3 tools/bench/check_golden.py target/parity.json
 
       - name: Stage flat release assets and checksums

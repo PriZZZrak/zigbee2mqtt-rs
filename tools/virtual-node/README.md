@@ -5,12 +5,17 @@ recorded trace. It is not a second bridge and not a reimplementation:
 
 - `zigbee2mqtt 2.14.3` (`3c841fdf…`), `zigbee-herdsman 11.2.0`,
   `zigbee-herdsman-converters 26.125.0`;
-- the user's external Lytko converter
-  (`tools/bench/fixtures/external/L101Ze_z2m.js`);
+- the user's external Lytko converter, when supplied locally
+  (`tools/bench/fixtures/external/L101Ze_z2m.js`, ignored by Git);
 - `tools/bench/mocks.mjs` replaces only the Zigbee host boundary.
 
 It never opens a serial port, never sends Zigbee commands, never connects to
 production MQTT or Home Assistant and never publishes discovery.
+
+The public CI run replays package converter cases only. To replay Lytko
+cases, provide your local copy with `--external` (or `EXTERNAL_CONVERTER`
+for `differential.sh` and `selftest.sh`). Package-only fixtures do not need
+an external converter.
 
 ## Flow
 

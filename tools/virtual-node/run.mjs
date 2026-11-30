@@ -34,14 +34,20 @@ const outPath = arg("--out", "-");
 const packageRoot = resolve(
   arg("--package", join(root, ".upstream/zigbee2mqtt/node_modules/zigbee-herdsman-converters")),
 );
-const externalPath = resolve(arg("--external", join(root, "tools/bench/fixtures/external/L101Ze_z2m.js")));
+const requestedExternal = arg("--external", undefined);
+const localExternal = join(root, "tools/bench/fixtures/external/L101Ze_z2m.js");
+const externalPath = requestedExternal === undefined
+  ? (existsSync(localExternal) ? localExternal : null)
+  : resolve(requestedExternal);
 const strict = process.argv.includes("--strict");
 
 if (!fixturePath || !existsSync(fixturePath)) {
   throw new Error(`fixture not found: ${fixturePath || "(missing --fixture)"}`);
 }
 if (!existsSync(packageRoot)) throw new Error(`converter package not found: ${packageRoot}`);
-if (!existsSync(externalPath)) throw new Error(`external converter not found: ${externalPath}`);
+if (externalPath && !existsSync(externalPath)) {
+  throw new Error(`external converter not found: ${externalPath}`);
+}
 
 const upstream = createUpstream({ packageRoot, externalPath });
 

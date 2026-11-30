@@ -23,6 +23,7 @@ tools/engine-study/target/
 
 # User-owned helper
 scripts/mqtt_log.sh
+L101Ze_z2m.js
 
 # Local environment/secrets
 .env
