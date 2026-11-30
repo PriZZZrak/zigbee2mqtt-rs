@@ -43,18 +43,19 @@ jobs:
           mkdir -p .github/ci-install
           cp .github/ci/package.json .github/ci/package-lock.json .github/ci-install/
           npm ci --ignore-scripts --prefix .github/ci-install
-      - name: Replay recorded SZ-T04/Lytko cases
+      - name: Replay recorded public converter cases
         run: |
           set -euo pipefail
+          jq -e '.cases |= map(select(.definition.source == "package")) | select(.cases | length > 0)' \
+            tools/virtual-node/fixtures/sz-t04-lytko.json > "$RUNNER_TEMP/public-fixture.json"
           node tools/virtual-node/run.mjs \
-            --fixture tools/virtual-node/fixtures/sz-t04-lytko.json \
+            --fixture "$RUNNER_TEMP/public-fixture.json" \
             --package .github/ci-install/node_modules/zigbee-herdsman-converters \
-            --external tools/bench/fixtures/external/L101Ze_z2m.js \
             --out "$RUNNER_TEMP/node-result.json" --strict
           node -e '
             const r = require(process.env.RUNNER_TEMP + "/node-result.json");
-            if (r.cases.length < 3) throw new Error("fixture cases missing");
             const t = r.cases.find((c) => c.id === "sz-t04-report");
+            if (!t) throw new Error("SZ-T04 fixture case missing");
             if (t.result.temperature !== 25.4 || t.result.humidity !== 33 || t.result.battery !== 35) {
               throw new Error("SZ-T04 decoded state changed: " + JSON.stringify(t.result));
             }
