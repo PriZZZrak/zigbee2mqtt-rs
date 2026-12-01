@@ -294,9 +294,9 @@ commissioning, insufficient overlay, or unresolved functional differential.
 
 | Item | Status |
 |---|---|
-| Rust CI ipk | `zigbee2mqtt-rs_0.1.0-rc1-r1_aarch64_cortex-a53.ipk`; Actions run [46718981727](https://github.com/PriZZZrak/zigbee2mqtt-rs/actions/runs/46718981727), commit `4a89da1`, feed commit `99408f5` |
-| Rust ipk SHA-256 | `763fff3814ff8383cdfad7721f247a970ac128a5fc51011867cfd6209512e44d` |
-| Source archive SHA-256 | `27d5df1cae87aa111c5ef04ee8f5e4fe873a341295209615de37e893fb77ffc4` |
+| Rust CI ipk | `zigbee2mqtt-rs_0.1.0-rc2-r1_aarch64_cortex-a53.ipk`; Actions run [46722544804](https://github.com/PriZZZrak/zigbee2mqtt-rs/actions/runs/46722544804), commit `630dd74`, tag `v0.1.0-rc2` |
+| Rust ipk SHA-256 | `cc90c1c1ac7a7b56ff5a0db1cd8edeb6944c91169cfa930316a29212b93eb5de` |
+| Source archive SHA-256 | `20967e5dc506633d0e9626256ac0fc459e4eeb32a9aa4d2db7ce2fa570c3c336` |
 | Artifact manifest SHA-256 | `5cd34c1226da5ec8dda6745b9d9b88a71596b664416c622b3b96dd1d28942ced` |
 | Artifact index SHA-256 | `49f5186fcaadc9aaa85e725f98d366a3ebd168618775f85e3c823d327cc2c182` |
 | Artifact graph SHA-256 | `b66df4a0fd7230458c6e3d17675fb0f4df433a4ff0141de98f997a8b5dcff476` |
@@ -309,7 +309,7 @@ commissioning, insufficient overlay, or unresolved functional differential.
 | Virtual Node positive/negative | `MATCH` / intentional `DIFF` at `result.temperature` |
 | Routerich diagnostics measurement | offline mock traffic, not HIL; see `hil/2026-11-30-diagnostics-overhead.md` |
 | Real Zigbee-network HIL | **not run**; requires separate approval |
-| Signed CI ipk | **GO**: tag `v0.1.0-rc1` at `4a89da1` produced GitHub Actions feed `0.1.0-rc1-r1`; `Packages.sig` key `70a94d533b5a96a5` |
+| Signed CI ipk | **GO**: tag `v0.1.0-rc2` at `630dd74` produced GitHub Actions feed `0.1.0-rc2-r1`; `Packages.sig` key `70a94d533b5a96a5` |
 
 The local ipk was built with `packaging/opkg/build-ipk.sh` because this
 workspace has no `make`/SDK build host; it is verified structurally and by
