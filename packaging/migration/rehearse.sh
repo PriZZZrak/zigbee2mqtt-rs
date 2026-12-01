@@ -47,8 +47,8 @@ cat > "$SYS/etc/init.d/zigbee2mqtt" <<'EOF'
 #!/bin/sh
 pidfile="$Z2M_SIM_PID/node.pid"
 case "${1:-}" in
-	status) [ -f "$pidfile" ] ;;
-	stop) if [ -f "$pidfile" ]; then pid=$(cat "$pidfile"); kill "$pid" 2>/dev/null || true; rm -rf "$Z2M_PROC_ROOT/$pid"; rm -f "$pidfile"; fi ;;
+	status) [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null ;;
+	stop) [ "${FAKE_HUNG_NODE:-0}" = 1 ] && exit 0; if [ -f "$pidfile" ]; then pid=$(cat "$pidfile"); kill "$pid" 2>/dev/null || true; rm -rf "$Z2M_PROC_ROOT/$pid"; rm -f "$pidfile"; fi ;;
 	start) sleep 300 & pid=$!; echo "$pid" > "$pidfile"; mkdir -p "$Z2M_PROC_ROOT/$pid"; printf 'node\0/opt/zigbee2mqtt/index.js\0' > "$Z2M_PROC_ROOT/$pid/cmdline"; printf '%s\t%s/bridge/state\t{"state":"online"}\n' "$(date +%s)" "$Z2M_BASE_TOPIC" >> "$Z2M_SIM_MQTT" ;;
 	enable|disable) : ;;
 esac
@@ -57,7 +57,7 @@ cat > "$SYS/etc/init.d/zigbee2mqtt-rs" <<'EOF'
 #!/bin/sh
 pidfile="$Z2M_SIM_PID/rust.pid"
 case "${1:-}" in
-	status) [ -f "$pidfile" ] ;;
+	status) [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null ;;
 	stop) if [ -f "$pidfile" ]; then pid=$(cat "$pidfile"); kill "$pid" 2>/dev/null || true; rm -rf "$Z2M_PROC_ROOT/$pid"; rm -f "$pidfile"; fi ;;
 	start) sleep 300 & pid=$!; echo "$pid" > "$pidfile"; mkdir -p "$Z2M_PROC_ROOT/$pid"; printf 'zigbee2mqtt-rs\0' > "$Z2M_PROC_ROOT/$pid/cmdline"; [ "${Z2M_SIM_RUST_FRESH:-1}" = 1 ] && printf '%s\t%s/bridge/state\t{"state":"online"}\n' "$(date +%s)" "$Z2M_BASE_TOPIC" >> "$Z2M_SIM_MQTT"; : ;;
 	enable|disable) : ;;
@@ -132,7 +132,9 @@ EOF
 cat > "$FAKE/fuser" <<'EOF'
 #!/bin/sh
 for file in "$Z2M_SIM_PID"/*.pid; do
-	[ -f "$file" ] && cat "$file"
+	[ -f "$file" ] || continue
+	pid=$(cat "$file")
+	kill -0 "$pid" 2>/dev/null && printf '%s\n' "$pid"
 done
 EOF
 cat > "$FAKE/mosquitto_sub" <<'EOF'
@@ -200,6 +202,7 @@ run_apply() {
 	fresh=$3
 	free=$4
 	crash=${5:-}
+	hung=${6:-0}
 	printf 'free=%s\n' "$free" > "$STATE"
 	printf 'node-zigbee2mqtt 40000\nnode127 20000\nnode-bufferutil 800\nnode-serialport-bindings-cpp 1200\nnode-utf-8-validate 400\nzigbee2mqtt-rs 23904\n' > "$WORK/sizes"
 	[ "$free" = 100 ] && printf 'node-zigbee2mqtt 1\nnode127 1\nnode-bufferutil 1\nnode-serialport-bindings-cpp 1\nnode-utf-8-validate 1\nzigbee2mqtt-rs 23904\n' > "$WORK/sizes"
@@ -215,9 +218,10 @@ run_apply() {
 	rm -f "$WORK"/pid/*.pid "$WORK/mqtt.log"
 	mkdir -p "$WORK/pid"
 	: > "$WORK/mqtt.log"
-	printf '4242\n' > "$WORK/pid/node.pid"
-	mkdir -p "$SYS/proc/4242"
-	printf 'node\0/opt/zigbee2mqtt/index.js\0' > "$SYS/proc/4242/cmdline"
+	sleep 300 & node_pid=$!
+	printf '%s\n' "$node_pid" > "$WORK/pid/node.pid"
+	mkdir -p "$SYS/proc/$node_pid"
+	printf 'node\0/opt/zigbee2mqtt/index.js\0' > "$SYS/proc/$node_pid/cmdline"
 	Z2M_SYSTEM_ROOT=$SYS \
 	Z2M_DATA_DIR=$SYS/etc/zigbee2mqtt \
 	Z2M_INITD_DIR=$SYS/etc/init.d \
@@ -230,7 +234,7 @@ run_apply() {
 	Z2M_NODE_IPK_DIR=$BK/node-ipk \
 	MIGRATION_APPROVED=1 \
 	FAKE_STATE=$STATE FAKE_INSTALLED=$WORK/installed FAKE_SIZES=$WORK/sizes \
-	Z2M_JOURNAL_SYNC=0 FAKE_FAIL_RUST=$fail FAKE_CRASH_ON_REMOVE=$crash FAKE_NODE_INIT=$FAKE_NODE_INIT FAKE_FUSER_PID=$FAKE_FUSER_PID \
+	Z2M_JOURNAL_SYNC=0 FAKE_FAIL_RUST=$fail FAKE_CRASH_ON_REMOVE=$crash FAKE_HUNG_NODE=$hung FAKE_NODE_INIT=$FAKE_NODE_INIT FAKE_FUSER_PID=$FAKE_FUSER_PID \
 	Z2M_SIM_MQTT=$WORK/mqtt.log Z2M_SIM_PID=$WORK/pid Z2M_SIM_RUST_FRESH=$fresh \
 	PATH=$FAKE:$PATH Z2M_SIM_MIGRATE_PID=$WORK/migrate.pid Z2M_SCRIPT_PATH=$SCRIPT Z2M_RUST_IPK_PATH=$ART/zigbee2mqtt-rs_0.1.0-dev_aarch64_cortex-a53.ipk sh -c 'echo $$ > "$Z2M_SIM_MIGRATE_PID"; exec sh "$Z2M_SCRIPT_PATH" apply --rust-ipk "$Z2M_RUST_IPK_PATH"'
 	rc=$?
@@ -286,6 +290,13 @@ cp "$WORK/node127.ipk" "$backup_ipk"
 (cd "$BK" && find . -type f ! -name SHA256SUMS ! -name CONFIRMED -exec sha256sum {} + > SHA256SUMS)
 grep -q 'backup is missing/mismatched Node ipk' /tmp/rehearse-missing.log || { cat /tmp/rehearse-missing.log; exit 1; }
 [ -f "$WORK/pid/node.pid" ] || { echo "Node was stopped before ipk verification" >&2; exit 1; }
+
+echo "== scenario: hung Node service is bounded and killed"
+if ! run_apply hung 0 1 4000 "" 1 >/tmp/rehearse-hung.log 2>&1; then
+	cat /tmp/rehearse-hung.log; echo "expected hung service recovery" >&2; exit 1
+fi
+grep -q 'did not stop within' /tmp/rehearse-hung.log || { cat /tmp/rehearse-hung.log; exit 1; }
+grep -q 'migration OK' /tmp/rehearse-hung.log || { cat /tmp/rehearse-hung.log; exit 1; }
 
 echo "== scenario: SIGKILL after Node removal recovers after fake reboot"
 if run_apply crash 0 1 4000 node-utf-8-validate >/tmp/rehearse-crash.log 2>&1; then
