@@ -438,9 +438,13 @@ check_rust_space() {
 install_rust() {
 	ipk=$1
 	[ -f "$ipk" ] || die "Rust ipk missing: $ipk"
-	if [ -n "${Z2M_RUST_SHA256:-}" ]; then
-		actual=$(sha256sum "$ipk" | awk '{print $1}')
-		[ "$actual" = "$Z2M_RUST_SHA256" ] || die "Rust ipk SHA-256 mismatch: $actual"
+	expected=${Z2M_RUST_SHA256:-}
+	if [ -z "$expected" ] && [ -f "$ipk.meta" ]; then
+		expected=$(awk '/^SHA256sum:/ {print $2; exit}' "$ipk.meta")
+	fi
+	actual=$(sha256sum "$ipk" | awk '{print $1}')
+	if [ -n "$expected" ]; then
+		[ "$actual" = "$expected" ] || die "Rust ipk SHA-256 mismatch: $actual != $expected"
 	fi
 	sha256sum "$ipk" | tee "$BACKUP_ROOT/rust-installed.sha256"
 	"$OPKG" install --force-reinstall "$ipk"
@@ -501,6 +505,16 @@ verify_backup() {
 	[ -f "$dest/SHA256SUMS" ] || die "backup has no SHA256SUMS"
 	[ -f "$dest/CONFIRMED" ] || die "backup is not CONFIRMED"
 	(cd "$dest" && sha256sum -c SHA256SUMS >/dev/null) || die "backup checksum verification failed"
+}
+
+
+verify_installed_node_versions() {
+	dest=$1
+	for package in $(node_packages_from_backup "$dest"); do
+		expected=$(awk -v p="$package" '$1 == p {print $2; exit}' "$dest/node-packages.tsv")
+		current=$(installed_version "$package")
+		[ "$current" = "$expected" ] || die "installed $package version ${current:-missing} != backup $expected; refresh backup"
+	done
 }
 
 verify_node_ipks() {
@@ -623,6 +637,7 @@ preflight() {
 		for package in $NODE_PACKAGES; do
 			file=$(ls "$node_source/${package}_"*.ipk 2>/dev/null | head -n1 || true)
 			[ -n "$file" ] || die "missing Node ipk for $package in $node_source"
+			[ -n "$(installed_version "$package")" ] || continue
 			size=$(ipk_installed_kb "$file") || die "cannot read Installed-Size from $file"
 			node_kb=$((node_kb + size))
 			node_files="$node_files $file"
@@ -699,6 +714,7 @@ apply() {
 	[ -n "$dest" ] || die "no verified backup; run backup first"
 	verify_backup "$dest"
 	verify_node_ipks "$dest"
+	verify_installed_node_versions "$dest"
 	preflight
 	baseline="$BACKUP_ROOT/network-identity.before"
 	network_identity "$baseline"
