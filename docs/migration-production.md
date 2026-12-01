@@ -290,7 +290,7 @@ GO only when all are true:
 NO-GO on any checksum mismatch, missing Node ipk, unknown port owner, pending
 commissioning, insufficient overlay, or unresolved functional differential.
 
-### 8a. Prepared evidence (2026-11-30)
+### 8a. Prepared evidence (2026-12-01)
 
 | Item | Status |
 |---|---|
