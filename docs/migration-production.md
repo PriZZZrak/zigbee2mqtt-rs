@@ -55,8 +55,10 @@ test -f CONFIRMED
 
 The prepared offline bundle is `backups/production-20261130/` (gitignored)
 with `MANIFEST.md`, `SHA256SUMS`, `CONFIRMED`, the live data archive, the Node
-application archive, all five installed Node ipks and the Rust candidate ipk.
-Do not delete or overwrite the last confirmed backup.
+application archive, all five installed Node ipks, the CI Rust ipk and its
+source archive. A verified copy is on the controller host at
+`/config/z2m-migration-backup-20261130`. Do not delete or overwrite the last
+confirmed backup.
 
 ### Log server connection
 
@@ -292,10 +294,12 @@ commissioning, insufficient overlay, or unresolved functional differential.
 
 | Item | Status |
 |---|---|
-| Rust candidate ipk | `zigbee2mqtt-rs_0.1.0-dev-20261130_aarch64_cortex-a53.ipk`, 8.1 MB, payload/control/ELF verified |
-| Rust ipk SHA-256 | `87569f8e2a9a3f356f4507148f3b1be512982feef27a371840f5a94b71c27345` |
-| Stripped binary SHA-256 | `e598f84e7c7d7b1a1214fe0b3bf2a469c4ca377da5a0ba4f375ef64d0667b3f2` |
-| Artifact manifest SHA-256 | `29582c64bf46210994032ab2e21882138ae5e5d235c05f974013351910b1837b` |
+| Rust CI ipk | `zigbee2mqtt-rs_0.1.0-rc1-r1_aarch64_cortex-a53.ipk`, GitHub Actions feed commit `99408f5` |
+| Rust ipk SHA-256 | `763fff3814ff8383cdfad7721f247a970ac128a5fc51011867cfd6209512e44d` |
+| Source archive SHA-256 | `27d5df1cae87aa111c5ef04ee8f5e4fe873a341295209615de37e893fb77ffc4` |
+| Artifact manifest SHA-256 | `5cd34c1226da5ec8dda6745b9d9b88a71596b664416c622b3b96dd1d28942ced` |
+| Artifact index SHA-256 | `49f5186fcaadc9aaa85e725f98d366a3ebd168618775f85e3c823d327cc2c182` |
+| Artifact graph SHA-256 | `b66df4a0fd7230458c6e3d17675fb0f4df433a4ff0141de98f997a8b5dcff476` |
 | External backup bundle | `backups/production-20261130/` and verified copy `/config/z2m-migration-backup-20261130`; `CONFIRMED`, `SHA256SUMS` rechecked |
 | Node disaster-recovery ipks | `node127`, `node-zigbee2mqtt`, `node-bufferutil`, `node-serialport-bindings-cpp`, `node-utf-8-validate` with `SHA256SUMS` |
 | Node removal/install plan | commands in §4 and `z2m-migrate.sh`; not executed on Routerich |
@@ -305,15 +309,14 @@ commissioning, insufficient overlay, or unresolved functional differential.
 | Virtual Node positive/negative | `MATCH` / intentional `DIFF` at `result.temperature` |
 | Routerich diagnostics measurement | offline mock traffic, not HIL; see `hil/2026-11-30-diagnostics-overhead.md` |
 | Real Zigbee-network HIL | **not run**; requires separate approval |
-| Signed CI ipk | **pending**: no package workflow run exists for the current commit and this workspace has no GitHub write token; local verified ipk is the fallback |
+| Signed CI ipk | **GO**: tag `v0.1.0-rc1` at `4a89da1` produced GitHub Actions feed `0.1.0-rc1-r1`; `Packages.sig` key `70a94d533b5a96a5` |
 
 The local ipk was built with `packaging/opkg/build-ipk.sh` because this
 workspace has no `make`/SDK build host; it is verified structurally and by
 payload hash, but it is **not** the signed CI feed artifact. A signed feed build
 from the same commit is still required before production installation.
 
-Current verdict: **NO-GO for production cutover now**, because the signed CI
-ipk has not been produced for the current commit, the full bridge has not been
-run on the live Zigbee network, and the Routerich measurement is mock traffic
-rather than the full bridge. Offline migration preparation and the isolated
-rehearsal are complete.
+Current verdict: **NO-GO for production cutover now**, because the full bridge
+has not been run on the live Zigbee network and the Routerich measurement is
+mock traffic rather than the full bridge. The CI ipk, source archive, backup,
+rollback rehearsal and crash/reboot recovery are ready.
