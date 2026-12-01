@@ -97,6 +97,7 @@ case "$1" in
 		# accept --force-reinstall
 		for arg in "$@"; do
 			[ "$arg" = --force-reinstall ] && continue
+			[ "$arg" = --force-space ] && continue
 			base=$(basename "$arg")
 			pkg=${base%%_*}
 			case "$pkg" in
@@ -139,6 +140,12 @@ done
 EOF
 cat > "$FAKE/mosquitto_sub" <<'EOF'
 #!/bin/sh
+case "$*" in
+	*bridge/info*)
+		printf '{"network":{"channel":11,"extended_pan_id":"0x00124b0024c2d400","pan_id":6754}}\n'
+		exit 0
+		;;
+esac
 printf '0\t%s/bridge/state\t{"state":"online"}\n' "$Z2M_BASE_TOPIC"
 exec tail -f "$Z2M_SIM_MQTT"
 EOF
@@ -164,7 +171,7 @@ make_ipk() {
 	dir=$4
 	work=$WORK/ipk-$package
 	rm -rf "$work"; mkdir -p "$work/data" "$work/control"
-	printf 'Package: %s\nVersion: %s\nArchitecture: aarch64_cortex-a53\nInstalled-Size: %s\n' "$package" "$version" "$size" > "$work/control/control"
+	printf 'Package: %s\nVersion: %s\nArchitecture: aarch64_cortex-a53\nInstalled-Size: %s\n' "$package" "$version" "$((size * 1024))" > "$work/control/control"
 	printf '2.0\n' > "$work/debian-binary"
 	tar -C "$work/data" -czf "$work/data.tar.gz" .
 	tar -C "$work/control" -czf "$work/control.tar.gz" .

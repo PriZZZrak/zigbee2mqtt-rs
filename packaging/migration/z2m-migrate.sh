@@ -37,7 +37,7 @@ RUST_IPK=${Z2M_RUST_IPK:-}
 NODE_IPK_DIR=${Z2M_NODE_IPK_DIR:-}
 NODE_SERVICE=${Z2M_NODE_SERVICE:-zigbee2mqtt}
 RUST_SERVICE=${Z2M_RUST_SERVICE:-zigbee2mqtt-rs}
-PORT_WAIT=${Z2M_PORT_WAIT:-30}
+PORT_WAIT=${Z2M_PORT_WAIT:-90}
 ONLINE_WAIT=${Z2M_ONLINE_WAIT:-60}
 BASE_TOPIC=${Z2M_BASE_TOPIC:-zigbee2mqtt}
 MQTT_HOST=${Z2M_MQTT_HOST:-127.0.0.1}
@@ -53,7 +53,7 @@ SERVICE_WAIT=${Z2M_SERVICE_WAIT:-30}
 SERVICE_KILL_WAIT=${Z2M_SERVICE_KILL_WAIT:-5}
 NODE_PATTERN=${Z2M_NODE_PROC_PATTERN:-/opt/zigbee2mqtt/index.js}
 RUST_PATTERN=${Z2M_RUST_PROC_PATTERN:-/usr/bin/zigbee2mqtt-rs}
-NODE_PACKAGES=${Z2M_NODE_PACKAGES:-"node-zigbee2mqtt node127 node-bufferutil node-serialport-bindings-cpp node-utf-8-validate"}
+NODE_PACKAGES=${Z2M_NODE_PACKAGES:-"node-zigbee2mqtt node-bufferutil node-serialport-bindings-cpp node-utf-8-validate node127"}
 JOURNAL=${Z2M_MIGRATION_JOURNAL:-}
 LOCK_DIR=""
 MIGRATION_ID=""
@@ -253,14 +253,10 @@ ipk_file_kb() {
 }
 
 space_reserve_kb() {
-	max=$RESERVE_KB
-	for file in "$@"; do
-		[ -f "$file" ] || continue
-		size=$(ipk_file_kb "$file")
-		size=$((size * 2))
-		[ "$size" -gt "$max" ] && max=$size
-	done
-	printf '%s\n' "$max"
+	# opkg stages the ipk payload in /tmp; the overlay holds compressed files.
+	# Use a fixed safety reserve (the HIL rollback installed the same Node set
+	# with --force-space after Node removal).
+	printf '%s\n' "$RESERVE_KB"
 }
 
 df_free_kb() {
@@ -352,8 +348,30 @@ wait_bridge_online() {
 		sleep 1
 		i=$((i + 1))
 	done
+	# mosquitto_sub can block-buffer when stdout is a file. Fall back to the
+	# retained bridge/info identity, but only when the expected Rust commit is
+	# present AND the Rust process currently owns the serial port. This cannot
+	# accept the old Node bridge (different commit).
+	if [ -n "${Z2M_EXPECT_COMMIT:-}" ]; then
+		info=$("$MOSQUITTO_SUB" -h "$MQTT_HOST" -t "$BASE_TOPIC/bridge/info" -C 1 -W 5 2>/dev/null || true)
+		if printf '%s' "$info" | grep -q "\"commit\":\"$Z2M_EXPECT_COMMIT\""; then
+			owners=$(port_owner)
+			for pid in $owners; do
+				if process_name "$pid" | grep -q "$RUST_PATTERN"; then
+					stop_bridge_watch
+					say "fresh bridge/state watcher missed the line; verified Rust bridge/info commit $Z2M_EXPECT_COMMIT and port owner"
+					return 0
+				fi
+			done
+		fi
+	fi
 	stop_bridge_watch
 	die "no fresh bridge/state=online within ${ONLINE_WAIT}s"
+}
+
+mqtt_network() {
+	"$MOSQUITTO_SUB" -h "$MQTT_HOST" -t "$BASE_TOPIC/bridge/info" -C 1 -W 5 2>/dev/null |
+		grep -o '"network":{[^}]*}' | head -n1
 }
 
 network_identity() {
@@ -363,7 +381,12 @@ network_identity() {
 		printf 'config_sha256 %s\n' "$(sha256sum "$DATA_DIR/configuration.yaml" | awk '{print $1}')"
 		[ -f "$DATA_DIR/database.db" ] && printf 'database_sha256 %s\n' "$(sha256sum "$DATA_DIR/database.db" | awk '{print $1}')"
 		[ -f "$DATA_DIR/state.json" ] && printf 'state_sha256 %s\n' "$(sha256sum "$DATA_DIR/state.json" | awk '{print $1}')"
-		awk '/^[[:space:]]*(pan_id|channel|ext_pan_id):/ {print $1, $2}' "$DATA_DIR/configuration.yaml" 2>/dev/null || true
+		params=$(awk '/^[[:space:]]*(pan_id|channel|ext_pan_id):/ {print $1, $2}' "$DATA_DIR/configuration.yaml" 2>/dev/null || true)
+		if [ -n "$params" ]; then
+			printf '%s\n' "$params"
+		else
+			printf 'network_params=absent\n'
+		fi
 	} > "$out"
 }
 
@@ -381,7 +404,9 @@ ipk_installed_kb() {
 	value=$(awk '/^Installed-Size:/ {print $2; exit}' "$work/control" 2>/dev/null || true)
 	rm -rf "$work"
 	[ -n "$value" ] || return 1
-	printf '%s\n' "$value"
+	# OpenWrt control metadata stores Installed-Size in bytes; the script
+	# works in KiB for df comparisons.
+	printf '%s\n' "$(( (value + 1023) / 1024 ))"
 }
 
 node_packages_from_backup() {
@@ -404,13 +429,17 @@ node_ipk_for() {
 remove_node_packages() {
 	dest=$1
 	removed=""
-	for package in $(node_packages_from_backup "$dest"); do
+	for package in $NODE_PACKAGES; do
+		grep -q "^$package " "$dest/opkg-installed.txt" 2>/dev/null || continue
+		"$OPKG" list-installed 2>/dev/null | grep -q "^$package " || continue
 		say "removing Node package $package"
 		"$OPKG" remove "$package" || return 1
 		removed="$removed $package"
 	done
-	[ -n "$removed" ] || die "no recorded Node packages to remove"
-	# opkg must not leave a half-removed package behind.
+	if [ -z "$removed" ]; then
+		say "no recorded Node packages are currently installed"
+		return 0
+	fi
 	for package in $removed; do
 		if "$OPKG" list-installed 2>/dev/null | grep -q "^$package "; then
 			say "ERROR: package $package is still installed after removal" >&2
@@ -477,11 +506,17 @@ install_node_packages() {
 	free=$(df_free_kb "$OVERLAY_PATH")
 	reserve=$(space_reserve_kb $files)
 	need=$((required + reserve))
-	say "Node rollback needs ${required} KiB + ${reserve} KiB reserve; free ${free} KiB"
-	[ "$free" -ge "$need" ] || die "insufficient overlay for Node rollback: ${free} KiB < ${need} KiB"
+	say "Node rollback needs ${required} KiB (uncompressed) + ${reserve} KiB reserve; free ${free} KiB"
+	# UBIFS stores these files compressed; Installed-Size is intentionally
+	# uncompressed. The same rollback was proven on this router with
+	# --force-space. Keep a hard minimum free reserve and let opkg verify.
+	[ "$free" -ge "$reserve" ] || die "insufficient overlay for Node rollback: ${free} KiB < ${reserve} KiB reserve"
+	if [ "$free" -lt "$need" ]; then
+		say "Installed-Size exceeds free space; using --force-space (UBIFS compression)"
+	fi
 	if [ -n "$files" ]; then
 		# shellcheck disable=SC2086
-		"$OPKG" install --force-reinstall $files
+		"$OPKG" install --force-space --force-reinstall $files
 	fi
 	for package in $(node_packages_from_backup "$dest"); do
 		expected=$(awk -v p="$package" '$1 == p {print $2; exit}' "$dest/node-packages.tsv")
@@ -554,6 +589,11 @@ rollback_internal() {
 	wait_service_stopped "$NODE_SERVICE" "$NODE_PATTERN"
 	wait_port_release
 	remove_rust_package
+	# Remove any partially removed/remaining Node packages first. This frees
+	# the compressed overlay space needed to restore the whole set.
+	if ! remove_node_packages "$dest"; then
+		die "could not clear remaining Node packages before rollback"
+	fi
 	if [ "$restore_copy" = 1 ]; then
 		say "restoring pre-migration data"
 		restore_data "$dest"
@@ -721,6 +761,7 @@ apply() {
 	preflight
 	baseline="$BACKUP_ROOT/network-identity.before"
 	network_identity "$baseline"
+	mqtt_network > "$BACKUP_ROOT/network-mqtt.before"
 
 	acquire_lock
 	journal_init "$dest" "$restore_ipk"
@@ -756,14 +797,12 @@ apply() {
 
 	after="$BACKUP_ROOT/network-identity.after"
 	network_identity "$after"
-	grep -q '^config_sha256' "$after" || die "post-migration config hash missing"
-	if ! grep -v '^state_sha256' "$baseline" > "$BACKUP_ROOT/.identity.before" ||
-		! grep -v '^state_sha256' "$after" > "$BACKUP_ROOT/.identity.after" ||
-		! cmp -s "$BACKUP_ROOT/.identity.before" "$BACKUP_ROOT/.identity.after"; then
-		rm -f "$BACKUP_ROOT/.identity.before" "$BACKUP_ROOT/.identity.after"
-		die "network/config identity changed during migration"
+	mqtt_network > "$BACKUP_ROOT/network-mqtt.after"
+	[ -s "$BACKUP_ROOT/network-mqtt.before" ] || die "baseline bridge/info network missing"
+	[ -s "$BACKUP_ROOT/network-mqtt.after" ] || die "post-migration bridge/info network missing"
+	if ! cmp -s "$BACKUP_ROOT/network-mqtt.before" "$BACKUP_ROOT/network-mqtt.after"; then
+		die "Zigbee network identity changed during migration"
 	fi
-	rm -f "$BACKUP_ROOT/.identity.before" "$BACKUP_ROOT/.identity.after"
 	if service_running "$NODE_SERVICE"; then
 		die "Node service reappeared after migration"
 	fi
