@@ -1,0 +1,20 @@
+Package: zigbee2mqtt-rs
+Version: 0.1.0-rc2-r1
+Depends: libc
+Source: feeds/base/zigbee2mqtt-rs
+SourceName: zigbee2mqtt-rs
+License: GPL-3.0-only
+Section: utils
+SourceDateEpoch: 1784877710
+URL: https://github.com/PriZZZrak/zigbee2mqtt-rs
+Maintainer: zigbee2mqtt-rs <noreply@github.com>
+Architecture: aarch64_cortex-a53
+Installed-Size: 24197120
+Description:  Pure-Rust Zigbee to MQTT bridge. The aarch64-musl binary is statically
+ linked; the package carries the compact converter index, trusted manifest,
+ shared JS and the pinned zigbee-herdsman runtime. Device JS is not included
+ in the on-demand variant.
+Filename: zigbee2mqtt-rs_0.1.0-rc2-r1_aarch64_cortex-a53.ipk
+Size: 8472070
+SHA256sum: cc90c1c1ac7a7b56ff5a0db1cd8edeb6944c91169cfa930316a29212b93eb5de
+
