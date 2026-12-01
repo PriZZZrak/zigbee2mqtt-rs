@@ -1,8 +1,9 @@
 # Production migration: Node.js Zigbee2MQTT → zigbee2mqtt-rs
 
-Status: **prepared, not executed.** Every mutating step requires a separate
-explicit approval (`MIGRATION_APPROVED=1`) and a maintenance window. The
-script refuses to run without it.
+Status: **executed 2026-12-02.** Rust is the only Zigbee bridge on Routerich;
+Node packages and `/opt/zigbee2mqtt` are removed. Evidence is in
+`/config/z2m-production-cutover-evidence-20261202` on the controller. The
+recovery procedure remains valid for future rollback/DR.
 
 This plan replaces the temporary Node/Rust HIL switchover with a one-way
 migration. The Node oracle stays on the external server only; no Node service
