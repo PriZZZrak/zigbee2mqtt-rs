@@ -10,7 +10,7 @@ PROG=/usr/bin/zigbee2mqtt-rs
 DATA_DIR=/etc/zigbee2mqtt
 ARTIFACT_DIR=/usr/share/zigbee2mqtt-rs/artifact
 HERDSMAN_DIR=/usr/share/zigbee2mqtt-rs/herdsman
-STATE_DIR=/var/lib/zigbee2mqtt-rs
+STATE_DIR=/etc/zigbee2mqtt-rs/state
 
 start_service() {
 	[ -x "$PROG" ] || return 1

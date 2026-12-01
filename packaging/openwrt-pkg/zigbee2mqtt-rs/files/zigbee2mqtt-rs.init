@@ -9,7 +9,7 @@ USE_PROCD=1
 PROG=/usr/bin/zigbee2mqtt-rs
 DATA_DIR=/etc/zigbee2mqtt
 SHARE_DIR=/usr/share/zigbee2mqtt-rs
-STATE_DIR=/var/lib/zigbee2mqtt-rs
+STATE_DIR=/etc/zigbee2mqtt-rs/state
 MODE_FILE=/etc/zigbee2mqtt-rs/mode
 
 mode() {
