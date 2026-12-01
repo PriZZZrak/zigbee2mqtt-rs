@@ -616,6 +616,9 @@ preflight() {
 		process_name "$pid" | grep -qi node || die "port $port owner is not Node: $(process_name "$pid")"
 	done
 	[ -z "${RUST_IPK:-}" ] || [ -f "$RUST_IPK" ] || die "Rust ipk missing: $RUST_IPK"
+	if service_running "$RUST_SERVICE" || [ -n "$(service_pids "$RUST_PATTERN")" ]; then
+		die "Rust service is already running; stop/recover it before apply"
+	fi
 	free_kb=$(df_free_kb "$BACKUP_ROOT")
 	[ "$free_kb" -ge 16384 ] || die "backup filesystem has only ${free_kb} KiB free"
 	overlay_kb=$(df_free_kb "$OVERLAY_PATH")
