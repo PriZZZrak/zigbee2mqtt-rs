@@ -18,6 +18,7 @@
 #   z2m-migrate.sh backup
 #   z2m-migrate.sh apply --rust-ipk /path/zigbee2mqtt-rs.ipk
 #   z2m-migrate.sh rollback [--restore-data]
+#   z2m-migrate.sh recover
 #   z2m-migrate.sh status
 set -eu
 
@@ -48,12 +49,119 @@ MOSQUITTO_SUB=${Z2M_MOSQUITTO_SUB:-mosquitto_sub}
 MOSQUITTO_PUB=${Z2M_MOSQUITTO_PUB:-mosquitto_pub}
 PROC_ROOT=${Z2M_PROC_ROOT:-/proc}
 RESERVE_KB=${Z2M_RESERVE_KB:-2048}
+SERVICE_WAIT=${Z2M_SERVICE_WAIT:-30}
+SERVICE_KILL_WAIT=${Z2M_SERVICE_KILL_WAIT:-5}
+NODE_PATTERN=${Z2M_NODE_PROC_PATTERN:-/opt/zigbee2mqtt/index.js}
+RUST_PATTERN=${Z2M_RUST_PROC_PATTERN:-/usr/bin/zigbee2mqtt-rs}
 NODE_PACKAGES=${Z2M_NODE_PACKAGES:-"node-zigbee2mqtt node127 node-bufferutil node-serialport-bindings-cpp node-utf-8-validate"}
+JOURNAL=${Z2M_MIGRATION_JOURNAL:-}
+LOCK_DIR=""
+MIGRATION_ID=""
+MIGRATION_BACKUP=""
+MIGRATION_RUST_IPK=""
+MIGRATION_RUST_SHA=""
+MIGRATION_STARTED=""
 
 say() { printf '%s\n' "$*" >&2; }
 die() { say "ERROR: $*"; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing command: $1"; }
 approved() { [ "${MIGRATION_APPROVED:-}" = "1" ] || die "set MIGRATION_APPROVED=1 after explicit approval"; }
+
+boot_id() {
+	cat /proc/sys/kernel/random/boot_id 2>/dev/null || uname -n
+}
+
+journal_path() {
+	if [ -n "${JOURNAL:-}" ]; then
+		printf '%s\n' "$JOURNAL"
+	else
+		printf '%s/migration-state\n' "$BACKUP_ROOT"
+	fi
+}
+
+journal_init() {
+	dest=$1
+	ipk=$2
+	JOURNAL=$(journal_path)
+	MIGRATION_ID=$(date -u +%Y%m%dT%H%M%SZ)-$$
+	MIGRATION_BACKUP=$dest
+	MIGRATION_RUST_IPK=$ipk
+	MIGRATION_RUST_SHA=$(sha256sum "$ipk" | awk '{print $1}')
+	MIGRATION_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+	mkdir -p "$(dirname "$JOURNAL")"
+	journal_set prepared
+}
+
+journal_sync() {
+	[ "${Z2M_JOURNAL_SYNC:-1}" = 0 ] && return 0
+	if command -v timeout >/dev/null 2>&1; then
+		timeout 5 sync >/dev/null 2>&1 || true
+	else
+		sync >/dev/null 2>&1 || true
+	fi
+}
+
+journal_set() {
+	phase=$1
+	[ -n "${JOURNAL:-}" ] || JOURNAL=$(journal_path)
+	tmp="$JOURNAL.tmp.$$"
+	{
+		printf 'migration_id=%s\n' "$MIGRATION_ID"
+		printf 'phase=%s\n' "$phase"
+		printf 'backup=%s\n' "$MIGRATION_BACKUP"
+		printf 'rust_ipk=%s\n' "$MIGRATION_RUST_IPK"
+		printf 'rust_sha256=%s\n' "$MIGRATION_RUST_SHA"
+		printf 'started=%s\n' "$MIGRATION_STARTED"
+		printf 'updated=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+		printf 'pid=%s\n' "$$"
+		printf 'boot_id=%s\n' "$(boot_id)"
+	} > "$tmp"
+	journal_sync
+	mv "$tmp" "$JOURNAL"
+	journal_sync
+}
+
+journal_get() {
+	[ -n "${JOURNAL:-}" ] || JOURNAL=$(journal_path)
+	[ -f "$JOURNAL" ] || return 0
+	awk -F= -v key="$1" '$1 == key {print substr($0, length($1) + 2); exit}' "$JOURNAL"
+}
+
+journal_load() {
+	[ -n "${JOURNAL:-}" ] || JOURNAL=$(journal_path)
+	[ -f "$JOURNAL" ] || return 1
+	MIGRATION_ID=$(journal_get migration_id)
+	MIGRATION_BACKUP=$(journal_get backup)
+	MIGRATION_RUST_IPK=$(journal_get rust_ipk)
+	MIGRATION_RUST_SHA=$(journal_get rust_sha256)
+	MIGRATION_STARTED=$(journal_get started)
+	[ -n "$MIGRATION_BACKUP" ] || return 1
+}
+
+acquire_lock() {
+	LOCK_DIR="$BACKUP_ROOT/.migration-lock"
+	if mkdir "$LOCK_DIR" 2>/dev/null; then
+		printf '%s\n' "$$" > "$LOCK_DIR/pid"
+		printf '%s\n' "$(boot_id)" > "$LOCK_DIR/boot"
+		return 0
+	fi
+	oldpid=$(cat "$LOCK_DIR/pid" 2>/dev/null || true)
+	oldboot=$(cat "$LOCK_DIR/boot" 2>/dev/null || true)
+	if [ -n "$oldpid" ] && [ "$oldboot" = "$(boot_id)" ] && kill -0 "$oldpid" 2>/dev/null; then
+		die "another migration is running (pid $oldpid)"
+	fi
+	say "removing stale migration lock (pid ${oldpid:-unknown})"
+	rm -rf "$LOCK_DIR"
+	mkdir "$LOCK_DIR" || die "cannot acquire migration lock"
+	printf '%s\n' "$$" > "$LOCK_DIR/pid"
+	printf '%s\n' "$(boot_id)" > "$LOCK_DIR/boot"
+}
+
+release_lock() {
+	if [ -n "${LOCK_DIR:-}" ] && [ -d "$LOCK_DIR" ]; then
+		[ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" = "$$" ] && rm -rf "$LOCK_DIR"
+	fi
+}
 
 require_backup_root() {
 	[ -n "$BACKUP_ROOT" ] || die "Z2M_BACKUP_ROOT is required"
@@ -90,6 +198,69 @@ process_name() {
 
 service_running() {
 	[ -x "$INITD_DIR/$1" ] && "$INITD_DIR/$1" status >/dev/null 2>&1
+}
+
+service_pids() {
+	pattern=$1
+	if command -v pgrep >/dev/null 2>&1; then
+		pgrep -f "$pattern" 2>/dev/null || true
+	fi
+}
+
+wait_service_stopped() {
+	name=$1
+	pattern=$2
+	i=0
+	while [ "$i" -lt "$SERVICE_WAIT" ]; do
+		if ! service_running "$name" && [ -z "$(service_pids "$pattern")" ]; then
+			return 0
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	say "service $name did not stop within ${SERVICE_WAIT}s; sending TERM"
+	for pid in $(service_pids "$pattern") $(port_owner); do
+		[ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null || true
+	done
+	i=0
+	while [ "$i" -lt "$SERVICE_KILL_WAIT" ]; do
+		if ! service_running "$name" && [ -z "$(service_pids "$pattern")" ]; then
+			return 0
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	say "service $name still alive; sending KILL"
+	for pid in $(service_pids "$pattern") $(port_owner); do
+		[ -n "$pid" ] && kill -KILL "$pid" 2>/dev/null || true
+	done
+	sleep 1
+	if service_running "$name" || [ -n "$(service_pids "$pattern")" ]; then
+		die "service $name is hung and could not be stopped"
+	fi
+}
+
+installed_version() {
+	"$OPKG" list-installed 2>/dev/null | awk -v p="$1" '$1 == p {print $3; exit}'
+}
+
+installed_size_kb() {
+	"$OPKG" status "$1" 2>/dev/null | awk '/^Installed-Size:/ {print $2; exit}'
+}
+
+ipk_file_kb() {
+	du -k "$1" 2>/dev/null | awk '{print $1; exit}'
+}
+
+space_reserve_kb() {
+	max=$RESERVE_KB
+	for file in "$@"; do
+		[ -f "$file" ] || continue
+		size=$(ipk_file_kb "$file")
+		size=$((size * 2))
+		[ "$size" -gt "$max" ] && max=$size
+	done
+	printf '%s\n' "$max"
 }
 
 df_free_kb() {
@@ -254,10 +425,11 @@ check_rust_space() {
 	free_after=$(df_free_kb "$OVERLAY_PATH")
 	freed=$((free_after - free_before))
 	required=$(ipk_installed_kb "$ipk") || die "cannot read Installed-Size from $ipk"
-	need_kb=$((required + RESERVE_KB))
+	reserve=$(space_reserve_kb "$ipk")
+	need_kb=$((required + reserve))
 	say "overlay free before Node removal: ${free_before} KiB"
 	say "overlay free after Node removal:  ${free_after} KiB (freed ${freed} KiB)"
-	say "Rust install requires:            ${required} KiB + ${RESERVE_KB} KiB reserve"
+	say "Rust install requires:            ${required} KiB + ${reserve} KiB reserve"
 	[ "$free_after" -ge "$need_kb" ] || die "insufficient overlay after Node removal: ${free_after} KiB < ${need_kb} KiB"
 	printf '%s\n' "$free_after" > "$BACKUP_ROOT/.overlay-after-remove"
 	printf '%s\n' "$freed" > "$BACKUP_ROOT/.overlay-freed"
@@ -274,29 +446,44 @@ install_rust() {
 	"$OPKG" install --force-reinstall "$ipk"
 }
 
+remove_rust_package() {
+	if "$OPKG" list-installed 2>/dev/null | grep -q '^zigbee2mqtt-rs '; then
+		say "removing Rust package to free space for Node rollback"
+		"$OPKG" remove zigbee2mqtt-rs || die "failed to remove Rust package"
+	fi
+}
+
 install_node_packages() {
 	dest=$1
+	verify_node_ipks "$dest"
 	files=""
 	required=0
-	missing=""
 	for package in $(node_packages_from_backup "$dest"); do
-		file=$(node_ipk_for "$package" "$dest")
-		[ -n "$file" ] || {
-			missing="$missing $package"
+		expected=$(awk -v p="$package" '$1 == p {print $2; exit}' "$dest/node-packages.tsv")
+		current=$(installed_version "$package")
+		if [ "$current" = "$expected" ]; then
+			say "Node package $package $expected is already installed"
 			continue
-		}
+		fi
+		file=$(node_ipk_for "$package" "$dest")
 		size=$(ipk_installed_kb "$file") || die "cannot read Installed-Size from $file"
 		required=$((required + size))
 		files="$files $file"
 	done
-	[ -z "$missing" ] || die "backup is missing Node ipk(s):$missing"
-	[ -n "$files" ] || die "no Node ipks recorded in backup"
 	free=$(df_free_kb "$OVERLAY_PATH")
-	need=$((required + RESERVE_KB))
-	say "Node rollback needs ${required} KiB + ${RESERVE_KB} KiB reserve; free ${free} KiB"
+	reserve=$(space_reserve_kb $files)
+	need=$((required + reserve))
+	say "Node rollback needs ${required} KiB + ${reserve} KiB reserve; free ${free} KiB"
 	[ "$free" -ge "$need" ] || die "insufficient overlay for Node rollback: ${free} KiB < ${need} KiB"
-	# shellcheck disable=SC2086
-	"$OPKG" install --force-reinstall $files
+	if [ -n "$files" ]; then
+		# shellcheck disable=SC2086
+		"$OPKG" install --force-reinstall $files
+	fi
+	for package in $(node_packages_from_backup "$dest"); do
+		expected=$(awk -v p="$package" '$1 == p {print $2; exit}' "$dest/node-packages.tsv")
+		current=$(installed_version "$package")
+		[ "$current" = "$expected" ] || die "Node package $package version mismatch: expected $expected, got ${current:-missing}"
+	done
 }
 
 restore_data() {
@@ -318,21 +505,41 @@ verify_backup() {
 
 verify_node_ipks() {
 	dest=$1
+	[ -f "$dest/node-packages.tsv" ] || die "backup has no node-packages.tsv; re-run backup"
+	[ -f "$dest/node-ipk/SHA256SUMS" ] || die "backup has no node-ipk/SHA256SUMS; re-run backup"
+	(cd "$dest/node-ipk" && sha256sum -c SHA256SUMS >/dev/null) || die "Node ipk SHA-256 verification failed"
 	missing=""
 	for package in $(node_packages_from_backup "$dest"); do
-		[ -n "$(node_ipk_for "$package" "$dest")" ] || missing="$missing $package"
+		expected=$(awk -v p="$package" '$1 == p {print $2; exit}' "$dest/node-packages.tsv")
+		file=$(node_ipk_for "$package" "$dest")
+		if [ -z "$file" ] || [ -z "$expected" ]; then
+			missing="$missing $package"
+			continue
+		fi
+		case "$(basename "$file")" in
+			*_"$expected"_*) ;;
+			*) missing="$missing $package:$expected" ;;
+		esac
+		sha=$(sha256sum "$file" | awk '{print $1}')
+		expected_sha=$(awk -v p="$package" '$1 == p {print $3; exit}' "$dest/node-packages.tsv")
+		[ "$sha" = "$expected_sha" ] || die "Node ipk SHA mismatch for $package"
 	done
-	[ -z "$missing" ] || die "backup is missing Node ipk(s):$missing"
+	[ -z "$missing" ] || die "backup is missing/mismatched Node ipk(s):$missing"
 }
 
 rollback_internal() {
 	dest=$1
 	restore_copy=$2
 	verify_backup "$dest"
-	say "stopping Rust"
+	say "stopping Rust and any surviving Node service"
 	[ -x "$INITD_DIR/$RUST_SERVICE" ] && "$INITD_DIR/$RUST_SERVICE" stop || true
 	[ -x "$INITD_DIR/$RUST_SERVICE" ] && "$INITD_DIR/$RUST_SERVICE" disable || true
+	[ -x "$INITD_DIR/$NODE_SERVICE" ] && "$INITD_DIR/$NODE_SERVICE" stop || true
+	[ -x "$INITD_DIR/$NODE_SERVICE" ] && "$INITD_DIR/$NODE_SERVICE" disable || true
+	wait_service_stopped "$RUST_SERVICE" "$RUST_PATTERN"
+	wait_service_stopped "$NODE_SERVICE" "$NODE_PATTERN"
 	wait_port_release
+	remove_rust_package
 	if [ "$restore_copy" = 1 ]; then
 		say "restoring pre-migration data"
 		restore_data "$dest"
@@ -344,7 +551,10 @@ rollback_internal() {
 	"$INITD_DIR/$NODE_SERVICE" start
 	wait_port_owner_matching node
 	wait_bridge_online
-	say "rollback verified: Node owns the port and published a fresh bridge/state=online"
+	if service_running "$RUST_SERVICE"; then
+		die "Rust service is still running after rollback"
+	fi
+	say "rollback verified: Node owns the port, Rust is absent, fresh bridge/state=online"
 	say "no commissioning/NV operation was executed"
 }
 
@@ -358,13 +568,17 @@ apply_failure() {
 		exit "$status"
 	fi
 	APPLY_ACTIVE=0
+	journal_set rollback_starting
 	say "apply failed (status $status); attempting automatic rollback from $APPLY_BACKUP"
 	if ( trap - EXIT INT TERM; rollback_internal "$APPLY_BACKUP" 1 ); then
+		journal_set rollback_complete
 		say "AUTOMATIC ROLLBACK OK"
 	else
+		journal_set failed_manual
 		say "AUTOMATIC ROLLBACK FAILED; manual recovery is required"
-		say "use: z2m-migrate.sh rollback --restore-data after fixing space/network"
+		say "run: z2m-migrate.sh recover --backup $APPLY_BACKUP after fixing the cause"
 	fi
+	release_lock
 	exit "$status"
 }
 
@@ -396,6 +610,33 @@ preflight() {
 	say "port owner: $(for pid in $owners; do printf '%s:%s ' "$pid" "$(process_name "$pid")"; done)"
 	say "backup free: ${free_kb} KiB"
 	say "overlay free: ${overlay_kb} KiB"
+	if [ -n "${RUST_IPK:-}" ] && [ -f "$RUST_IPK" ]; then
+		rust_kb=$(ipk_installed_kb "$RUST_IPK") || die "cannot read Rust Installed-Size"
+		node_source=${NODE_IPK_DIR:-}
+		if [ -z "$node_source" ]; then
+			hint=$(latest_backup || true)
+			[ -n "$hint" ] && node_source="$hint/node-ipk"
+		fi
+		[ -n "$node_source" ] && [ -d "$node_source" ] || die "NODE_IPK_DIR or a backup with node-ipk is required for the space forecast"
+		node_kb=0
+		node_files=""
+		for package in $NODE_PACKAGES; do
+			file=$(ls "$node_source/${package}_"*.ipk 2>/dev/null | head -n1 || true)
+			[ -n "$file" ] || die "missing Node ipk for $package in $node_source"
+			size=$(ipk_installed_kb "$file") || die "cannot read Installed-Size from $file"
+			node_kb=$((node_kb + size))
+			node_files="$node_files $file"
+		done
+		projected=$((overlay_kb + node_kb))
+		reserve=$(space_reserve_kb "$RUST_IPK" $node_files)
+		rust_need=$((rust_kb + reserve))
+		node_need=$((node_kb + reserve))
+		max_need=$rust_need
+		[ "$node_need" -gt "$max_need" ] && max_need=$node_need
+		say "projected free after Node removal: ${projected} KiB (${node_kb} KiB from Node packages)"
+		say "conservative need: Rust ${rust_need} KiB, Node rollback ${node_need} KiB, reserve ${reserve} KiB"
+		[ "$projected" -ge "$max_need" ] || die "insufficient projected overlay before stopping Node: ${projected} KiB < ${max_need} KiB"
+	fi
 	say "preflight OK"
 }
 
@@ -423,6 +664,20 @@ backup() {
 		mkdir -p "$dest/node-ipk"
 		cp "$NODE_IPK_DIR"/*.ipk "$dest/node-ipk/" 2>/dev/null || true
 	fi
+	if [ -d "$dest/node-ipk" ]; then
+		(
+			cd "$dest/node-ipk"
+			sha256sum *.ipk > SHA256SUMS
+		)
+		: > "$dest/node-packages.tsv"
+		for package in $NODE_PACKAGES; do
+			version=$(awk -v p="$package" '$1 == p {print $3; exit}' "$dest/opkg-installed.txt")
+			file=$(ls "$dest/node-ipk/${package}_"*.ipk 2>/dev/null | head -n1 || true)
+			[ -n "$version" ] && [ -n "$file" ] || continue
+			sha=$(sha256sum "$file" | awk '{print $1}')
+			printf '%s\t%s\t%s\n' "$package" "$version" "$sha" >> "$dest/node-packages.tsv"
+		done
+	fi
 	[ -n "${RUST_IPK:-}" ] && [ -f "$RUST_IPK" ] && cp "$RUST_IPK" "$dest/rust.ipk"
 	network_identity "$dest/network-identity.txt"
 	(
@@ -448,28 +703,37 @@ apply() {
 	baseline="$BACKUP_ROOT/network-identity.before"
 	network_identity "$baseline"
 
+	acquire_lock
+	journal_init "$dest" "$restore_ipk"
 	APPLY_BACKUP=$dest
 	APPLY_ACTIVE=1
 	trap apply_failure EXIT INT TERM
 
 	say "stopping and disabling Node service"
+	journal_set node_stopping
 	[ -x "$INITD_DIR/$NODE_SERVICE" ] && "$INITD_DIR/$NODE_SERVICE" stop || true
 	[ -x "$INITD_DIR/$NODE_SERVICE" ] && "$INITD_DIR/$NODE_SERVICE" disable || true
-	while service_running "$NODE_SERVICE"; do sleep 1; done
+	wait_service_stopped "$NODE_SERVICE" "$NODE_PATTERN"
 	wait_port_release
+	journal_set node_removing
 
 	free_before=$(df_free_kb "$OVERLAY_PATH")
 	say "removing recorded Node packages after confirmed backup"
 	remove_node_packages "$dest" || die "Node package removal failed"
+	journal_set node_removed
 	check_rust_space "$restore_ipk" "$free_before"
 
+	journal_set rust_installing
 	install_rust "$restore_ipk"
+	journal_set rust_installed
 	[ -x "$INITD_DIR/$RUST_SERVICE" ] || die "Rust init script missing after install"
 	"$INITD_DIR/$RUST_SERVICE" enable
 	start_bridge_watch
+	journal_set rust_starting
 	"$INITD_DIR/$RUST_SERVICE" start
 	wait_port_owner_matching zigbee2mqtt-rs
 	wait_bridge_online
+	journal_set verifying
 
 	after="$BACKUP_ROOT/network-identity.after"
 	network_identity "$after"
@@ -484,10 +748,49 @@ apply() {
 	if service_running "$NODE_SERVICE"; then
 		die "Node service reappeared after migration"
 	fi
+	journal_set complete
 	APPLY_ACTIVE=0
 	trap - EXIT INT TERM
+	release_lock
 	say "migration OK; Rust owns the port and published fresh bridge/state=online"
 	say "backup: $dest"
+}
+
+
+recover() {
+	require_backup_root
+	if ! journal_load; then
+		say "no migration journal at $(journal_path); nothing to recover"
+		return 0
+	fi
+	phase=$(journal_get phase)
+	case "$phase" in
+		complete|rollback_complete|aborted)
+			say "migration journal phase=$phase; no recovery needed"
+			release_lock
+			return 0
+			;;
+		prepared)
+			journal_set aborted
+			say "migration was prepared but Node was not stopped; marked aborted"
+			release_lock
+			return 0
+			;;
+	esac
+	[ -d "$MIGRATION_BACKUP" ] || die "journal backup is missing: $MIGRATION_BACKUP"
+	acquire_lock
+	journal_set rollback_starting
+	say "recovering interrupted migration phase=$phase from $MIGRATION_BACKUP"
+	if ( trap - EXIT INT TERM; rollback_internal "$MIGRATION_BACKUP" 1 ); then
+		journal_set rollback_complete
+		say "RECOVERY OK: Node restored, Rust absent"
+		release_lock
+		return 0
+	fi
+	journal_set failed_manual
+	say "RECOVERY FAILED: manual recovery is required"
+	release_lock
+	return 1
 }
 
 rollback() {
@@ -499,7 +802,26 @@ rollback() {
 	for argument in "$@"; do
 		[ "$argument" = "--restore-data" ] && restore_copy=1
 	done
-	rollback_internal "$dest" "$restore_copy"
+	acquire_lock
+	if [ -f "$(journal_path)" ]; then
+		journal_load || true
+	else
+		JOURNAL=$(journal_path)
+		MIGRATION_ID=$(date -u +%Y%m%dT%H%M%SZ)-$$
+		MIGRATION_BACKUP=$dest
+		MIGRATION_RUST_IPK=${RUST_IPK:-}
+		MIGRATION_RUST_SHA=""
+		MIGRATION_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+	fi
+	journal_set rollback_starting
+	if rollback_internal "$dest" "$restore_copy"; then
+		journal_set rollback_complete
+		release_lock
+		return 0
+	fi
+	journal_set failed_manual
+	release_lock
+	return 1
 }
 
 status() {
@@ -525,6 +847,7 @@ case "$command" in
 		apply
 		;;
 	rollback) rollback "$@" ;;
+	recover) recover ;;
 	status) status ;;
-	*) die "usage: $0 preflight|backup|apply --rust-ipk <ipk>|rollback [--restore-data]|status" ;;
+	*) die "usage: $0 preflight|backup|apply --rust-ipk <ipk>|rollback [--restore-data]|recover|status" ;;
 esac

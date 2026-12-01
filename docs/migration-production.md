@@ -40,8 +40,9 @@ sh /root/z2m-migrate.sh backup
 
 - `data.tar.gz` — `/etc/zigbee2mqtt` (config, database, state, converter cache),
   Node init/config if present;
-- `node.ipk` / `rust.ipk` when supplied;
-- `opkg-installed.txt` and `opkg-available.txt`;
+- `node-ipk/*.ipk` + `node-ipk/SHA256SUMS` and `rust.ipk` when supplied;
+- `opkg-installed.txt`, `opkg-available.txt` and `node-packages.tsv`
+  (package/version/SHA-256);
 - `network-identity.txt` — hashes plus PAN/channel; never the network key;
 - `SHA256SUMS` and `CONFIRMED` only after `sha256sum -c` passes.
 
@@ -80,7 +81,33 @@ The collector default is `--port 8443 --retention-days 30
 --max-session-bytes 268435456`. If the server is unreachable, the bridge keeps
 running and increments `telemetry_dropped/failures`; the spool stays bounded.
 
-## 2a. Rollback triggers
+## 2a. Crash and reboot recovery
+
+The script writes an atomic journal at
+`$Z2M_BACKUP_ROOT/migration-state` (or `Z2M_MIGRATION_JOURNAL`) before and
+after every mutating step. A lock directory prevents two migrations; a lock
+whose PID is dead or whose boot id differs is treated as stale.
+
+If `apply` is killed between Node removal and Rust verification, run after the
+reboot:
+
+```sh
+export Z2M_BACKUP_ROOT=/mnt/usb/z2m-migration
+sh /root/z2m-migrate.sh recover
+```
+
+`recover` reads the journal, stops/disables Rust, removes a partially installed
+Rust package if present, waits for the serial port, restores the pre-migration
+data, reinstalls the exact Node ipk set from the confirmed backup, starts Node
+and requires a fresh `bridge/state=online`. It marks the journal
+`rollback_complete`. It never starts two bridges: Rust is stopped and removed
+before Node is started.
+
+Phases: `prepared`, `node_stopping`, `node_removing`, `node_removed`,
+`rust_installing`, `rust_installed`, `rust_starting`, `verifying`, `complete`,
+`rollback_starting`, `rollback_complete`, `failed_manual`, `aborted`.
+
+## 2b. Rollback triggers
 
 Automatic (migration script or operator immediately):
 
@@ -104,20 +131,21 @@ Every rollback path stops Rust, waits for the port, starts Node, verifies Node
 owns the port and `bridge/state=online`, and never runs commissioning or NV
 restore. See `z2m-migrate.sh rollback`.
 
-### 2b. Isolated rehearsal
+### 2c. Isolated rehearsal
 
 `packaging/migration/rehearse.sh` runs the real script against a temporary
 OpenWrt-style root with fake `opkg`, `df`, `fuser`, `mosquitto_sub`,
 `mosquitto_pub` and init scripts. It models overlay free space from package
-`Installed-Size` and never touches Routerich.
+`Installed-Size`; the initial state has Node installed and Rust absent.
 
 | Scenario | Result |
 |---|---|
 | successful apply | Node packages removed, 62,400 KiB freed, Rust installed, fresh online accepted |
 | Rust install failure | automatic rollback reinstalled all 5 Node ipks and started Node with fresh online |
 | only stale retained online | rejected; timeout; automatic rollback succeeded |
-| insufficient space after removal | install refused; rollback also failed for space and script printed `AUTOMATIC ROLLBACK FAILED; manual recovery is required` |
+| insufficient projected space | refused before Node stopped; no rollback attempted |
 | incomplete Node ipk set | rejected before stopping Node |
+| SIGKILL after Node removal, then fake reboot | `recover` reinstalled the exact Node set, removed Rust, started Node, fresh online, journal `rollback_complete` |
 
 Run: `packaging/migration/rehearse.sh`.
 
@@ -142,27 +170,31 @@ Only after approval:
 ```sh
 export MIGRATION_APPROVED=1
 export Z2M_BACKUP_ROOT=/mnt/usb/z2m-migration
-export Z2M_RUST_IPK=/mnt/usb/z2m-migration/zigbee2mqtt-rs.ipk
+export Z2M_RUST_IPK=/mnt/usb/z2m-migration/rust/zigbee2mqtt-rs.ipk
 sh /root/z2m-migrate.sh apply --rust-ipk "$Z2M_RUST_IPK"
 ```
 
 The script:
 
-1. verifies `CONFIRMED` + `SHA256SUMS` and re-runs preflight;
-2. hashes config/database/PAN/channel;
-3. stops and disables the Node service, waits for the USB port to be released;
-4. removes only the recorded Node package set (`node-zigbee2mqtt`, `node127`,
+1. verifies `CONFIRMED` + `SHA256SUMS`, exact Node ipk versions/SHA-256 and
+   re-runs preflight;
+2. conservatively projects free space after Node removal and refuses before
+   stopping Node if Rust or Node rollback would not fit with the opkg reserve;
+3. hashes config/database/PAN/channel and writes the migration journal;
+4. stops and disables the Node service with a bounded wait, including TERM/KILL
+   for a hung process, and waits for the USB port to be released;
+5. removes only the recorded Node package set (`node-zigbee2mqtt`, `node127`,
    `node-bufferutil`, `node-serialport-bindings-cpp`, `node-utf-8-validate`)
    after the confirmed external backup;
-5. measures overlay free space after removal, compares it with the Rust ipk
+6. measures overlay free space after removal, compares it with the Rust ipk
    `Installed-Size` + reserve, and refuses the install on insufficient space;
-6. installs the Rust ipk with opkg and enables `zigbee2mqtt-rs` only;
-7. starts a fresh MQTT subscription before the Rust service, pings it to prove
+7. installs the Rust ipk with opkg and enables `zigbee2mqtt-rs` only;
+8. starts a fresh MQTT subscription before the Rust service, pings it to prove
    connectivity, and waits for a `bridge/state=online` line **after** that
    baseline; a retained Node value cannot satisfy the check;
-8. re-hashes network identity; config/database/PAN/channel must be unchanged
+9. re-hashes network identity; config/database/PAN/channel must be unchanged
    (`state.json` may change);
-9. on any failure after Node is stopped, attempts a real rollback: stop Rust,
+10. on any failure after Node is stopped, attempts a real rollback: stop Rust,
    restore the pre-migration data, reinstall the full Node ipk set, start Node
    and require a fresh online state. If that fails, it prints
    `AUTOMATIC ROLLBACK FAILED; manual recovery is required` and never reports
@@ -206,11 +238,13 @@ Full service rollback to Node (temporary, disaster recovery):
 ```sh
 export MIGRATION_APPROVED=1
 export Z2M_BACKUP_ROOT=/mnt/usb/z2m-migration
-sh /root/z2m-migrate.sh rollback --node-ipk /mnt/usb/z2m-migration/node.ipk --restore-data
+sh /root/z2m-migrate.sh rollback --restore-data
 ```
 
-The rollback stops/disables Rust, waits for the port, restores the verified
-data archive, reinstalls Node, starts it, and verifies port ownership and
+The rollback stops/disables Rust, removes the Rust package to free space,
+waits for the port, restores the verified data archive, verifies every Node
+ipk name/version/SHA-256 from `node-packages.tsv`, installs the full set,
+checks free space with the opkg reserve, starts Node and requires a fresh
 `bridge/state=online`. It never commissions or restores an NV backup.
 
 Disaster recovery when the router is unbootable:

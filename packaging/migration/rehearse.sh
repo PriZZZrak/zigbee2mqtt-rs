@@ -42,7 +42,6 @@ printf 'node-zigbee2mqtt 40000\nnode127 20000\nnode-bufferutil 800\nnode-serialp
 for pkg in node-zigbee2mqtt node127 node-bufferutil node-serialport-bindings-cpp node-utf-8-validate; do
 	printf '%s - 1.0-r1\n' "$pkg" >> "$WORK/installed"
 done
-printf 'zigbee2mqtt-rs - 0.1.0-dev\n' >> "$WORK/installed"
 # Node init exists only while node-zigbee2mqtt is installed.
 cat > "$SYS/etc/init.d/zigbee2mqtt" <<'EOF'
 #!/bin/sh
@@ -76,6 +75,13 @@ setv() { key=$1; val=$2; awk -F= -v k="$key" -v v="$val" 'BEGIN{FS=OFS="="} { if
 size() { awk -v p="$1" '$1 == p {print $2}' "$FAKE_SIZES"; }
 case "$1" in
 	list-installed) cat "$installed" ;;
+	status)
+		pkg=$2
+		version=$(awk -v p="$pkg" '$1 == p {print $3; exit}' "$installed")
+		size=$(size "$pkg")
+		[ -n "$version" ] || exit 1
+		printf 'Package: %s\nVersion: %s\nInstalled-Size: %s\n' "$pkg" "$version" "${size:-0}"
+		;;
 	list) : ;;
 	remove)
 		pkg=$2
@@ -83,6 +89,7 @@ case "$1" in
 		awk -v p="$pkg" '$1 != p' "$installed" > "$installed.new"; mv "$installed.new" "$installed"
 		free=$(value free); setv free $((free + $(size "$pkg")))
 		[ "$pkg" = node-zigbee2mqtt ] && rm -f "$Z2M_INITD_DIR/zigbee2mqtt"
+		[ "${FAKE_CRASH_ON_REMOVE:-}" = "$pkg" ] && [ -f "${Z2M_SIM_MIGRATE_PID:-}" ] && kill -9 "$(cat "$Z2M_SIM_MIGRATE_PID")"
 		exit 0
 		;;
 	install)
@@ -173,6 +180,16 @@ BK=$BACKUP/zigbee2mqtt-node-rehearsal
 mkdir -p "$BK/node-ipk"
 cp "$ART/node"/*.ipk "$BK/node-ipk/"
 cp "$WORK/installed" "$BK/opkg-installed.txt"
+(
+	cd "$BK/node-ipk"
+	sha256sum *.ipk > SHA256SUMS
+)
+: > "$BK/node-packages.tsv"
+for pkg in node-zigbee2mqtt node127 node-bufferutil node-serialport-bindings-cpp node-utf-8-validate; do
+	file=$(ls "$BK/node-ipk/${pkg}_"*.ipk | head -1)
+	sha=$(sha256sum "$file" | awk '{print $1}')
+	printf '%s\t%s\t%s\n' "$pkg" "1.0-r1" "$sha" >> "$BK/node-packages.tsv"
+done
 tar -C "$SYS" -czf "$BK/data.tar.gz" etc
 printf 'rehearsal\n' > "$BK/CONFIRMED"
 (cd "$BK" && find . -type f ! -name SHA256SUMS ! -name CONFIRMED -exec sha256sum {} + > SHA256SUMS)
@@ -182,6 +199,7 @@ run_apply() {
 	fail=$2
 	fresh=$3
 	free=$4
+	crash=${5:-}
 	printf 'free=%s\n' "$free" > "$STATE"
 	printf 'node-zigbee2mqtt 40000\nnode127 20000\nnode-bufferutil 800\nnode-serialport-bindings-cpp 1200\nnode-utf-8-validate 400\nzigbee2mqtt-rs 23904\n' > "$WORK/sizes"
 	[ "$free" = 100 ] && printf 'node-zigbee2mqtt 1\nnode127 1\nnode-bufferutil 1\nnode-serialport-bindings-cpp 1\nnode-utf-8-validate 1\nzigbee2mqtt-rs 23904\n' > "$WORK/sizes"
@@ -190,7 +208,6 @@ run_apply() {
 	for pkg in node-zigbee2mqtt node127 node-bufferutil node-serialport-bindings-cpp node-utf-8-validate; do
 		printf '%s - 1.0-r1\n' "$pkg" >> "$WORK/installed"
 	done
-	printf 'zigbee2mqtt-rs - 0.1.0-dev\n' >> "$WORK/installed"
 	cp "$FAKE_NODE_INIT" "$SYS/etc/init.d/zigbee2mqtt"
 	chmod +x "$SYS/etc/init.d/zigbee2mqtt"
 	[ -f "$WORK/pid/node.pid" ] && kill "$(cat "$WORK/pid/node.pid")" 2>/dev/null || true
@@ -213,9 +230,9 @@ run_apply() {
 	Z2M_NODE_IPK_DIR=$BK/node-ipk \
 	MIGRATION_APPROVED=1 \
 	FAKE_STATE=$STATE FAKE_INSTALLED=$WORK/installed FAKE_SIZES=$WORK/sizes \
-	FAKE_FAIL_RUST=$fail FAKE_NODE_INIT=$FAKE_NODE_INIT FAKE_FUSER_PID=$FAKE_FUSER_PID \
+	Z2M_JOURNAL_SYNC=0 FAKE_FAIL_RUST=$fail FAKE_CRASH_ON_REMOVE=$crash FAKE_NODE_INIT=$FAKE_NODE_INIT FAKE_FUSER_PID=$FAKE_FUSER_PID \
 	Z2M_SIM_MQTT=$WORK/mqtt.log Z2M_SIM_PID=$WORK/pid Z2M_SIM_RUST_FRESH=$fresh \
-	PATH=$FAKE:$PATH sh "$SCRIPT" apply --rust-ipk "$ART/zigbee2mqtt-rs_0.1.0-dev_aarch64_cortex-a53.ipk"
+	PATH=$FAKE:$PATH Z2M_SIM_MIGRATE_PID=$WORK/migrate.pid Z2M_SCRIPT_PATH=$SCRIPT Z2M_RUST_IPK_PATH=$ART/zigbee2mqtt-rs_0.1.0-dev_aarch64_cortex-a53.ipk sh -c 'echo $$ > "$Z2M_SIM_MIGRATE_PID"; exec sh "$Z2M_SCRIPT_PATH" apply --rust-ipk "$Z2M_RUST_IPK_PATH"'
 	rc=$?
 	echo "exit=$mode:$rc" >> "$WORK/result"
 	return $rc
@@ -230,6 +247,7 @@ grep -q 'migration OK' /tmp/rehearse-success.log || { cat /tmp/rehearse-success.
 grep -q '^node-zigbee2mqtt ' "$WORK/installed" && { echo "Node package was not removed" >&2; exit 1; }
 grep -q '^zigbee2mqtt-rs ' "$WORK/installed" || { echo "Rust package missing" >&2; exit 1; }
 grep -q 'fresh bridge/state=online' /tmp/rehearse-success.log || { cat /tmp/rehearse-success.log; exit 1; }
+grep -q 'phase=complete' "$BACKUP/migration-state" || { cat "$BACKUP/migration-state"; exit 1; }
 
 echo "== scenario: Rust install failure triggers automatic rollback"
 if run_apply fail 1 1 4000 >/tmp/rehearse-fail.log 2>&1; then
@@ -246,25 +264,59 @@ fi
 grep -q 'no fresh bridge/state=online' /tmp/rehearse-stale.log || { cat /tmp/rehearse-stale.log; exit 1; }
 grep -q 'AUTOMATIC ROLLBACK OK' /tmp/rehearse-stale.log || { cat /tmp/rehearse-stale.log; exit 1; }
 
-echo "== scenario: insufficient space reports rollback failure, not success"
+echo "== scenario: insufficient projected space is refused before Node stops"
 if run_apply space 0 1 100 >/tmp/rehearse-space.log 2>&1; then
 	cat /tmp/rehearse-space.log; echo "expected space failure" >&2; exit 1
 fi
-grep -q 'insufficient overlay' /tmp/rehearse-space.log || { cat /tmp/rehearse-space.log; exit 1; }
-grep -q 'AUTOMATIC ROLLBACK FAILED' /tmp/rehearse-space.log || { cat /tmp/rehearse-space.log; exit 1; }
-grep -q 'manual recovery is required' /tmp/rehearse-space.log || { cat /tmp/rehearse-space.log; exit 1; }
+grep -q 'insufficient projected overlay before stopping Node' /tmp/rehearse-space.log || { cat /tmp/rehearse-space.log; exit 1; }
+grep -q 'AUTOMATIC ROLLBACK' /tmp/rehearse-space.log && { cat /tmp/rehearse-space.log; echo "unexpected rollback" >&2; exit 1; }
+[ -f "$WORK/pid/node.pid" ] || { echo "Node was stopped on preflight space rejection" >&2; exit 1; }
 
 echo "== scenario: incomplete Node ipk set is rejected before any service change"
 backup_ipk=$(ls "$BK/node-ipk/node127_"*.ipk | head -1)
 cp "$backup_ipk" "$WORK/node127.ipk"
 rm -f "$backup_ipk"
+(cd "$BK/node-ipk" && sha256sum *.ipk > SHA256SUMS)
 (cd "$BK" && find . -type f ! -name SHA256SUMS ! -name CONFIRMED -exec sha256sum {} + > SHA256SUMS)
 if run_apply missing-node 0 1 4000 >/tmp/rehearse-missing.log 2>&1; then
 	cat /tmp/rehearse-missing.log; cp "$WORK/node127.ipk" "$backup_ipk"; echo "expected missing ipk failure" >&2; exit 1
 fi
 cp "$WORK/node127.ipk" "$backup_ipk"
+(cd "$BK/node-ipk" && sha256sum *.ipk > SHA256SUMS)
 (cd "$BK" && find . -type f ! -name SHA256SUMS ! -name CONFIRMED -exec sha256sum {} + > SHA256SUMS)
-grep -q 'backup is missing Node ipk' /tmp/rehearse-missing.log || { cat /tmp/rehearse-missing.log; exit 1; }
+grep -q 'backup is missing/mismatched Node ipk' /tmp/rehearse-missing.log || { cat /tmp/rehearse-missing.log; exit 1; }
 [ -f "$WORK/pid/node.pid" ] || { echo "Node was stopped before ipk verification" >&2; exit 1; }
+
+echo "== scenario: SIGKILL after Node removal recovers after fake reboot"
+if run_apply crash 0 1 4000 node-utf-8-validate >/tmp/rehearse-crash.log 2>&1; then
+	cat /tmp/rehearse-crash.log; echo "expected crash" >&2; exit 1
+fi
+grep -q '^zigbee2mqtt-rs ' "$WORK/installed" && { echo "Rust installed before crash" >&2; exit 1; }
+# Reboot: no service processes, fresh log/pid state; journal and backup remain.
+[ -f "$WORK/pid/node.pid" ] && kill "$(cat "$WORK/pid/node.pid")" 2>/dev/null || true
+[ -f "$WORK/pid/rust.pid" ] && kill "$(cat "$WORK/pid/rust.pid")" 2>/dev/null || true
+rm -f "$WORK"/pid/*.pid
+rm -rf "$SYS/proc/4242"
+: > "$WORK/mqtt.log"
+Z2M_SYSTEM_ROOT=$SYS \
+Z2M_DATA_DIR=$SYS/etc/zigbee2mqtt \
+Z2M_INITD_DIR=$SYS/etc/init.d \
+Z2M_BACKUP_ROOT=$BACKUP \
+Z2M_OVERLAY_PATH=$SYS \
+Z2M_PROC_ROOT=$SYS/proc \
+Z2M_MQTT_HOST=127.0.0.1 \
+Z2M_PORT_WAIT=2 Z2M_ONLINE_WAIT=2 \
+Z2M_RUST_IPK=$ART/zigbee2mqtt-rs_0.1.0-dev_aarch64_cortex-a53.ipk \
+Z2M_NODE_IPK_DIR=$BK/node-ipk \
+FAKE_STATE=$STATE FAKE_INSTALLED=$WORK/installed FAKE_SIZES=$WORK/sizes \
+Z2M_JOURNAL_SYNC=0 FAKE_FAIL_RUST=0 FAKE_NODE_INIT=$FAKE_NODE_INIT \
+Z2M_SIM_MQTT=$WORK/mqtt.log Z2M_SIM_PID=$WORK/pid Z2M_SIM_RUST_FRESH=1 \
+PATH=$FAKE:$PATH sh "$SCRIPT" recover >/tmp/rehearse-recover.log 2>&1 || {
+	cat /tmp/rehearse-recover.log; echo "recover failed" >&2; exit 1
+}
+grep -q 'RECOVERY OK' /tmp/rehearse-recover.log || { cat /tmp/rehearse-recover.log; exit 1; }
+grep -q '^node-zigbee2mqtt ' "$WORK/installed" || { echo "Node not restored after recover" >&2; exit 1; }
+grep -q '^zigbee2mqtt-rs ' "$WORK/installed" && { echo "Rust present after recover" >&2; exit 1; }
+grep -q 'phase=rollback_complete' "$BACKUP/migration-state" || { cat "$BACKUP/migration-state"; exit 1; }
 
 echo "rehearsal OK"
