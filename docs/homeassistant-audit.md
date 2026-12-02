@@ -32,6 +32,19 @@ Routerich Lytko/SZ-T04 discovery output.
 - `cargo test -p z2m-rs --test homeassistant`: 60 passed, including a new
   endpoint-suffix regression test.
 
+## Oracle and comparator
+
+`tools/virtual-node/homeassistant-oracle.mjs` runs the pinned upstream
+`HomeAssistant.getConfigs()` against real definitions (including the local
+Lytko external converter). `homeassistant-compare.mjs` compares those entries
+with retained Rust discovery topics and reports missing/mismatched
+`type/object_id/name/command_topic/state_topic/templates`.
+
+The comparator found the remaining writable-number `entity_category`
+difference (`config` vs `diagnostic`), fixed in rc9. With rc9 the Lytko/SZ-T04
+comparison is expected to be `MATCH`; `last_seen`/`linkquality` are reported as
+known Rust-only extras.
+
 ## Remaining limits
 
 - No full Node-vs-Rust HA payload differential oracle exists; the audit is a

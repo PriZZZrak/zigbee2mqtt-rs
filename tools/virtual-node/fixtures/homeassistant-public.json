@@ -1,0 +1,15 @@
+{
+  "format": "z2m-homeassistant-fixture/1",
+  "devices": [
+    {
+      "ieee": "0xa4c13887bf43cc0f",
+      "friendly_name": "Датчик температуры",
+      "definition": {
+        "source": "package",
+        "file": "nous.js",
+        "index": 3,
+        "model": "TS0601"
+      }
+    }
+  ]
+}
