@@ -200,6 +200,26 @@ Filename: zigbee2mqtt-rs_0.1.0-rc7-r1_aarch64_cortex-a53.ipk
 Size: 8476135
 SHA256sum: 09e5ffa8b3d6671c64640366972c8ef67083315ba323db4b2d9c9dfc427b2af1
 
+Package: zigbee2mqtt-rs
+Version: 0.1.0-rc8-r1
+Depends: libc
+Source: feeds/base/zigbee2mqtt-rs
+SourceName: zigbee2mqtt-rs
+License: GPL-3.0-only
+Section: utils
+SourceDateEpoch: 1784877710
+URL: https://github.com/PriZZZrak/zigbee2mqtt-rs
+Maintainer: zigbee2mqtt-rs <noreply@github.com>
+Architecture: aarch64_cortex-a53
+Installed-Size: 24207360
+Description:  Pure-Rust Zigbee to MQTT bridge. The aarch64-musl binary is statically
+ linked; the package carries the compact converter index, trusted manifest,
+ shared JS and the pinned zigbee-herdsman runtime. Device JS is not included
+ in the on-demand variant.
+Filename: zigbee2mqtt-rs_0.1.0-rc8-r1_aarch64_cortex-a53.ipk
+Size: 8475992
+SHA256sum: 7d393a207b3f571facb68c925c92456811630ca32034405c3130cb72732633ee
+
 Package: zigbee2mqtt-windfront
 Version: 2.15.1
 Architecture: all
