@@ -853,6 +853,31 @@ async fn discovers_endpoint_entities_with_suffixed_topics() {
                 }],
                 ..Default::default()
             });
+            exposes.push(Expose {
+                r#type: "numeric".to_string(),
+                name: Some("hysteresis".to_string()),
+                property: Some("hysteresis_l1".to_string()),
+                endpoint: Some("l1".to_string()),
+                access: access::ALL,
+                ..Expose::numeric("hysteresis", access::ALL)
+            });
+            exposes.push(Expose {
+                r#type: "binary".to_string(),
+                name: Some("fault".to_string()),
+                property: Some("fault_l2".to_string()),
+                endpoint: Some("l2".to_string()),
+                access: access::STATE,
+                ..Expose::binary("fault", access::STATE)
+            });
+            exposes.push(Expose {
+                r#type: "enum".to_string(),
+                name: Some("sensor_type".to_string()),
+                property: Some("sensor_type_l2".to_string()),
+                endpoint: Some("l2".to_string()),
+                access: access::ALL,
+                values: vec!["a".to_string(), "b".to_string()],
+                ..Default::default()
+            });
         }
     });
     let ha = HomeAssistant::new(harness.context.clone());
@@ -903,6 +928,38 @@ async fn discovers_endpoint_entities_with_suffixed_topics() {
     assert_eq!(
         switch["value_template"],
         "{% if \"state_l2\" in value_json %}{{ value_json[\"state_l2\"] }}{% endif %}"
+    );
+
+    let hysteresis = config(
+        &harness,
+        &format!("homeassistant/number/{IEEE}/hysteresis_l1/config"),
+    )
+    .await
+    .expect("endpoint number");
+    assert_eq!(hysteresis["name"], "hysteresis l1");
+    assert_eq!(
+        hysteresis["command_topic"],
+        "zigbee2mqtt/lamp/l1/set/hysteresis_l1"
+    );
+
+    let fault = config(
+        &harness,
+        &format!("homeassistant/binary_sensor/{IEEE}/fault_l2/config"),
+    )
+    .await
+    .expect("endpoint binary");
+    assert_eq!(fault["name"], "fault l2");
+
+    let sensor_type = config(
+        &harness,
+        &format!("homeassistant/select/{IEEE}/sensor_type_l2/config"),
+    )
+    .await
+    .expect("endpoint select");
+    assert_eq!(sensor_type["name"], "sensor_type l2");
+    assert_eq!(
+        sensor_type["command_topic"],
+        "zigbee2mqtt/lamp/l2/set/sensor_type_l2"
     );
 }
 
@@ -2054,7 +2111,10 @@ async fn discovery_templates_are_falsy_safe() {
                     let mut rest = text.as_str();
                     while let Some(start) = rest.find("{% if value_json[\"") {
                         let tail = &rest[start..];
-                        if !tail.contains(" in value_json") {
+                        // Upstream intentionally uses truthiness for boolean
+                        // payload_on values: {% if value_json["x"] %}true{% else %}false{% endif %}
+                        let boolean_payload = tail.contains("%}true{% else %}false{% endif %}");
+                        if !tail.contains(" in value_json") && !boolean_payload {
                             offending.push(format!("{topic}: {tail}"));
                         }
                         rest = &tail[3..];

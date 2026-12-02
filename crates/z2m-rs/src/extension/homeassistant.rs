@@ -137,6 +137,13 @@ fn endpoint_label(label: &str, endpoint: &Option<String>) -> String {
     }
 }
 
+fn value_text(value: &Value) -> String {
+    match value {
+        Value::String(value) => value.clone(),
+        other => other.to_string(),
+    }
+}
+
 fn insert_command_prefix(payload: &mut Map<String, Value>, endpoint: &Option<String>) {
     if let Some(endpoint) = endpoint {
         payload.insert("command_topic_prefix".into(), json!(endpoint));
@@ -1153,7 +1160,7 @@ impl HomeAssistant {
                         );
                         payload.insert(
                             "percentage_command_template".into(),
-                            Value::String("{{ value | default() }}".to_string()),
+                            Value::String("{{ value | default('') }}".to_string()),
                         );
                         if let Some(min) = speed.value_min {
                             payload.insert("speed_range_min".into(), Value::from(min));
@@ -1203,7 +1210,7 @@ impl HomeAssistant {
                         if level.is_some() { payload.insert("support_volume_set".into(), Value::Bool(true)); }
                         if duration.is_some() { payload.insert("support_duration".into(), Value::Bool(true)); }
                         let level_template = "{% if volume_level is defined %}{% if volume_level | float <= 0.25 %}low{% elif volume_level | float <= 0.5 %}medium{% elif volume_level | float <= 0.75 %}high{% else %}very_high{% endif %}{% else %}medium{% endif %}";
-                        payload.insert("command_template".into(), Value::String(format!("{{\"warning\": {{\"mode\": \"{{{{ tone | default(emergency) }}}}\", \"level\": \"{level_template}\", \"duration\": {{{{ duration | default(10) }}}}}}}}")));
+                        payload.insert("command_template".into(), Value::String(format!("{{\"warning\": {{\"mode\": \"{{{{ tone | default('emergency') }}}}\", \"level\": \"{level_template}\", \"duration\": {{{{ duration | default(10) }}}}}}}}")));
                         payload.insert("command_off_template".into(), Value::String("{\"warning\": {\"mode\": \"stop\"}}".to_string()));
                         entries.push(Entry {
                             r#type: "siren".into(),
@@ -1236,7 +1243,7 @@ impl HomeAssistant {
                         let property = expose.property.clone().unwrap_or_default();
                         let mut payload = Map::new();
                         payload.insert("name".into(), json!(expose.label));
-                        payload.insert("value_template".into(), Value::String(state_value_template_body(&property, &format!("{{{{ value_json[\"{property}\"] | default(,True) | string | truncate(254, True, , 0) }}}}"))));
+                        payload.insert("value_template".into(), Value::String(state_value_template_body(&property, &format!("{{{{ value_json[\"{property}\"] | default('', True) | string | truncate(254, True, '', 0) }}}}"))));
                         merge_lookup(&mut payload, "LIST_DISCOVERY_LOOKUP", expose.name.as_deref().unwrap_or(""));
                         entries.push(Entry { r#type: "sensor".into(), object_id: property, payload });
                     }
@@ -1255,15 +1262,24 @@ impl HomeAssistant {
                         payload.insert("name".into(), Value::String(endpoint_label(&label, &endpoint)));
                         payload.insert(
                             "value_template".into(),
-                            Value::String(state_value_template(&property)),
+                            Value::String(if expose.value_on.is_boolean() {
+                                state_value_template_body(
+                                    &property,
+                                    &format!(
+                                        "{{% if value_json[\"{property}\"] %}}true{{% else %}}false{{% endif %}}"
+                                    ),
+                                )
+                            } else {
+                                state_value_template(&property)
+                            }),
                         );
                         payload.insert(
                             "payload_on".into(),
-                            Value::String(expose.value_on.to_string()),
+                            Value::String(value_text(&expose.value_on)),
                         );
                         payload.insert(
                             "payload_off".into(),
-                            Value::String(expose.value_off.to_string()),
+                            Value::String(value_text(&expose.value_off)),
                         );
                         payload.insert("command_topic".into(), Value::Bool(true));
                         insert_command_prefix(&mut payload, &endpoint);
@@ -1482,6 +1498,10 @@ impl HomeAssistant {
                             payload,
                         });
                     } else if expose.access & access::SET != 0 {
+                        payload.insert(
+                            "state_topic".into(),
+                            Value::Bool(expose.access & access::STATE != 0),
+                        );
                         payload.insert("command_topic".into(), Value::Bool(true));
                         insert_command_prefix(&mut payload, &endpoint);
                         payload.insert(
