@@ -73,6 +73,26 @@ mireds differences; the live comparator flagged the same action templates on
 rc9, and the upstream bridge/group topic tests exposed the encoded-key and id
 differences. All are fixed and verified live in rc10.
 
+## Endpoint routing (rc11)
+
+Multi-endpoint discovery is only half of the contract: the command topic must
+resolve back to the same endpoint. Upstream `definition.endpoint` is usually a
+function (`endpoint: () => ({l1: 1, l2: 2})`), but the JS metadata serializer
+copied it as a plain property. `JSON.stringify` drops functions, so the Rust
+definition had no `l1`/`l2` map and every command to
+`zigbee2mqtt/<device>/l1/set/...` was rejected with:
+
+```text
+Device 'Термостат спальная/детская' has no endpoint 'l1'
+```
+
+The metadata builder now calls `definition.endpoint(device)` before
+serialisation. Regression coverage lives in
+`crates/z2m-rs/tests/lazy_dispatch.rs`:
+`external_endpoint_function_survives_metadata_preparation` uses a synthetic
+external converter (public CI) and the local Lytko converter is also checked
+for `l1=1, l2=2` and `button=3, l1=1`.
+
 ## Acceptance rule
 
 A decoded device state or a successful `bridge/state=online` does **not** prove

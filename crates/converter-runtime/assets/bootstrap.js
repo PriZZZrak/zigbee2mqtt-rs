@@ -722,12 +722,19 @@
       var zigbeeModels = Array.isArray(definition.zigbeeModel)
         ? definition.zigbeeModel
         : (definition.zigbeeModel ? [definition.zigbeeModel] : []);
+      // Upstream `definition.endpoint` is often a function of the device
+      // (`endpoint: () => ({l1: 1, l2: 2})`), not a static object. JSON
+      // serialisation drops functions, so call it before building metadata;
+      // otherwise multi-endpoint devices lose their `l1`/`l2` routing.
+      var endpointMap = typeof definition.endpoint === "function"
+        ? definition.endpoint(device)
+        : definition.endpoint;
       var metadata = {
         model: definition.model || "",
         vendor: definition.vendor || "",
         description: definition.description || "",
         zigbeeModel: zigbeeModels,
-        endpoint: definition.endpoint || {},
+        endpoint: endpointMap || {},
         version: definition.version || "0.0.0",
         fromZigbee: definition.fromZigbee.map(function (converter) {
           return {

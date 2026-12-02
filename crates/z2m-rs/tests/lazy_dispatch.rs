@@ -238,7 +238,23 @@ async fn external_lytko_still_prepares_when_lazy_artifact_has_no_definition() {
         variant.create_endpoint(2).unwrap();
         let prepared = dispatcher.prepare(&variant).await;
         assert!(prepared.is_ok(), "{model}: {prepared:?}");
-        assert_eq!(prepared.unwrap().metadata.model, model);
+        let prepared = prepared.unwrap();
+        assert_eq!(prepared.metadata.model, model);
+        let mut endpoints = prepared.metadata.endpoint.clone();
+        endpoints.sort();
+        if model == "L101Ze.v2-S" {
+            assert_eq!(
+                endpoints,
+                vec![("button".to_string(), 3), ("l1".to_string(), 1)],
+                "{model} endpoint map"
+            );
+        } else {
+            assert_eq!(
+                endpoints,
+                vec![("l1".to_string(), 1), ("l2".to_string(), 2)],
+                "{model} endpoint map"
+            );
+        }
     }
     dispatcher.shutdown().await;
 }
@@ -333,5 +349,93 @@ async fn hil_profile_selects_exact_definitions_for_all_devices() {
             record.ieee_addr
         );
     }
+    dispatcher.shutdown().await;
+}
+
+/// The upstream `definition.endpoint` value is usually a function. Metadata
+/// serialisation must call it, otherwise a device with `l1`/`l2` endpoints
+/// fails every `/l1/set/...` command with "has no endpoint 'l1'".
+#[tokio::test]
+async fn external_endpoint_function_survives_metadata_preparation() {
+    let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
+        return;
+    };
+    let artifact = PathBuf::from(artifact);
+    let external = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/external-endpoint.js");
+    assert!(external.is_file(), "missing {}", external.display());
+    let work = temp("endpoint-function");
+    let db = work.join("database.db");
+    std::fs::write(
+        &db,
+        format!(
+            "{}\n",
+            json!({
+                "type": "Router",
+                "ieeeAddr": "0x0017880104e45561",
+                "nwkAddr": 1234,
+                "manufId": 1,
+                "manufName": "Test",
+                "powerSource": "Mains",
+                "modelId": "EP-TEST",
+                "epList": [1, 2],
+                "endpoints": {
+                    "1": {"profId": 260, "epId": 1, "devId": 81, "inClusterList": [0, 513], "outClusterList": [25]},
+                    "2": {"profId": 260, "epId": 2, "devId": 81, "inClusterList": [0, 513], "outClusterList": [25]}
+                }
+            })
+        ),
+    )
+    .unwrap();
+    let mut config = DispatcherConfig::new(
+        &artifact,
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.upstream/zigbee2mqtt/node_modules/zigbee-herdsman"),
+    );
+    config.runtime.external_path = external;
+    let transport: Arc<dyn z2m_rs::converter::ConverterTransport> =
+        Arc::new(z2m_rs::converter::OfflineMockTransport::new());
+    let dispatcher = ConverterDispatcher::start_lazy(
+        config,
+        transport,
+        LazyConfig {
+            artifact_dir: artifact.clone(),
+            cache: CacheConfig::new(&work.join("cache")),
+            host_abi: 1,
+            engine: "quickjs-oxide".to_owned(),
+            engine_version: "0.5.0".to_owned(),
+        },
+        db,
+        Arc::new(Source { dir: artifact }),
+        work.join("runtime"),
+        false,
+    )
+    .await
+    .unwrap();
+    inject_database(Arc::new(std::sync::Mutex::new(Database::open(
+        work.join("probe.db"),
+    ))));
+    ZhDevice::reset_cache();
+    let zh = ZhDevice::create(
+        DeviceType::Router,
+        "0x0017880104e45561",
+        1234,
+        Some(1),
+        Some("Test".to_owned()),
+        Some("Mains".to_owned()),
+        Some("EP-TEST".to_owned()),
+        InterviewState::Successful,
+        None,
+    )
+    .unwrap();
+    zh.create_endpoint(1).unwrap();
+    zh.create_endpoint(2).unwrap();
+
+    let prepared = dispatcher.prepare(&zh).await.expect("prepare external");
+    assert_eq!(
+        prepared.metadata.endpoint,
+        vec![("l1".to_string(), 1), ("l2".to_string(), 2)]
+    );
+    assert_eq!(prepared.definition.endpoint, prepared.metadata.endpoint);
     dispatcher.shutdown().await;
 }
