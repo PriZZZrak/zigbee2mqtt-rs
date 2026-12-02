@@ -93,6 +93,17 @@ serialisation. Regression coverage lives in
 external converter (public CI) and the local Lytko converter is also checked
 for `l1=1, l2=2` and `button=3, l1=1`.
 
+Verified on Routerich with `0.1.0-rc11-r1` (commit `163707e`, SHA-256
+`536d9c1b161651d89e70fe9f903304013bc30a164855971c4fc410b23e949876`):
+
+- no `/l1/set/...` command logs `has no endpoint 'l1'`;
+- an idempotent `system_mode=off` write went to
+  `0x1020bafffef50ee8/1` and `.../2` as
+  `hvacThermostat.write({"systemMode":0})`;
+- a `get` now reaches the converter, but the device read response arrives in
+  roughly 8 s, after the 5 s host-operation bound. That is a separate
+  diagnostic-read latency limit, not endpoint routing.
+
 ## Acceptance rule
 
 A decoded device state or a successful `bridge/state=online` does **not** prove
