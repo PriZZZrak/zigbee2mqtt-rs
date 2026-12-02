@@ -1395,9 +1395,6 @@ impl HomeAssistant {
                     {
                         payload.remove("device_class");
                     }
-                    if payload.get("entity_category").and_then(Value::as_str) == Some("config") {
-                        payload.insert("entity_category".into(), json!("diagnostic"));
-                    }
                     if allows_set {
                         if let Some(min) = expose.value_min {
                             payload.insert("min".into(), Value::from(min));
@@ -1411,6 +1408,9 @@ impl HomeAssistant {
                             payload,
                         });
                     } else {
+                        if payload.get("entity_category").and_then(Value::as_str) == Some("config") {
+                            payload.insert("entity_category".into(), json!("diagnostic"));
+                        }
                         entries.push(Entry {
                             r#type: "sensor".into(),
                             object_id: endpoint_object_id(&expose_name, &endpoint),

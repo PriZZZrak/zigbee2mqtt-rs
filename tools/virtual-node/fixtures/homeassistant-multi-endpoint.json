@@ -1,0 +1,31 @@
+{
+  "format": "z2m-homeassistant-fixture/1",
+  "devices": [
+    {
+      "ieee": "0x1020bafffef50ee8",
+      "friendly_name": "Термостат спальная/детская",
+      "definition": {
+        "source": "external",
+        "model": "L101Ze.v2-TT"
+      }
+    },
+    {
+      "ieee": "0x404ccafffe5c4ce0",
+      "friendly_name": "Термостат кухня",
+      "definition": {
+        "source": "external",
+        "model": "L101Ze.v2"
+      }
+    },
+    {
+      "ieee": "0xa4c13887bf43cc0f",
+      "friendly_name": "Датчик температуры",
+      "definition": {
+        "source": "package",
+        "file": "nous.js",
+        "index": 3,
+        "model": "TS0601"
+      }
+    }
+  ]
+}
