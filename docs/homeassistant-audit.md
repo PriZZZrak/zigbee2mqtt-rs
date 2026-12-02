@@ -26,14 +26,22 @@ Routerich Lytko/SZ-T04 discovery output.
 
 ## Verified on Routerich
 
-- `zigbee2mqtt-rs 0.1.0-rc9-r1`, commit `8172edf`; rc10 adds the fixes below.
-- L101Ze.v2-TT: 37 retained discovery topics, including
+- `zigbee2mqtt-rs 0.1.0-rc10-r1`, commit `5988558`, SHA-256
+  `a8ce8e5beaf9e490c63bc149f0552d0925bfef525c5d3a7cb37031bfe620ed2d`.
+- Live comparator after rc10: `MATCH`, 68/68 device discovery topics,
+  0 missing, 0 mismatches, 0 unexpected extras.
+- L101Ze.v2-TT: 37 retained discovery topics (35 entities plus
+  linkquality/last_seen), including
   `sensor.local_temperature_l1/l2`, `current_l1/l2`, `power_l1/l2`,
   `energy_l1/l2`, `hysteresis_l1/l2`, `correction_l1/l2`,
   `fault_mask_l1/l2`, all fault binaries per channel, climate_l1/l2,
   sensor_type_l1/l2 and switch_recovery.
-- L101Ze.v2 and SZ-T04 discovery still present; SZ-T04 cache survives reboot.
+- L101Ze.v2: 21 topics; SZ-T04: 16 topics. SZ-T04 cache survives reboot.
 - Binary switch payloads are now `payload_on:"ON"`, `payload_off:"OFF"`.
+- Bridge discovery now publishes the upstream encoded key
+  (`1221051039810110150109113116116_0x00124b0024c2d400`), the
+  `zigbee2mqtt_bridge_*` object ids and `bridge_<ieee>_*` unique ids. The
+  pre-rc10 `0x<coordinator>` retained topic was cleared after the upgrade.
 - `cargo test -p z2m-rs --test homeassistant`: 62 passed, including the
   endpoint-suffix regression test and a full-payload golden test.
 
@@ -63,7 +71,7 @@ Two gates use it:
 The golden test found the action-template quoting, integral-number and
 mireds differences; the live comparator flagged the same action templates on
 rc9, and the upstream bridge/group topic tests exposed the encoded-key and id
-differences. All are fixed in the source that becomes rc10.
+differences. All are fixed and verified live in rc10.
 
 ## Acceptance rule
 
