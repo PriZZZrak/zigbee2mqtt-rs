@@ -607,7 +607,21 @@ impl HomeAssistant {
                     if !has_temperature_sensor {
                         if let Some(local) = find("local_temperature") {
                             let mut entry = Map::new();
-                            entry.insert("name".into(), json!(local.label));
+                            let local_name = local
+                                .name
+                                .clone()
+                                .unwrap_or_else(|| "local_temperature".to_string());
+                            entry.insert(
+                                "name".into(),
+                                match &endpoint {
+                                    Some(endpoint) => json!(format!(
+                                        "{} {}",
+                                        local.label.clone().unwrap_or_else(|| local_name.clone()),
+                                        endpoint
+                                    )),
+                                    None => json!(local.label),
+                                },
+                            );
                             entry.insert(
                                 "value_template".into(),
                                 Value::String(state_value_template(
@@ -621,10 +635,10 @@ impl HomeAssistant {
                             entry.insert("state_class".into(), json!("measurement"));
                             entries.push(Entry {
                                 r#type: "sensor".into(),
-                                object_id: local
-                                    .name
-                                    .clone()
-                                    .unwrap_or_else(|| "local_temperature".to_string()),
+                                object_id: match &endpoint {
+                                    Some(endpoint) => format!("{local_name}_{endpoint}"),
+                                    None => local_name,
+                                },
                                 payload: entry,
                             });
                         }
