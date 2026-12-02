@@ -1219,7 +1219,11 @@ impl HomeAssistant {
                         );
                         entries.push(Entry {
                             r#type: "binary_sensor".into(),
-                            object_id: expose.name.clone().unwrap_or(property),
+                            object_id: expose
+                                .property
+                                .clone()
+                                .or_else(|| expose.name.clone())
+                                .unwrap_or(property),
                             payload,
                         });
                     }
@@ -1310,13 +1314,21 @@ impl HomeAssistant {
                         }
                         entries.push(Entry {
                             r#type: "number".into(),
-                            object_id: expose.name.clone().unwrap_or(property.clone()),
+                            object_id: expose
+                                .property
+                                .clone()
+                                .or_else(|| expose.name.clone())
+                                .unwrap_or(property.clone()),
                             payload,
                         });
                     } else {
                         entries.push(Entry {
                             r#type: "sensor".into(),
-                            object_id: expose.name.clone().unwrap_or(property.clone()),
+                            object_id: expose
+                                .property
+                                .clone()
+                                .or_else(|| expose.name.clone())
+                                .unwrap_or(property.clone()),
                             payload,
                         });
                     }
