@@ -25,6 +25,7 @@ use z2m_rs::zigbee::Zigbee;
 use zigbee_converters::{access, Definition, Expose};
 
 const IEEE: &str = "0x0017880104e45519";
+const ENCODED_BASE: &str = "1221051039810110150109113116116";
 
 struct Harness {
     context: ExtensionContext,
@@ -50,90 +51,6 @@ fn fresh_harness() -> Harness {
 }
 
 fn harness_with(mutate: impl FnOnce(&mut Definition)) -> Harness {
-    let database_path = temp("db");
-    inject_database(Arc::new(Mutex::new(Database::open(&database_path))));
-    ZhDevice::reset_cache();
-    ZhGroup::reset_cache();
-    ZhDevice::create(
-        DeviceType::Coordinator,
-        "0x00124b0024c16b95",
-        0,
-        None,
-        None,
-        None,
-        None,
-        InterviewState::Successful,
-        None,
-    )
-    .unwrap();
-    let zh_device = ZhDevice::create(
-        DeviceType::Router,
-        IEEE,
-        1234,
-        None,
-        Some("Test".to_string()),
-        None,
-        Some("TEST".to_string()),
-        InterviewState::Successful,
-        None,
-    )
-    .unwrap();
-    zh_device.create_endpoint(1).unwrap();
-
-    let controller = Arc::new(
-        Controller::new(ControllerOptions {
-            network: NetworkOptions {
-                pan_id: 0x1a62,
-                extended_pan_id: vec![0xdd; 8],
-                channel_list: vec![11],
-                network_key: vec![1, 3, 5, 7, 9, 11, 13, 15, 0, 2, 4, 6, 8, 10, 12, 13],
-                network_key_distribute: true,
-                has_default_extended_pan_id: false,
-            },
-            transport: json!({}),
-            database_path: database_path.display().to_string(),
-            database_backup_path: None,
-            backup_path: None,
-            adapter: json!({}),
-            accept_joining_device_handler: None,
-        })
-        .unwrap(),
-    );
-    let _group = controller.create_group(1).unwrap();
-
-    let settings = Arc::new(Mutex::new(Settings::from_config(json!({
-        "mqtt": {"server": "localhost"},
-        "homeassistant": {"enabled": true},
-        "availability": {"enabled": true},
-        "devices": {IEEE: {"friendly_name": "lamp"}},
-        "groups": {"1": {"friendly_name": "kitchen"}},
-    }))));
-    let event_bus = Arc::new(Mutex::new(EventBus::new()));
-    let logger = Arc::new(Mutex::new(Logger::new()));
-    let zigbee = Zigbee::with_controller(
-        controller,
-        event_bus.clone(),
-        settings.clone(),
-        logger.clone(),
-    );
-    let device = zigbee.resolve_device(IEEE).unwrap();
-    let state_path = temp("state.json");
-    let state = Arc::new(Mutex::new(State::with_file(
-        settings.clone(),
-        event_bus.clone(),
-        logger.clone(),
-        state_path.clone(),
-    )));
-    let mqtt = Arc::new(tokio::sync::Mutex::new(Mqtt::new(event_bus.clone())));
-    let published = Arc::new(Mutex::new(Vec::new()));
-    let sink = published.clone();
-    let publish: PublishEntityState = Arc::new(move |_entity, payload, _reason| {
-        let sink = sink.clone();
-        Box::pin(async move {
-            sink.lock().unwrap().push(payload);
-        })
-    });
-
     let mut definition = Definition::new("TEST", "Acme", "Test device").with_zigbee_model("TEST");
     definition.exposes = zigbee_converters::Exposes::Static(vec![
         Expose::numeric("temperature", access::STATE),
@@ -244,6 +161,96 @@ fn harness_with(mutate: impl FnOnce(&mut Definition)) -> Harness {
         },
     ]);
     mutate(&mut definition);
+    harness_for(IEEE, "lamp", definition)
+}
+
+fn harness_for(ieee: &str, friendly_name: &str, definition: Definition) -> Harness {
+    let database_path = temp("db");
+    inject_database(Arc::new(Mutex::new(Database::open(&database_path))));
+    ZhDevice::reset_cache();
+    ZhGroup::reset_cache();
+    let coordinator = ZhDevice::create(
+        DeviceType::Coordinator,
+        "0x00124b0024c16b95",
+        0,
+        None,
+        None,
+        None,
+        None,
+        InterviewState::Successful,
+        None,
+    )
+    .unwrap();
+    coordinator.create_endpoint(1).unwrap();
+    let zh_device = ZhDevice::create(
+        DeviceType::Router,
+        ieee,
+        1234,
+        None,
+        Some("Test".to_string()),
+        None,
+        Some("TEST".to_string()),
+        InterviewState::Successful,
+        None,
+    )
+    .unwrap();
+    zh_device.create_endpoint(1).unwrap();
+
+    let controller = Arc::new(
+        Controller::new(ControllerOptions {
+            network: NetworkOptions {
+                pan_id: 0x1a62,
+                extended_pan_id: vec![0xdd; 8],
+                channel_list: vec![11],
+                network_key: vec![1, 3, 5, 7, 9, 11, 13, 15, 0, 2, 4, 6, 8, 10, 12, 13],
+                network_key_distribute: true,
+                has_default_extended_pan_id: false,
+            },
+            transport: json!({}),
+            database_path: database_path.display().to_string(),
+            database_backup_path: None,
+            backup_path: None,
+            adapter: json!({}),
+            accept_joining_device_handler: None,
+        })
+        .unwrap(),
+    );
+    let _group = controller.create_group(1).unwrap();
+
+    let mut configuration = json!({
+        "mqtt": {"server": "localhost"},
+        "homeassistant": {"enabled": true},
+        "availability": {"enabled": true},
+        "groups": {"1": {"friendly_name": "kitchen"}},
+    });
+    configuration["devices"][ieee] = json!({"friendly_name": friendly_name});
+    let settings = Arc::new(Mutex::new(Settings::from_config(configuration)));
+    let event_bus = Arc::new(Mutex::new(EventBus::new()));
+    let logger = Arc::new(Mutex::new(Logger::new()));
+    let zigbee = Zigbee::with_controller(
+        controller,
+        event_bus.clone(),
+        settings.clone(),
+        logger.clone(),
+    );
+    let device = zigbee.resolve_device(ieee).unwrap();
+    let state_path = temp("state.json");
+    let state = Arc::new(Mutex::new(State::with_file(
+        settings.clone(),
+        event_bus.clone(),
+        logger.clone(),
+        state_path.clone(),
+    )));
+    let mqtt = Arc::new(tokio::sync::Mutex::new(Mqtt::new(event_bus.clone())));
+    let published = Arc::new(Mutex::new(Vec::new()));
+    let sink = published.clone();
+    let publish: PublishEntityState = Arc::new(move |_entity, payload, _reason| {
+        let sink = sink.clone();
+        Box::pin(async move {
+            sink.lock().unwrap().push(payload);
+        })
+    });
+
     zigbee.converters().lock().unwrap().register(definition);
     device.resolve_definition(false);
 
@@ -391,7 +398,9 @@ async fn discovers_numeric_binary_enum_and_switch_entities() {
 
     let bridge = config(
         &harness,
-        "homeassistant/binary_sensor/0x00124b0024c16b95/connection_state/config",
+        &format!(
+            "homeassistant/binary_sensor/{ENCODED_BASE}_0x00124b0024c16b95/connection_state/config"
+        ),
     )
     .await;
     if bridge.is_none() {
@@ -639,6 +648,7 @@ async fn applies_device_option_overrides_and_null_filtering() {
             json!({
                 "temperature": null,
                 "voltage": {"object_id": "custom_voltage", "type": "sensor"},
+                "switch_power": {"object_id": "light_power", "type": "light"},
             }),
         );
     }
@@ -663,6 +673,21 @@ async fn applies_device_option_overrides_and_null_filtering() {
     // Upstream prefixes the payload object_id with the device name
     // (`homeassistant.ts:1836-1841`); the topic uses the overridden id.
     assert_eq!(custom["object_id"], "lamp_custom_voltage");
+
+    // A type override moves the discovery topic and object id; the original
+    // switch topic must not be published.
+    assert!(config(
+        &harness,
+        &format!("homeassistant/light/{IEEE}/light_power/config")
+    )
+    .await
+    .is_some());
+    assert!(config(
+        &harness,
+        &format!("homeassistant/switch/{IEEE}/switch_power/config")
+    )
+    .await
+    .is_none());
 }
 
 #[tokio::test]
@@ -1299,10 +1324,20 @@ async fn group_members_changed_rediscovers_the_group() {
                 && !topic.contains(IEEE)
         })
         .expect("group light discovered");
+    assert_eq!(
+        light.0,
+        format!("homeassistant/light/{ENCODED_BASE}_1/light/config")
+    );
     let payload: Value = serde_json::from_str(&light.1).unwrap();
     let members = payload["group"].as_array().expect("group unique ids");
     assert!(!members.is_empty());
     assert_eq!(payload["device"]["name"], "kitchen");
+    assert_eq!(
+        payload["device"]["identifiers"][0],
+        format!("zigbee2mqtt_{ENCODED_BASE}_1")
+    );
+    assert_eq!(payload["unique_id"], "1_light_zigbee2mqtt");
+    assert_eq!(payload["object_id"], "kitchen");
 }
 
 #[tokio::test]
@@ -1582,7 +1617,7 @@ async fn discovery_types_are_unique_and_templates_guarded() {
             continue;
         };
         let parts: Vec<&str> = rest.split('/').collect();
-        if parts.len() != 4 || parts[3] != "config" || parts[1] == "0x00124b0024c16b95" {
+        if parts.len() != 4 || parts[3] != "config" {
             continue;
         }
         let key = (parts[0].to_string(), parts[2].to_string());
@@ -1591,6 +1626,12 @@ async fn discovery_types_are_unique_and_templates_guarded() {
             "duplicate discovery entry {key:?}"
         );
 
+        // Bridge templates intentionally read the bridge state payload
+        // directly (`{{ value_json.state }}`), so only device/group templates
+        // need the guarded form.
+        if parts[1] == format!("{ENCODED_BASE}_0x00124b0024c16b95") {
+            continue;
+        }
         let payload: Value = serde_json::from_str(payload).unwrap();
         if let Some(template) = payload["value_template"].as_str() {
             if template.contains("value_json") {
@@ -2030,8 +2071,8 @@ async fn bridge_entity_config_echo_is_not_cleared() {
     let harness = harness();
     let ha = HomeAssistant::new(harness.context.clone());
     ha.clone().start().await.unwrap();
-    let topic = "homeassistant/binary_sensor/0x00124b0024c16b95/connection_state/config";
-    let payload = config(&harness, topic).await.expect("bridge entity");
+    let topic = format!("homeassistant/binary_sensor/{ENCODED_BASE}_0x00124b0024c16b95/connection_state/config");
+    let payload = config(&harness, &topic).await.expect("bridge entity");
     harness.mqtt.lock().await.attempted.clear();
 
     harness.event_bus.lock().unwrap().emit_mqtt_message(json!({
@@ -2047,7 +2088,7 @@ async fn bridge_entity_config_echo_is_not_cleared() {
             .await
             .attempted
             .iter()
-            .any(|(published, body, _)| published == topic && body.is_empty()),
+            .any(|(published, body, _)| published == &topic && body.is_empty()),
         "bridge entity config was cleared after receiving it back"
     );
     ha.stop().await.unwrap();
@@ -2307,10 +2348,10 @@ async fn thermostat_discovery_payload() {
         "{% if \"occupied_heating_setpoint\" in value_json %}{{ value_json[\"occupied_heating_setpoint\"] }}{% endif %}"
     );
     assert_eq!(climate["action_topic"], "zigbee2mqtt/lamp");
-    assert!(climate["action_template"]
-        .as_str()
-        .unwrap_or_default()
-        .contains("heat:heating"));
+    assert_eq!(
+        climate["action_template"],
+        "{% if \"running_state\" in value_json %}{% set values = {None:None,'idle':'idle','heat':'heating','cool':'cooling','fan_only':'fan'} %}{{ values[value_json[\"running_state\"]] }}{% endif %}"
+    );
     assert_eq!(climate["current_temperature_topic"], "zigbee2mqtt/lamp");
     assert_eq!(climate["fan_modes"], json!(["low", "auto"]));
     ha.stop().await.unwrap();
@@ -2877,4 +2918,268 @@ async fn update_versions_are_preserved() {
     ha.adjust_message_before_publish(device.as_ref(), &mut without_versions);
     assert_eq!(without_versions["update"]["installed_version"], -1);
     assert_eq!(without_versions["update"]["latest_version"], -1);
+}
+
+/// Full-payload golden comparison against the pinned upstream
+/// `HomeAssistant.discover()` output.
+///
+/// Regenerate the fixture with:
+/// `tsx --tsconfig .upstream/zigbee2mqtt/tsconfig.json
+/// tools/virtual-node/homeassistant-oracle.mjs
+/// --fixture tools/virtual-node/fixtures/homeassistant-golden.json
+/// --coordinator 0x00124b0024c16b95
+/// --out crates/z2m-rs/tests/fixtures/homeassistant-golden.json`
+///
+/// Unlike the field-oriented tests above, this compares every published
+/// discovery topic and the complete payload, so a narrower assertion cannot
+/// hide a divergence in another field.
+#[tokio::test]
+async fn upstream_golden_payloads_match() {
+    let _guard = serial();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/homeassistant-golden.json");
+    let golden: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("golden fixture")).unwrap();
+    assert_eq!(golden["format"], "z2m-homeassistant-oracle/2");
+
+    for (ieee, device) in golden["devices"].as_object().unwrap() {
+        let exposes: Vec<Expose> = device["exposes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(Expose::from_json)
+            .collect();
+        let mut definition = Definition::new(
+            device["model"].as_str().unwrap(),
+            device["vendor"].as_str().unwrap(),
+            device["description"].as_str().unwrap_or(""),
+        )
+        .with_zigbee_model("TEST");
+        definition.exposes = zigbee_converters::Exposes::Static(exposes);
+        let name = device["friendly_name"].as_str().unwrap();
+        let harness = harness_for(ieee, name, definition);
+        // The golden oracle runs with the upstream default (availability
+        // disabled); the shared harness enables it for other tests.
+        harness
+            .context
+            .settings
+            .lock()
+            .unwrap()
+            .set(&["availability", "enabled"], json!(false));
+
+        let ha = HomeAssistant::new(harness.context.clone());
+        ha.clone().start().await.unwrap();
+
+        let expected_topics: Vec<String> = device["configs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| format!("homeassistant/{}", entry["topic"].as_str().unwrap()))
+            .collect();
+        for entry in device["configs"].as_array().unwrap() {
+            let topic = format!("homeassistant/{}", entry["topic"].as_str().unwrap());
+            let actual = match config(&harness, &topic).await {
+                Some(actual) => actual,
+                None => {
+                    let topics: Vec<String> = harness
+                        .mqtt
+                        .lock()
+                        .await
+                        .attempted
+                        .iter()
+                        .map(|(topic, _, _)| topic.clone())
+                        .collect();
+                    panic!("missing Rust discovery topic {topic}; attempted: {topics:?}")
+                }
+            };
+            if actual != entry["payload"] {
+                let a = serde_json::to_string(&actual).unwrap();
+                let b = serde_json::to_string(&entry["payload"]).unwrap();
+                panic!("payload mismatch for {topic}\nrust: {a}\nnode: {b}");
+            }
+        }
+
+        // No Rust-only entity may exist for the fixture device.
+        let mqtt = harness.mqtt.lock().await;
+        let extras: Vec<String> = mqtt
+            .attempted
+            .iter()
+            .filter(|(topic, payload, _)| {
+                topic.starts_with(&format!("homeassistant/"))
+                    && topic.contains(&format!("/{ieee}/"))
+                    && topic.ends_with("/config")
+                    && !payload.is_empty()
+                    && !expected_topics.contains(topic)
+                    && !topic.ends_with("/linkquality/config")
+                    && !topic.ends_with("/last_seen/config")
+            })
+            .map(|(topic, _, _)| topic.clone())
+            .collect();
+        assert!(extras.is_empty(), "unexpected Rust-only topics: {extras:?}");
+        drop(mqtt);
+        ha.stop().await.unwrap();
+    }
+}
+
+/// Case 82: every bridge entity uses the upstream discovery key, object id,
+/// unique id and payload fields.
+#[tokio::test]
+async fn bridge_discovery_matches_upstream_payloads() {
+    let _guard = serial();
+    let harness = harness();
+    let ha = HomeAssistant::new(harness.context.clone());
+    ha.clone().start().await.unwrap();
+
+    let base = "zigbee2mqtt";
+    let key = format!("{ENCODED_BASE}_0x00124b0024c16b95");
+    let availability = json!([{
+        "topic": "zigbee2mqtt/bridge/state",
+        "value_template": "{{ value_json.state }}"
+    }]);
+    let cases: Vec<(&str, &str, Value)> = vec![
+        (
+            "binary_sensor",
+            "connection_state",
+            json!({
+                "name": "Connection state",
+                "device_class": "connectivity",
+                "entity_category": "diagnostic",
+                "state_topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}",
+                "payload_on": "online",
+                "payload_off": "offline",
+            }),
+        ),
+        (
+            "binary_sensor",
+            "restart_required",
+            json!({
+                "name": "Restart required",
+                "device_class": "problem",
+                "entity_category": "diagnostic",
+                "enabled_by_default": false,
+                "state_topic": "zigbee2mqtt/bridge/info",
+                "value_template": "{{ value_json.restart_required }}",
+                "payload_on": true,
+                "payload_off": false,
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+        (
+            "button",
+            "restart",
+            json!({
+                "name": "Restart",
+                "device_class": "restart",
+                "command_topic": "zigbee2mqtt/bridge/request/restart",
+                "payload_press": "",
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+        (
+            "select",
+            "log_level",
+            json!({
+                "name": "Log level",
+                "entity_category": "config",
+                "state_topic": "zigbee2mqtt/bridge/info",
+                "value_template": "{{ value_json.log_level | lower }}",
+                "command_topic": "zigbee2mqtt/bridge/request/options",
+                "command_template": "{\"options\": {\"advanced\": {\"log_level\": \"{{ value }}\"} } }",
+                "options": ["error", "warning", "info", "debug"],
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+        (
+            "sensor",
+            "version",
+            json!({
+                "name": "Version",
+                "icon": "mdi:zigbee",
+                "entity_category": "diagnostic",
+                "state_topic": "zigbee2mqtt/bridge/info",
+                "value_template": "{{ value_json.version }}",
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+        (
+            "sensor",
+            "coordinator_version",
+            json!({
+                "name": "Coordinator version",
+                "icon": "mdi:chip",
+                "entity_category": "diagnostic",
+                "enabled_by_default": false,
+                "state_topic": "zigbee2mqtt/bridge/info",
+                "value_template": "{{ value_json.coordinator.meta.revision }}",
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+        (
+            "sensor",
+            "network_map",
+            json!({
+                "name": "Network map",
+                "entity_category": "diagnostic",
+                "enabled_by_default": false,
+                "state_topic": "zigbee2mqtt/bridge/response/networkmap",
+                "value_template": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}",
+                "json_attributes_topic": "zigbee2mqtt/bridge/response/networkmap",
+                "json_attributes_template": "{{ value_json.data.value | tojson }}",
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+        (
+            "switch",
+            "permit_join",
+            json!({
+                "name": "Permit join",
+                "icon": "mdi:human-greeting-proximity",
+                "state_topic": "zigbee2mqtt/bridge/info",
+                "value_template": "{{ value_json.permit_join | lower }}",
+                "command_topic": "zigbee2mqtt/bridge/request/permit_join",
+                "state_on": "true",
+                "state_off": "false",
+                "payload_on": "{\"time\": 254}",
+                "payload_off": "{\"time\": 0}",
+                "availability": availability,
+                "availability_mode": "all",
+            }),
+        ),
+    ];
+
+    for (kind, object_id, expected) in cases {
+        let topic = format!("homeassistant/{kind}/{key}/{object_id}/config");
+        let payload = config(&harness, &topic)
+            .await
+            .unwrap_or_else(|| panic!("missing bridge topic {topic}"));
+        assert_eq!(
+            payload["object_id"],
+            format!("zigbee2mqtt_bridge_{object_id}"),
+            "{topic}"
+        );
+        assert_eq!(
+            payload["default_entity_id"],
+            format!("{kind}.zigbee2mqtt_bridge_{object_id}"),
+            "{topic}"
+        );
+        assert_eq!(
+            payload["unique_id"],
+            format!("bridge_0x00124b0024c16b95_{object_id}_{base}"),
+            "{topic}"
+        );
+        assert_eq!(
+            payload["device"]["identifiers"][0], "zigbee2mqtt_bridge_0x00124b0024c16b95",
+            "{topic}"
+        );
+        for (field, value) in expected.as_object().unwrap() {
+            assert_eq!(&payload[field], value, "{topic} field {field}");
+        }
+    }
 }

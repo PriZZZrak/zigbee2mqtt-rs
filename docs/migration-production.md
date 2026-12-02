@@ -215,6 +215,12 @@ Rust resumes the existing network; no commissioning is invoked.
 - Lytko `_l1/_l2`, state and get/set work; external converter loaded from the
   verified cache/artifact.
 - Exposes and HA discovery are published with the same names/topics.
+- `tools/virtual-node/homeassistant-gate.sh --live <retained.txt>` returns
+  `MATCH` for the paired Lytko/SZ-T04 devices; `cargo test -p z2m-rs --test
+  homeassistant upstream_golden_payloads_match` passes for the committed
+  multi-endpoint golden fixture.
+- A device publishing state is not accepted as HA parity: the discovery
+  payloads and retained topics are checked separately.
 - No `StartCommissioning`, `beginRestore`, NV write or network-key write in the
   log.
 - Remote telemetry receives `lifecycle`, `definition_identity`, `frame`,
@@ -222,6 +228,9 @@ Rust resumes the existing network; no commissioning is invoked.
 - `/etc/zigbee2mqtt-rs/diagnostics.env` contains only non-secret paths; keep
   the telemetry token in a root-readable file and do not commit it.
 - Restart, reboot, MQTT reconnect and log-server outage do not stop Zigbee.
+- After a reboot the converter cache under `/etc/zigbee2mqtt-rs/state` still
+  resolves every paired definition (`definition_identity` without a network
+  fetch), and the retained discovery topics are unchanged.
 
 Outgoing device-changing commands (`set`, `configureReporting`, `bind`,
 `permit_join`, OTA, factory reset) are approved separately, never by this

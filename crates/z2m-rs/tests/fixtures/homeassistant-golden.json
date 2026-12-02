@@ -1,0 +1,1964 @@
+{
+  "format": "z2m-homeassistant-oracle/2",
+  "fixture": "/config/workspace/zigbee2mqtt-rs/tools/virtual-node/fixtures/homeassistant-golden.json",
+  "devices": {
+    "0x0017880104e45519": {
+      "model": "TEST",
+      "vendor": "Acme",
+      "description": "Test device",
+      "friendly_name": "lamp",
+      "exposes": [
+        {
+          "type": "numeric",
+          "name": "temperature",
+          "property": "temperature",
+          "access": 1,
+          "label": "temperature"
+        },
+        {
+          "type": "numeric",
+          "name": "humidity",
+          "property": "humidity",
+          "access": 1,
+          "label": "humidity"
+        },
+        {
+          "type": "binary",
+          "name": "contact",
+          "property": "contact",
+          "access": 1,
+          "label": "contact",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "type": "enum",
+          "name": "mode",
+          "property": "mode",
+          "access": 3,
+          "values": [
+            "auto",
+            "manual"
+          ],
+          "label": "mode"
+        },
+        {
+          "type": "binary",
+          "name": "power",
+          "property": "power",
+          "access": 3,
+          "value_on": "ON",
+          "value_off": "OFF",
+          "label": "power"
+        },
+        {
+          "type": "text",
+          "name": "note",
+          "property": "note",
+          "access": 3,
+          "label": "Note"
+        },
+        {
+          "type": "composite",
+          "name": "warning",
+          "property": "warning",
+          "access": 2,
+          "features": [
+            {
+              "type": "enum",
+              "name": "mode",
+              "property": "mode",
+              "access": 2,
+              "values": [
+                "stop",
+                "emergency",
+                "fire"
+              ],
+              "label": "mode"
+            },
+            {
+              "type": "enum",
+              "name": "level",
+              "property": "level",
+              "access": 2,
+              "values": [
+                "low",
+                "high"
+              ],
+              "label": "level"
+            },
+            {
+              "type": "numeric",
+              "name": "duration",
+              "property": "duration",
+              "access": 2,
+              "label": "duration"
+            }
+          ],
+          "label": "warning"
+        },
+        {
+          "type": "climate",
+          "name": "climate",
+          "property": "climate",
+          "access": 7,
+          "features": [
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature",
+              "access": 1,
+              "label": "local_temperature"
+            },
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint",
+              "access": 7,
+              "value_min": 5,
+              "value_max": 30,
+              "value_step": 0.5,
+              "label": "occupied_heating_setpoint"
+            },
+            {
+              "type": "enum",
+              "name": "system_mode",
+              "property": "system_mode",
+              "access": 3,
+              "values": [
+                "off",
+                "heat"
+              ],
+              "label": "system_mode"
+            },
+            {
+              "type": "enum",
+              "name": "running_state",
+              "property": "running_state",
+              "access": 1,
+              "values": [
+                "idle",
+                "heat"
+              ],
+              "label": "running_state"
+            },
+            {
+              "type": "enum",
+              "name": "fan_mode",
+              "property": "fan_mode",
+              "access": 3,
+              "values": [
+                "low",
+                "auto"
+              ],
+              "label": "fan_mode"
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature_calibration",
+              "property": "local_temperature_calibration",
+              "access": 7,
+              "value_min": -5,
+              "value_max": 5,
+              "label": "local_temperature_calibration"
+            }
+          ],
+          "label": "climate"
+        },
+        {
+          "type": "light",
+          "name": "light",
+          "property": "light",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7,
+              "label": "state",
+              "value_on": true,
+              "value_off": false
+            },
+            {
+              "type": "numeric",
+              "name": "brightness",
+              "property": "brightness",
+              "access": 7,
+              "label": "brightness"
+            },
+            {
+              "type": "numeric",
+              "name": "color_temp",
+              "property": "color_temp",
+              "access": 7,
+              "label": "color_temp"
+            }
+          ],
+          "label": "light"
+        },
+        {
+          "type": "cover",
+          "name": "cover",
+          "property": "cover",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7,
+              "label": "state",
+              "value_on": true,
+              "value_off": false
+            },
+            {
+              "type": "numeric",
+              "name": "position",
+              "property": "position",
+              "access": 7,
+              "label": "position"
+            }
+          ],
+          "label": "cover"
+        },
+        {
+          "type": "lock",
+          "name": "lock",
+          "property": "lock",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7,
+              "label": "state",
+              "value_on": true,
+              "value_off": false
+            }
+          ],
+          "label": "lock"
+        },
+        {
+          "type": "fan",
+          "name": "fan",
+          "property": "fan",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "fan_state",
+              "access": 7,
+              "label": "state",
+              "value_on": true,
+              "value_off": false
+            },
+            {
+              "type": "enum",
+              "name": "mode",
+              "property": "fan_mode",
+              "access": 7,
+              "values": [
+                "off",
+                "low",
+                "high",
+                "auto"
+              ],
+              "label": "mode"
+            }
+          ],
+          "label": "fan"
+        },
+        {
+          "type": "numeric",
+          "name": "effect_speed",
+          "property": "effect_speed",
+          "access": 7,
+          "value_min": 0,
+          "value_max": 255,
+          "label": "effect_speed"
+        },
+        {
+          "type": "numeric",
+          "name": "voltage",
+          "property": "voltage",
+          "access": 1,
+          "category": "diagnostic",
+          "unit": "mV",
+          "homeassistant": {
+            "deviceClass": "voltage",
+            "entityCategory": "diagnostic",
+            "enabledByDefault": false,
+            "icon": "mdi:flash"
+          },
+          "label": "voltage"
+        }
+      ],
+      "configs": [
+        {
+          "topic": "sensor/0x0017880104e45519/temperature/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.lamp_temperature",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "enabled_by_default": true,
+            "name": "temperature",
+            "object_id": "lamp_temperature",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_temperature_zigbee2mqtt",
+            "value_template": "{% if \"temperature\" in value_json %}{{ value_json[\"temperature\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x0017880104e45519/humidity/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.lamp_humidity",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "enabled_by_default": true,
+            "name": "humidity",
+            "object_id": "lamp_humidity",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_humidity_zigbee2mqtt",
+            "value_template": "{% if \"humidity\" in value_json %}{{ value_json[\"humidity\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "binary_sensor/0x0017880104e45519/contact/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "binary_sensor.lamp_contact",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "door",
+            "object_id": "lamp_contact",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "payload_off": false,
+            "payload_on": true,
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_contact_zigbee2mqtt",
+            "value_template": "{% if \"contact\" in value_json %}{{ value_json[\"contact\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "select/0x0017880104e45519/mode/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set/mode",
+            "default_entity_id": "select.lamp_mode",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "entity_category": "config",
+            "icon": "mdi:tune",
+            "name": "mode",
+            "object_id": "lamp_mode",
+            "options": [
+              "auto",
+              "manual"
+            ],
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_mode_zigbee2mqtt",
+            "value_template": "{% if \"mode\" in value_json %}{{ value_json[\"mode\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "switch/0x0017880104e45519/switch_power/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set/power",
+            "default_entity_id": "switch.lamp_power",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "power",
+            "object_id": "lamp_power",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "payload_off": "OFF",
+            "payload_on": "ON",
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_switch_power_zigbee2mqtt",
+            "value_template": "{% if \"power\" in value_json %}{{ value_json[\"power\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "text/0x0017880104e45519/note/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set/note",
+            "default_entity_id": "text.lamp_note",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "Note",
+            "object_id": "lamp_note",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_note_zigbee2mqtt",
+            "value_template": "{% if \"note\" in value_json %}{{ value_json[\"note\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "siren/0x0017880104e45519/siren/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "available_tones": [
+              "emergency",
+              "fire"
+            ],
+            "command_off_template": "{\"warning\": {\"mode\": \"stop\"}}",
+            "command_template": "{\"warning\": {\"mode\": \"{{ tone | default('emergency') }}\", \"level\": \"{% if volume_level is defined %}{% if volume_level | float <= 0.25 %}low{% elif volume_level | float <= 0.5 %}medium{% elif volume_level | float <= 0.75 %}high{% else %}very_high{% endif %}{% else %}medium{% endif %}\", \"duration\": {{ duration | default(10) }}}}",
+            "command_topic": "zigbee2mqtt/lamp/set",
+            "default_entity_id": "siren.lamp",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": null,
+            "object_id": "lamp",
+            "optimistic": true,
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "support_duration": true,
+            "support_volume_set": true,
+            "unique_id": "0x0017880104e45519_siren_zigbee2mqtt"
+          }
+        },
+        {
+          "topic": "number/0x0017880104e45519/local_temperature_calibration/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set/local_temperature_calibration",
+            "default_entity_id": "number.lamp_local_temperature_calibration",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "temperature_delta",
+            "entity_category": "config",
+            "max": 5,
+            "min": -5,
+            "object_id": "lamp_local_temperature_calibration",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_local_temperature_calibration_zigbee2mqtt",
+            "value_template": "{% if \"local_temperature_calibration\" in value_json %}{{ value_json[\"local_temperature_calibration\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "climate/0x0017880104e45519/climate/config",
+          "payload": {
+            "action_template": "{% if \"running_state\" in value_json %}{% set values = {None:None,'idle':'idle','heat':'heating','cool':'cooling','fan_only':'fan'} %}{{ values[value_json[\"running_state\"]] }}{% endif %}",
+            "action_topic": "zigbee2mqtt/lamp",
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "current_humidity_template": "{% if \"humidity\" in value_json %}{{ value_json[\"humidity\"] }}{% endif %}",
+            "current_humidity_topic": "zigbee2mqtt/lamp",
+            "current_temperature_template": "{% if \"local_temperature\" in value_json %}{{ value_json[\"local_temperature\"] }}{% endif %}",
+            "current_temperature_topic": "zigbee2mqtt/lamp",
+            "default_entity_id": "climate.lamp",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "fan_mode_command_topic": "zigbee2mqtt/lamp/set/fan_mode",
+            "fan_mode_state_template": "{% if \"fan_mode\" in value_json %}{{ value_json[\"fan_mode\"] }}{% endif %}",
+            "fan_mode_state_topic": "zigbee2mqtt/lamp",
+            "fan_modes": [
+              "low",
+              "auto"
+            ],
+            "max_temp": "30",
+            "min_temp": "5",
+            "mode_command_topic": "zigbee2mqtt/lamp/set/system_mode",
+            "mode_state_template": "{% if \"system_mode\" in value_json %}{{ value_json[\"system_mode\"] }}{% endif %}",
+            "mode_state_topic": "zigbee2mqtt/lamp",
+            "modes": [
+              "off",
+              "heat"
+            ],
+            "name": null,
+            "object_id": "lamp",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "temp_step": 0.5,
+            "temperature_command_topic": "zigbee2mqtt/lamp/set/occupied_heating_setpoint",
+            "temperature_state_template": "{% if \"occupied_heating_setpoint\" in value_json %}{{ value_json[\"occupied_heating_setpoint\"] }}{% endif %}",
+            "temperature_state_topic": "zigbee2mqtt/lamp",
+            "temperature_unit": "C",
+            "unique_id": "0x0017880104e45519_climate_zigbee2mqtt"
+          }
+        },
+        {
+          "topic": "light/0x0017880104e45519/light/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "brightness": true,
+            "brightness_scale": 254,
+            "command_topic": "zigbee2mqtt/lamp/set",
+            "default_entity_id": "light.lamp",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max_mireds": null,
+            "min_mireds": null,
+            "name": null,
+            "object_id": "lamp",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "schema": "json",
+            "state_topic": "zigbee2mqtt/lamp",
+            "supported_color_modes": [
+              "color_temp"
+            ],
+            "unique_id": "0x0017880104e45519_light_zigbee2mqtt"
+          }
+        },
+        {
+          "topic": "cover/0x0017880104e45519/cover/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set",
+            "default_entity_id": "cover.lamp",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": null,
+            "object_id": "lamp",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "position_template": "{% if \"position\" in value_json %}{{ value_json[\"position\"] }}{% endif %}",
+            "position_topic": "zigbee2mqtt/lamp",
+            "set_position_template": "{ \"position\": {{ position }} }",
+            "set_position_topic": "zigbee2mqtt/lamp/set",
+            "state_closed": "CLOSE",
+            "state_open": "OPEN",
+            "state_stopped": "STOP",
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_cover_zigbee2mqtt",
+            "value_template": "{% if \"state\" in value_json %}{{ value_json[\"state\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "lock/0x0017880104e45519/lock/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set",
+            "default_entity_id": "lock.lamp",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": null,
+            "object_id": "lamp",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_locked": true,
+            "state_topic": "zigbee2mqtt/lamp",
+            "state_unlocked": false,
+            "unique_id": "0x0017880104e45519_lock_zigbee2mqtt",
+            "value_template": "{% if \"state\" in value_json %}{{ value_json[\"state\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "fan/0x0017880104e45519/fan/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set/fan_state",
+            "default_entity_id": "fan.lamp",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": null,
+            "object_id": "lamp",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "percentage_command_template": "{{ {0:'off', 1:'low', 2:'high'}[value] | default('') }}",
+            "percentage_command_topic": "zigbee2mqtt/lamp/set/fan_mode",
+            "percentage_state_topic": "zigbee2mqtt/lamp",
+            "percentage_value_template": "{% if \"fan_mode\" in value_json %}{{ {'off':0, 'low':1, 'high':2}[value_json[\"fan_mode\"]] | default('None') }}{% endif %}",
+            "preset_mode_command_topic": "zigbee2mqtt/lamp/set/fan_mode",
+            "preset_mode_state_topic": "zigbee2mqtt/lamp",
+            "preset_mode_value_template": "{% if \"fan_mode\" in value_json %}{{ value_json[\"fan_mode\"] if value_json[\"fan_mode\"] in ['auto'] else 'None' }}{% endif %}",
+            "preset_modes": [
+              "auto"
+            ],
+            "speed_range_max": 2,
+            "speed_range_min": 1,
+            "state_topic": "zigbee2mqtt/lamp",
+            "state_value_template": "{% if \"fan_state\" in value_json %}{{ value_json[\"fan_state\"] }}{% endif %}",
+            "unique_id": "0x0017880104e45519_fan_zigbee2mqtt"
+          }
+        },
+        {
+          "topic": "number/0x0017880104e45519/effect_speed/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/lamp/set/effect_speed",
+            "default_entity_id": "number.lamp_effect_speed",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "enabled_by_default": false,
+            "entity_category": "config",
+            "icon": "mdi:motion-outline",
+            "max": 255,
+            "min": 0,
+            "name": "effect_speed",
+            "object_id": "lamp_effect_speed",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_effect_speed_zigbee2mqtt",
+            "value_template": "{% if \"effect_speed\" in value_json %}{{ value_json[\"effect_speed\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x0017880104e45519/voltage/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.lamp_voltage",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x0017880104e45519"
+              ],
+              "manufacturer": "Acme",
+              "model": "Test device",
+              "model_id": "TEST",
+              "name": "lamp",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "voltage",
+            "enabled_by_default": false,
+            "entity_category": "diagnostic",
+            "icon": "mdi:flash",
+            "object_id": "lamp_voltage",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/lamp",
+            "unique_id": "0x0017880104e45519_voltage_zigbee2mqtt",
+            "unit_of_measurement": "mV",
+            "value_template": "{% if \"voltage\" in value_json %}{{ value_json[\"voltage\"] }}{% endif %}"
+          }
+        }
+      ]
+    },
+    "0x1020bafffef50ee8": {
+      "model": "L101Ze.v2-TT",
+      "vendor": "Lytko",
+      "description": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+      "friendly_name": "Термостат спальная/детская",
+      "exposes": [
+        {
+          "type": "climate",
+          "name": "climate",
+          "property": "climate_l1",
+          "endpoint": "l1",
+          "access": 7,
+          "features": [
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature_l1",
+              "access": 1,
+              "unit": "°C",
+              "label": "local_temperature"
+            },
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint_l1",
+              "access": 7,
+              "value_min": 5,
+              "value_max": 40,
+              "value_step": 0.5,
+              "unit": "°C",
+              "label": "occupied_heating_setpoint"
+            },
+            {
+              "type": "enum",
+              "name": "system_mode",
+              "property": "system_mode_l1",
+              "access": 3,
+              "values": [
+                "off",
+                "heat"
+              ],
+              "label": "system_mode"
+            },
+            {
+              "type": "enum",
+              "name": "running_state",
+              "property": "running_state_l1",
+              "access": 1,
+              "values": [
+                "idle",
+                "heat"
+              ],
+              "label": "running_state"
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature_calibration",
+              "property": "local_temperature_calibration_l1",
+              "access": 7,
+              "value_min": -5,
+              "value_max": 5,
+              "label": "local_temperature_calibration"
+            }
+          ],
+          "label": "climate"
+        },
+        {
+          "type": "climate",
+          "name": "climate",
+          "property": "climate_l2",
+          "endpoint": "l2",
+          "access": 7,
+          "features": [
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature_l2",
+              "access": 1,
+              "unit": "°C",
+              "label": "local_temperature"
+            },
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint_l2",
+              "access": 7,
+              "value_min": 5,
+              "value_max": 40,
+              "value_step": 0.5,
+              "unit": "°C",
+              "label": "occupied_heating_setpoint"
+            },
+            {
+              "type": "enum",
+              "name": "system_mode",
+              "property": "system_mode_l2",
+              "access": 3,
+              "values": [
+                "off",
+                "heat"
+              ],
+              "label": "system_mode"
+            },
+            {
+              "type": "enum",
+              "name": "running_state",
+              "property": "running_state_l2",
+              "access": 1,
+              "values": [
+                "idle",
+                "heat"
+              ],
+              "label": "running_state"
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature_calibration",
+              "property": "local_temperature_calibration_l2",
+              "access": 7,
+              "value_min": -5,
+              "value_max": 5,
+              "label": "local_temperature_calibration"
+            }
+          ],
+          "label": "climate"
+        },
+        {
+          "type": "numeric",
+          "name": "current",
+          "property": "current_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "unit": "A",
+          "label": "current"
+        },
+        {
+          "type": "numeric",
+          "name": "current",
+          "property": "current_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "unit": "A",
+          "label": "current"
+        },
+        {
+          "type": "numeric",
+          "name": "power",
+          "property": "power_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "unit": "W",
+          "label": "power"
+        },
+        {
+          "type": "numeric",
+          "name": "power",
+          "property": "power_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "unit": "W",
+          "label": "power"
+        },
+        {
+          "type": "numeric",
+          "name": "energy",
+          "property": "energy_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "unit": "kWh",
+          "label": "energy"
+        },
+        {
+          "type": "numeric",
+          "name": "energy",
+          "property": "energy_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "unit": "kWh",
+          "label": "energy"
+        },
+        {
+          "type": "numeric",
+          "name": "hysteresis",
+          "property": "hysteresis_l1",
+          "endpoint": "l1",
+          "access": 7,
+          "value_min": 0,
+          "value_max": 10,
+          "value_step": 0.1,
+          "label": "hysteresis"
+        },
+        {
+          "type": "numeric",
+          "name": "hysteresis",
+          "property": "hysteresis_l2",
+          "endpoint": "l2",
+          "access": 7,
+          "value_min": 0,
+          "value_max": 10,
+          "value_step": 0.1,
+          "label": "hysteresis"
+        },
+        {
+          "type": "numeric",
+          "name": "correction",
+          "property": "correction_l1",
+          "endpoint": "l1",
+          "access": 7,
+          "value_min": -10,
+          "value_max": 10,
+          "value_step": 0.1,
+          "label": "correction"
+        },
+        {
+          "type": "numeric",
+          "name": "correction",
+          "property": "correction_l2",
+          "endpoint": "l2",
+          "access": 7,
+          "value_min": -10,
+          "value_max": 10,
+          "value_step": 0.1,
+          "label": "correction"
+        },
+        {
+          "type": "enum",
+          "name": "sensor_type",
+          "property": "sensor_type_l1",
+          "endpoint": "l1",
+          "access": 3,
+          "values": [
+            "air",
+            "floor"
+          ],
+          "label": "sensor_type"
+        },
+        {
+          "type": "enum",
+          "name": "sensor_type",
+          "property": "sensor_type_l2",
+          "endpoint": "l2",
+          "access": 3,
+          "values": [
+            "air",
+            "floor"
+          ],
+          "label": "sensor_type"
+        },
+        {
+          "type": "binary",
+          "name": "fault_overcurrent",
+          "property": "fault_overcurrent_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "label": "fault_overcurrent",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "type": "binary",
+          "name": "fault_overcurrent",
+          "property": "fault_overcurrent_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "label": "fault_overcurrent",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "type": "binary",
+          "name": "recovery",
+          "property": "recovery",
+          "access": 3,
+          "value_on": "ON",
+          "value_off": "OFF",
+          "label": "recovery"
+        }
+      ],
+      "configs": [
+        {
+          "topic": "number/0x1020bafffef50ee8/local_temperature_calibration_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l1/set/local_temperature_calibration_l1",
+            "default_entity_id": "number.термостат_спальная/детская_local_temperature_calibration_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "temperature_delta",
+            "entity_category": "config",
+            "max": 5,
+            "min": -5,
+            "object_id": "термостат_спальная/детская_local_temperature_calibration_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_local_temperature_calibration_l1_zigbee2mqtt",
+            "value_template": "{% if \"local_temperature_calibration_l1\" in value_json %}{{ value_json[\"local_temperature_calibration_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/local_temperature_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_local_temperature_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "temperature",
+            "object_id": "термостат_спальная/детская_local_temperature_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_local_temperature_l1_zigbee2mqtt",
+            "unit_of_measurement": "°C",
+            "value_template": "{% if \"local_temperature_l1\" in value_json %}{{ value_json[\"local_temperature_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "climate/0x1020bafffef50ee8/climate_l1/config",
+          "payload": {
+            "action_template": "{% if \"running_state_l1\" in value_json %}{% set values = {None:None,'idle':'idle','heat':'heating','cool':'cooling','fan_only':'fan'} %}{{ values[value_json[\"running_state_l1\"]] }}{% endif %}",
+            "action_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "current_temperature_template": "{% if \"local_temperature_l1\" in value_json %}{{ value_json[\"local_temperature_l1\"] }}{% endif %}",
+            "current_temperature_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "default_entity_id": "climate.термостат_спальная/детская_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max_temp": "40",
+            "min_temp": "5",
+            "mode_command_topic": "zigbee2mqtt/Термостат спальная/детская/l1/set/system_mode",
+            "mode_state_template": "{% if \"system_mode_l1\" in value_json %}{{ value_json[\"system_mode_l1\"] }}{% endif %}",
+            "mode_state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "modes": [
+              "off",
+              "heat"
+            ],
+            "name": "L1",
+            "object_id": "термостат_спальная/детская_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "temp_step": 0.5,
+            "temperature_command_topic": "zigbee2mqtt/Термостат спальная/детская/l1/set/occupied_heating_setpoint",
+            "temperature_state_template": "{% if \"occupied_heating_setpoint_l1\" in value_json %}{{ value_json[\"occupied_heating_setpoint_l1\"] }}{% endif %}",
+            "temperature_state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "temperature_unit": "C",
+            "unique_id": "0x1020bafffef50ee8_climate_l1_zigbee2mqtt"
+          }
+        },
+        {
+          "topic": "number/0x1020bafffef50ee8/local_temperature_calibration_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l2/set/local_temperature_calibration_l2",
+            "default_entity_id": "number.термостат_спальная/детская_local_temperature_calibration_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "temperature_delta",
+            "entity_category": "config",
+            "max": 5,
+            "min": -5,
+            "object_id": "термостат_спальная/детская_local_temperature_calibration_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_local_temperature_calibration_l2_zigbee2mqtt",
+            "value_template": "{% if \"local_temperature_calibration_l2\" in value_json %}{{ value_json[\"local_temperature_calibration_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/local_temperature_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_local_temperature_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "temperature",
+            "object_id": "термостат_спальная/детская_local_temperature_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_local_temperature_l2_zigbee2mqtt",
+            "unit_of_measurement": "°C",
+            "value_template": "{% if \"local_temperature_l2\" in value_json %}{{ value_json[\"local_temperature_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "climate/0x1020bafffef50ee8/climate_l2/config",
+          "payload": {
+            "action_template": "{% if \"running_state_l2\" in value_json %}{% set values = {None:None,'idle':'idle','heat':'heating','cool':'cooling','fan_only':'fan'} %}{{ values[value_json[\"running_state_l2\"]] }}{% endif %}",
+            "action_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "current_temperature_template": "{% if \"local_temperature_l2\" in value_json %}{{ value_json[\"local_temperature_l2\"] }}{% endif %}",
+            "current_temperature_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "default_entity_id": "climate.термостат_спальная/детская_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max_temp": "40",
+            "min_temp": "5",
+            "mode_command_topic": "zigbee2mqtt/Термостат спальная/детская/l2/set/system_mode",
+            "mode_state_template": "{% if \"system_mode_l2\" in value_json %}{{ value_json[\"system_mode_l2\"] }}{% endif %}",
+            "mode_state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "modes": [
+              "off",
+              "heat"
+            ],
+            "name": "L2",
+            "object_id": "термостат_спальная/детская_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "temp_step": 0.5,
+            "temperature_command_topic": "zigbee2mqtt/Термостат спальная/детская/l2/set/occupied_heating_setpoint",
+            "temperature_state_template": "{% if \"occupied_heating_setpoint_l2\" in value_json %}{{ value_json[\"occupied_heating_setpoint_l2\"] }}{% endif %}",
+            "temperature_state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "temperature_unit": "C",
+            "unique_id": "0x1020bafffef50ee8_climate_l2_zigbee2mqtt"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/current_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_current_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "current",
+            "enabled_by_default": true,
+            "object_id": "термостат_спальная/детская_current_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_current_l1_zigbee2mqtt",
+            "unit_of_measurement": "A",
+            "value_template": "{% if \"current_l1\" in value_json %}{{ value_json[\"current_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/current_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_current_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "current",
+            "enabled_by_default": true,
+            "object_id": "термостат_спальная/детская_current_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_current_l2_zigbee2mqtt",
+            "unit_of_measurement": "A",
+            "value_template": "{% if \"current_l2\" in value_json %}{{ value_json[\"current_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/power_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_power_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "power",
+            "enabled_by_default": true,
+            "object_id": "термостат_спальная/детская_power_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_power_l1_zigbee2mqtt",
+            "unit_of_measurement": "W",
+            "value_template": "{% if \"power_l1\" in value_json %}{{ value_json[\"power_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/power_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_power_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "power",
+            "enabled_by_default": true,
+            "object_id": "термостат_спальная/детская_power_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "measurement",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_power_l2_zigbee2mqtt",
+            "unit_of_measurement": "W",
+            "value_template": "{% if \"power_l2\" in value_json %}{{ value_json[\"power_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/energy_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_energy_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "energy",
+            "enabled_by_default": true,
+            "object_id": "термостат_спальная/детская_energy_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "total_increasing",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_energy_l1_zigbee2mqtt",
+            "unit_of_measurement": "kWh",
+            "value_template": "{% if \"energy_l1\" in value_json %}{{ value_json[\"energy_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "sensor/0x1020bafffef50ee8/energy_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "sensor.термостат_спальная/детская_energy_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "device_class": "energy",
+            "enabled_by_default": true,
+            "object_id": "термостат_спальная/детская_energy_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_class": "total_increasing",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_energy_l2_zigbee2mqtt",
+            "unit_of_measurement": "kWh",
+            "value_template": "{% if \"energy_l2\" in value_json %}{{ value_json[\"energy_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "number/0x1020bafffef50ee8/hysteresis_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l1/set/hysteresis_l1",
+            "default_entity_id": "number.термостат_спальная/детская_hysteresis_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max": 10,
+            "min": 0,
+            "name": "hysteresis l1",
+            "object_id": "термостат_спальная/детская_hysteresis_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "step": 0.1,
+            "unique_id": "0x1020bafffef50ee8_hysteresis_l1_zigbee2mqtt",
+            "value_template": "{% if \"hysteresis_l1\" in value_json %}{{ value_json[\"hysteresis_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "number/0x1020bafffef50ee8/hysteresis_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l2/set/hysteresis_l2",
+            "default_entity_id": "number.термостат_спальная/детская_hysteresis_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max": 10,
+            "min": 0,
+            "name": "hysteresis l2",
+            "object_id": "термостат_спальная/детская_hysteresis_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "step": 0.1,
+            "unique_id": "0x1020bafffef50ee8_hysteresis_l2_zigbee2mqtt",
+            "value_template": "{% if \"hysteresis_l2\" in value_json %}{{ value_json[\"hysteresis_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "number/0x1020bafffef50ee8/correction_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l1/set/correction_l1",
+            "default_entity_id": "number.термостат_спальная/детская_correction_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max": 10,
+            "min": -10,
+            "name": "correction l1",
+            "object_id": "термостат_спальная/детская_correction_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "step": 0.1,
+            "unique_id": "0x1020bafffef50ee8_correction_l1_zigbee2mqtt",
+            "value_template": "{% if \"correction_l1\" in value_json %}{{ value_json[\"correction_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "number/0x1020bafffef50ee8/correction_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l2/set/correction_l2",
+            "default_entity_id": "number.термостат_спальная/детская_correction_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "max": 10,
+            "min": -10,
+            "name": "correction l2",
+            "object_id": "термостат_спальная/детская_correction_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "step": 0.1,
+            "unique_id": "0x1020bafffef50ee8_correction_l2_zigbee2mqtt",
+            "value_template": "{% if \"correction_l2\" in value_json %}{{ value_json[\"correction_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "select/0x1020bafffef50ee8/sensor_type_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l1/set/sensor_type_l1",
+            "default_entity_id": "select.термостат_спальная/детская_sensor_type_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "sensor_type l1",
+            "object_id": "термостат_спальная/детская_sensor_type_l1",
+            "options": [
+              "air",
+              "floor"
+            ],
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_sensor_type_l1_zigbee2mqtt",
+            "value_template": "{% if \"sensor_type_l1\" in value_json %}{{ value_json[\"sensor_type_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "select/0x1020bafffef50ee8/sensor_type_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/l2/set/sensor_type_l2",
+            "default_entity_id": "select.термостат_спальная/детская_sensor_type_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "sensor_type l2",
+            "object_id": "термостат_спальная/детская_sensor_type_l2",
+            "options": [
+              "air",
+              "floor"
+            ],
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_sensor_type_l2_zigbee2mqtt",
+            "value_template": "{% if \"sensor_type_l2\" in value_json %}{{ value_json[\"sensor_type_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "binary_sensor/0x1020bafffef50ee8/fault_overcurrent_l1/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "binary_sensor.термостат_спальная/детская_fault_overcurrent_l1",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "fault_overcurrent l1",
+            "object_id": "термостат_спальная/детская_fault_overcurrent_l1",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "payload_off": false,
+            "payload_on": true,
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_fault_overcurrent_l1_zigbee2mqtt",
+            "value_template": "{% if \"fault_overcurrent_l1\" in value_json %}{{ value_json[\"fault_overcurrent_l1\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "binary_sensor/0x1020bafffef50ee8/fault_overcurrent_l2/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "default_entity_id": "binary_sensor.термостат_спальная/детская_fault_overcurrent_l2",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "fault_overcurrent l2",
+            "object_id": "термостат_спальная/детская_fault_overcurrent_l2",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "payload_off": false,
+            "payload_on": true,
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_fault_overcurrent_l2_zigbee2mqtt",
+            "value_template": "{% if \"fault_overcurrent_l2\" in value_json %}{{ value_json[\"fault_overcurrent_l2\"] }}{% endif %}"
+          }
+        },
+        {
+          "topic": "switch/0x1020bafffef50ee8/switch_recovery/config",
+          "payload": {
+            "availability": [
+              {
+                "topic": "zigbee2mqtt/bridge/state",
+                "value_template": "{{ value_json.state }}"
+              }
+            ],
+            "command_topic": "zigbee2mqtt/Термостат спальная/детская/set/recovery",
+            "default_entity_id": "switch.термостат_спальная/детская_recovery",
+            "device": {
+              "identifiers": [
+                "zigbee2mqtt_0x1020bafffef50ee8"
+              ],
+              "manufacturer": "Lytko",
+              "model": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+              "model_id": "L101Ze.v2-TT",
+              "name": "Термостат спальная/детская",
+              "sw_version": "Zigbee2MQTT 0.1.0",
+              "via_device": "zigbee2mqtt_bridge_0x00124b0024c16b95"
+            },
+            "name": "recovery",
+            "object_id": "термостат_спальная/детская_recovery",
+            "origin": {
+              "name": "Zigbee2MQTT",
+              "sw": "0.1.0",
+              "url": "https://www.zigbee2mqtt.io"
+            },
+            "payload_off": "OFF",
+            "payload_on": "ON",
+            "state_topic": "zigbee2mqtt/Термостат спальная/детская",
+            "unique_id": "0x1020bafffef50ee8_switch_recovery_zigbee2mqtt",
+            "value_template": "{% if \"recovery\" in value_json %}{{ value_json[\"recovery\"] }}{% endif %}"
+          }
+        }
+      ]
+    }
+  }
+}

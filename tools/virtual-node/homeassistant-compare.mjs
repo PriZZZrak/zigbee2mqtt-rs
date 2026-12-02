@@ -1,18 +1,20 @@
-// Compare upstream HomeAssistant getConfigs() with retained Rust discovery.
+// Compare upstream HomeAssistant `discover()` output with retained Rust
+// discovery.
 //
 // Usage:
-//   node tools/virtual-node/homeassistant-compare.mjs node-ha.json retained.txt
+//   node tools/virtual-node/homeassistant-compare.mjs node-ha.json retained.txt [--json]
 //
-// retained.txt is `mosquitto_sub -v -t 'homeassistant/#'` output. Compares
-// type/object_id, friendly name, command prefixes/postfixes and templates.
-// Extra Rust-only last_seen/linkquality topics are reported but not fatal.
+// `retained.txt` is `mosquitto_sub -v -t 'homeassistant/#'` output. Every
+// upstream topic must exist in Rust with byte-equivalent JSON after key
+// ordering is normalised. Rust-only `linkquality`/`last_seen` entities are
+// reported as known extras; any other extra entity is a difference.
 
 import {readFileSync} from "node:fs";
 
 const nodePath = process.argv[2];
 const retainedPath = process.argv[3];
 if (!nodePath || !retainedPath) {
-    console.error("usage: homeassistant-compare.mjs node-ha.json retained.txt");
+    console.error("usage: homeassistant-compare.mjs node-ha.json retained.txt [--json]");
     process.exit(2);
 }
 const oracle = JSON.parse(readFileSync(nodePath, "utf8"));
@@ -22,77 +24,77 @@ for (const line of readFileSync(retainedPath, "utf8").split("\n")) {
     if (index < 0) continue;
     const topic = line.slice(0, index);
     const payload = line.slice(index + 1);
-    if (topic.startsWith("homeassistant/") && topic.endsWith("/config")) {
-        try { retained.set(topic, JSON.parse(payload)); } catch {}
+    if (!topic.startsWith("homeassistant/") || !topic.endsWith("/config")) continue;
+    try {
+        retained.set(topic, JSON.parse(payload));
+    } catch {
+        // A non-JSON retained payload is reported as a missing config below.
     }
 }
 const ignoredExtra = new Set(["linkquality", "last_seen"]);
-const fields = [
-    "name",
-    "value_template",
-    "payload_on",
-    "payload_off",
-    "device_class",
-    "entity_category",
-    "options",
-];
-function baseTopic(device) {
-    return `zigbee2mqtt/${device.friendly_name ?? device.ieee}`;
+const report = {format: "z2m-homeassistant-diff/2", compared: 0, missing: [], extra: [], mismatches: []};
+
+function walk(expected, actual, path, context, wantedOnly) {
+    if (wantedOnly) {
+        // Only compare keys the upstream oracle actually set.
+        const keys = new Set([...Object.keys(expected ?? {}), ...Object.keys(actual ?? {})]);
+        for (const key of keys) {
+            if (!(key in (expected ?? {}))) continue;
+            walk(expected[key], actual?.[key], `${path}.${key}`, context, false);
+        }
+        return;
+    }
+    if (JSON.stringify(expected) === JSON.stringify(actual)) return;
+    const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
+    if (isObject(expected) && isObject(actual)) {
+        const keys = new Set([...Object.keys(expected), ...Object.keys(actual)]);
+        for (const key of keys) walk(expected[key], actual[key], `${path}.${key}`, context, false);
+        return;
+    }
+    report.mismatches.push({...context, field: path.replace(/^\./, ""), node: expected ?? null, rust: actual ?? null});
 }
-function expectedCommand(device, payload) {
-    if (payload.command_topic !== true) return payload.command_topic ?? null;
-    const prefix = payload.command_topic_prefix ? `${payload.command_topic_prefix}/` : "";
-    const postfix = payload.command_topic_postfix ? `/${payload.command_topic_postfix}` : "";
-    return `${baseTopic(device)}/${prefix}set${postfix}`;
-}
-function expectedState(device, payload) {
-    if (payload.state_topic === false) return null;
-    if (payload.state_topic_postfix) return `${baseTopic(device)}/${payload.state_topic_postfix}`;
-    return baseTopic(device);
-}
-const report = {format: "z2m-homeassistant-diff/1", compared: 0, missing: [], extra: [], mismatches: []};
+
 for (const [ieee, device] of Object.entries(oracle.devices)) {
     const expectedTopics = new Set();
-    for (const config of device.configs) {
-        const topic = `homeassistant/${config.type}/${ieee}/${config.object_id}/config`;
+    for (const entry of device.configs) {
+        const topic = `homeassistant/${entry.topic}`;
         expectedTopics.add(topic);
         const actual = retained.get(topic);
         if (!actual) {
-            report.missing.push({ieee, type: config.type, object_id: config.object_id});
+            report.missing.push({ieee, topic});
             continue;
         }
         report.compared += 1;
-        for (const field of fields) {
-            const left = config.discovery_payload[field];
-            const right = actual[field];
-            if (JSON.stringify(left) !== JSON.stringify(right)) {
-                report.mismatches.push({
-                    ieee, type: config.type, object_id: config.object_id, field,
-                    node: left === undefined ? null : left,
-                    rust: right === undefined ? null : right,
-                });
-            }
-        }
-        const command = expectedCommand(device, config.discovery_payload);
-        if (command && JSON.stringify(command) !== JSON.stringify(actual.command_topic)) {
-            report.mismatches.push({ieee, type: config.type, object_id: config.object_id, field: "command_topic", node: command, rust: actual.command_topic ?? null});
-        }
-        const state = expectedState(device, config.discovery_payload);
-        const actualState = actual.state_topic === undefined ? null : actual.state_topic;
-        if (JSON.stringify(state) !== JSON.stringify(actualState)) {
-            report.mismatches.push({ieee, type: config.type, object_id: config.object_id, field: "state_topic", node: state, rust: actualState});
-        }
+        const objectId = topic.split("/")[3] ?? "";
+        walk(entry.payload, actual, "", {ieee, topic, object_id: objectId}, false);
     }
     for (const topic of retained.keys()) {
         if (!topic.includes(`/${ieee}/`) || expectedTopics.has(topic)) continue;
-        const object_id = topic.split("/")[3] ?? "";
-        const config = retained.get(topic);
-        const item = {ieee, topic, object_id, name: config?.name ?? null};
-        if (ignoredExtra.has(object_id)) report.extra.push({...item, ignored: true});
+        const objectId = topic.split("/")[3] ?? "";
+        const payload = retained.get(topic);
+        const item = {ieee, topic, object_id: objectId, name: payload?.name ?? null};
+        if (ignoredExtra.has(objectId)) report.extra.push({...item, ignored: true});
         else report.extra.push({...item, ignored: false});
     }
 }
-report.verdict = report.missing.length === 0 && report.mismatches.length === 0 &&
-    report.extra.every((entry) => entry.ignored) ? "MATCH" : "DIFF";
-console.log(JSON.stringify(report, null, 2));
+report.verdict =
+    report.missing.length === 0 &&
+    report.mismatches.length === 0 &&
+    report.extra.every((entry) => entry.ignored)
+        ? "MATCH"
+        : "DIFF";
+if (!process.argv.includes("--json")) {
+    console.log(JSON.stringify(report, null, 2));
+} else {
+    console.log(
+        `${report.verdict}: compared=${report.compared} missing=${report.missing.length} ` +
+            `mismatches=${report.mismatches.length} ` +
+            `extra=${report.extra.filter((entry) => !entry.ignored).length}`,
+    );
+    for (const item of report.mismatches.slice(0, 40)) {
+        console.log(
+            `${item.topic} ${item.field}: node=${JSON.stringify(item.node)} rust=${JSON.stringify(item.rust)}`,
+        );
+    }
+}
 process.exitCode = report.verdict === "MATCH" ? 0 : 1;

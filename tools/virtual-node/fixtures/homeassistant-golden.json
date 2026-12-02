@@ -1,0 +1,511 @@
+{
+  "format": "z2m-homeassistant-fixture/2",
+  "devices": [
+    {
+      "ieee": "0x0017880104e45519",
+      "friendly_name": "lamp",
+      "model": "TEST",
+      "vendor": "Acme",
+      "description": "Test device",
+      "exposes": [
+        {
+          "type": "numeric",
+          "name": "temperature",
+          "property": "temperature",
+          "access": 1
+        },
+        {
+          "type": "numeric",
+          "name": "humidity",
+          "property": "humidity",
+          "access": 1
+        },
+        {
+          "type": "binary",
+          "name": "contact",
+          "property": "contact",
+          "access": 1
+        },
+        {
+          "type": "enum",
+          "name": "mode",
+          "property": "mode",
+          "access": 3,
+          "values": [
+            "auto",
+            "manual"
+          ]
+        },
+        {
+          "type": "binary",
+          "name": "power",
+          "property": "power",
+          "access": 3,
+          "value_on": "ON",
+          "value_off": "OFF"
+        },
+        {
+          "type": "text",
+          "name": "note",
+          "property": "note",
+          "access": 3,
+          "label": "Note"
+        },
+        {
+          "type": "composite",
+          "name": "warning",
+          "property": "warning",
+          "access": 2,
+          "features": [
+            {
+              "type": "enum",
+              "name": "mode",
+              "property": "mode",
+              "access": 2,
+              "values": [
+                "stop",
+                "emergency",
+                "fire"
+              ]
+            },
+            {
+              "type": "enum",
+              "name": "level",
+              "property": "level",
+              "access": 2,
+              "values": [
+                "low",
+                "high"
+              ]
+            },
+            {
+              "type": "numeric",
+              "name": "duration",
+              "property": "duration",
+              "access": 2
+            }
+          ]
+        },
+        {
+          "type": "climate",
+          "name": "climate",
+          "property": "climate",
+          "access": 7,
+          "features": [
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature",
+              "access": 1
+            },
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint",
+              "access": 7,
+              "value_min": 5,
+              "value_max": 30,
+              "value_step": 0.5
+            },
+            {
+              "type": "enum",
+              "name": "system_mode",
+              "property": "system_mode",
+              "access": 3,
+              "values": [
+                "off",
+                "heat",
+                "sleep"
+              ]
+            },
+            {
+              "type": "enum",
+              "name": "running_state",
+              "property": "running_state",
+              "access": 1,
+              "values": [
+                "idle",
+                "heat"
+              ]
+            },
+            {
+              "type": "enum",
+              "name": "fan_mode",
+              "property": "fan_mode",
+              "access": 3,
+              "values": [
+                "low",
+                "auto"
+              ]
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature_calibration",
+              "property": "local_temperature_calibration",
+              "access": 7,
+              "value_min": -5,
+              "value_max": 5
+            }
+          ]
+        },
+        {
+          "type": "light",
+          "name": "light",
+          "property": "light",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7
+            },
+            {
+              "type": "numeric",
+              "name": "brightness",
+              "property": "brightness",
+              "access": 7
+            },
+            {
+              "type": "numeric",
+              "name": "color_temp",
+              "property": "color_temp",
+              "access": 7
+            }
+          ]
+        },
+        {
+          "type": "cover",
+          "name": "cover",
+          "property": "cover",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7
+            },
+            {
+              "type": "numeric",
+              "name": "position",
+              "property": "position",
+              "access": 7
+            }
+          ]
+        },
+        {
+          "type": "lock",
+          "name": "lock",
+          "property": "lock",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7
+            }
+          ]
+        },
+        {
+          "type": "fan",
+          "name": "fan",
+          "property": "fan",
+          "access": 7,
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "fan_state",
+              "access": 7
+            },
+            {
+              "type": "enum",
+              "name": "mode",
+              "property": "fan_mode",
+              "access": 7,
+              "values": [
+                "off",
+                "low",
+                "high",
+                "auto"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "numeric",
+          "name": "effect_speed",
+          "property": "effect_speed",
+          "access": 7,
+          "value_min": 0,
+          "value_max": 255
+        },
+        {
+          "type": "numeric",
+          "name": "voltage",
+          "property": "voltage",
+          "access": 1,
+          "category": "diagnostic",
+          "unit": "mV",
+          "homeassistant": {
+            "deviceClass": "voltage",
+            "entityCategory": "diagnostic",
+            "enabledByDefault": false,
+            "icon": "mdi:flash"
+          }
+        }
+      ]
+    },
+    {
+      "ieee": "0x1020bafffef50ee8",
+      "friendly_name": "Термостат спальная/детская",
+      "model": "L101Ze.v2-TT",
+      "vendor": "Lytko",
+      "description": "Термостат тёплого пола Lytko 101 NS, 2 канала, Zigbee",
+      "exposes": [
+        {
+          "type": "climate",
+          "name": "climate",
+          "property": "climate_l1",
+          "endpoint": "l1",
+          "access": 7,
+          "features": [
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature_l1",
+              "access": 1,
+              "unit": "°C"
+            },
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint_l1",
+              "access": 7,
+              "value_min": 5,
+              "value_max": 40,
+              "value_step": 0.5,
+              "unit": "°C"
+            },
+            {
+              "type": "enum",
+              "name": "system_mode",
+              "property": "system_mode_l1",
+              "access": 3,
+              "values": [
+                "off",
+                "heat"
+              ]
+            },
+            {
+              "type": "enum",
+              "name": "running_state",
+              "property": "running_state_l1",
+              "access": 1,
+              "values": [
+                "idle",
+                "heat"
+              ]
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature_calibration",
+              "property": "local_temperature_calibration_l1",
+              "access": 7,
+              "value_min": -5,
+              "value_max": 5
+            }
+          ]
+        },
+        {
+          "type": "climate",
+          "name": "climate",
+          "property": "climate_l2",
+          "endpoint": "l2",
+          "access": 7,
+          "features": [
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature_l2",
+              "access": 1,
+              "unit": "°C"
+            },
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint_l2",
+              "access": 7,
+              "value_min": 5,
+              "value_max": 40,
+              "value_step": 0.5,
+              "unit": "°C"
+            },
+            {
+              "type": "enum",
+              "name": "system_mode",
+              "property": "system_mode_l2",
+              "access": 3,
+              "values": [
+                "off",
+                "heat"
+              ]
+            },
+            {
+              "type": "enum",
+              "name": "running_state",
+              "property": "running_state_l2",
+              "access": 1,
+              "values": [
+                "idle",
+                "heat"
+              ]
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature_calibration",
+              "property": "local_temperature_calibration_l2",
+              "access": 7,
+              "value_min": -5,
+              "value_max": 5
+            }
+          ]
+        },
+        {
+          "type": "numeric",
+          "name": "current",
+          "property": "current_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "unit": "A"
+        },
+        {
+          "type": "numeric",
+          "name": "current",
+          "property": "current_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "unit": "A"
+        },
+        {
+          "type": "numeric",
+          "name": "power",
+          "property": "power_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "unit": "W"
+        },
+        {
+          "type": "numeric",
+          "name": "power",
+          "property": "power_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "unit": "W"
+        },
+        {
+          "type": "numeric",
+          "name": "energy",
+          "property": "energy_l1",
+          "endpoint": "l1",
+          "access": 1,
+          "unit": "kWh"
+        },
+        {
+          "type": "numeric",
+          "name": "energy",
+          "property": "energy_l2",
+          "endpoint": "l2",
+          "access": 1,
+          "unit": "kWh"
+        },
+        {
+          "type": "numeric",
+          "name": "hysteresis",
+          "property": "hysteresis_l1",
+          "endpoint": "l1",
+          "access": 7,
+          "value_min": 0,
+          "value_max": 10,
+          "value_step": 0.1
+        },
+        {
+          "type": "numeric",
+          "name": "hysteresis",
+          "property": "hysteresis_l2",
+          "endpoint": "l2",
+          "access": 7,
+          "value_min": 0,
+          "value_max": 10,
+          "value_step": 0.1
+        },
+        {
+          "type": "numeric",
+          "name": "correction",
+          "property": "correction_l1",
+          "endpoint": "l1",
+          "access": 7,
+          "value_min": -10,
+          "value_max": 10,
+          "value_step": 0.1
+        },
+        {
+          "type": "numeric",
+          "name": "correction",
+          "property": "correction_l2",
+          "endpoint": "l2",
+          "access": 7,
+          "value_min": -10,
+          "value_max": 10,
+          "value_step": 0.1
+        },
+        {
+          "type": "enum",
+          "name": "sensor_type",
+          "property": "sensor_type_l1",
+          "endpoint": "l1",
+          "access": 3,
+          "values": [
+            "air",
+            "floor"
+          ]
+        },
+        {
+          "type": "enum",
+          "name": "sensor_type",
+          "property": "sensor_type_l2",
+          "endpoint": "l2",
+          "access": 3,
+          "values": [
+            "air",
+            "floor"
+          ]
+        },
+        {
+          "type": "binary",
+          "name": "fault_overcurrent",
+          "property": "fault_overcurrent_l1",
+          "endpoint": "l1",
+          "access": 1
+        },
+        {
+          "type": "binary",
+          "name": "fault_overcurrent",
+          "property": "fault_overcurrent_l2",
+          "endpoint": "l2",
+          "access": 1
+        },
+        {
+          "type": "binary",
+          "name": "recovery",
+          "property": "recovery",
+          "access": 3,
+          "value_on": "ON",
+          "value_off": "OFF"
+        }
+      ]
+    }
+  ]
+}

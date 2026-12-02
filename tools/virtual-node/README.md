@@ -17,6 +17,24 @@ cases, provide your local copy with `--external` (or `EXTERNAL_CONVERTER`
 for `differential.sh` and `selftest.sh`). Package-only fixtures do not need
 an external converter.
 
+## Home Assistant discovery
+
+`homeassistant-oracle.mjs` runs the pinned upstream
+`HomeAssistant.discover()` against converter definitions or raw expose
+fixtures and captures the final MQTT discovery payloads. It does not start
+MQTT, a coordinator, Home Assistant or a serial port.
+
+- `homeassistant-gate.sh --update` regenerates the committed golden fixture;
+  `--check` verifies it is current.
+- `homeassistant-gate.sh` runs the Rust full-payload comparison.
+- `homeassistant-gate.sh --live retained.txt` compares the real Lytko/SZ-T04
+  fixture with retained discovery topics collected by
+  `mosquitto_sub -v -t 'homeassistant/#'`.
+
+The golden fixture includes both a single-endpoint entity set and the
+two-channel Lytko `_l1/_l2` layout, so multi-endpoint regressions fail the
+normal Rust test suite.
+
 ## Flow
 
 1. User reports wrong behaviour.

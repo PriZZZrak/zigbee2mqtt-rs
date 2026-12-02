@@ -18,10 +18,15 @@ Routerich Lytko/SZ-T04 discovery output.
 | 8 | Fan percentage command and siren tone templates used unquoted Jinja defaults | valid quoted defaults |
 | 9 | Select had no `state_topic: false` for a SET-only enum | set state topic from STATE access (`homeassistant.ts:1341-1361`) |
 | 10 | Converter cache lived under `/var/lib` (tmpfs) and vanished on reboot | persistent `/etc/zigbee2mqtt-rs/state` (service init) |
+| 11 | Climate action template used bare Jinja keys (`idle:idle`), which resolves to undefined variables | quoted mapping (`'idle':'idle'`, `'heat':'heating'`) |
+| 12 | Numeric bounds/steps serialized as `5.0` while upstream JavaScript emits `5` | canonicalise integral numbers in discovery payloads |
+| 13 | `max_mireds`/`min_mireds` were omitted when a colour-temperature expose had no bounds | emit `null`, matching `Math.min(...[])`/`Math.max(...[])` |
+| 14 | Bridge discovery used `0x<coordinator>` as the topic key and `bridge_*` object ids | encoded-base key, `zigbee2mqtt_bridge_*` object ids and `bridge_<ieee>_*` unique ids |
+| 15 | Group discovery used `group_<id>` topics and `zigbee2mqtt_group_<id>` identifiers | encoded-base `<encoded>_<id>` topics and identifiers |
 
 ## Verified on Routerich
 
-- `zigbee2mqtt-rs 0.1.0-rc8-r1`, commit `d0dc639`.
+- `zigbee2mqtt-rs 0.1.0-rc9-r1`, commit `8172edf`; rc10 adds the fixes below.
 - L101Ze.v2-TT: 37 retained discovery topics, including
   `sensor.local_temperature_l1/l2`, `current_l1/l2`, `power_l1/l2`,
   `energy_l1/l2`, `hysteresis_l1/l2`, `correction_l1/l2`,
@@ -29,27 +34,53 @@ Routerich Lytko/SZ-T04 discovery output.
   sensor_type_l1/l2 and switch_recovery.
 - L101Ze.v2 and SZ-T04 discovery still present; SZ-T04 cache survives reboot.
 - Binary switch payloads are now `payload_on:"ON"`, `payload_off:"OFF"`.
-- `cargo test -p z2m-rs --test homeassistant`: 60 passed, including a new
-  endpoint-suffix regression test.
+- `cargo test -p z2m-rs --test homeassistant`: 62 passed, including the
+  endpoint-suffix regression test and a full-payload golden test.
 
 ## Oracle and comparator
 
 `tools/virtual-node/homeassistant-oracle.mjs` runs the pinned upstream
-`HomeAssistant.getConfigs()` against real definitions (including the local
-Lytko external converter). `homeassistant-compare.mjs` compares those entries
-with retained Rust discovery topics and reports missing/mismatched
-`type/object_id/name/command_topic/state_topic/templates`.
+`HomeAssistant.discover()` against real converter definitions and raw expose
+fixtures. It captures the final published payloads (object ids, unique ids,
+device/origin, availability and every template), not just the intermediate
+`getConfigs()` entries.
 
-The comparator found the remaining writable-number `entity_category`
-difference (`config` vs `diagnostic`), fixed in rc9. With rc9 the Lytko/SZ-T04
-comparison is expected to be `MATCH`; `last_seen`/`linkquality` are reported as
-known Rust-only extras.
+Two gates use it:
+
+1. **Committed golden fixture.** `tools/virtual-node/fixtures/homeassistant-golden.json`
+   describes a single-endpoint device plus the two-channel Lytko layout.
+   `crates/z2m-rs/tests/fixtures/homeassistant-golden.json` is the upstream
+   output; `cargo test -p z2m-rs --test homeassistant upstream_golden_payloads_match`
+   compares every topic and the complete payload. Regenerate with
+   `tools/virtual-node/homeassistant-gate.sh --update`, verify with `--check`.
+2. **Live retained comparison.**
+   `tools/virtual-node/homeassistant-gate.sh --live retained.txt` runs the
+   oracle for the real Lytko/SZ-T04 fixture and compares it with a
+   `mosquitto_sub -v -t 'homeassistant/#'` capture. Any missing topic, extra
+   entity or field mismatch is a failure. `linkquality`/`last_seen` are the
+   only known Rust-only extras.
+
+The golden test found the action-template quoting, integral-number and
+mireds differences; the live comparator flagged the same action templates on
+rc9, and the upstream bridge/group topic tests exposed the encoded-key and id
+differences. All are fixed in the source that becomes rc10.
+
+## Acceptance rule
+
+A decoded device state or a successful `bridge/state=online` does **not** prove
+Home Assistant parity. Acceptance requires the live comparator to return
+`MATCH`, the golden test to pass, and an HA MQTT-integration reload/restart
+followed by a check that the expected entities exist. Bridge and group
+discovery are covered by exact-payload unit tests.
 
 ## Remaining limits
 
-- No full Node-vs-Rust HA payload differential oracle exists; the audit is a
-  source comparison plus the Rust test suite and live retained topics.
-- Home Assistant may keep previously created entities in its registry after
-  the topic was cleared; reload the MQTT integration/remove stale entities.
-- Device triggers/bridge entities/group discovery are covered by unit tests but
-  not by a per-device live matrix.
+- Home Assistant may keep previously created entities in its registry after a
+  discovery topic changes or is cleared; reload the MQTT integration and remove
+  stale entities manually.
+- The public CI cannot run the upstream oracle because it ships only the
+  pinned `node_modules`, not the zigbee2mqtt `lib/` tree. The committed golden
+  fixture makes the Rust test Node-free; refreshing the golden remains a local
+  maintainer gate.
+- Device triggers are covered by unit tests, not by the live per-device matrix.
+- The local Lytko converter stays out of the public fixture/repo.

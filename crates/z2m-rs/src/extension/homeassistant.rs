@@ -137,6 +137,17 @@ fn endpoint_label(label: &str, endpoint: &Option<String>) -> String {
     }
 }
 
+/// Upstream JavaScript has a single number type, so `JSON.stringify(5)` emits
+/// `5`, never `5.0`. Keep decimal values but canonicalise integral bounds,
+/// steps and colour limits to the same wire form.
+fn number_value(value: f64) -> Value {
+    if value.fract() == 0.0 && value >= i64::MIN as f64 && value <= i64::MAX as f64 {
+        Value::from(value as i64)
+    } else {
+        Value::from(value)
+    }
+}
+
 fn value_text(value: &Value) -> String {
     match value {
         Value::String(value) => value.clone(),
@@ -374,7 +385,7 @@ impl HomeAssistant {
                     }
                     payload.insert("temperature_unit".into(), json!("C"));
                     if let Some(step) = primary.value_step {
-                        payload.insert("temp_step".into(), Value::from(step));
+                        payload.insert("temp_step".into(), number_value(step));
                     }
                     payload.insert("min_temp".into(), Value::String(min.to_string()));
                     payload.insert("max_temp".into(), Value::String(max.to_string()));
@@ -433,7 +444,7 @@ impl HomeAssistant {
                             "action_template".into(),
                             Value::String(state_value_template_body(
                                 property,
-                                &format!("{{% set values = {{None:None,idle:idle,heat:heating,cool:cooling,fan_only:fan}} %}}{{{{ values[value_json[\"{property}\"]] }}}}"),
+                                &format!("{{% set values = {{None:None,'idle':'idle','heat':'heating','cool':'cooling','fan_only':'fan'}} %}}{{{{ values[value_json[\"{property}\"]] }}}}"),
                             )),
                         );
                         let _ = state;
@@ -552,13 +563,13 @@ impl HomeAssistant {
                             number.insert("unit_of_measurement".into(), json!(unit));
                         }
                         if let Some(v) = calibration.value_min {
-                            number.insert("min".into(), Value::from(v));
+                            number.insert("min".into(), number_value(v));
                         }
                         if let Some(v) = calibration.value_max {
-                            number.insert("max".into(), Value::from(v));
+                            number.insert("max".into(), number_value(v));
                         }
                         if let Some(v) = calibration.value_step {
-                            number.insert("step".into(), Value::from(v));
+                            number.insert("step".into(), number_value(v));
                         }
                         entries.push(Entry {
                             r#type: "number".into(),
@@ -596,10 +607,10 @@ impl HomeAssistant {
                             insert_command_prefix(&mut entry, &endpoint);
                             entry.insert("command_topic_postfix".into(), json!(demand.property));
                             if let Some(v) = demand.value_min {
-                                entry.insert("min".into(), Value::from(v));
+                                entry.insert("min".into(), number_value(v));
                             }
                             if let Some(v) = demand.value_max {
-                                entry.insert("max".into(), Value::from(v));
+                                entry.insert("max".into(), number_value(v));
                             }
                             entries.push(Entry {
                                 r#type: "number".into(),
@@ -827,12 +838,16 @@ impl HomeAssistant {
                             .iter()
                             .filter_map(|e| e.value_min)
                             .reduce(f64::max);
-                        if let Some(max) = max {
-                            payload.insert("max_mireds".into(), Value::from(max));
-                        }
-                        if let Some(min) = min {
-                            payload.insert("min_mireds".into(), Value::from(min));
-                        }
+                        // Upstream always writes both keys; `Math.min(...[])`
+                        // and `Math.max(...[])` serialise as `null`.
+                        payload.insert(
+                            "max_mireds".into(),
+                            max.map(number_value).unwrap_or(Value::Null),
+                        );
+                        payload.insert(
+                            "min_mireds".into(),
+                            min.map(number_value).unwrap_or(Value::Null),
+                        );
                     }
 
                     let mut effects: Vec<Value> = Vec::new();
@@ -1163,10 +1178,10 @@ impl HomeAssistant {
                             Value::String("{{ value | default('') }}".to_string()),
                         );
                         if let Some(min) = speed.value_min {
-                            payload.insert("speed_range_min".into(), Value::from(min));
+                            payload.insert("speed_range_min".into(), number_value(min));
                         }
                         if let Some(max) = speed.value_max {
-                            payload.insert("speed_range_max".into(), Value::from(max));
+                            payload.insert("speed_range_max".into(), number_value(max));
                         }
                         payload.insert(
                             "state_value_template".into(),
@@ -1348,7 +1363,7 @@ impl HomeAssistant {
                         payload.insert("unit_of_measurement".into(), Value::String(unit.clone()));
                     }
                     if let Some(step) = expose.value_step {
-                        payload.insert("step".into(), Value::from(step));
+                        payload.insert("step".into(), number_value(step));
                     }
                     let mut lookup_extra = if allows_set {
                         lookup(
@@ -1397,10 +1412,10 @@ impl HomeAssistant {
                     }
                     if allows_set {
                         if let Some(min) = expose.value_min {
-                            payload.insert("min".into(), Value::from(min));
+                            payload.insert("min".into(), number_value(min));
                         }
                         if let Some(max) = expose.value_max {
-                            payload.insert("max".into(), Value::from(max));
+                            payload.insert("max".into(), number_value(max));
                         }
                         entries.push(Entry {
                             r#type: "number".into(),
@@ -1635,7 +1650,11 @@ impl HomeAssistant {
     fn device_payload(&self, entity: &Arc<dyn Entity>) -> Value {
         let mut payload = Map::new();
         let identifier = if entity.is_group() {
-            format!("zigbee2mqtt_group_{}", entity.entity_id().key())
+            format!(
+                "zigbee2mqtt_{}_{}",
+                self.encoded_base_topic(),
+                entity.entity_id().key()
+            )
         } else {
             format!("zigbee2mqtt_{}", entity.entity_id().key())
         };
@@ -1684,11 +1703,23 @@ impl HomeAssistant {
         Value::Object(payload)
     }
 
+    /// Upstream `getEncodedBaseTopic` (`homeassistant.ts:2248-2253`):
+    /// ASCII character codes of `mqtt.base_topic`, used as the discovery key
+    /// prefix for groups and the bridge.
+    fn encoded_base_topic(&self) -> String {
+        self.context.settings_value()["mqtt"]["base_topic"]
+            .as_str()
+            .unwrap_or("zigbee2mqtt")
+            .chars()
+            .map(|character| (character as u32).to_string())
+            .collect()
+    }
+
     fn discovery_topic_for(&self, entry: &Entry, entity: &Arc<dyn Entity>) -> String {
         let key = if entity.is_device() {
             entity.entity_id().key()
         } else {
-            format!("group_{}", entity.entity_id().key())
+            format!("{}_{}", self.encoded_base_topic(), entity.entity_id().key())
         };
         format!("{}/{}/{}/config", entry.r#type, key, entry.object_id)
     }
@@ -2339,12 +2370,15 @@ impl HomeAssistant {
                 }
                 map.insert(
                     "unique_id".into(),
-                    json!(format!("{coordinator_ieee}_{object_id}_{base}")),
+                    json!(format!("bridge_{coordinator_ieee}_{object_id}_{base}")),
                 );
-                map.insert("object_id".into(), json!(format!("bridge_{object_id}")));
+                map.insert(
+                    "object_id".into(),
+                    json!(format!("zigbee2mqtt_bridge_{object_id}")),
+                );
                 map.insert(
                     "default_entity_id".into(),
-                    json!(format!("{kind}.bridge_{object_id}")),
+                    json!(format!("{kind}.zigbee2mqtt_bridge_{object_id}")),
                 );
             }
             self.context
@@ -2352,7 +2386,10 @@ impl HomeAssistant {
                 .lock()
                 .await
                 .publish(
-                    &format!("{kind}/{coordinator_ieee}/{object_id}/config"),
+                    &format!(
+                        "{kind}/{}_{coordinator_ieee}/{object_id}/config",
+                        self.encoded_base_topic()
+                    ),
                     stringify(&payload),
                     MqttPublishOptions {
                         retain: true,

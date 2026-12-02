@@ -25,7 +25,8 @@
         "file": "nous.js",
         "index": 3,
         "model": "TS0601"
-      }
+      },
+      "software_build_id": "Zigbee module: 1.0.8, MCU module: 1.0.0"
     }
   ]
 }
