@@ -1229,6 +1229,33 @@ impl Bridge {
             .await;
     }
 
+    /// Upstream `ExternalJSExtension.publishExternalJS()`
+    /// (`externalJS.ts:224-229`): Windfront's dev console reads retained
+    /// `bridge/converters` / `bridge/extensions` arrays of `{name, code}`.
+    async fn publish_external_js(&self) {
+        let base = crate::util::data::get_path();
+        for (directory, topic) in [
+            ("external_converters", "bridge/converters"),
+            ("external_extensions", "bridge/extensions"),
+        ] {
+            let payload = external_js_payload(&base.join(directory));
+            self.context
+                .mqtt
+                .lock()
+                .await
+                .publish(
+                    topic,
+                    stringify(&payload),
+                    MqttPublishOptions {
+                        retain: true,
+                        skip_log: true,
+                        ..Default::default()
+                    },
+                )
+                .await;
+        }
+    }
+
     /// Upstream `getDefinitionPayload` (`bridge.ts:928-956`).
     pub fn get_definition_payload(&self, device: &Arc<crate::model::Device>) -> Value {
         let Some(definition) = device.definition() else {
@@ -1439,6 +1466,7 @@ impl Extension for Bridge {
             self.publish_devices().await;
             self.publish_groups().await;
             self.publish_definitions().await;
+            self.publish_external_js().await;
 
             let bus = self.context.event_bus.clone();
             let this = self.clone();
@@ -1575,4 +1603,26 @@ impl Bridge {
             _ => {}
         }
     }
+}
+
+/// Upstream `getFiles()` (`externalJS.ts:104-112`).
+fn external_js_payload(directory: &std::path::Path) -> Value {
+    let mut files = Vec::new();
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return Value::Array(files);
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with(".tmp-ed42d4f2-")
+            || !(name.ends_with(".js") || name.ends_with(".cjs") || name.ends_with(".mjs"))
+        {
+            continue;
+        }
+        let Ok(code) = std::fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        files.push(json!({"name": name, "code": code}));
+    }
+    files.sort_by(|left, right| left["name"].as_str().cmp(&right["name"].as_str()));
+    Value::Array(files)
 }

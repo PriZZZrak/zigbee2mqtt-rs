@@ -148,6 +148,50 @@ pub struct Attribute {
 }
 
 impl Attribute {
+    pub fn from_json(key: &str, value: &Value) -> Option<Self> {
+        let id = value.get("ID").and_then(Value::as_u64)? as u16;
+        let r#type = value
+            .get("type")
+            .and_then(Value::as_u64)
+            .and_then(|value| DataType::from_u8(value as u8))?;
+        let mut attribute = Self::new(
+            value.get("name").and_then(Value::as_str).unwrap_or(key),
+            id,
+            r#type,
+        );
+        attribute.write = value.get("write").and_then(Value::as_bool).unwrap_or(false);
+        attribute.read = value.get("read").and_then(Value::as_bool).unwrap_or(true);
+        attribute.required = value
+            .get("required")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        attribute.default = value.get("default").map(ZclValue::from_json);
+        attribute.min = value.get("min").and_then(Value::as_f64);
+        attribute.max = value.get("max").and_then(Value::as_f64);
+        attribute.minExcl = value.get("minExcl").and_then(Value::as_f64);
+        attribute.maxExcl = value.get("maxExcl").and_then(Value::as_f64);
+        attribute.length = value
+            .get("length")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize);
+        attribute.minLen = value
+            .get("minLen")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize);
+        attribute.maxLen = value
+            .get("maxLen")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize);
+        attribute.manufacturerCode = value
+            .get("manufacturerCode")
+            .and_then(Value::as_u64)
+            .map(|value| value as u16);
+        if let Some(special) = value.get("special").and_then(Value::as_array) {
+            attribute.special = special.iter().map(ZclValue::from_json).collect();
+        }
+        Some(attribute)
+    }
+
     pub fn new(name: &str, ID: u16, r#type: DataType) -> Self {
         Self {
             ID,
@@ -292,6 +336,58 @@ impl Parameter {
     }
 }
 
+impl Parameter {
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let name = value.get("name").and_then(Value::as_str)?;
+        let raw_type = value.get("type").and_then(Value::as_u64)?;
+        let mut parameter = if raw_type <= u8::MAX as u64 {
+            let data_type = DataType::from_u8(raw_type as u8)?;
+            Self::new(name, data_type)
+        } else {
+            let buffalo = buffalo_type(raw_type)?;
+            Self::new(name, DataType::UNKNOWN).with_buffalo_type(buffalo)
+        };
+        parameter.min = value.get("min").and_then(Value::as_f64);
+        parameter.max = value.get("max").and_then(Value::as_f64);
+        parameter.minExcl = value.get("minExcl").and_then(Value::as_f64);
+        parameter.maxExcl = value.get("maxExcl").and_then(Value::as_f64);
+        parameter.length = value
+            .get("length")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize);
+        parameter.minLen = value
+            .get("minLen")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize);
+        parameter.maxLen = value
+            .get("maxLen")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize);
+        Some(parameter)
+    }
+}
+
+fn buffalo_type(value: u64) -> Option<BuffaloZclDataType> {
+    Some(match value {
+        1000 => BuffaloZclDataType::USE_DATA_TYPE,
+        1001 => BuffaloZclDataType::LIST_UINT8,
+        1002 => BuffaloZclDataType::LIST_UINT16,
+        1003 => BuffaloZclDataType::LIST_UINT24,
+        1004 => BuffaloZclDataType::LIST_UINT32,
+        1005 => BuffaloZclDataType::LIST_ZONEINFO,
+        1006 => BuffaloZclDataType::EXTENSION_FIELD_SETS,
+        1007 => BuffaloZclDataType::LIST_THERMO_TRANSITIONS,
+        1008 => BuffaloZclDataType::BUFFER,
+        1009 => BuffaloZclDataType::GPD_FRAME,
+        1010 => BuffaloZclDataType::STRUCTURED_SELECTOR,
+        1011 => BuffaloZclDataType::LIST_TUYA_DATAPOINT_VALUES,
+        1012 => BuffaloZclDataType::LIST_MIBOXER_ZONES,
+        1013 => BuffaloZclDataType::BIG_ENDIAN_UINT24,
+        1014 => BuffaloZclDataType::MI_STRUCT,
+        _ => return None,
+    })
+}
+
 impl From<&crate::zspec::zcl::definition::cluster::Parameter> for Parameter {
     fn from(parameter: &crate::zspec::zcl::definition::cluster::Parameter) -> Self {
         Self {
@@ -329,6 +425,33 @@ pub struct Command {
 }
 
 impl Command {
+    pub fn from_json(key: &str, value: &Value) -> Option<Self> {
+        let id = value.get("ID").and_then(Value::as_u64)? as u8;
+        let mut command = Self::new(
+            value.get("name").and_then(Value::as_str).unwrap_or(key),
+            id,
+        );
+        command.response = value
+            .get("response")
+            .and_then(Value::as_u64)
+            .map(|value| value as u8);
+        command.required = value
+            .get("required")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        command.parameters = value
+            .get("parameters")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Parameter::from_json)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        Some(command)
+    }
+
     pub fn new(name: &str, ID: u8) -> Self {
         Self {
             name: name.to_string(),
@@ -388,6 +511,43 @@ impl DerefMut for Cluster {
 }
 
 impl Cluster {
+    /// Parse the JS-side custom-cluster JSON emitted by
+    /// `deviceAddCustomCluster` (`name`, `ID`, `attributes`, `commands`,
+    /// `commandsResponse`). This is the inverse of [`custom_clusters_json`]
+    /// for definitions produced by converters at configure/onEvent time.
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let name = value.get("name").and_then(Value::as_str)?;
+        let id = value.get("ID").and_then(Value::as_u64)? as u32;
+        let mut cluster = Self::new(name, id);
+        cluster.manufacturerCode = value
+            .get("manufacturerCode")
+            .and_then(Value::as_u64)
+            .map(|code| code as u16);
+        if let Some(attributes) = value.get("attributes").and_then(Value::as_object) {
+            for (key, attribute) in attributes {
+                let Some(attribute) = Attribute::from_json(key, attribute) else {
+                    continue;
+                };
+                cluster.attributes.insert(key.clone(), attribute);
+            }
+        }
+        if let Some(commands) = value.get("commands").and_then(Value::as_object) {
+            for (key, command) in commands {
+                if let Some(command) = Command::from_json(key, command) {
+                    cluster.commands.insert(key.clone(), command);
+                }
+            }
+        }
+        if let Some(commands) = value.get("commandsResponse").and_then(Value::as_object) {
+            for (key, command) in commands {
+                if let Some(command) = Command::from_json(key, command) {
+                    cluster.commandsResponse.insert(key.clone(), command);
+                }
+            }
+        }
+        Some(cluster)
+    }
+
     pub fn new(name: &str, ID: u32) -> Self {
         Self {
             inner: Arc::new(ClusterInner {
@@ -1436,4 +1596,50 @@ pub fn custom_clusters_json(clusters: &CustomClusters) -> serde_json::Value {
         result.insert(cluster.name.clone(), serde_json::Value::Object(entry));
     }
     serde_json::Value::Object(result)
+}
+
+#[cfg(test)]
+mod custom_cluster_json_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn parses_tuya_on_off_action_cluster() {
+        let value = json!({
+            "name": "genOnOff",
+            "ID": 6,
+            "attributes": {
+                "tuyaBacklightMode": {
+                    "name": "tuyaBacklightMode",
+                    "ID": 32769,
+                    "type": 48,
+                    "write": true,
+                    "max": 255
+                }
+            },
+            "commands": {
+                "tuyaAction": {
+                    "name": "tuyaAction",
+                    "ID": 253,
+                    "parameters": [
+                        {"name": "value", "type": 32, "max": 255},
+                        {"name": "data", "type": 1008}
+                    ]
+                }
+            },
+            "commandsResponse": {}
+        });
+
+        let cluster = Cluster::from_json(&value).expect("cluster");
+        assert_eq!(cluster.name, "genOnOff");
+        assert_eq!(cluster.ID, 6);
+        assert!(cluster.attributes["tuyaBacklightMode"].write);
+        let command = &cluster.commands["tuyaAction"];
+        assert_eq!(command.ID, 253);
+        assert_eq!(command.parameters[0].r#type, DataType::UINT8);
+        assert_eq!(
+            command.parameters[1].buffalo_type,
+            Some(BuffaloZclDataType::BUFFER)
+        );
+    }
 }

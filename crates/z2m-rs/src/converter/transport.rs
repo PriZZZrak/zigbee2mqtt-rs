@@ -26,6 +26,12 @@ use zigbee_apiarist::zspec::zcl::zcl_frame::Frame;
 
 pub type TransportFuture = Pin<Box<dyn Future<Output = HostResult> + Send + 'static>>;
 
+/// Applies a converter's `device.addCustomCluster(name, definition)` to the
+/// Rust device/ZCL catalog. Upstream mutates the in-process `Device`; the Rust
+/// host boundary needs this explicit sink.
+pub type CustomClusterHandler =
+    Arc<dyn Fn(&str, &str, &Value) -> Result<(), String> + Send + Sync>;
+
 /// Bridge-side boundary for converter host operations.
 pub trait ConverterTransport: Send + Sync {
     fn execute(&self, request: &HostRequest) -> TransportFuture;
@@ -288,14 +294,23 @@ pub struct DryRunEndpointTransport {
 struct TransportCore {
     resolver: EndpointResolver,
     calls: Arc<Mutex<Vec<Value>>>,
+    custom_cluster: Option<CustomClusterHandler>,
 }
 
 impl EndpointTransport {
     pub fn new(resolver: EndpointResolver) -> Self {
+        Self::with_custom_cluster(resolver, None)
+    }
+
+    pub fn with_custom_cluster(
+        resolver: EndpointResolver,
+        custom_cluster: Option<CustomClusterHandler>,
+    ) -> Self {
         Self {
             core: Arc::new(TransportCore {
                 resolver,
                 calls: Arc::new(Mutex::new(Vec::new())),
+                custom_cluster,
             }),
         }
     }
@@ -307,11 +322,19 @@ impl EndpointTransport {
 
 impl DryRunEndpointTransport {
     pub fn new(resolver: EndpointResolver) -> Self {
+        Self::with_custom_cluster(resolver, None)
+    }
+
+    pub fn with_custom_cluster(
+        resolver: EndpointResolver,
+        custom_cluster: Option<CustomClusterHandler>,
+    ) -> Self {
         let dry = Arc::new(DryRunSink::default());
         Self {
             core: Arc::new(TransportCore {
                 resolver,
                 calls: Arc::new(Mutex::new(Vec::new())),
+                custom_cluster,
             }),
             dry,
         }
@@ -397,6 +420,19 @@ impl TransportCore {
             .get("op")
             .and_then(Value::as_str)
             .ok_or_else(|| "host operation is missing 'op'".to_owned())?;
+        if op == "addCustomCluster" {
+            let name = operation
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "addCustomCluster requires a name".to_owned())?;
+            let definition = operation
+                .get("definition")
+                .ok_or_else(|| "addCustomCluster requires a definition".to_owned())?;
+            if let Some(handler) = &self.custom_cluster {
+                handler(&request.device, name, definition)?;
+            }
+            return Ok(json!({}));
+        }
         let endpoint_id = operation_u8(operation, "endpoint")?.unwrap_or_default();
         let cluster = operation
             .get("cluster")

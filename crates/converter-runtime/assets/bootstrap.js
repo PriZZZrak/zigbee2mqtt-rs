@@ -356,6 +356,15 @@
     var text = JSON.stringify(hostOp);
     var serialized = __now();
     var result = __hostOp(text);
+    // Convert host rejection strings into real Errors: converter code reads
+    // `error.message` (e.g. tuya.ignoreUnsupportedAttribute).
+    if (result && typeof result.then === "function") {
+      result = result.catch(function (error) {
+        if (error instanceof Error) throw error;
+        var message = typeof error === "string" ? error : (error && error.message) || JSON.stringify(error);
+        throw new Error(message);
+      });
+    }
     var returned = __now();
     state.hostMs += returned - started;
     state.hostCalls += 1;
@@ -530,12 +539,15 @@
       },
       addCustomCluster: function (name, definition) {
         state.perf.addCustomCluster = (state.perf.addCustomCluster || 0) + 1;
+        // Keep the Node-parity instrumentation shape `{op,name}`; the
+        // definition travels through the host operation instead.
         state.calls.push({ op: "addCustomCluster", name: name });
         device.customClusters[name] = definition;
         for (var e = 0; e < device.endpoints.length; e++) {
           device.endpoints[e].inputClusterCache = null;
           device.endpoints[e].outputClusterCache = null;
         }
+        return hostCall({ op: "addCustomCluster", name: name, definition: definition }, jobId, jobGeneration, state);
       },
       save: function () { return Promise.resolve(); },
     };

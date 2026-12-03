@@ -278,6 +278,10 @@ impl Zigbee {
                             ),
                             "z2m",
                         );
+                        zigbee.event_bus.lock().unwrap().emit_device_interview(json!({
+                            "device": device.event_value(),
+                            "status": "successful",
+                        }));
                         zigbee.event_bus.lock().unwrap().emit_devices_changed();
                     }
                     Err(error) => {

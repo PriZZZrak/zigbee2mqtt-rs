@@ -16,7 +16,10 @@ use converter_artifact::{CacheConfig, FetchError, LazyConfig, ModuleFetcher, Mod
 use serde_json::Value;
 
 use crate::converter::http::HttpsFetcher;
-use crate::converter::transport::{DryRunEndpointTransport, EndpointTransport};
+use crate::converter::transport::{
+    CustomClusterHandler, DryRunEndpointTransport, EndpointTransport,
+};
+use zigbee_apiarist::zspec::zcl::utils::Cluster;
 use crate::converter::{ConverterDispatcher, ConverterTransport, DispatcherConfig};
 use crate::zigbee::Zigbee;
 
@@ -193,9 +196,27 @@ pub async fn install_from_env(
             device.zh.get_endpoint(endpoint)
         })
     };
+    let custom_cluster: CustomClusterHandler = {
+        let zigbee = Arc::downgrade(zigbee);
+        Arc::new(move |ieee: &str, name: &str, definition: &Value| {
+            let zigbee = zigbee.upgrade().ok_or_else(|| "bridge stopped".to_owned())?;
+            let device = zigbee
+                .resolve_device(ieee)
+                .ok_or_else(|| format!("Device '{ieee}' does not exist"))?;
+            let cluster = Cluster::from_json(definition)
+                .ok_or_else(|| format!("invalid custom cluster '{name}'"))?;
+            device.zh.add_custom_cluster(name, cluster)
+        })
+    };
     let transport: Arc<dyn ConverterTransport> = match config.transport.as_str() {
-        "endpoint" => Arc::new(EndpointTransport::new(resolver)),
-        "dry-run" => Arc::new(DryRunEndpointTransport::new(resolver)),
+        "endpoint" => Arc::new(EndpointTransport::with_custom_cluster(
+            resolver,
+            Some(custom_cluster.clone()),
+        )),
+        "dry-run" => Arc::new(DryRunEndpointTransport::with_custom_cluster(
+            resolver,
+            Some(custom_cluster),
+        )),
         other => return Err(format!("unsupported converter transport '{other}'")),
     };
     let fetcher: Arc<dyn ModuleFetcher> = match config.fetch.as_str() {
