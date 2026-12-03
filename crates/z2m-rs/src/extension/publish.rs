@@ -218,6 +218,7 @@ impl Publish {
             return;
         }
 
+        self.zigbee.mark_serial_tx();
         let entity_state = self.state.lock().unwrap().get(&entity.entity_id());
         let converters = definition_converters(&definitions);
         self.update_message_home_assistant(&mut message, &entity_state);

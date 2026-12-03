@@ -406,3 +406,23 @@ no-report/INCONCLUSIVE hardware path; that path remains synthetic-only. No
 device writes, reporting changes, bind/configureReporting or permit-join were
 performed. HIL-2 functional GO is based on this verified raw→decoded→MQTT
 path; a 60-minute-quiet sensor sample is not proven by this run.
+
+## 10. Serial stall recovery (2026-12-03)
+
+At 22:13:20 UTC the router logged:
+
+```text
+cp210x ttyUSB0: usb_serial_generic_read_bulk_callback - urb stopped: -32
+```
+
+The bridge stayed alive with MQTT online and telemetry flowing, but no Zigbee
+frames arrived for 39 minutes. A service restart at 22:54 UTC reopened
+`/dev/ttyUSB0`; Lytko and SZ-T04 reports resumed within seconds. No USB
+disconnect/reconnect appeared in `dmesg`, so this was a driver/read-URB stall,
+not a Zigbee network loss.
+
+`main.rs` now runs a serial watchdog: after `Z2M_SERIAL_WATCHDOG_SECS`
+(default 600, `0` disables) without controller events it sends a coordinator
+version probe. A successful probe refreshes the timer; three consecutive
+failures exit with code 1, and procd respawns the process with a fresh serial
+open. The watchdog never sends permit-join, network or NV commands.

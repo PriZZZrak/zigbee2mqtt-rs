@@ -228,6 +228,11 @@ Rust resumes the existing network; no commissioning is invoked.
 - `/etc/zigbee2mqtt-rs/diagnostics.env` contains only non-secret paths; keep
   the telemetry token in a root-readable file and do not commit it.
 - Restart, reboot, MQTT reconnect and log-server outage do not stop Zigbee.
+- Serial watchdog: after 10 minutes without controller events the bridge
+  probes the coordinator; three consecutive failed probes exit with code 1 and
+  procd respawns the process with a fresh serial open. It never sends
+  permit-join, network or NV commands. `Z2M_SERIAL_WATCHDOG_SECS=0` disables
+  it; the default is 600 seconds.
 - After a reboot the converter cache under `/etc/zigbee2mqtt-rs/state` still
   resolves every paired definition (`definition_identity` without a network
   fetch), and the retained discovery topics are unchanged.

@@ -2,6 +2,7 @@
 // Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::{json, Value};
 
@@ -25,6 +26,94 @@ fn read_settings(data_path: &std::path::Path) -> Settings {
             std::process::exit(1);
         }
     }
+}
+
+/// Idle threshold before the serial watchdog probes the coordinator.
+/// `Z2M_SERIAL_WATCHDOG_SECS=0` disables it.
+fn serial_watchdog_idle_secs() -> u64 {
+    std::env::var("Z2M_SERIAL_WATCHDOG_SECS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(600)
+}
+
+fn serial_watchdog_due(now_ms: u64, last_rx_ms: u64, idle_secs: u64) -> bool {
+    idle_secs > 0
+        && (last_rx_ms == 0 || now_ms.saturating_sub(last_rx_ms) >= idle_secs.saturating_mul(1000))
+}
+
+fn now_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Recover from a USB-serial stall where the process is alive and MQTT is
+/// connected but no controller events arrive. A successful coordinator probe
+/// proves the link is healthy; three consecutive failed probes trigger the
+/// exit with a non-zero code, and procd respawns the process with a fresh
+/// serial open. It never sends permit-join, network or NV commands.
+fn spawn_serial_watchdog(zigbee: Arc<Zigbee>) {
+    let idle_secs = serial_watchdog_idle_secs();
+    if idle_secs == 0 {
+        return;
+    }
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(Duration::from_secs(60));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        ticker.tick().await;
+        let mut failures = 0u32;
+        loop {
+            ticker.tick().await;
+            if zigbee.is_stopping() {
+                continue;
+            }
+            if !serial_watchdog_due(now_millis(), zigbee.serial_last_rx_ms(), idle_secs) {
+                failures = 0;
+                continue;
+            }
+            let probe =
+                tokio::time::timeout(Duration::from_secs(12), zigbee.get_coordinator_version())
+                    .await;
+            match probe {
+                Ok(Ok(_)) => {
+                    zigbee.mark_serial_rx();
+                    failures = 0;
+                    zigbee
+                        .logger()
+                        .lock()
+                        .unwrap()
+                        .debug("Serial watchdog: coordinator probe succeeded", "z2m");
+                }
+                Ok(Err(error)) => {
+                    failures += 1;
+                    zigbee.logger().lock().unwrap().warning(
+                        &format!(
+                            "Serial watchdog: coordinator probe failed ({failures}/3): {error}"
+                        ),
+                        "z2m",
+                    );
+                }
+                Err(_) => {
+                    failures += 1;
+                    zigbee.logger().lock().unwrap().warning(
+                        &format!(
+                            "Serial watchdog: coordinator probe timed out ({failures}/3) after {idle_secs}s without serial activity"
+                        ),
+                        "z2m",
+                    );
+                }
+            }
+            if failures >= 3 {
+                zigbee.logger().lock().unwrap().error(
+                    "Serial watchdog: serial link is unresponsive; exiting for procd respawn",
+                    "z2m",
+                );
+                std::process::exit(1);
+            }
+        }
+    });
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -158,6 +247,8 @@ async fn main() {
         }),
     );
 
+    spawn_serial_watchdog(zigbee.clone());
+
     // Operational diagnostics: one bounded background task, no per-frame
     // allocation when diagnostics are disabled.
     {
@@ -236,4 +327,17 @@ fn process_memory() -> (u64, u64) {
         }
     }
     (rss, vm)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::serial_watchdog_due;
+
+    #[test]
+    fn serial_watchdog_uses_the_configured_idle_window() {
+        assert!(!serial_watchdog_due(1_000_000, 1_000_000, 600));
+        assert!(serial_watchdog_due(1_600_000, 1_000_000, 600));
+        assert!(serial_watchdog_due(1_000_000, 0, 600));
+        assert!(!serial_watchdog_due(1_000_000, 0, 0));
+    }
 }

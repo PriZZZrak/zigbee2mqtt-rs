@@ -7,6 +7,7 @@
 // devices stay definition-less (AGENTS §5 Q4). Touchlink methods are outside
 // the R1 surface (§4) and are not ported.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use serde_json::{json, Value};
@@ -87,6 +88,11 @@ pub struct Zigbee {
     /// Test hook: number of times `stop()` ran.
     #[doc(hidden)]
     pub test_stop_count: std::sync::atomic::AtomicUsize,
+    /// Unix milliseconds of the last controller event that proves the serial
+    /// link is alive. `0` means no such event since startup.
+    serial_last_rx_ms: AtomicU64,
+    /// Unix milliseconds of the last MQTT `set`/`get` handed to the adapter.
+    serial_last_tx_ms: AtomicU64,
 }
 
 impl Zigbee {
@@ -151,6 +157,8 @@ impl Zigbee {
             pairing_queue: Mutex::new(PairingQueue::default()),
             test_start: Mutex::new(None),
             test_stop_count: std::sync::atomic::AtomicUsize::new(0),
+            serial_last_rx_ms: AtomicU64::new(0),
+            serial_last_tx_ms: AtomicU64::new(0),
         });
         let _ = zigbee.self_ref.set(Arc::downgrade(&zigbee));
         zigbee
@@ -163,6 +171,28 @@ impl Zigbee {
 
     pub fn logger(&self) -> Arc<Mutex<Logger>> {
         self.logger.clone()
+    }
+
+    /// Record that a controller event arrived from the adapter. Used by the
+    /// serial watchdog; adapter disconnects and locally generated events must
+    /// not count as serial activity.
+    pub fn mark_serial_rx(&self) {
+        self.serial_last_rx_ms
+            .store(unix_millis(), Ordering::Relaxed);
+    }
+
+    /// Record that an MQTT `set`/`get` was handed to the adapter.
+    pub fn mark_serial_tx(&self) {
+        self.serial_last_tx_ms
+            .store(unix_millis(), Ordering::Relaxed);
+    }
+
+    pub fn serial_last_rx_ms(&self) -> u64 {
+        self.serial_last_rx_ms.load(Ordering::Relaxed)
+    }
+
+    pub fn serial_last_tx_ms(&self) -> u64 {
+        self.serial_last_tx_ms.load(Ordering::Relaxed)
     }
 
     /// Install the converter runtime used by the bridge. Definitions are
@@ -640,6 +670,14 @@ impl Zigbee {
     }
 
     fn handle_controller_event(&self, event: &ControllerEvent) {
+        if !matches!(
+            event,
+            ControllerEvent::AdapterDisconnected
+                | ControllerEvent::LastSeenChanged(_)
+                | ControllerEvent::PermitJoinChanged(_)
+        ) {
+            self.mark_serial_rx();
+        }
         match event {
             ControllerEvent::AdapterDisconnected => {
                 self.event_bus.lock().unwrap().emit_adapter_disconnected();
@@ -1270,4 +1308,11 @@ fn seed_fallback(bytes: &mut [u8]) {
     for (index, byte) in bytes.iter_mut().enumerate() {
         *byte = (seed >> ((index % 16) * 8)) as u8 ^ (index as u8).wrapping_mul(31);
     }
+}
+
+fn unix_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
 }
