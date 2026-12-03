@@ -517,6 +517,49 @@ async fn clears_discovery_on_entity_removed() {
     assert!(cleared.contains(&format!("homeassistant/sensor/{IEEE}/temperature/config")));
 }
 
+/// Bridge removes the device from the lookup before emitting
+/// `entity_removed`; discovery must still be cleared by the event ID.
+#[tokio::test]
+async fn clears_discovery_after_device_removed_from_lookup() {
+    let _guard = serial();
+    let harness = harness();
+    let ha = HomeAssistant::new(harness.context.clone());
+    ha.clone().start().await.unwrap();
+    harness.mqtt.lock().await.attempted.clear();
+
+    let device = harness.context.zigbee.resolve_device(IEEE).unwrap();
+    harness.context.zigbee.remove_device_from_lookup(IEEE);
+    device.zh.remove_from_database(true);
+    assert!(harness.context.zigbee.resolve_device(IEEE).is_none());
+
+    harness
+        .event_bus
+        .lock()
+        .unwrap()
+        .emit_entity_removed(json!({
+            "entity": {"ID": IEEE, "ieeeAddr": IEEE, "name": "lamp"},
+            "name": "lamp",
+        }));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    let cleared: Vec<String> = harness
+        .mqtt
+        .lock()
+        .await
+        .attempted
+        .iter()
+        .filter(|(topic, payload, options)| {
+            topic.starts_with("homeassistant/") && payload.is_empty() && options.retain
+        })
+        .map(|(topic, _, _)| topic.clone())
+        .collect();
+    assert!(
+        cleared.contains(&format!("homeassistant/sensor/{IEEE}/temperature/config")),
+        "cleared: {cleared:?}"
+    );
+    ha.stop().await.unwrap();
+}
+
 #[tokio::test]
 async fn action_publishes_device_trigger_and_republication() {
     let _guard = serial();

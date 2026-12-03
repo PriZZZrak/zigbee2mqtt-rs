@@ -2566,8 +2566,11 @@ impl HomeAssistant {
     }
 
     async fn clear_entity(&self, entity: &Arc<dyn Entity>) {
-        let id = entity.entity_id().key();
-        let discovered = self.discovered.lock().unwrap().remove(&id);
+        self.clear_entity_id(&entity.entity_id().key()).await;
+    }
+
+    async fn clear_entity_id(&self, id: &str) {
+        let discovered = self.discovered.lock().unwrap().remove(id);
         if let Some(discovered) = discovered {
             let topics: Vec<String> = discovered
                 .lock()
@@ -2671,25 +2674,25 @@ impl Extension for HomeAssistant {
                     let this = this.clone();
                     tokio::spawn(async move {
                         let entity = data.get("entity");
-                        let ieee = entity
-                            .and_then(|entity| entity.get("ieeeAddr"))
-                            .and_then(Value::as_str)
-                            .map(str::to_string);
+                        // The entity is already gone from the runtime lookup by
+                        // the time this event fires (bridge.ts removes it
+                        // first). Upstream keys discovery by `entity.ID`, so do
+                        // not try to resolve the removed device again.
                         let id = entity
                             .and_then(|entity| entity.get("ID"))
                             .map(|id| {
                                 id.as_str()
                                     .map(str::to_string)
                                     .unwrap_or_else(|| id.to_string())
-                            });
-                        let resolved = ieee
-                            .and_then(|ieee| this.context.zigbee.resolve_device(&ieee))
-                            .map(|device| device as Arc<dyn Entity>)
+                            })
                             .or_else(|| {
-                                id.and_then(|id| this.context.zigbee.resolve_entity(&id))
+                                entity
+                                    .and_then(|entity| entity.get("ieeeAddr"))
+                                    .and_then(Value::as_str)
+                                    .map(str::to_string)
                             });
-                        if let Some(entity) = resolved {
-                            this.clear_entity(&entity).await;
+                        if let Some(id) = id {
+                            this.clear_entity_id(&id).await;
                         }
                     });
                 }),
