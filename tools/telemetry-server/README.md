@@ -74,6 +74,8 @@ accepts native roots plus `Z2M_TELEMETRY_CA`; it refuses plain `http://`.
 - A failed POST never blocks Zigbee RX/TX, MQTT or the converter worker.
 - Dropped telemetry and written/shipped/failure counters are emitted in the
   periodic `runtime` snapshot.
+- Successful `POST /v1/events` and `GET /healthz` requests are not written to
+  the access log; rejected requests (4xx/5xx) and other endpoints still are.
 
 ## Export
 

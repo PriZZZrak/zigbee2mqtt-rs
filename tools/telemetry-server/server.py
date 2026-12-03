@@ -90,6 +90,16 @@ class Handler(BaseHTTPRequestHandler):
         supplied = self.headers.get("Authorization", "").encode()
         return bool(self.token) and hmac.compare_digest(expected, supplied)
 
+    def log_request(self, code="-", size="-"):
+        # Successful high-frequency ingest and health probes are intentionally
+        # silent; runtime counters already account for accepted events. Keep
+        # errors (401/400/413/500) and all other endpoints visible.
+        if self.path == "/v1/events" and isinstance(code, int) and 200 <= code < 300:
+            return
+        if self.path == "/healthz" and code == 200:
+            return
+        super().log_request(code, size)
+
     def _reply(self, status, payload):
         body = json.dumps(payload).encode()
         self.send_response(status)
