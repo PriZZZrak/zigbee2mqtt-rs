@@ -65,6 +65,9 @@ Because this host operation is asynchronous, `OnEvent::start` supervises the
 start handlers and emits `devices_changed` once they finish; `Bridge` then
 publishes `bridge/definitions` with the registered custom clusters. Upstream's
 synchronous `Device.addCustomCluster` reaches the same observable state.
+A trailing `BUFFER` parameter with no remaining bytes decodes as an empty
+buffer, matching `BuffaloZcl.read`; Tuya `tuyaAction` frames carry only the
+value byte even though the pinned definition also declares a buffer.
 
 Each closure serializes a normal runtime scenario from the existing
 `ConvertData`/`ToMeta`/`OnEventEvent`, awaits the dispatcher future, and maps the
