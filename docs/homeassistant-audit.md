@@ -23,6 +23,7 @@ Routerich Lytko/SZ-T04 discovery output.
 | 13 | `max_mireds`/`min_mireds` were omitted when a colour-temperature expose had no bounds | emit `null`, matching `Math.min(...[])`/`Math.max(...[])` |
 | 14 | Bridge discovery used `0x<coordinator>` as the topic key and `bridge_*` object ids | encoded-base key, `zigbee2mqtt_bridge_*` object ids and `bridge_<ieee>_*` unique ids |
 | 15 | Group discovery used `group_<id>` topics and `zigbee2mqtt_group_<id>` identifiers | encoded-base `<encoded>_<id>` topics and identifiers |
+| 16 | Device removal re-resolved the already-removed entity, so retained discovery topics were never cleared | clear by `entity.ID` from `entity_removed`, matching `homeassistant.ts:1531-1540` |
 
 ## Verified on Routerich
 
