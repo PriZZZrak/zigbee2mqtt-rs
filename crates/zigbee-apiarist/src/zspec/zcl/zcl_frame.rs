@@ -1552,7 +1552,15 @@ fn decode_parameters(command: &Command, buffer: &[u8], header_length: usize) -> 
         if !Frame::conditions_valid(parameter, &current, Some(remaining)) {
             continue;
         }
-        if position >= buffer.len() && parameter.buffalo_type != Some(BuffaloZclDataType::GPD_FRAME)
+        // Upstream BuffaloZcl reads a BUFFER as the remaining bytes; an empty
+        // remainder is a valid zero-length buffer (Tuya `tuyaAction` frames
+        // carry only the value byte even though the definition also declares a
+        // buffer parameter).
+        if position >= buffer.len()
+            && !matches!(
+                parameter.buffalo_type,
+                Some(BuffaloZclDataType::GPD_FRAME | BuffaloZclDataType::BUFFER)
+            )
         {
             if parameter.name == "minimumBlockPeriod" {
                 break;

@@ -100,5 +100,24 @@ async fn tuya_action_custom_cluster_is_applied_from_configure() {
         "commands: {:?}",
         gen_on_off.commands.keys().collect::<Vec<_>>()
     );
+
+    // A real press is a cluster-specific command 0xfd with the value byte.
+    // Parsing must resolve it through the registered custom cluster.
+    let raw = [0x01, 0x43, 0xfd, 0x01];
+    let header = zigbee_apiarist::zspec::zcl::zcl_header::Header::from_buffer(&raw)
+        .expect("ZCL header must parse");
+    let frame = zigbee_apiarist::zspec::zcl::zcl_frame::try_from_buffer(
+        0x0006,
+        Some(header),
+        &raw,
+        &zh.custom_clusters(),
+    )
+    .expect("tuyaAction frame must parse");
+    assert_eq!(frame.command.name, "tuyaAction");
+    assert_eq!(
+        frame.payload,
+        serde_json::json!({"value": 1, "data": []})
+    );
+
     dispatcher.shutdown().await;
 }
