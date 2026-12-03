@@ -1798,6 +1798,23 @@ async fn permit_join_all_variants() {
         Some(&(254, None))
     );
 
+    // The frontend sends `device: null` for "permit all"; upstream's
+    // `if (message.device)` ignores null/false/0/"".
+    for message in [
+        json!({"time": 254, "device": null}),
+        json!({"time": 254, "device": ""}),
+        json!({"time": 254, "device": false}),
+        json!({"time": 254, "device": 0}),
+    ] {
+        send(&harness, "permit_join", message).await;
+        let payload = response(&harness, "permit_join").await;
+        assert_eq!(payload["status"], "ok", "{payload}");
+        assert_eq!(
+            adapter.permit_joins.lock().unwrap().last(),
+            Some(&(254, None))
+        );
+    }
+
     send(&harness, "permit_join", json!({"time": "invalid"})).await;
     let payload = response(&harness, "permit_join").await;
     assert_eq!(payload["status"], "error", "{payload}");

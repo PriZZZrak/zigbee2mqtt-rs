@@ -847,7 +847,16 @@ impl Bridge {
                 .as_u64()
                 .or_else(|| time.as_str().and_then(|text| text.parse::<u64>().ok()))
                 .ok_or_else(|| "Invalid payload".to_string())?;
-            let device = if let Some(device) = message.get("device") {
+            // Upstream `if (message.device)` treats null, false, 0 and the
+            // empty string as "no device filter". The frontend sends
+            // `{"time":254,"device":null}` for permit-join-all.
+            let device = message.get("device").filter(|device| match **device {
+                Value::Null | Value::Bool(false) => false,
+                Value::Number(ref number) => number.as_f64() != Some(0.0),
+                Value::String(ref text) => !text.is_empty(),
+                _ => true,
+            });
+            let device = if let Some(device) = device {
                 let key = device
                     .as_str()
                     .map(str::to_string)
