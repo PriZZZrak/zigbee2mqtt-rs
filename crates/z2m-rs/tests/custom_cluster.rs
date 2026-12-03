@@ -10,10 +10,10 @@ use zigbee_apiarist::zspec::zcl::utils::Cluster;
 
 use z2m_rs::converter::transport::EndpointTransport;
 use z2m_rs::converter::{ConverterDispatcher, ConverterTransport, DispatcherConfig};
-use zigbee_converters::{OnEventBaseData, OnEventEvent};
+use zigbee_converters::{ConvertData, ConvertMeta, OnEventBaseData, OnEventEvent, PublishCallback};
 
 #[tokio::test]
-async fn tuya_action_custom_cluster_is_applied_from_configure() {
+async fn tuya_action_custom_cluster_is_applied_and_decoded() {
     let package = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../.upstream/zigbee2mqtt/node_modules/zigbee-herdsman-converters");
     let herdsman = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -114,10 +114,44 @@ async fn tuya_action_custom_cluster_is_applied_from_configure() {
     )
     .expect("tuyaAction frame must parse");
     assert_eq!(frame.command.name, "tuyaAction");
-    assert_eq!(
-        frame.payload,
-        serde_json::json!({"value": 1, "data": []})
-    );
+    assert_eq!(frame.payload, serde_json::json!({"value": 1, "data": []}));
+
+    // End-to-end fromZigbee: value 1 is the upstream "double" action.
+    let published: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink = published.clone();
+    let callback: PublishCallback = Arc::new(move |payload| {
+        sink.lock().unwrap().push(payload);
+        Box::pin(async {})
+    });
+    let meta = ConvertMeta {
+        device: zh.clone(),
+        state: serde_json::json!({}),
+        device_exposes_changed: Arc::new(|| {}),
+    };
+    let data = ConvertData {
+        r#type: "commandTuyaAction".to_owned(),
+        device: zh.clone(),
+        endpoint: zh.get_endpoint(1).unwrap(),
+        cluster: "genOnOff".to_owned(),
+        data: frame.payload.clone(),
+        group_id: None,
+        linkquality: 100,
+        meta: serde_json::json!({"zclTransactionSequenceNumber": 0x43}),
+    };
+    let (converted, _) = dispatcher
+        .from_zigbee(
+            &prepared.source,
+            &prepared.lookup_model,
+            &prepared.locator,
+            data,
+            callback,
+            serde_json::json!({}),
+            meta,
+        )
+        .await
+        .expect("tuyaAction conversion");
+    let converted = converted.expect("action payload");
+    assert_eq!(converted["action"].as_str(), Some("double"));
 
     dispatcher.shutdown().await;
 }
