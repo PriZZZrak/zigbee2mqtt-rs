@@ -117,12 +117,26 @@ impl Extension for OnEvent {
 
     fn start(self: Arc<Self>) -> ExtensionFuture {
         Box::pin(async move {
+            let mut starts = tokio::task::JoinSet::new();
             for device in self.devices() {
                 device.resolve_definition(false);
                 let this = self.clone();
-                tokio::spawn(async move {
+                starts.spawn(async move {
                     let event = zigbee_converters::OnEventEvent::Start(this.base_data(&device));
                     this.call_on_event(device.clone(), event).await;
+                });
+            }
+
+            // `deviceAddCustomCluster` registers clusters inside these start
+            // handlers. Upstream's synchronous `Device.addCustomCluster` lands
+            // before `Bridge` publishes `bridge/definitions`; the Rust host
+            // operation is asynchronous, so refresh after the handlers finish
+            // instead of leaving the retained topic without those clusters.
+            if !starts.is_empty() {
+                let bus = self.context.event_bus.clone();
+                tokio::spawn(async move {
+                    while starts.join_next().await.is_some() {}
+                    bus.lock().unwrap().emit_devices_changed();
                 });
             }
 

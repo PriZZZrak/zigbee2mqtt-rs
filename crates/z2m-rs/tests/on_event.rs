@@ -138,6 +138,17 @@ async fn dispatches_definition_on_event_and_stops() {
         }));
     zigbee.converters().lock().unwrap().register(definition);
 
+    // `deviceAddCustomCluster` runs inside the start handler, so the bridge
+    // must refresh devices/definitions after the handler completes.
+    let changes = Arc::new(Mutex::new(0usize));
+    let changes_sink = changes.clone();
+    event_bus.lock().unwrap().on_devices_changed(
+        99,
+        Arc::new(move |_| {
+            *changes_sink.lock().unwrap() += 1;
+        }),
+    );
+
     let extension = OnEvent::new(context);
     extension.clone().start().await.unwrap();
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -146,6 +157,10 @@ async fn dispatches_definition_on_event_and_stops() {
         let events = events.lock().unwrap();
         assert_eq!(events.first().map(String::as_str), Some("start"));
     }
+    assert!(
+        *changes.lock().unwrap() >= 1,
+        "devices_changed must fire after the start handlers"
+    );
 
     event_bus
         .lock()
