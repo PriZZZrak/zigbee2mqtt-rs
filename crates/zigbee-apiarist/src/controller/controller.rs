@@ -1061,6 +1061,13 @@ impl Controller {
             .ok_or_else(|| "Network parameters unavailable".to_string())
     }
 
+    /// Read-only serial liveness probe. Unlike [`Self::get_network_parameters`]
+    /// this bypasses the cache and sends `ZDO extNwkInfo`, proving that the
+    /// adapter can still exchange frames. It never changes network state.
+    pub async fn probe_network(&self) -> Result<ControllerNetworkParameters, String> {
+        self.adapter()?.get_network_parameters_full().await
+    }
+
     /// Test/diagnostics hook: inject the runtime adapter (doc-hidden).
     #[doc(hidden)]
     pub fn inject_test_adapter(self: &Arc<Self>, adapter: Arc<dyn ControllerRuntimeAdapter>) {

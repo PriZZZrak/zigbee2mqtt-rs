@@ -931,6 +931,13 @@ impl Zigbee {
         Ok(json!({"type": version.r#type, "meta": version.meta}))
     }
 
+    /// Read-only serial liveness probe (`ZDO extNwkInfo`), bypassing the
+    /// cached coordinator version/network parameters.
+    pub async fn probe_serial(&self) -> Result<(), String> {
+        self.require_controller()?.probe_network().await?;
+        Ok(())
+    }
+
     /// Upstream `isStopping()` (`zigbee.ts:238`).
     pub fn is_stopping(&self) -> bool {
         self.zh_controller()

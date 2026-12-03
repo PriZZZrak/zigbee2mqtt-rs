@@ -28,8 +28,8 @@ fn read_settings(data_path: &std::path::Path) -> Settings {
     }
 }
 
-/// Idle threshold before the serial watchdog probes the coordinator.
-/// `Z2M_SERIAL_WATCHDOG_SECS=0` disables it.
+/// Idle threshold before the serial watchdog probes the coordinator with a
+/// read-only `ZDO extNwkInfo` request. `Z2M_SERIAL_WATCHDOG_SECS=0` disables it.
 fn serial_watchdog_idle_secs() -> u64 {
     std::env::var("Z2M_SERIAL_WATCHDOG_SECS")
         .ok()
@@ -74,8 +74,7 @@ fn spawn_serial_watchdog(zigbee: Arc<Zigbee>) {
                 continue;
             }
             let probe =
-                tokio::time::timeout(Duration::from_secs(12), zigbee.get_coordinator_version())
-                    .await;
+                tokio::time::timeout(Duration::from_secs(12), zigbee.probe_serial()).await;
             match probe {
                 Ok(Ok(_)) => {
                     zigbee.mark_serial_rx();
