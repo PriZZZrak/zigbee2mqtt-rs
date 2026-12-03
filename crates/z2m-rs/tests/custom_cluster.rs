@@ -101,8 +101,9 @@ async fn tuya_action_custom_cluster_is_applied_and_decoded() {
         gen_on_off.commands.keys().collect::<Vec<_>>()
     );
 
-    // A real press is a cluster-specific command 0xfd with the value byte.
-    // Parsing must resolve it through the registered custom cluster.
+    // Regression fixture from a live press: cluster-specific command 0xfd
+    // with the value byte. Production does not carry a raw-command table; it
+    // resolves this and every other command from the registered definition.
     let raw = [0x01, 0x43, 0xfd, 0x01];
     let header = zigbee_apiarist::zspec::zcl::zcl_header::Header::from_buffer(&raw)
         .expect("ZCL header must parse");
@@ -115,6 +116,21 @@ async fn tuya_action_custom_cluster_is_applied_and_decoded() {
     .expect("tuyaAction frame must parse");
     assert_eq!(frame.command.name, "tuyaAction");
     assert_eq!(frame.payload, serde_json::json!({"value": 1, "data": []}));
+
+    // A different command from the same definition goes through the same
+    // generic lookup; only the definition supplies the command ID/parameters.
+    let raw_action2 = [0x01, 0x44, 0xfc, 0x01];
+    let header2 = zigbee_apiarist::zspec::zcl::zcl_header::Header::from_buffer(&raw_action2)
+        .expect("ZCL header must parse");
+    let frame2 = zigbee_apiarist::zspec::zcl::zcl_frame::try_from_buffer(
+        0x0006,
+        Some(header2),
+        &raw_action2,
+        &zh.custom_clusters(),
+    )
+    .expect("tuyaAction2 frame must parse");
+    assert_eq!(frame2.command.name, "tuyaAction2");
+    assert_eq!(frame2.payload["value"].as_u64(), Some(1));
 
     // End-to-end fromZigbee: value 1 is the upstream "double" action.
     let published: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
