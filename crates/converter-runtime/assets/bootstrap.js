@@ -547,7 +547,7 @@
           device.endpoints[e].inputClusterCache = null;
           device.endpoints[e].outputClusterCache = null;
         }
-        return hostCall({ op: "addCustomCluster", name: name, definition: definition }, jobId, jobGeneration, state);
+        return hostCall({ op: "addCustomCluster", device: device.ieeeAddr, name: name, definition: definition }, jobId, jobGeneration, state);
       },
       save: function () { return Promise.resolve(); },
     };
