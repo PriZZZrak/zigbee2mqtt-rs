@@ -266,18 +266,27 @@ impl Zigbee {
                             .converters()
                             .lock()
                             .unwrap()
-                            .register_shared(prepared.definition);
+                            .register_shared(prepared.definition.clone());
                         device.resolve_definition(true);
                         zigbee.logger.lock().unwrap().info(
-                            &format!("Prepared lazy converter definition for '{}'", device.name()),
+                            &format!(
+                                "Device '{}' is supported, identified as: {} {} ({})",
+                                device.name(),
+                                prepared.definition.vendor,
+                                prepared.definition.description,
+                                prepared.definition.model
+                            ),
                             "z2m",
                         );
+                        zigbee.event_bus.lock().unwrap().emit_devices_changed();
                     }
                     Err(error) => {
-                        zigbee.logger.lock().unwrap().debug(
+                        zigbee.logger.lock().unwrap().warning(
                             &format!(
-                                "Lazy converter definition for '{}' is not available: {error}",
-                                device.name()
+                                "Device '{}' with Zigbee model '{}' and manufacturer name '{}' is NOT supported: {error}",
+                                device.name(),
+                                device.zh.model_id().unwrap_or_default(),
+                                device.zh.manufacturer_name().unwrap_or_default()
                             ),
                             "z2m",
                         );
@@ -869,14 +878,27 @@ impl Zigbee {
                     ),
                     "z2m",
                 );
-                self.logger.lock().unwrap().warning(
-                    &format!(
-                        "Device '{name}' with Zigbee model '{}' and manufacturer name '{}' is NOT supported, please follow https://www.zigbee2mqtt.io/advanced/support-new-devices/01_support_new_devices.html",
-                        device.zh.model_id().unwrap_or_default(),
-                        device.zh.manufacturer_name().unwrap_or_default(),
+                match device.definition() {
+                    Some(definition) => self.logger.lock().unwrap().info(
+                        &format!(
+                            "Device '{name}' is supported, identified as: {} {} ({})",
+                            definition.vendor, definition.description, definition.model
+                        ),
+                        "z2m",
                     ),
-                    "z2m",
-                );
+                    // A newly joined device may still be waiting for the lazy
+                    // converter worker. Do not emit a false "NOT supported"
+                    // warning; the pairing task logs the final result.
+                    None if self.converter_dispatcher().is_some() => {}
+                    None => self.logger.lock().unwrap().warning(
+                        &format!(
+                            "Device '{name}' with Zigbee model '{}' and manufacturer name '{}' is NOT supported, please follow https://www.zigbee2mqtt.io/advanced/support-new-devices/01_support_new_devices.html",
+                            device.zh.model_id().unwrap_or_default(),
+                            device.zh.manufacturer_name().unwrap_or_default(),
+                        ),
+                        "z2m",
+                    ),
+                }
             }
             "failed" => {
                 self.logger.lock().unwrap().error(
