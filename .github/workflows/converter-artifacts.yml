@@ -72,6 +72,16 @@ jobs:
             if (zc !== pin.zigbeeHerdsmanConverters) throw new Error("converters " + zc);
           ' "$RUNNER_TEMP/upstream/node_modules"
 
+      - name: Converter host API coverage
+        env:
+          UPSTREAM: ${{ runner.temp }}/upstream/node_modules
+        run: |
+          set -euo pipefail
+          node tools/host-api/scan.mjs \
+            --package "$UPSTREAM/zigbee-herdsman-converters" \
+            --babel-parser "$UPSTREAM/@babel/parser" \
+            --check tools/host-api/baseline.json
+
       - name: Build the behavior probe
         run: cargo build -p converter-runtime --bin runtime_probe
 

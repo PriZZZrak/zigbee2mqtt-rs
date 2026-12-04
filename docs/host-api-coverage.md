@@ -1,9 +1,10 @@
 # Converter host API coverage
 
-Status: **in progress.** This is the tracker for the converter host surface
-used by the pinned `zigbee-herdsman-converters` catalog. It does not claim
-parity; it lists what the pinned converters call and what the Rust/QuickJS host
-currently provides.
+Status: **scanner, baseline and converter shims implemented; one controller
+operation deliberately deferred.** This is the tracker for the converter host
+surface used by the pinned `zigbee-herdsman-converters` catalog. It does not
+claim parity; it lists what the pinned converters call and what the Rust/QuickJS
+host currently provides.
 
 ## Why
 
@@ -31,7 +32,7 @@ timeouts, ordering and side effects still need differential replay.
 
 ## Plan
 
-1. **Scanner and baseline (this slice).**
+1. **Scanner and baseline (done).**
    - Add `tools/host-api/scan.mjs`.
    - Generate `target/host-api-coverage.json` and a Markdown summary.
    - Commit the inventory and a baseline of known-missing methods.
@@ -43,7 +44,7 @@ timeouts, ordering and side effects still need differential replay.
      only paths.
    - Record the decision for each missing entry: implement, explicit
      unsupported, or not applicable (controller-only API).
-3. **Implement high-value gaps.**
+3. **Implement high-value gaps (done for the catalog surface).**
    - Each host method gets an offline test through the real dispatcher.
    - Prefer local/no-network operations first (`saveClusterAttributeKeyValue`,
      `supportsOutputCluster`, `report` semantics) before controller operations
@@ -53,7 +54,8 @@ timeouts, ordering and side effects still need differential replay.
    - Replay representative converter cases through the Node oracle and the
      Rust dispatcher (`tools/virtual-node`).
    - A method can be present but semantically wrong; only replay catches that.
-5. **Runtime unknown-op logging.**
+5. **Runtime unknown-op logging (transport fallback already returns and logs
+   the unknown operation through `host_result`).**
    - Record host operations that reach the transport without a handler.
    - Use production diagnostics to prioritize real device families.
 
