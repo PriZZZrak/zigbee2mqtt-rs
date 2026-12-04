@@ -15,3 +15,25 @@
 - **Revisit only if:** repeated/long stalls are measured outside manual pairing,
   or pairing becomes frequent enough to affect SLA. Then evaluate a scheduler
   priority for prepare jobs, not a second realm.
+
+## ZCL-001 — handled parse failures are recorded as panics (low priority)
+
+- **Observed:** Routerich rc20 (`60702e97`, 2026-12-04): after the Moes
+  `ZT-B-EU1` and a Tuya 3-key remote were removed, their `genOnOff` command
+  0xFD (`commandTuyaAction`) frames produced 35 `lifecycle: panic` events
+  (`Command Id(253) does not exist for cluster 'genOnOff'`,
+  `zcl_frame.rs:1234`) between 08:28 and 10:21 UTC. The frames were handled:
+  `try_from_buffer` returned the unsupported-command status, the controller
+  answered it and kept running. Extracted evidence:
+  `backups/20261205-router-logs-extracted/`.
+- **Cause:** the codec port signals the upstream `ZclStatusError` with a
+  panic. The `try_from_buffer` boundary catches it as intended, but the panic
+  hook has already emitted a `lifecycle: panic` line, so an expected parse
+  failure looks like a crash in telemetry.
+- **Decision (2026-12-05):** accepted as low-priority debt. The catch boundary
+  already matches upstream's `try/catch`; converting the codec to `Result`
+  would touch every decode call site. `docs/observability.md` now warns that
+  caught panics are included in `panic` events.
+- **Revisit if:** panic telemetry starts hiding real crashes, or the codec is
+  refactored for another reason. Then return a typed error instead of a panic
+  and record it as `error` with the upstream status code.

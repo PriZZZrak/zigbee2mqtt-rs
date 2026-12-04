@@ -766,6 +766,25 @@ pub fn telemetry_failures() -> u64 {
     POST_FAILURES.load(Ordering::Relaxed)
 }
 
+/// Drop the oldest complete lines so the spool stays within `max` bytes.
+///
+/// Offsets are computed on the byte slice: a payload containing Cyrillic device
+/// names can put the target offset inside a multi-byte character, and slicing
+/// `str` there panics (`start byte index ... is not a char boundary`). Starting
+/// after a newline keeps the retained text on a UTF-8 boundary.
+fn trim_spool(payload: &str, max: u64) -> String {
+    if payload.len() as u64 <= max {
+        return payload.to_owned();
+    }
+    let keep = max as usize / 2;
+    let target = payload.len().saturating_sub(keep);
+    let start = payload.as_bytes()[target..]
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .map_or(payload.len(), |offset| target + offset + 1);
+    payload[start..].to_owned()
+}
+
 fn shipper(config: Telemetry, receiver: Receiver<String>) {
     let mut batch = Vec::new();
     let mut bytes = 0usize;
@@ -811,14 +830,7 @@ fn shipper(config: Telemetry, receiver: Receiver<String>) {
                     eprintln!("diagnostics: telemetry post failed ({failures}): {error}");
                 }
                 // Bounded local spool: never fill the overlay, never block.
-                if payload.len() as u64 > config.max_spool {
-                    let keep = config.max_spool as usize / 2;
-                    let mut start = payload.len().saturating_sub(keep);
-                    if let Some(offset) = payload[start..].find('\n') {
-                        start += offset + 1;
-                    }
-                    payload = payload[start..].to_owned();
-                }
+                payload = trim_spool(&payload, config.max_spool);
                 let _ = std::fs::write(&config.spool, payload);
                 batch.clear();
                 bytes = 0;
@@ -958,6 +970,16 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    #[test]
+    fn trims_spool_on_a_utf8_boundary() {
+        let payload = format!("a\n{}\nb\n", "Ж".repeat(100));
+        // 100 bytes of keep lands inside the two-byte 'Ж' block.
+        let trimmed = trim_spool(&payload, 100);
+        assert_eq!(trimmed, "b\n");
+        assert_eq!(trim_spool("short\n", 100), "short\n");
+        assert_eq!(trim_spool(&payload, payload.len() as u64), payload);
     }
 
     #[test]

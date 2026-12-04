@@ -31,6 +31,11 @@ truncated at 16 KiB.
 | `znp_frame` | full | raw serial/TCP bytes, `rx`/`tx` |
 | `znp_message` | extended | decoded ZNP subsystem/command/payload |
 
+`panic` lifecycle records also cover panics caught at a handler or codec
+boundary (for example an unknown ZCL command from an already removed device),
+so it is not by itself evidence of a process crash; see `ZCL-001` in the
+backlog before treating it as one.
+
 The ZNP hooks are two function pointers in
 `zigbee-apiarist::utils::diagnostics`; with no observer the hot path is one
 relaxed atomic load. MQTT and frame hooks are no-ops when diagnostics are
@@ -64,6 +69,11 @@ changes. This makes a temporary full trace bounded in both dimensions.
   line;
 - on failure: bounded local spool (`Z2M_TELEMETRY_MAX_BYTES`, default 512 KiB),
   exponential backoff 1 s → 30 s, no overlay growth;
+- the spool trim keeps the newest complete lines and only resumes after a
+  newline, so a Cyrillic/multi-byte payload cannot split a character. Routerich
+  rc20 evidence (2026-12-04): the previous byte slice panicked with `start byte
+  index ... is not a char boundary` while the collector was unreachable and
+  stopped telemetry shipping; `trim_spool` has a regression test;
 - a collector outage never stops Zigbee, MQTT or converters;
 - `dropped`, `telemetry_dropped`, `diagnostics_written`, `telemetry_shipped`
   and `telemetry_failures` are separate counters in `runtime`.
