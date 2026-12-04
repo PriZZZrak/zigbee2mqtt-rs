@@ -1,0 +1,13 @@
+{
+  "device": {
+    "ieee": "0x60a423fffe6eca31",
+    "friendly_name": "0x60a423fffe6eca31",
+    "definition": {
+      "source": "package",
+      "file": "moes.js",
+      "index": 40,
+      "model": "ZT-B-EU1"
+    }
+  },
+  "actions": ["single", "double", "hold"]
+}

@@ -35,6 +35,18 @@ The golden fixture includes both a single-endpoint entity set and the
 two-channel Lytko `_l1/_l2` layout, so multi-endpoint regressions fail the
 normal Rust test suite.
 
+`ha-action-oracle.mjs` records the upstream sequence for a button action:
+initial discovery, then for each action the `device_automation/<ieee>/
+action_<value>/config` trigger and the `zigbee2mqtt/<ieee>/action` publish.
+The ZT-B-EU1 fixture reproduces the Moes `action_single/double/hold` path:
+
+```sh
+tsx --tsconfig .upstream/zigbee2mqtt/tsconfig.json \
+  tools/virtual-node/ha-action-oracle.mjs \
+  --definition tools/virtual-node/fixtures/ha-action-zt-beu1.json \
+  --out /tmp/ha-action.json
+```
+
 ## Flow
 
 1. User reports wrong behaviour.
