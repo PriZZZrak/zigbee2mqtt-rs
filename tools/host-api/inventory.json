@@ -1,0 +1,103 @@
+{
+  "format": "z2m-host-api-inventory/1",
+  "source": {
+    "bootstrap": "crates/converter-runtime/assets/bootstrap.js",
+    "transport": "crates/z2m-rs/src/converter/transport.rs"
+  },
+  "device": {
+    "methods": [
+      "getEndpoint",
+      "addCustomCluster",
+      "save"
+    ],
+    "properties": [
+      "applicationVersion",
+      "checkinInterval",
+      "constructor",
+      "customClusters",
+      "customReadResponse",
+      "dateCode",
+      "endpoints",
+      "genBasic",
+      "hardwareVersion",
+      "ieeeAddr",
+      "interviewState",
+      "lastSeen",
+      "linkquality",
+      "manufacturerID",
+      "manufacturerName",
+      "meta",
+      "modelID",
+      "networkAddress",
+      "powerSource",
+      "skipDefaultResponse",
+      "softwareBuildID",
+      "stackVersion",
+      "type",
+      "zclVersion"
+    ]
+  },
+  "endpoint": {
+    "methods": [
+      "addBinding",
+      "bind",
+      "command",
+      "commandResponse",
+      "configureReporting",
+      "defaultResponse",
+      "getBindIndex",
+      "getCluster",
+      "getClusterAttributeValue",
+      "getDevice",
+      "getInputClusters",
+      "getOutputClusters",
+      "hasBind",
+      "read",
+      "readResponse",
+      "save",
+      "saveClusterAttributeKeyValue",
+      "supportsInputCluster",
+      "supportsOutputCluster",
+      "unbind",
+      "write"
+    ],
+    "properties": [
+      "ID",
+      "binds",
+      "clusters",
+      "configuredReportings",
+      "constructor",
+      "device",
+      "deviceID",
+      "deviceIeeeAddress",
+      "deviceNetworkAddress",
+      "inputClusterCache",
+      "inputClusters",
+      "meta",
+      "outputClusterCache",
+      "outputClusters",
+      "profileID"
+    ]
+  },
+  "transport": {
+    "ops": [
+      "read",
+      "write",
+      "command",
+      "commandResponse",
+      "bind",
+      "unbind",
+      "configureReporting",
+      "addCustomCluster"
+    ]
+  },
+  "ignore": {
+    "properties": [
+      "endpoint.id",
+      "endpoint.endpointID",
+      "endpoint.groupID"
+    ],
+    "methods": [],
+    "reason": "Fallback probes for Group/other entity shapes in shared helpers; Endpoint itself exposes ID."
+  }
+}

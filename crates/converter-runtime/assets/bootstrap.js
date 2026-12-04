@@ -384,10 +384,13 @@
     var endpoint = {
       constructor: { name: "Endpoint" },
       ID: spec.id,
+      profileID: spec.profileID,
+      deviceID: spec.deviceID,
       deviceIeeeAddress: device.ieeeAddr,
       deviceNetworkAddress: device.networkAddress,
       inputClusters: spec.inputClusters || [],
       outputClusters: spec.outputClusters || [],
+      clusters: {},
       meta: {},
       binds: [],
       configuredReportings: [],
@@ -417,8 +420,43 @@
           return zcl.Utils.getCluster(candidate).name === name;
         });
       },
+      supportsOutputCluster: function (key) {
+        var name = zcl.Utils.getCluster(key).name;
+        return endpoint.outputClusters.some(function (candidate) {
+          return zcl.Utils.getCluster(candidate).name === name;
+        });
+      },
       getClusterAttributeValue: function (cluster, attribute) {
-        return state.readValues[String(cluster) + ":" + attribute];
+        var clusterDefinition = zcl.Utils.getCluster(cluster);
+        var attributes = clusterDefinition.attributes || {};
+        var attributeName = attribute;
+        if (typeof attribute === "number") {
+          for (var candidate in attributes) {
+            if (attributes[candidate].ID === attribute) {
+              attributeName = candidate;
+              break;
+            }
+          }
+        } else if (attribute && typeof attribute === "object" && attribute.name) {
+          attributeName = attribute.name;
+        }
+        var stored = endpoint.clusters[clusterDefinition.name] && endpoint.clusters[clusterDefinition.name].attributes;
+        if (stored && Object.prototype.hasOwnProperty.call(stored, attributeName)) {
+          return stored[attributeName];
+        }
+        return state.readValues[String(cluster) + ":" + attributeName] ?? state.readValues[attributeName];
+      },
+      saveClusterAttributeKeyValue: function (cluster, list) {
+        var clusterDefinition = zcl.Utils.getCluster(cluster);
+        if (!endpoint.clusters[clusterDefinition.name]) {
+          endpoint.clusters[clusterDefinition.name] = {attributes: {}};
+        }
+        var attributes = list || {};
+        for (var key in attributes) {
+          if (Object.prototype.hasOwnProperty.call(attributes, key)) {
+            endpoint.clusters[clusterDefinition.name].attributes[key] = attributes[key];
+          }
+        }
       },
       read: function (cluster, attributes, options) {
         var names = attributes || [];
@@ -478,6 +516,33 @@
         state.calls.push(op);
         return hostCall(op, jobId, jobGeneration, state);
       },
+      hasBind: function (clusterId, target) {
+        return endpoint.getBindIndex(clusterId, target) !== -1;
+      },
+      getBindIndex: function (clusterId, target) {
+        var cluster = zcl.Utils.getCluster(clusterId);
+        return endpoint.binds.findIndex(function (bind) {
+          var bindCluster = bind.cluster && bind.cluster.ID !== undefined
+            ? bind.cluster
+            : zcl.Utils.getCluster(bind.cluster);
+          var bindTarget = bind.target;
+          var sameTarget = bindTarget === target
+            || (bindTarget && target && bindTarget.ID === target.ID
+              && bindTarget.deviceIeeeAddress === target.deviceIeeeAddress)
+            || (bindTarget && target && bindTarget.groupID !== undefined && bindTarget.groupID === target.groupID);
+          return bindCluster.ID === cluster.ID && sameTarget;
+        });
+      },
+      addBinding: function (clusterKey, target) {
+        var cluster = zcl.Utils.getCluster(clusterKey);
+        if (endpoint.getBindIndex(cluster.ID, target) === -1) {
+          endpoint.binds.push({cluster: cluster, target: target});
+          endpoint.save();
+        }
+      },
+      save: function () {
+        return device.save();
+      },
       configureReporting: function (cluster, items, options) {
         var op = { op: "configureReporting", device: device.ieeeAddr, endpoint: endpoint.ID, cluster: String(cluster), items: cloneRecord(items), options: cloneRecord(options || null) };
         state.calls.push(op);
@@ -525,6 +590,18 @@
       manufacturerName: deviceSpec.manufacturerName || "Bench",
       manufacturerID: deviceSpec.manufacturerID || 0x1234,
       type: deviceSpec.type || "Router",
+      powerSource: deviceSpec.powerSource,
+      applicationVersion: deviceSpec.applicationVersion,
+      stackVersion: deviceSpec.stackVersion,
+      hardwareVersion: deviceSpec.hardwareVersion,
+      zclVersion: deviceSpec.zclVersion,
+      dateCode: deviceSpec.dateCode,
+      softwareBuildID: deviceSpec.softwareBuildID,
+      interviewState: deviceSpec.interviewState,
+      lastSeen: deviceSpec.lastSeen,
+      linkquality: deviceSpec.linkquality,
+      checkinInterval: deviceSpec.checkinInterval,
+      skipDefaultResponse: deviceSpec.skipDefaultResponse === true,
       meta: deviceSpec.meta || {},
       genBasic: deviceSpec.genBasic || {},
       customClusters: {},

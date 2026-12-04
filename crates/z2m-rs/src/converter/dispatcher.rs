@@ -970,32 +970,82 @@ pub fn device_spec(zh: &ZhDevice) -> Value {
         .endpoints()
         .iter()
         .map(|endpoint| {
-            json!({
+            let mut value = json!({
                 "id": endpoint.ID,
                 "inputClusters": endpoint.input_clusters.lock().unwrap().clone(),
                 "outputClusters": endpoint.output_clusters.lock().unwrap().clone(),
-            })
+            });
+            if let Some(profile_id) = *endpoint.profile_id.lock().unwrap() {
+                value["profileID"] = json!(profile_id);
+            }
+            if let Some(device_id) = *endpoint.device_id.lock().unwrap() {
+                value["deviceID"] = json!(device_id);
+            }
+            value
         })
         .collect();
-    json!({
+    let mut spec = json!({
         "ieeeAddr": zh.ieee_addr(),
         "networkAddress": zh.network_address(),
         "modelID": zh.model_id(),
         "manufacturerName": zh.manufacturer_name(),
         "type": zh.r#type().as_str(),
+        "interviewState": zh.interview_state().as_str(),
+        "skipDefaultResponse": zh.skip_default_response(),
         "endpoints": endpoints,
-    })
+    });
+    if let Some(value) = zh.manufacturer_id() {
+        spec["manufacturerID"] = json!(value);
+    }
+    if let Some(value) = zh.power_source() {
+        spec["powerSource"] = json!(value);
+    }
+    if let Some(value) = zh.application_version() {
+        spec["applicationVersion"] = json!(value);
+    }
+    if let Some(value) = zh.stack_version() {
+        spec["stackVersion"] = json!(value);
+    }
+    if let Some(value) = zh.hardware_version() {
+        spec["hardwareVersion"] = json!(value);
+    }
+    if let Some(value) = zh.zcl_version() {
+        spec["zclVersion"] = json!(value);
+    }
+    if let Some(value) = zh.date_code() {
+        spec["dateCode"] = json!(value);
+    }
+    if let Some(value) = zh.software_build_id() {
+        spec["softwareBuildID"] = json!(value);
+    }
+    if let Some(value) = zh.last_seen() {
+        spec["lastSeen"] = json!(value);
+    }
+    if let Some(value) = zh.linkquality() {
+        spec["linkquality"] = json!(value);
+    }
+    if let Some(value) = zh.checkin_interval() {
+        spec["checkinInterval"] = json!(value);
+    }
+    spec
 }
 
 fn endpoint_device_spec(endpoint: &ZhEndpoint) -> Value {
+    let mut endpoint_value = json!({
+        "id": endpoint.ID,
+        "inputClusters": endpoint.input_clusters.lock().unwrap().clone(),
+        "outputClusters": endpoint.output_clusters.lock().unwrap().clone(),
+    });
+    if let Some(profile_id) = *endpoint.profile_id.lock().unwrap() {
+        endpoint_value["profileID"] = json!(profile_id);
+    }
+    if let Some(device_id) = *endpoint.device_id.lock().unwrap() {
+        endpoint_value["deviceID"] = json!(device_id);
+    }
     json!({
         "ieeeAddr": endpoint.device_ieee_address.lock().unwrap().clone(),
         "networkAddress": *endpoint.device_network_address.lock().unwrap(),
-        "endpoints": [{
-            "id": endpoint.ID,
-            "inputClusters": endpoint.input_clusters.lock().unwrap().clone(),
-            "outputClusters": endpoint.output_clusters.lock().unwrap().clone(),
-        }],
+        "endpoints": [endpoint_value],
     })
 }
 
