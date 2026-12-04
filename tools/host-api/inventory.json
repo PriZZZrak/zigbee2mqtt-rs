@@ -53,13 +53,18 @@
       "getOutputClusters",
       "hasBind",
       "read",
+      "readReportingConfig",
       "readResponse",
+      "report",
       "save",
       "saveClusterAttributeKeyValue",
       "supportsInputCluster",
       "supportsOutputCluster",
       "unbind",
-      "write"
+      "write",
+      "writeStructured",
+      "zclCommand",
+      "zclCommandBroadcast"
     ],
     "properties": [
       "ID",

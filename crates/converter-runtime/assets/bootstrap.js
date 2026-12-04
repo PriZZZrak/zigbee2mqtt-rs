@@ -572,6 +572,31 @@
         }
         return hostCall(op, jobId, jobGeneration, state);
       },
+      report: function (cluster, attributes, options) {
+        var op = { op: "report", device: device.ieeeAddr, endpoint: endpoint.ID, cluster: String(cluster), attributes: cloneRecord(attributes || {}), options: cloneRecord(options || null) };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
+      },
+      writeStructured: function (cluster, payload, options) {
+        var op = { op: "writeStructured", device: device.ieeeAddr, endpoint: endpoint.ID, cluster: String(cluster), payload: cloneRecord(payload || []), options: cloneRecord(options || null) };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
+      },
+      readReportingConfig: function (cluster, items, options) {
+        var op = { op: "readReportingConfig", device: device.ieeeAddr, endpoint: endpoint.ID, cluster: String(cluster), items: cloneRecord(items || []), options: cloneRecord(options || null) };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
+      },
+      zclCommand: function (cluster, command, payload, options, logPayload, checkStatus, frameType) {
+        var op = { op: "zclCommand", device: device.ieeeAddr, endpoint: endpoint.ID, cluster: String(cluster), command: String(command), payload: cloneRecord(payload || {}), options: cloneRecord(options || null), logPayload: cloneRecord(logPayload || null), checkStatus: checkStatus === true, frameType: frameType === undefined ? 0 : frameType };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
+      },
+      zclCommandBroadcast: function (endpointId, destination, cluster, command, payload, options) {
+        var op = { op: "zclCommandBroadcast", device: device.ieeeAddr, endpoint: endpointId, destination: destination, cluster: String(cluster), command: String(command), payload: cloneRecord(payload || {}), options: cloneRecord(options || null) };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
+      },
       readResponse: function () { return Promise.resolve(); },
     };
     return endpoint;

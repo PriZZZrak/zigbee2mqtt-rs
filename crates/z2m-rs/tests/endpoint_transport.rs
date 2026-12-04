@@ -260,3 +260,65 @@ async fn real_bind_and_unbind_go_through_the_zdo_adapter() {
     .unwrap_err();
     assert!(error.contains("Status"), "{error}");
 }
+
+#[tokio::test]
+async fn real_transport_executes_report_structured_and_generic_commands() {
+    let _guard = serial();
+    let ieee = "0x0017880104e45572";
+    let (devices, adapter) = setup("commands", &[(ieee, 0x1401, 1)]);
+    let transport = transport(&devices);
+    let options = json!({"disableResponse": true, "disableDefaultResponse": true});
+
+    execute(
+        &transport,
+        ieee,
+        json!({
+            "op": "report", "endpoint": 1, "cluster": "genOnOff",
+            "attributes": {"onOff": true}, "options": options,
+        }),
+    )
+    .await
+    .expect("report");
+
+    execute(
+        &transport,
+        ieee,
+        json!({
+            "op": "writeStructured", "endpoint": 1, "cluster": "genOnOff",
+            "payload": [], "options": options,
+        }),
+    )
+    .await
+    .expect("writeStructured");
+
+    execute(
+        &transport,
+        ieee,
+        json!({
+            "op": "zclCommand", "endpoint": 1, "cluster": "genOnOff",
+            "command": "on", "payload": {}, "frameType": 1, "options": options,
+        }),
+    )
+    .await
+    .expect("zclCommand");
+
+    execute(
+        &transport,
+        ieee,
+        json!({
+            "op": "zclCommandBroadcast", "endpoint": 1, "destination": 0xfffd,
+            "cluster": "genOnOff", "command": "on", "payload": {},
+        }),
+    )
+    .await
+    .expect("zclCommandBroadcast");
+
+    assert!(
+        !adapter.endpoint_frames.lock().unwrap().is_empty(),
+        "endpoint frames were not sent"
+    );
+    assert!(
+        !adapter.broadcast_frames.lock().unwrap().is_empty(),
+        "broadcast frame was not sent"
+    );
+}

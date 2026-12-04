@@ -8,7 +8,6 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde_json::json;
 use zigbee_apiarist::controller::database::{Database, DeviceType};
 use zigbee_apiarist::controller::model::device::{Device as ZhDevice, InterviewState};
 use zigbee_apiarist::controller::model::entity::inject_database;
@@ -64,6 +63,13 @@ exports.definitions = [{
     endpoint.addBinding("genOnOff", coordinatorEndpoint);
     if (!endpoint.hasBind("genOnOff", coordinatorEndpoint)) throw new Error("hasBind");
     if (endpoint.getBindIndex("genOnOff", coordinatorEndpoint) < 0) throw new Error("getBindIndex");
+
+    await endpoint.report("genOnOff", {onOff: true});
+    await endpoint.writeStructured("genOnOff", []);
+    const reporting = await endpoint.readReportingConfig("seMetering", [{attribute: "multiplier"}]);
+    if (typeof reporting !== "object") throw new Error("readReportingConfig");
+    await endpoint.zclCommand("genOnOff", "on", {}, undefined, undefined, false, 1);
+    await endpoint.zclCommandBroadcast(1, 0xfffd, "genOnOff", "on", {});
   },
 }];
 "#,

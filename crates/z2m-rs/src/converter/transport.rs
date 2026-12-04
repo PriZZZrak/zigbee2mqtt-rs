@@ -16,7 +16,9 @@ use converter_runtime::{HostRequest, HostResult};
 use serde_json::{json, Map, Value};
 use zigbee_apiarist::controller::model::endpoint::{
     BindTarget, ConfigureReportingItem, DryRunRequest, Endpoint, Options, OptionsWithDefaults,
+    ReadReportConfigItem,
 };
+use zigbee_apiarist::zspec::enums::BroadcastAddress;
 use zigbee_apiarist::zspec::zcl::definition::cluster::{
     genAlarms, genBasic, genGroups, genLevelCtrl, genOnOff, genOta, genPollCtrl, genPowerCfg,
     genScenes, genTime, haApplianceIdentification, ssIasZone, touchlink,
@@ -226,6 +228,9 @@ impl OfflineMockTransport {
                 }
                 Ok(json!({}))
             }
+            "report" | "writeStructured" | "zclCommandBroadcast" => Ok(json!({})),
+            "readReportingConfig" => Ok(json!({})),
+            "zclCommand" => Ok(json!({})),
             "probe" => Ok(json!(true)),
             other => Err(format!(
                 "offline converter transport does not implement host op '{other}' (device {}, endpoint {endpoint})",
@@ -529,6 +534,90 @@ impl TransportCore {
                     .await
                     .map(|_| json!({}))
             }
+            "report" => {
+                let attributes = operation
+                    .get("attributes")
+                    .cloned()
+                    .unwrap_or_else(|| json!({}));
+                endpoint
+                    .report(Value::from(cluster), attributes, Some(options))
+                    .await
+                    .map(|_| json!({}))
+            }
+            "writeStructured" => {
+                let payload = operation.get("payload").cloned().unwrap_or(Value::Null);
+                endpoint
+                    .write_structured(Value::from(cluster), payload, Some(options))
+                    .await
+                    .map(|_| json!({}))
+            }
+            "readReportingConfig" => {
+                let items = operation
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| "readReportingConfig requires items".to_owned())?;
+                let items = items
+                    .iter()
+                    .map(|item| ReadReportConfigItem {
+                        direction: item
+                            .get("direction")
+                            .and_then(Value::as_u64)
+                            .map(|value| value as u8),
+                        attribute: item.get("attribute").cloned().unwrap_or(Value::Null),
+                    })
+                    .collect::<Vec<_>>();
+                endpoint
+                    .read_reporting_config(Value::from(cluster), items, Some(options))
+                    .await
+            }
+            "zclCommand" => {
+                let command = operation
+                    .get("command")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| "zclCommand requires a command".to_owned())?;
+                let payload = operation.get("payload").cloned().unwrap_or(Value::Null);
+                let check_status = operation
+                    .get("checkStatus")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let frame_type = operation
+                    .get("frameType")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0) as u8;
+                endpoint
+                    .zcl_command(
+                        Value::from(cluster),
+                        Value::from(command),
+                        payload,
+                        Some(options),
+                        None,
+                        check_status,
+                        frame_type,
+                        None,
+                    )
+                    .await
+                    .map(|frame| frame.map(|frame| frame.payload).unwrap_or(Value::Null))
+            }
+            "zclCommandBroadcast" => {
+                let command = operation
+                    .get("command")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| "zclCommandBroadcast requires a command".to_owned())?;
+                let payload = operation.get("payload").cloned().unwrap_or(Value::Null);
+                let destination = broadcast_address(operation)?;
+                let broadcast_endpoint = operation_u8(operation, "endpoint")?.unwrap_or(0xff);
+                endpoint
+                    .zcl_command_broadcast(
+                        broadcast_endpoint,
+                        destination,
+                        Value::from(cluster),
+                        Value::from(command),
+                        payload,
+                        Some(options),
+                    )
+                    .await
+                    .map(|_| json!({}))
+            }
             "probe" => Ok(json!(true)),
             other => Err(format!(
                 "converter transport does not implement host op '{other}' (device {}, endpoint {endpoint_id})",
@@ -735,6 +824,32 @@ fn option_bool(value: &Value, key: &str) -> Result<Option<bool>, String> {
             .map(Some)
             .ok_or_else(|| format!("option {key} must be a boolean")),
     }
+}
+
+fn broadcast_address(operation: &Value) -> Result<BroadcastAddress, String> {
+    let value = operation
+        .get("destination")
+        .ok_or_else(|| "zclCommandBroadcast requires a destination".to_owned())?;
+    if let Some(number) = value.as_u64() {
+        return match number {
+            0xfffb => Ok(BroadcastAddress::LOW_POWER_ROUTERS),
+            0xfffc => Ok(BroadcastAddress::DEFAULT),
+            0xfffd => Ok(BroadcastAddress::RX_ON_WHEN_IDLE),
+            0xffff => Ok(BroadcastAddress::SLEEPY),
+            other => Err(format!("unsupported broadcast destination 0x{other:04x}")),
+        };
+    }
+    if let Some(name) = value.as_str() {
+        let normalized = name.to_ascii_lowercase().replace(['_', '-'], "");
+        return match normalized.as_str() {
+            "lowpowerrouters" => Ok(BroadcastAddress::LOW_POWER_ROUTERS),
+            "default" => Ok(BroadcastAddress::DEFAULT),
+            "rxonwhenidle" => Ok(BroadcastAddress::RX_ON_WHEN_IDLE),
+            "sleepy" => Ok(BroadcastAddress::SLEEPY),
+            _ => Err(format!("unsupported broadcast destination '{name}'")),
+        };
+    }
+    Err("zclCommandBroadcast destination must be a number or name".to_owned())
 }
 
 fn parse_options(operation: &Value) -> Result<Options, String> {

@@ -2,40 +2,8 @@
   "format": "z2m-host-api-baseline/1",
   "missing": [
     {
-      "receiver": "endpoint",
-      "name": "writeStructured"
-    },
-    {
       "receiver": "device",
       "name": "interview"
-    },
-    {
-      "receiver": "endpoint",
-      "name": "report"
-    },
-    {
-      "receiver": "endpoint",
-      "name": "readReportingConfig"
-    },
-    {
-      "receiver": "endpoint",
-      "name": "zclCommandBroadcast"
-    },
-    {
-      "receiver": "entity",
-      "name": "report"
-    },
-    {
-      "receiver": "entity",
-      "name": "writeStructured"
-    },
-    {
-      "receiver": "entity",
-      "name": "zclCommand"
-    },
-    {
-      "receiver": "entity",
-      "name": "zclCommandBroadcast"
     }
   ]
 }

@@ -76,8 +76,8 @@ Generated with `tools/host-api/scan.mjs` over `dist/devices`, `dist/lib` and
 |---|---:|
 | method calls | 5302 |
 | distinct methods | 41 |
-| implemented methods | 32 |
-| missing methods | 9 |
+| implemented methods | 40 |
+| missing methods | 1 |
 | property reads | 934 |
 | distinct properties | 25 |
 | missing properties | 0 |
@@ -92,18 +92,14 @@ Implemented in the first slice:
   `skipDefaultResponse`;
 - endpoint: `profileID`, `deviceID`, `clusters`, `supportsOutputCluster`,
   `saveClusterAttributeKeyValue`, `getClusterAttributeValue`, `save`,
-  `addBinding`, `hasBind`, `getBindIndex`.
+  `addBinding`, `hasBind`, `getBindIndex`, `report`, `writeStructured`,
+  `readReportingConfig`, `zclCommand`, `zclCommandBroadcast`.
 
 Still missing (baseline in `tools/host-api/baseline.json`):
 
-| receiver | method | calls | families |
+| receiver | method | calls | decision |
 |---|---|---:|---|
-| `endpoint` / `entity` | `writeStructured` | 6 | Ubisys, Livolo |
-| `endpoint` / `entity` | `report` | 3 | Shelly, Schneider |
-| `endpoint` | `readReportingConfig` | 1 | RTI Tek |
-| `endpoint` / `entity` | `zclCommand` | 1 | generic toZigbee |
-| `endpoint` / `entity` | `zclCommandBroadcast` | 2 | Bosch |
-| `device` | `interview` | 2 | Yandex, Sunricher |
+| `device` | `interview` | 2 | Deferred: controller lifecycle operation. The bridge already interviews on join; a converter-triggered interview needs a bounded controller request and a timeout policy that does not sit inside the 10 s converter job. |
 
 `endpoint.id`/`endpoint.endpointID`/`endpoint.groupID` fallback probes in
 shared helpers are explicitly ignored: they are for Group/other entity shapes,
