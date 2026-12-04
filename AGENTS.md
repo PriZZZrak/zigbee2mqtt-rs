@@ -158,3 +158,33 @@ binary/artifact hashes, exact commands, results and rollback for any new
 authorized run. Report migration as completed only after documented production
 cutover and post-migration checks. Release and feed publication are separate
 from production deployment.
+
+## 10. Repository layout and local state
+
+Keep project-adjacent state inside the repository so a checkout has one
+predictable root. Tracked source lives in:
+
+- `crates/` — Rust crates;
+- `packaging/` — OpenWrt/opkg/feed packaging;
+- `tools/` — oracle, replay, benchmark and artifact tooling;
+- `docs/` — design, parity and evidence documentation;
+- `deploy/` — service staging helpers;
+- `licenses/` and `THIRD_PARTY_NOTICES.md` — licensing;
+- `.github/` — CI workflows and locked CI inputs.
+
+Local-only, user-owned or generated trees are gitignored and stay in the
+repository:
+
+- `backups/` — router data/logs, confirmed rollback bundles, telemetry
+  evidence and other project-adjacent state;
+- `ref/` — user-supplied inputs and screenshots (never committed);
+- `.upstream/` — pinned upstream source trees;
+- `target/`, `openwrt-sdk/`, `openwrt/` — local build/toolchain output.
+
+Rule: **all local backups, router logs, telemetry evidence and other
+project-adjacent state MUST live under `backups/<YYYYMMDD>-<purpose>/` inside
+this repository.** Do not create sibling project directories such as
+`/config/z2m-*`; if an external directory already exists, move its valuable
+contents into `backups/` and remove the external directory. Never commit
+`backups/` or `ref/`, and never put credentials or production configuration
+into tracked files.
