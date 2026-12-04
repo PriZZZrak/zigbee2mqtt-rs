@@ -1,10 +1,14 @@
 # Converter host API coverage
 
 Status: **scanner, converter shims, differential replay and CI gates
-implemented; `device.interview` is explicitly unsupported.** This is the tracker for the converter host
+implemented; `device.interview` is temporarily explicit unsupported and is
+P0 for Yandex in the follow-up plan.** This is the tracker for the converter host
 surface used by the pinned `zigbee-herdsman-converters` catalog. It does not
 claim parity; it lists what the pinned converters call and what the Rust/QuickJS
 host currently provides.
+
+Follow-up work, including the required Yandex `device.interview` work, is in
+[converter coverage plan](converter-coverage-plan.md).
 
 ## Why
 
@@ -106,7 +110,7 @@ Explicitly unsupported (`tools/host-api/inventory.json`):
 
 | receiver | method | calls | decision |
 |---|---|---:|---|
-| `device` | `interview` | 2 | The QuickJS shim rejects with a clear error. `device.interview` is a controller lifecycle operation owned by the bridge; a converter job cannot wait for a full interview inside its 10 s timeout. Affected configure/onEvent paths log the explicit rejection instead of a `TypeError`. The `host_api` test asserts the rejection message. |
+| `device` | `interview` | 2 | **P0, required for Yandex.** Temporary explicit rejection so affected configure/onEvent paths log a clear error instead of `TypeError`. The bounded bridge-controlled design is tracked in [converter coverage plan](converter-coverage-plan.md); it must not block the JS worker for all devices or change network identity. |
 
 The baseline is now empty: a new missing member fails `--check` immediately.
 
