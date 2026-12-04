@@ -415,7 +415,10 @@ async fn main() {
                         meta,
                     )
                     .await
-                    .map(|(result, _)| json!({"result": {"state": result.state}}))
+                    .map(|(result, _)| match result.state {
+                        Some(state) if !state.is_null() => json!({"result": {"state": state}}),
+                        _ => json!({"result": null}),
+                    })
             }
             "configure" => dispatcher
                 .configure(&source, &model, &prepared.locator, Arc::clone(&device))

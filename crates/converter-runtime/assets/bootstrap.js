@@ -210,6 +210,17 @@
     },
   };
 
+  // Herdsman imports `node:crypto` from its ZCL utils at module load. Converters
+  // do not use AES/random bytes directly, so expose a resolver-compatible shim
+  // that fails explicitly if a converter ever calls an unsupported primitive.
+  var cryptoShim = {
+    createCipheriv: function () {
+      throw new Error("crypto.createCipheriv is not supported by the converter host");
+    },
+    randomBytes: function () {
+      throw new Error("crypto.randomBytes is not supported by the converter host");
+    },
+  };
   var zclModule = Object.assign({}, zcl, { Zcl: zcl });
   var builtins = {
     "zigbee-herdsman": { Zcl: zcl, ZSpec: {}, getTimeClusterAttributes: function () {
@@ -232,6 +243,8 @@
     path: pathShim,
     "node:util": utilShim,
     util: utilShim,
+    "node:crypto": cryptoShim,
+    crypto: cryptoShim,
     semver: semver,
     "node:fs": {
       existsSync: exists,
@@ -390,7 +403,7 @@
       deviceNetworkAddress: device.networkAddress,
       inputClusters: spec.inputClusters || [],
       outputClusters: spec.outputClusters || [],
-      clusters: {},
+      clusters: cloneRecord(spec.clusters || {}),
       meta: {},
       binds: [],
       configuredReportings: [],
@@ -457,6 +470,9 @@
             endpoint.clusters[clusterDefinition.name].attributes[key] = attributes[key];
           }
         }
+        var op = { op: "saveClusterAttributeKeyValue", device: device.ieeeAddr, endpoint: endpoint.ID, cluster: String(cluster), list: cloneRecord(attributes) };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
       },
       read: function (cluster, attributes, options) {
         var names = attributes || [];
@@ -652,6 +668,13 @@
         return hostCall({ op: "addCustomCluster", device: device.ieeeAddr, name: name, definition: definition }, jobId, jobGeneration, state);
       },
       save: function () { return Promise.resolve(); },
+      interview: function () {
+        // The bridge owns the join/announce interview lifecycle. A converter
+        // triggered interview would exceed the converter job timeout and
+        // duplicate the bridge's controller work; fail explicitly instead of
+        // surfacing a bare "not a function" TypeError.
+        return Promise.reject(new Error("device.interview is not supported by the bridge converter host"));
+      },
     };
     device.endpoints = endpointsSpec.map(function (endpointSpec) {
       return makeEndpoint(endpointSpec, device, jobId, jobGeneration, state, spec.__useHostReadResult === true);

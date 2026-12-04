@@ -44,6 +44,8 @@ export class MockHost {
 export class Endpoint {
   constructor({
     id = 1,
+    profileID = undefined,
+    deviceID = undefined,
     device,
     inputClusters = [],
     outputClusters = [],
@@ -51,10 +53,13 @@ export class Endpoint {
     host,
   }) {
     this.ID = id;
+    this.profileID = profileID;
+    this.deviceID = deviceID;
     this.deviceIeeeAddress = device.ieeeAddr;
     this.deviceNetworkAddress = device.networkAddress;
     this.inputClusters = inputClusters;
     this.outputClusters = outputClusters;
+    this.clusters = {};
     this.meta = meta;
     this.binds = [];
     this.configuredReportings = [];
@@ -115,9 +120,9 @@ export class Endpoint {
       op: "bind",
       endpoint: this.ID,
       cluster: String(cluster),
-      target: target?.deviceIeeeAddress
-        ? { type: "endpoint", ieeeAddr: target.deviceIeeeAddress, endpoint: target.ID }
-        : { type: "group", groupID: target?.groupID },
+      target: target?.ID ?? target?.groupID ?? target?.groupId,
+      targetType: target?.groupID !== undefined ? "group" : "endpoint",
+      targetIeee: target?.deviceIeeeAddress ?? null,
       options: options ?? {},
     });
     this.binds.push({ cluster, target });
@@ -137,7 +142,116 @@ export class Endpoint {
   }
 
   getClusterAttributeValue(cluster, attribute) {
-    return this.host.readValues[`${cluster}:${attribute}`];
+    const definition = this.getCluster(cluster);
+    const stored = this.clusters[definition.name]?.attributes;
+    if (stored && Object.prototype.hasOwnProperty.call(stored, attribute)) {
+      return stored[attribute];
+    }
+    return this.host.readValues[`${cluster}:${attribute}`] ?? this.host.readValues[attribute];
+  }
+
+  saveClusterAttributeKeyValue(cluster, list) {
+    const definition = this.getCluster(cluster);
+    if (!this.clusters[definition.name]) this.clusters[definition.name] = {attributes: {}};
+    Object.assign(this.clusters[definition.name].attributes, list ?? {});
+    this.host.record({
+      op: "saveClusterAttributeKeyValue",
+      endpoint: this.ID,
+      cluster: String(cluster),
+      list: normalizeAttributes(list),
+      options: {},
+    });
+  }
+
+  save() {
+    this.device.save();
+  }
+
+  getBindIndex(clusterId, target) {
+    const cluster = this.getCluster(clusterId);
+    return this.binds.findIndex((bind) => {
+      const bindCluster = bind.cluster?.ID !== undefined ? bind.cluster : this.getCluster(bind.cluster);
+      const bindTarget = bind.target;
+      const sameTarget = bindTarget === target
+        || (bindTarget?.ID === target?.ID
+          && bindTarget?.deviceIeeeAddress === target?.deviceIeeeAddress)
+        || (bindTarget?.groupID !== undefined && bindTarget.groupID === target?.groupID);
+      return bindCluster.ID === cluster.ID && sameTarget;
+    });
+  }
+
+  hasBind(clusterId, target) {
+    return this.getBindIndex(clusterId, target) !== -1;
+  }
+
+  addBinding(clusterKey, target) {
+    const cluster = this.getCluster(clusterKey);
+    if (this.getBindIndex(cluster.ID, target) === -1) {
+      this.binds.push({cluster, target});
+      this.save();
+    }
+  }
+
+  async report(cluster, attributes, options) {
+    this.host.record({
+      op: "report",
+      endpoint: this.ID,
+      cluster: String(cluster),
+      attributes: normalizeAttributes(attributes),
+      options: options ?? {},
+    });
+    await this.host.delay();
+  }
+
+  async writeStructured(cluster, payload, options) {
+    this.host.record({
+      op: "writeStructured",
+      endpoint: this.ID,
+      cluster: String(cluster),
+      payload: normalizeValue(payload),
+      options: options ?? {},
+    });
+    await this.host.delay();
+  }
+
+  async readReportingConfig(cluster, items, options) {
+    this.host.record({
+      op: "readReportingConfig",
+      endpoint: this.ID,
+      cluster: String(cluster),
+      items: normalizeValue(items),
+      options: options ?? {},
+    });
+    await this.host.delay();
+    return {};
+  }
+
+  async zclCommand(cluster, command, payload, options, logPayload, checkStatus, frameType) {
+    this.host.record({
+      op: "zclCommand",
+      endpoint: this.ID,
+      cluster: String(cluster),
+      command: String(command),
+      payload: normalizeValue(payload),
+      options: options ?? {},
+      logPayload: normalizeValue(logPayload ?? null),
+      checkStatus: checkStatus === true,
+      frameType: frameType ?? 0,
+    });
+    await this.host.delay();
+  }
+
+  async zclCommandBroadcast(endpointId, destination, cluster, command, payload, options) {
+    this.host.record({
+      op: "zclCommandBroadcast",
+      endpoint: endpointId,
+      destination: normalizeValue(destination),
+      cluster: String(cluster),
+      command: String(command),
+      payload: normalizeValue(payload),
+      options: options ?? {},
+    });
+    await this.host.delay();
   }
 
   getCluster(clusterKey, manufacturerCode) {
@@ -216,6 +330,15 @@ export class Device {
     type = "Router",
     softwareBuildID = "1.0.0",
     dateCode = "20260101",
+    applicationVersion = undefined,
+    stackVersion = undefined,
+    hardwareVersion = undefined,
+    zclVersion = 3,
+    interviewState = "SUCCESSFUL",
+    lastSeen = undefined,
+    linkquality = undefined,
+    checkinInterval = undefined,
+    skipDefaultResponse = false,
     endpoints = [{ id: 1, inputClusters: [], outputClusters: [] }],
     host,
   }) {
@@ -228,10 +351,18 @@ export class Device {
     this.type = type;
     this.softwareBuildID = softwareBuildID;
     this.dateCode = dateCode;
-    this.zclVersion = 3;
-    this.appVersion = 1;
-    this.stackVersion = 2;
-    this.hwVersion = 1;
+    this.applicationVersion = applicationVersion;
+    this.stackVersion = stackVersion;
+    this.hardwareVersion = hardwareVersion;
+    this.zclVersion = zclVersion;
+    this.interviewState = interviewState;
+    this.lastSeen = lastSeen;
+    this.linkquality = linkquality;
+    this.checkinInterval = checkinInterval;
+    this.skipDefaultResponse = skipDefaultResponse;
+    // Legacy benchmark aliases.
+    this.appVersion = applicationVersion ?? 1;
+    this.hwVersion = hardwareVersion ?? 1;
     this.meta = {};
     this.customClusters = {};
     this.customReadResponse = undefined;
@@ -263,7 +394,8 @@ export class Device {
   }
 
   save() {
-    this.host.record({ op: "save", ieeeAddr: this.ieeeAddr });
+    // Upstream persists the device database; the converter host boundary has
+    // no network operation, so there is no recorded host call.
   }
 }
 

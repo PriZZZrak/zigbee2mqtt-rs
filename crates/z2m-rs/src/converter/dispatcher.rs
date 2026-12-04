@@ -974,6 +974,7 @@ pub fn device_spec(zh: &ZhDevice) -> Value {
                 "id": endpoint.ID,
                 "inputClusters": endpoint.input_clusters.lock().unwrap().clone(),
                 "outputClusters": endpoint.output_clusters.lock().unwrap().clone(),
+                "clusters": endpoint.clusters.lock().unwrap().clone(),
             });
             if let Some(profile_id) = *endpoint.profile_id.lock().unwrap() {
                 value["profileID"] = json!(profile_id);
@@ -1035,6 +1036,7 @@ fn endpoint_device_spec(endpoint: &ZhEndpoint) -> Value {
         "id": endpoint.ID,
         "inputClusters": endpoint.input_clusters.lock().unwrap().clone(),
         "outputClusters": endpoint.output_clusters.lock().unwrap().clone(),
+        "clusters": endpoint.clusters.lock().unwrap().clone(),
     });
     if let Some(profile_id) = *endpoint.profile_id.lock().unwrap() {
         endpoint_value["profileID"] = json!(profile_id);

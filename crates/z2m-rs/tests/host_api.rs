@@ -4,6 +4,7 @@
 // device/endpoint surface and throws on any missing or wrong value. It runs
 // through the real QuickJS dispatcher and the offline transport.
 
+use serde_json::json;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -70,6 +71,16 @@ exports.definitions = [{
     if (typeof reporting !== "object") throw new Error("readReportingConfig");
     await endpoint.zclCommand("genOnOff", "on", {}, undefined, undefined, false, 1);
     await endpoint.zclCommandBroadcast(1, 0xfffd, "genOnOff", "on", {});
+
+    let interviewError = null;
+    try {
+      await device.interview();
+    } catch (error) {
+      interviewError = error.message;
+    }
+    if (!interviewError || interviewError.indexOf("not supported") < 0) {
+      throw new Error("device.interview must reject explicitly: " + interviewError);
+    }
   },
 }];
 "#,
@@ -109,8 +120,8 @@ exports.definitions = [{
     config.runtime.external_path = external;
     config.runtime.host_timeout = Duration::from_secs(5);
     config.runtime.job_timeout = Duration::from_secs(30);
-    let transport: Arc<dyn z2m_rs::converter::ConverterTransport> =
-        Arc::new(OfflineMockTransport::new());
+    let offline = Arc::new(OfflineMockTransport::new());
+    let transport: Arc<dyn z2m_rs::converter::ConverterTransport> = offline.clone();
     let dispatcher = ConverterDispatcher::start(config, transport).await.unwrap();
     let prepared = dispatcher.prepare(&zh).await.unwrap();
     assert_eq!(prepared.metadata.model, "HOST-API-TEST");
@@ -123,6 +134,29 @@ exports.definitions = [{
         )
         .await
         .unwrap_or_else(|error| panic!("configure failed: {error}"));
+
+    // The shim must send the persistence host operation; the real transport
+    // applies it to the Rust endpoint (covered by endpoint_transport).
+    assert!(
+        offline.calls().iter().any(|call| {
+            call["op"] == "saveClusterAttributeKeyValue"
+                && call["cluster"] == "seMetering"
+                && call["list"]["divisor"] == 1000
+        }),
+        "saveClusterAttributeKeyValue host operation was not sent: {:?}",
+        offline.calls()
+    );
+
+    // The next JS job must receive persisted cluster attributes in its device
+    // spec, so fromZigbee.metering can read multiplier/divisor.
+    zh.get_endpoint(1)
+        .unwrap()
+        .save_cluster_attribute_key_value(json!("seMetering"), json!({"divisor": 1000}));
+    let spec = z2m_rs::converter::device_spec(&zh);
+    assert_eq!(
+        spec["endpoints"][0]["clusters"]["seMetering"]["attributes"]["divisor"],
+        json!(1000)
+    );
     dispatcher.shutdown().await;
 
     let _ = std::fs::remove_dir_all(&work);

@@ -86,14 +86,15 @@
   },
   "transport": {
     "ops": [
-      "read",
-      "write",
+      "addCustomCluster",
+      "bind",
       "command",
       "commandResponse",
-      "bind",
-      "unbind",
       "configureReporting",
-      "addCustomCluster"
+      "read",
+      "saveClusterAttributeKeyValue",
+      "unbind",
+      "write"
     ]
   },
   "ignore": {
@@ -104,5 +105,12 @@
     ],
     "methods": [],
     "reason": "Fallback probes for Group/other entity shapes in shared helpers; Endpoint itself exposes ID."
+  },
+  "unsupported": {
+    "device": [
+      "interview"
+    ],
+    "endpoint": [],
+    "reason": "device.interview is a controller lifecycle operation owned by the bridge; a converter job cannot wait for a full interview inside its 10 s timeout."
   }
 }

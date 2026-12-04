@@ -13,5 +13,13 @@ node tools/host-api/scan.mjs --check tools/host-api/baseline.json
 `baseline.json` contains known-missing entries. `--check` fails when the
 catalog starts using a missing member that is not in the baseline, so coverage
 cannot regress silently. Update the baseline only after triaging the new entry.
-See [host API coverage](../../docs/host-api-coverage.md) for the plan and
-current report.
+
+`differential.sh` replays the affected host families through the pinned Node
+stack and the Rust dispatcher and requires a `MATCH` verdict:
+
+```sh
+sh tools/host-api/differential.sh
+```
+
+See [host API coverage](../../docs/host-api-coverage.md) for the plan, the
+current report and the explicit `device.interview` decision.

@@ -233,7 +233,7 @@ async function runCase(scenario) {
         source: prepared.source,
         model: prepared.definition.model,
         vendor: prepared.definition.vendor,
-        whiteLabel: Boolean(prepared.raw?.whiteLabel ?? scenario.whiteLabel),
+        whiteLabel: Boolean(scenario.whiteLabel ?? false),
       },
       result: result.result,
       published: result.published,

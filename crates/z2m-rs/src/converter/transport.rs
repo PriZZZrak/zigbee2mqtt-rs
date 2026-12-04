@@ -229,6 +229,7 @@ impl OfflineMockTransport {
                 Ok(json!({}))
             }
             "report" | "writeStructured" | "zclCommandBroadcast" => Ok(json!({})),
+            "saveClusterAttributeKeyValue" => Ok(json!({})),
             "readReportingConfig" => Ok(json!({})),
             "zclCommand" => Ok(json!({})),
             "probe" => Ok(json!(true)),
@@ -533,6 +534,11 @@ impl TransportCore {
                     .configure_reporting(Value::from(cluster), items, Some(options))
                     .await
                     .map(|_| json!({}))
+            }
+            "saveClusterAttributeKeyValue" => {
+                let list = operation.get("list").cloned().unwrap_or_else(|| json!({}));
+                endpoint.save_cluster_attribute_key_value(Value::from(cluster), list);
+                Ok(json!({}))
             }
             "report" => {
                 let attributes = operation

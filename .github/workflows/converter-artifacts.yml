@@ -172,6 +172,24 @@ jobs:
             --external "" > target/parity.json
           python3 tools/bench/check_golden.py target/parity.json
 
+      - name: Converter host API differential
+        env:
+          UPSTREAM: ${{ runner.temp }}/upstream/node_modules
+        run: |
+          set -euo pipefail
+          node tools/virtual-node/run.mjs \
+            --fixture tools/virtual-node/fixtures/host-api-families.json \
+            --package "$UPSTREAM/zigbee-herdsman-converters" \
+            --out target/host-api-node.json
+          cargo run -q -p z2m-rs --bin converter_differential -- \
+            --fixture tools/virtual-node/fixtures/host-api-families.json \
+            --artifact target/artifact-a \
+            --herdsman "$UPSTREAM/zigbee-herdsman" \
+            --external "" \
+            --out target/host-api-rust.json
+          node tools/virtual-node/diff.mjs target/host-api-rust.json target/host-api-node.json \
+            --out target/host-api-differential.json
+
       - name: Stage flat release assets and checksums
         run: |
           set -euo pipefail

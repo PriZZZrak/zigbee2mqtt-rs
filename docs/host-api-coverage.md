@@ -1,7 +1,7 @@
 # Converter host API coverage
 
-Status: **scanner, baseline and converter shims implemented; one controller
-operation deliberately deferred.** This is the tracker for the converter host
+Status: **scanner, converter shims, differential replay and CI gates
+implemented; `device.interview` is explicitly unsupported.** This is the tracker for the converter host
 surface used by the pinned `zigbee-herdsman-converters` catalog. It does not
 claim parity; it lists what the pinned converters call and what the Rust/QuickJS
 host currently provides.
@@ -50,7 +50,7 @@ timeouts, ordering and side effects still need differential replay.
      `supportsOutputCluster`, `report` semantics) before controller operations
      (`interview`, OTA, remove-from-network).
    - Update the inventory and remove the implemented entries from the baseline.
-4. **Differential replay.**
+4. **Differential replay (done for the affected host families).**
    - Replay representative converter cases through the Node oracle and the
      Rust dispatcher (`tools/virtual-node`).
    - A method can be present but semantically wrong; only replay catches that.
@@ -79,7 +79,8 @@ Generated with `tools/host-api/scan.mjs` over `dist/devices`, `dist/lib` and
 | method calls | 5302 |
 | distinct methods | 41 |
 | implemented methods | 40 |
-| missing methods | 1 |
+| missing methods | 0 |
+| explicitly unsupported | 1 |
 | property reads | 934 |
 | distinct properties | 25 |
 | missing properties | 0 |
@@ -96,12 +97,42 @@ Implemented in the first slice:
   `saveClusterAttributeKeyValue`, `getClusterAttributeValue`, `save`,
   `addBinding`, `hasBind`, `getBindIndex`, `report`, `writeStructured`,
   `readReportingConfig`, `zclCommand`, `zclCommandBroadcast`.
+- `saveClusterAttributeKeyValue` persists on the Rust endpoint `clusters` map
+  (not only inside the configure job); subsequent device specs carry it, so
+  `fromZigbee.metering` can read multiplier/divisor. Covered by the
+  `endpoint_transport` persistence test.
 
-Still missing (baseline in `tools/host-api/baseline.json`):
+Explicitly unsupported (`tools/host-api/inventory.json`):
 
 | receiver | method | calls | decision |
 |---|---|---:|---|
-| `device` | `interview` | 2 | Deferred: controller lifecycle operation. The bridge already interviews on join; a converter-triggered interview needs a bounded controller request and a timeout policy that does not sit inside the 10 s converter job. |
+| `device` | `interview` | 2 | The QuickJS shim rejects with a clear error. `device.interview` is a controller lifecycle operation owned by the bridge; a converter job cannot wait for a full interview inside its 10 s timeout. Affected configure/onEvent paths log the explicit rejection instead of a `TypeError`. The `host_api` test asserts the rejection message. |
+
+The baseline is now empty: a new missing member fails `--check` immediately.
+
+## Differential replay
+
+`tools/virtual-node/fixtures/host-api-families.json` replays the affected
+families through both the pinned Node stack and the Rust dispatcher
+(`tools/host-api/differential.sh`):
+
+| case | host surface | verdict |
+|---|---|---|
+| `bitron-av2010-25-configure` | `saveClusterAttributeKeyValue` + reporting | MATCH |
+| `schneider-cctfr6700-temperature-report` | `endpoint.report` | MATCH |
+| `livolo-ti0001-cover-open` | `endpoint.writeStructured` | MATCH |
+| `generic-zcl-command` | `endpoint.zclCommand` | MATCH |
+
+The replay also exposed and fixed a module-loader gap: herdsman's
+`zspec/utils` imports `node:crypto` at load time. The converter host now
+resolves `node:crypto`/`crypto` with an explicit unsupported primitive rather
+than failing the whole definition import.
+
+RTI Tek `readReportingConfig` is covered by the converter-facing
+`host_api`/transport tests; its full configure path also performs unrelated
+product-name reads. Bosch `zclCommandBroadcast` is only referenced by an
+extend that no pinned definition currently selects, and is likewise covered by
+the transport test.
 
 `endpoint.id`/`endpoint.endpointID`/`endpoint.groupID` fallback probes in
 shared helpers are explicitly ignored: they are for Group/other entity shapes,

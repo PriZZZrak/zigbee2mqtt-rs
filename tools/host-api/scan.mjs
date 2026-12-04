@@ -52,6 +52,11 @@ const ignored = new Set([
     ...(inventory.ignore?.methods ?? []),
     ...(inventory.ignore?.properties ?? []),
 ]);
+const unsupported = new Set();
+for (const [receiver, names] of Object.entries(inventory.unsupported ?? {})) {
+    if (receiver === "reason" || !Array.isArray(names)) continue;
+    for (const name of names) unsupported.add(`${receiver}.${name}`);
+}
 const implemented = {
     device: new Set(inventory.device.methods),
     endpoint: new Set(inventory.endpoint.methods),
@@ -281,11 +286,18 @@ function serialize(map, table) {
         .map(([key, entry]) => {
             const [receiver, ...rest] = key.split(".");
             const name = rest.join(".");
+            const implemented = implementedFor(receiver, name, table);
+            const status = implemented
+                ? "implemented"
+                : unsupported.has(`${receiver}.${name}`)
+                  ? "unsupported"
+                  : "missing";
             return {
                 receiver,
                 name,
                 calls: entry.calls,
-                implemented: implementedFor(receiver, name, table),
+                implemented,
+                status,
                 files: [...entry.files.entries()]
                     .sort((a, b) => b[1] - a[1])
                     .map(([file, count]) => ({file, count})),
@@ -301,8 +313,10 @@ const methodReport = serialize(methods, implemented).filter(
 const propertyReport = serialize(properties, implementedProperties).filter(
     (entry) => !ignored.has(`${entry.receiver}.${entry.name}`),
 );
-const missing = methodReport.filter((entry) => !entry.implemented);
-const missingProperties = propertyReport.filter((entry) => !entry.implemented);
+const missing = methodReport.filter((entry) => entry.status === "missing");
+const missingProperties = propertyReport.filter((entry) => entry.status === "missing");
+const unsupportedMethods = methodReport.filter((entry) => entry.status === "unsupported");
+const unsupportedProperties = propertyReport.filter((entry) => entry.status === "unsupported");
 
 const report = {
     format: "z2m-host-api-coverage/1",
@@ -313,16 +327,19 @@ const report = {
         distinctMethods: methodReport.length,
         implementedMethods: methodReport.filter((entry) => entry.implemented).length,
         missingMethods: missing.length,
+        unsupportedMethods: unsupportedMethods.length,
         dynamicCalls: dynamic.length,
         propertyReads: propertyReport.reduce((sum, entry) => sum + entry.calls, 0),
         distinctProperties: propertyReport.length,
         missingProperties: missingProperties.length,
+        unsupportedProperties: unsupportedProperties.length,
         parseErrors: parseErrors.length,
     },
     methods: methodReport,
     properties: propertyReport,
     missing,
     missingProperties,
+    unsupported: [...unsupportedMethods, ...unsupportedProperties],
     dynamic,
     parseErrors,
 };
@@ -346,6 +363,14 @@ function markdown() {
     for (const entry of missing.slice(0, 80)) {
         const example = entry.examples[0] ? `\`${entry.examples[0].file}:${entry.examples[0].line}\`` : "";
         lines.push(`| ${entry.receiver} | \`${entry.name}\` | ${entry.calls} | ${example} |`);
+    }
+    lines.push("");
+    lines.push("## Explicitly unsupported");
+    lines.push("");
+    lines.push("| receiver | name | calls | reason |");
+    lines.push("|---|---|---:|---|");
+    for (const entry of [...unsupportedMethods, ...unsupportedProperties]) {
+        lines.push(`| ${entry.receiver} | \`${entry.name}\` | ${entry.calls} | ${inventory.unsupported?.reason ?? ""} |`);
     }
     lines.push("");
     lines.push("## Missing properties");

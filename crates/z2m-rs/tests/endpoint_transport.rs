@@ -322,3 +322,32 @@ async fn real_transport_executes_report_structured_and_generic_commands() {
         "broadcast frame was not sent"
     );
 }
+
+#[tokio::test]
+async fn real_transport_persists_cluster_attribute_values() {
+    let _guard = serial();
+    let ieee = "0x0017880104e45573";
+    let (devices, _adapter) = setup("clusters", &[(ieee, 0x1402, 1)]);
+    let transport = transport(&devices);
+
+    execute(
+        &transport,
+        ieee,
+        json!({
+            "op": "saveClusterAttributeKeyValue", "endpoint": 1,
+            "cluster": "seMetering", "list": {"divisor": 1000, "multiplier": 1},
+        }),
+    )
+    .await
+    .expect("saveClusterAttributeKeyValue");
+
+    let endpoint = devices[0].get_endpoint(1).unwrap();
+    assert_eq!(
+        endpoint.get_cluster_attribute_value(json!("seMetering"), json!("divisor")),
+        Some(json!(1000))
+    );
+    assert_eq!(
+        endpoint.get_cluster_attribute_value(json!("seMetering"), json!("multiplier")),
+        Some(json!(1))
+    );
+}
