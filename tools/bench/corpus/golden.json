@@ -24,7 +24,7 @@
       "zigbeeModel": [
         "TRADFRI bulb E27 WS opal 980lm",
         "TRADFRI bulb E26 WS opal 980lm",
-        "TRADFRI bulb E27 WS�opal 980lm"
+        "TRADFRI bulb E27 WS\ufffdopal 980lm"
       ]
     },
     "expectedHostCalls": []
@@ -1169,7 +1169,7 @@
       "endpointId": 1,
       "key": "sensor_type",
       "message": {
-        "sensor_type": "10 кОм"
+        "sensor_type": "10 \u043a\u041e\u043c"
       },
       "options": {},
       "state": {}
@@ -2584,6 +2584,9 @@
         "options": {}
       },
       {
+        "op": "save"
+      },
+      {
         "op": "read",
         "endpoint": 1,
         "cluster": "hvacUserInterfaceCfg",
@@ -3195,7 +3198,7 @@
       "endpointId": 1,
       "key": "sensor_type",
       "message": {
-        "sensor_type": "10 кОм"
+        "sensor_type": "10 \u043a\u041e\u043c"
       },
       "options": {},
       "state": {}

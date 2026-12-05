@@ -1,0 +1,48 @@
+{
+  "format": "z2m-zcl-coverage-baseline/1",
+  "missing": {
+    "clusters": {},
+    "attributes": {
+      "msSoilMoisture.514": {
+        "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
+        "examples": [
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/bacchus.js:772",
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/bacchus.js:846"
+        ]
+      },
+      "msSoilMoisture.515": {
+        "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
+        "examples": [
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/bacchus.js:772",
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/bacchus.js:846"
+        ]
+      },
+      "msSoilMoisture.518": {
+        "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
+        "examples": [
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/bacchus.js:846"
+        ]
+      },
+      "genBinaryInput.257": {
+        "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
+        "examples": [
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/kmpcil.js:190"
+        ]
+      },
+      "closuresWindowCovering.57344": {
+        "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
+        "examples": [
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/devices/schneider_electric.js:1182"
+        ]
+      },
+      "genBinaryOutput.65286": {
+        "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
+        "examples": [
+          ".upstream/zigbee2mqtt/node_modules/.pnpm/zigbee-herdsman-converters@26.125.0_supports-color@7.2.0/node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:8394"
+        ]
+      }
+    },
+    "commands": {},
+    "dataTypes": {}
+  }
+}

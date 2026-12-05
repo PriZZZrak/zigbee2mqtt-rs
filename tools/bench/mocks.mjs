@@ -49,6 +49,7 @@ export class Endpoint {
     device,
     inputClusters = [],
     outputClusters = [],
+    clusters = {},
     meta = {},
     host,
   }) {
@@ -59,7 +60,7 @@ export class Endpoint {
     this.deviceNetworkAddress = device.networkAddress;
     this.inputClusters = inputClusters;
     this.outputClusters = outputClusters;
-    this.clusters = {};
+    this.clusters = { ...clusters };
     this.meta = meta;
     this.binds = [];
     this.configuredReportings = [];
@@ -390,12 +391,39 @@ export class Device {
 
   addCustomCluster(name, definition) {
     this.customClusters[name] = definition;
-    this.host.record({ op: "addCustomCluster", name });
+    this.host.record({
+      op: "addCustomCluster",
+      name,
+      definition,
+      options: {},
+    });
+  }
+
+  async interview(ignoreCache = false) {
+    this.host.record({ op: "interview", ignoreCache: ignoreCache === true, options: {} });
   }
 
   save() {
-    // Upstream persists the device database; the converter host boundary has
-    // no network operation, so there is no recorded host call.
+    const fields = {};
+    for (const name of [
+      "powerSource",
+      "applicationVersion",
+      "stackVersion",
+      "hardwareVersion",
+      "zclVersion",
+      "dateCode",
+      "softwareBuildID",
+      "modelID",
+    ]) {
+      if (this[name] !== undefined) fields[name] = this[name];
+    }
+    fields.meta = { ...(this.meta ?? {}) };
+    const endpoints = (this.endpoints ?? []).map((endpoint) => ({
+      id: endpoint.ID,
+      inputClusters: [...(endpoint.inputClusters ?? [])],
+      outputClusters: [...(endpoint.outputClusters ?? [])],
+    }));
+    this.host.record({ op: "save", fields, endpoints, options: {} });
   }
 }
 

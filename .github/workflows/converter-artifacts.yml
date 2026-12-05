@@ -82,6 +82,26 @@ jobs:
             --babel-parser "$UPSTREAM/@babel/parser" \
             --check tools/host-api/baseline.json
 
+      - name: ZCL catalog coverage
+        env:
+          UPSTREAM: ${{ runner.temp }}/upstream/node_modules
+        run: |
+          set -euo pipefail
+          node tools/zcl-coverage/scan.mjs \
+            --package "$UPSTREAM/zigbee-herdsman-converters" \
+            --babel-parser "$UPSTREAM/@babel/parser" \
+            --check tools/zcl-coverage/baseline.json
+
+      - name: Node builtin/module coverage
+        env:
+          UPSTREAM: ${{ runner.temp }}/upstream/node_modules
+        run: |
+          set -euo pipefail
+          node tools/builtins-coverage/scan.mjs \
+            --package "$UPSTREAM/zigbee-herdsman-converters" \
+            --babel-parser "$UPSTREAM/@babel/parser" \
+            --check tools/builtins-coverage/baseline.json
+
       - name: Build the behavior probe
         run: cargo build -p converter-runtime --bin runtime_probe
 

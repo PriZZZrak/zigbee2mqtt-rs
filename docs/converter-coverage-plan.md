@@ -1,8 +1,23 @@
 # Converter coverage plan
 
-Status: **planned.** This is the follow-up plan after the host API scanner,
-shims and differential replay in [host API coverage](host-api-coverage.md).
-It tracks the remaining converter-facing gaps; it does not claim parity.
+Status: **implemented offline (2026-12-06); live interview acceptance and
+deployment remain gated.** This is the follow-up plan after the host API
+scanner, shims and differential replay in
+[host API coverage](host-api-coverage.md). It tracks the remaining
+converter-facing gaps; it does not claim parity.
+
+Implementation summary (2026-12-06):
+
+- P0 interview lane implemented and covered by offline tests; live acceptance
+  still requires an authorized maintenance window.
+- P1 ZCL catalog scanner, Node builtin scanner and `device.save()` persistence
+  implemented with CI gates and baselines.
+- P2 differential expanded to eight `MATCH` cases; unknown host-op counter
+  exposed in `bridge/health`.
+- P3 decisions recorded: one external converter remains the supported shape
+  with an explicit startup error for several; the HA trigger picker issue is a
+  frontend limitation with matching upstream payloads.
+- Post-plan benchmark gate rerun (see the 2026-12-06 section).
 
 Priority order is explicit: **P0 is required for the Yandex family.** Other
 items are ordered by expected impact.
@@ -18,7 +33,7 @@ items are ordered by expected impact.
   into later job device specs.
 - CI gates: host API `--check` and the four-family differential.
 
-## P0 — `device.interview` for Yandex (required)
+## P0 — `device.interview` for Yandex (required) — implemented offline
 
 Yandex definitions (`YNDX_00537`, `YNDX_00538`, `YNDX_00531`, `YNDX_00532`)
 use `reinterview()`: on `deviceAnnounce` they `await device.interview(true)`,
@@ -63,12 +78,18 @@ Requirements:
   not sufficient for interview behavior. Measure report latency, health/HTTP
   response and RSS during the interview (CP-12 pattern).
 
-Open design detail: the exact low-priority scheduling primitive (separate
-queue/task vs a dedicated worker lane) and the bounded completion signal. Do
-not implement until the scheduler shape is agreed and the benchmark gate below
-passes.
+Open design detail resolved 2026-12-06: a bridge-owned single-slot
+`InterviewLane` (`crates/z2m-rs/src/converter/interview.rs`) coalesces requests
+per device, applies a cooldown and runs `Device::re_interview` on a detached
+Tokio task. The dispatcher moves `interview` host operations off the serial
+host loop; the runtime uses `interview_host_timeout` and does not cancel a job
+waiting on a host operation at the 10 s `job_timeout`. Production sets
+`max_concurrent_jobs` to 4 so another device's reports are not queued behind
+an awaiting interview. Offline tests:
+`crates/z2m-rs/tests/interview.rs` (success, timeout, Yandex announce + bind,
+Sunricher model-change, report while interviewing) and the lane unit tests.
 
-## P1 — ZCL catalog coverage scanner
+## P1 — ZCL catalog coverage scanner — implemented
 
 Host API coverage does not prove that the Rust ZCL catalog has every cluster,
 attribute, command and data type used by the converters.
@@ -85,7 +106,7 @@ attribute, command and data type used by the converters.
 Acceptance: scanner + baseline; no new converter-used ZCL member is missing
 without an explicit baseline entry.
 
-## P1 — Node builtin/module coverage scanner
+## P1 — Node builtin/module coverage scanner — implemented
 
 The Schneider replay exposed `node:crypto` at module load. Scan imports in the
 pinned converters and herdsman:
@@ -102,7 +123,7 @@ definition is not rejected.
 Acceptance: scanner + baseline; every import resolves, or is an explicit
 unsupported module with a clear error only when called.
 
-## P1 — `device.save()` and device-state persistence
+## P1 — `device.save()` and device-state persistence — implemented
 
 `device.save()` is currently a no-op. `saveClusterAttributeKeyValue` persists,
 but converters that mutate device fields (for example Moes `ZTS-EU_*` /
@@ -120,7 +141,7 @@ after the job.
 Acceptance: Moes configure differential MATCH and a Rust post-configure
 assertion; no network identity mutation path exists.
 
-## P2 — Differential expansion
+## P2 — Differential expansion — implemented (eight cases)
 
 Current coverage is four configure/set cases. Add:
 
@@ -134,7 +155,7 @@ Current coverage is four configure/set cases. Add:
 Acceptance: Node/Rust `MATCH` for every case, plus a deliberate failure case
 that matches the explicit error.
 
-## P2 — Runtime unknown host-op metrics
+## P2 — Runtime unknown host-op metrics — implemented
 
 Unknown host operations currently return an error and appear in
 `host_result` diagnostics. Add:
@@ -146,7 +167,7 @@ Unknown host operations currently return an error and appear in
 Acceptance: an offline test submits an unknown op and observes the counter;
 production diagnostics show the same count.
 
-## P3 — Multiple external converters
+## P3 — Multiple external converters — decided (keep one module)
 
 The lazy runtime accepts one external module; upstream loads every `.js` file
 from `external_converters`. This is a documented scope limit.
@@ -159,7 +180,7 @@ from `external_converters`. This is a documented scope limit.
 Acceptance: either multiple modules load deterministically or the bridge
 reports an actionable, documented error before starting.
 
-## P3 — HA device trigger picker
+## P3 — HA device trigger picker — investigated (HA limitation)
 
 The current workaround is `homeassistant.legacy_action_sensor: true`. The
 action device triggers are published and accepted by HA's MQTT debug info but
@@ -239,3 +260,58 @@ slowdown or leak in the existing probes. The full post-plan gate above,
 especially the interview responsiveness/RSS measurement and the 37-case golden
 corpus, must be rerun after the P0 interview job and again before any
 production deployment.
+
+## Implementation results 2026-12-06
+
+- **P0:** `device.interview` host op → `Zigbee::request_interview` →
+  `InterviewLane` (single slot, per-device coalescing, 10 s cooldown,
+  `Z2M_INTERVIEW_TIMEOUT_SECS` default 60 s). Tests:
+  `cargo test -p z2m-rs --test interview` (4 passed) and
+  `cargo test -p z2m-rs --lib converter::interview` (4 passed).
+- **P1 ZCL:** `tools/zcl-coverage/scan.mjs`; 203 custom clusters classified,
+  0 missing clusters/commands/data types, 6 numeric manufacturer attributes
+  baselined. CI gate added to `converter-artifacts.yml`.
+- **P1 builtins:** `tools/builtins-coverage/scan.mjs`; 30/30 specifiers
+  resolved, empty baseline. `node:events`, `fast-deep-equal`, `debounce`,
+  `node:os`, `node:perf_hooks`, `node:url` shimmed; `iconv-lite`,
+  `@date-fns/tz`, serialport/bonjour/slip/zigbee-on-host and `node:net` are
+  explicit load-now/fail-when-called unsupported modules.
+- **P1 save:** `device.save()` now sends allow-listed fields (`powerSource`,
+  genBasic versions, dateCode, softwareBuildID, modelID, meta) plus endpoint
+  input/output clusters; identity fields are rejected. Tests:
+  `cargo test -p z2m-rs --test device_save` (cross-job spec) and
+  `host_api` (network identity rejection).
+- **P2 differential:** `sh tools/host-api/differential.sh` → `MATCH` on all
+  eight cases: Bitron configure, Schneider report, Livolo cover,
+  generic zclCommand, Moes ZTS-EU_1gang configure+save, Bitron metering with
+  persisted multiplier/divisor, Yandex deviceAnnounce interview+bind and Moes
+  deviceAnnounce onEvent.
+- **P2 metrics:** `unknown_host_ops()` counter, no payload retention, exposed
+  as `bridge/health.converter.unknown_host_ops`; offline test
+  `unknown_host_operation_is_counted_without_payload_retention`.
+- **P3:** startup keeps the single trusted external module and returns
+  `multiple external converters are not supported by the lazy runtime: …`
+  (test in `converter/startup.rs`). HA trigger investigation:
+  [ha-trigger-picker.md](ha-trigger-picker.md).
+
+### Post-plan benchmark gate (2026-12-06)
+
+Environment: x86_64 host, release probes, generated `target/converter-artifact`
+(dev-local). Not Routerich acceptance.
+
+- `lazy_bridge_probe --mode impact --iterations 300 --pair-delay-ms 120`:
+  pairing 1.43 s, all 300 samples overlapped; baseline p50/p95
+  0.233/0.326 ms, during 0.228/0.331 ms, max 1.016 ms. No report waited for
+  pairing.
+- `converter_bridge_probe --mode report --iterations 300`:
+  c1 outer 0.210/0.323 ms, dispatch 0.040/0.076 ms, JS 0.013/0.025 ms;
+  c4 outer 0.788/1.235 ms, dispatch 0.356/0.695 ms. Within the stored
+  envelope (c1 1.62/2.11 ms) and the 2026-12-04 run.
+- `mem_replay --iterations 100000 --passes 2`: RSS 52→48 MB pass 1, 52→48 MB
+  pass 2; JS heap 8.7 MB flat; pending jobs 0, timers 0; shutdown RSS 33 MB.
+  One intentional failing corpus case, no leak signal.
+- `cargo test -p converter-runtime --test memory -- --ignored`: passed.
+- Golden parity: 31 public package scenarios, `check_golden.py` ok after
+  adding the new `save` host call to the Danfoss configure expectation.
+- Live interview responsiveness/RSS during an interview: **pending** an
+  authorized maintenance window; not claimed from offline probes.
