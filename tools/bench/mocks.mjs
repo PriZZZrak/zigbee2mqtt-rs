@@ -10,11 +10,12 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
 export class MockHost {
-  constructor({ delayMs = 0, readValues = {}, zcl = null } = {}) {
+  constructor({ delayMs = 0, readValues = {}, zcl = null, hostErrors = {} } = {}) {
     this.calls = [];
     this.delayMs = delayMs;
     this.readValues = readValues;
     this.zcl = zcl;
+    this.hostErrors = hostErrors;
     this.waitMs = 0;
   }
 
@@ -401,6 +402,7 @@ export class Device {
 
   async interview(ignoreCache = false) {
     this.host.record({ op: "interview", ignoreCache: ignoreCache === true, options: {} });
+    if (this.host.hostErrors?.interview) throw this.host.hostErrors.interview;
   }
 
   save() {

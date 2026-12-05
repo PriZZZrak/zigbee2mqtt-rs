@@ -152,6 +152,7 @@ families through both the pinned Node stack and the Rust dispatcher
 | `bitron-av2010-25-metering-after-configure` | persisted multiplier/divisor in the device spec | MATCH |
 | `yandex-yndx-00537-device-announce` | `device.interview(true)` + output-cluster binds | MATCH |
 | `moes-zts-eu-1gang-device-announce` | Tuya `onEvent` path | MATCH |
+| `sunricher-model-change-interview-timeout` | deliberate `device.interview` timeout error | MATCH |
 
 The replay also exposed and fixed a module-loader gap: herdsman's
 `zspec/utils` imports `node:crypto` at load time. The converter host now

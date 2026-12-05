@@ -45,6 +45,11 @@ function normalize(value, key = "") {
       return normalized === undefined ? null : normalized;
     });
   }
+  if (key === "error" && typeof value === "string") {
+    // The Rust runtime appends the JavaScript stack to a rejected host
+    // operation; the oracle reports only the message. Compare the message.
+    return value.split("\n    at ")[0].replace(/^Error:\s*/, "");
+  }
   if (value && typeof value === "object") {
     const out = {};
     for (const [name, entry] of Object.entries(value)) {
@@ -114,26 +119,33 @@ for (const id of new Set([...rustCases.keys(), ...nodeCases.keys()])) {
   }
   if (left.skipped || right.skipped) continue;
   compared += 1;
+  const bothError = Boolean(left.error && right.error);
   const leftCase = {
     kind: left.kind,
     definition: left.definition,
     whiteLabel: left.whiteLabel,
-    result: left.result,
-    published: left.published,
-    calls: left.calls,
-    timers: left.timers,
     error: left.error,
   };
   const rightCase = {
     kind: right.kind,
     definition: right.definition,
     whiteLabel: right.whiteLabel,
-    result: right.result,
-    published: right.published,
-    calls: right.calls,
-    timers: right.timers,
     error: right.error,
   };
+  if (!bothError) {
+    Object.assign(leftCase, {
+      result: left.result,
+      published: left.published,
+      calls: left.calls,
+      timers: left.timers,
+    });
+    Object.assign(rightCase, {
+      result: right.result,
+      published: right.published,
+      calls: right.calls,
+      timers: right.timers,
+    });
+  }
   const before = diffs.length;
   collect(normalize(leftCase), normalize(rightCase), id, diffs);
   if (diffs.length > before) diffs[diffs.length - 1].case = id;

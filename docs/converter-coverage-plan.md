@@ -12,7 +12,7 @@ Implementation summary (2026-12-06):
   still requires an authorized maintenance window.
 - P1 ZCL catalog scanner, Node builtin scanner and `device.save()` persistence
   implemented with CI gates and baselines.
-- P2 differential expanded to eight `MATCH` cases; unknown host-op counter
+- P2 differential expanded to nine `MATCH` cases; unknown host-op counter
   exposed in `bridge/health`.
 - P3 decisions recorded: one external converter remains the supported shape
   with an explicit startup error for several; the HA trigger picker issue is a
@@ -141,7 +141,7 @@ after the job.
 Acceptance: Moes configure differential MATCH and a Rust post-configure
 assertion; no network identity mutation path exists.
 
-## P2 — Differential expansion — implemented (eight cases)
+## P2 — Differential expansion — implemented (nine cases)
 
 Current coverage is four configure/set cases. Add:
 
@@ -282,10 +282,10 @@ production deployment.
   `cargo test -p z2m-rs --test device_save` (cross-job spec) and
   `host_api` (network identity rejection).
 - **P2 differential:** `sh tools/host-api/differential.sh` → `MATCH` on all
-  eight cases: Bitron configure, Schneider report, Livolo cover,
+  nine cases: Bitron configure, Schneider report, Livolo cover,
   generic zclCommand, Moes ZTS-EU_1gang configure+save, Bitron metering with
-  persisted multiplier/divisor, Yandex deviceAnnounce interview+bind and Moes
-  deviceAnnounce onEvent.
+  persisted multiplier/divisor, Yandex deviceAnnounce interview+bind, Moes
+  deviceAnnounce onEvent and a deliberate Sunricher interview-timeout error.
 - **P2 metrics:** `unknown_host_ops()` counter, no payload retention, exposed
   as `bridge/health.converter.unknown_host_ops`; offline test
   `unknown_host_operation_is_counted_without_payload_retention`.

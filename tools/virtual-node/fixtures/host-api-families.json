@@ -372,6 +372,78 @@
       "endpointId": 1,
       "state": {},
       "options": {}
+    },
+    {
+      "id": "sunricher-model-change-interview-timeout",
+      "kind": "configure",
+      "definition": {
+        "source": "package",
+        "file": "sunricher.js",
+        "index": 10,
+        "model": "SR-ZG9098A-Win"
+      },
+      "device": {
+        "ieeeAddr": "0x00124b0000000019",
+        "networkAddress": 5128,
+        "modelID": "ZG9098A-LightWin",
+        "manufacturerName": "Sunricher",
+        "manufacturerID": 0,
+        "type": "Router",
+        "powerSource": "Mains (single phase)",
+        "endpoints": [
+          {
+            "id": 1,
+            "profileID": 260,
+            "deviceID": 514,
+            "inputClusters": [
+              0,
+              3,
+              4,
+              5,
+              6,
+              8,
+              258
+            ],
+            "outputClusters": []
+          },
+          {
+            "id": 2,
+            "profileID": 260,
+            "deviceID": 514,
+            "inputClusters": [
+              0,
+              3,
+              4,
+              5,
+              6,
+              8,
+              258
+            ],
+            "outputClusters": []
+          },
+          {
+            "id": 3,
+            "profileID": 260,
+            "deviceID": 81,
+            "inputClusters": [
+              0,
+              3,
+              4,
+              5,
+              6,
+              1794,
+              2820
+            ],
+            "outputClusters": []
+          }
+        ]
+      },
+      "endpointId": 1,
+      "state": {},
+      "options": {},
+      "hostErrors": {
+        "interview": "interview of '0x00124b0000000019' timed out after 60 s"
+      }
     }
   ]
 }

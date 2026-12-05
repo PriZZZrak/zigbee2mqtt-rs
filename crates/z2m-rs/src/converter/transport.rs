@@ -95,6 +95,7 @@ pub struct OfflineMockTransport {
     reads: Mutex<HashMap<DeviceAttributeKey, Value>>,
     calls: Mutex<Vec<Value>>,
     recording: std::sync::atomic::AtomicBool,
+    interview_error: Mutex<Option<String>>,
 }
 
 impl OfflineMockTransport {
@@ -112,6 +113,12 @@ impl OfflineMockTransport {
             recording: std::sync::atomic::AtomicBool::new(false),
             ..Self::default()
         }
+    }
+
+    /// Force `device.interview()` to fail with this error (differential
+    /// failure-injection case).
+    pub fn set_interview_error(&self, error: Option<String>) {
+        *self.interview_error.lock().unwrap() = error;
     }
 
     /// Preload a read value returned by `endpoint.read`.
@@ -219,7 +226,11 @@ impl OfflineMockTransport {
         self.record(operation);
 
         match op {
-            "save" | "interview" | "addCustomCluster" => Ok(json!({})),
+            "interview" => match self.interview_error.lock().unwrap().clone() {
+                Some(error) => Err(error),
+                None => Ok(json!({})),
+            },
+            "save" | "addCustomCluster" => Ok(json!({})),
             "read" => {
                 let attributes = operation
                     .get("attributes")

@@ -296,6 +296,9 @@ async fn main() {
                 continue;
             }
         };
+        transport.set_interview_error(
+            case["hostErrors"]["interview"].as_str().map(str::to_owned),
+        );
         let calls_before = transport.calls().len();
         let ieee = device.ieee_addr();
         let endpoint_id = case["endpointId"].as_u64().unwrap_or(1) as u8;

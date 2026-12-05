@@ -213,6 +213,7 @@ async function runCase(scenario) {
       delayMs: scenario.hostDelayMs ?? 0,
       readValues: scenario.readValues ?? {},
       zcl: upstream.zcl(),
+      hostErrors: scenario.hostErrors ?? {},
     });
     const { device, endpoint } = makeEndpoint(scenario, host, upstream.zcl());
     const result = await invokeConverter({
@@ -250,7 +251,7 @@ async function runCase(scenario) {
       published: [],
       calls: [],
       timers: recorder.timers,
-      error: String(error?.stack || error),
+      error: String(error?.message ?? error),
       elapsedMs: Date.now() - started,
     };
   } finally {
