@@ -149,7 +149,7 @@ families through both the pinned Node stack and the Rust dispatcher
 | `livolo-ti0001-cover-open` | `endpoint.writeStructured` | MATCH |
 | `generic-zcl-command` | `endpoint.zclCommand` | MATCH |
 | `moes-zts-eu-1gang-configure` | `device.save()` + identity fields | MATCH |
-| `bitron-av2010-25-metering-after-configure` | persisted multiplier/divisor in the device spec | MATCH |
+| `bitron-av2010-25-metering-after-configure` | configure→fromZigbee sequence; persisted multiplier/divisor (energy 12.34) | MATCH |
 | `yandex-yndx-00537-device-announce` | `device.interview(true)` + output-cluster binds | MATCH |
 | `moes-zts-eu-1gang-device-announce` | Tuya `onEvent` path | MATCH |
 | `sunricher-model-change-interview-timeout` | deliberate `device.interview` timeout error | MATCH |

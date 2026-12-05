@@ -12,6 +12,7 @@
 //!   --herdsman .upstream/zigbee2mqtt/node_modules/zigbee-herdsman
 //! ```
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -232,6 +233,23 @@ async fn main() {
     ZhDevice::reset_cache();
 
     let transport = Arc::new(OfflineMockTransport::new());
+    // Cross-job replay must mirror the production endpoint persistence:
+    // saveClusterAttributeKeyValue writes into the Rust endpoint cluster map.
+    let devices_for_persistence: Arc<Mutex<HashMap<String, Arc<ZhDevice>>>> =
+        Arc::new(Mutex::new(HashMap::new()));
+    transport.set_cluster_sink({
+        let devices = Arc::clone(&devices_for_persistence);
+        Arc::new(move |ieee: &str, endpoint: u8, cluster: &str, list: &Value| {
+            if let Some(device) = devices.lock().unwrap().get(ieee) {
+                if let Some(endpoint) = device.get_endpoint(endpoint) {
+                    endpoint.save_cluster_attribute_key_value(
+                        Value::from(cluster),
+                        list.clone(),
+                    );
+                }
+            }
+        })
+    });
     let database = work.join("database.db");
     std::fs::write(&database, b"").expect("empty database");
     let mut config = DispatcherConfig::new(&artifact, &herdsman);
@@ -289,6 +307,10 @@ async fn main() {
                 continue;
             }
         };
+        devices_for_persistence
+            .lock()
+            .unwrap()
+            .insert(device.ieee_addr(), Arc::clone(&device));
         let prepared = match dispatcher.pair_device(&device).await {
             Ok(prepared) => prepared,
             Err(error) => {
@@ -372,7 +394,22 @@ async fn main() {
                 sink.lock().unwrap().push(payload);
             })
         });
-        let outcome = match kind.as_str() {
+        let preconfigure = kind == "configureThenFromZigbee";
+        if preconfigure {
+            if let Err(error) = dispatcher
+                .configure(&source, &model, &prepared.locator, Arc::clone(&device))
+                .await
+            {
+                results.push(json!({"id": id, "kind": kind, "error": error}));
+                continue;
+            }
+        }
+        let effective_kind = if preconfigure {
+            "fromZigbee"
+        } else {
+            kind.as_str()
+        };
+        let outcome = match effective_kind {
             "fromZigbee" => {
                 let Some(endpoint) = device.get_endpoint(endpoint_id) else {
                     results.push(json!({"id": id, "kind": kind, "error": "endpoint missing"}));
@@ -520,7 +557,7 @@ async fn main() {
                         );
                     }
                 }
-                if kind == "fromZigbee" && !value["result"].is_null() {
+                if effective_kind == "fromZigbee" && !value["result"].is_null() {
                     value["published"] = json!([value["result"].clone()]);
                 } else {
                     value["published"] = json!(published.lock().unwrap().clone());

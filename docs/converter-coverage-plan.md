@@ -297,9 +297,11 @@ production deployment.
   `host_api` (network identity rejection).
 - **P2 differential:** `sh tools/host-api/differential.sh` → `MATCH` on all
   nine cases: Bitron configure, Schneider report, Livolo cover,
-  generic zclCommand, Moes ZTS-EU_1gang configure+save, Bitron metering with
-  persisted multiplier/divisor, Yandex deviceAnnounce interview+bind, Moes
-  deviceAnnounce onEvent and a deliberate Sunricher interview-timeout error.
+  generic zclCommand, Moes ZTS-EU_1gang configure+save, a true Bitron
+  configure→fromZigbee sequence (energy 12.34 proves the persisted
+  divisor/multiplier reached the next job), Yandex deviceAnnounce
+  interview+bind, Moes deviceAnnounce onEvent and a deliberate Sunricher
+  interview-timeout error.
 - **P2 metrics:** `unknown_host_ops()` counter, no payload retention, exposed
   as `bridge/health.converter.unknown_host_ops`; offline test
   `unknown_host_operation_is_counted_without_payload_retention`.
@@ -325,7 +327,8 @@ Environment: x86_64 host, release probes, generated `target/converter-artifact`
   pass 2; JS heap 8.7 MB flat; pending jobs 0, timers 0; shutdown RSS 33 MB.
   One intentional failing corpus case, no leak signal.
 - `cargo test -p converter-runtime --test memory -- --ignored`: passed.
-- Golden parity: 31 public package scenarios, `check_golden.py` ok after
-  adding the new `save` host call to the Danfoss configure expectation.
+- Golden parity: all 36 scenarios including the five external L101Ze cases,
+  `check_golden.py` ok after adding the new `save` host call to the Danfoss
+  configure expectation.
 - Live interview responsiveness/RSS during an interview: **pending** an
   authorized maintenance window; not claimed from offline probes.

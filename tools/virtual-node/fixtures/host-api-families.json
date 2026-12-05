@@ -221,7 +221,7 @@
     },
     {
       "id": "bitron-av2010-25-metering-after-configure",
-      "kind": "fromZigbee",
+      "kind": "configureThenFromZigbee",
       "definition": {
         "source": "package",
         "file": "bitron.js",
@@ -249,15 +249,7 @@
               6,
               2820
             ],
-            "outputClusters": [],
-            "clusters": {
-              "seMetering": {
-                "attributes": {
-                  "multiplier": 1,
-                  "divisor": 1000
-                }
-              }
-            }
+            "outputClusters": []
           }
         ]
       },
@@ -266,7 +258,7 @@
         "cluster": "seMetering",
         "type": "attributeReport",
         "data": {
-          "currentSummationDelivered": 123456
+          "currentSummDelivered": 123400
         },
         "linkquality": 120,
         "meta": {

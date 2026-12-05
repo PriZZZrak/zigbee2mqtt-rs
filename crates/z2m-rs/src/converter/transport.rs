@@ -96,7 +96,12 @@ pub struct OfflineMockTransport {
     calls: Mutex<Vec<Value>>,
     recording: std::sync::atomic::AtomicBool,
     interview_error: Mutex<Option<String>>,
+    cluster_sink: Mutex<Option<ClusterSink>>,
 }
+
+/// Applies `saveClusterAttributeKeyValue` to a real endpoint in replay tools,
+/// mirroring the production `EndpointTransport` persistence.
+pub type ClusterSink = Arc<dyn Fn(&str, u8, &str, &Value) + Send + Sync>;
 
 impl OfflineMockTransport {
     pub fn new() -> Self {
@@ -119,6 +124,11 @@ impl OfflineMockTransport {
     /// failure-injection case).
     pub fn set_interview_error(&self, error: Option<String>) {
         *self.interview_error.lock().unwrap() = error;
+    }
+
+    /// Mirror production persistence for cross-job replay.
+    pub fn set_cluster_sink(&self, sink: ClusterSink) {
+        *self.cluster_sink.lock().unwrap() = Some(sink);
     }
 
     /// Preload a read value returned by `endpoint.read`.
@@ -282,7 +292,19 @@ impl OfflineMockTransport {
                 Ok(json!({}))
             }
             "report" | "writeStructured" | "zclCommandBroadcast" => Ok(json!({})),
-            "saveClusterAttributeKeyValue" => Ok(json!({})),
+            "saveClusterAttributeKeyValue" => {
+                if let Some(sink) = self.cluster_sink.lock().unwrap().as_ref() {
+                    if let Some(list) = operation.get("list") {
+                        sink(
+                            &request.device,
+                            endpoint as u8,
+                            cluster,
+                            list,
+                        );
+                    }
+                }
+                Ok(json!({}))
+            }
             "readReportingConfig" => Ok(json!({})),
             "zclCommand" => Ok(json!({})),
             "probe" => Ok(json!(true)),

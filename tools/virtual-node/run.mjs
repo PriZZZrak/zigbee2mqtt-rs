@@ -216,15 +216,37 @@ async function runCase(scenario) {
       hostErrors: scenario.hostErrors ?? {},
     });
     const { device, endpoint } = makeEndpoint(scenario, host, upstream.zcl());
-    const result = await invokeConverter({
-      upstream,
-      scenario,
-      prepared,
-      host,
-      device,
-      endpoint,
-      iteration: 0,
-    });
+    let result;
+    if (scenario.kind === "configureThenFromZigbee") {
+      await invokeConverter({
+        upstream,
+        scenario: { ...scenario, kind: "configure" },
+        prepared,
+        host,
+        device,
+        endpoint,
+        iteration: 0,
+      });
+      result = await invokeConverter({
+        upstream,
+        scenario: { ...scenario, kind: "fromZigbee" },
+        prepared,
+        host,
+        device,
+        endpoint,
+        iteration: 0,
+      });
+    } else {
+      result = await invokeConverter({
+        upstream,
+        scenario,
+        prepared,
+        host,
+        device,
+        endpoint,
+        iteration: 0,
+      });
+    }
     return {
       id: scenario.id,
       kind: scenario.kind,
