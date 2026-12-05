@@ -221,6 +221,20 @@ class, no linear memory growth, and no report/health latency equal to the
 interview duration. Record the exact commands, environment and results; do not
 claim production acceptance from an offline probe.
 
+## Remaining gate
+
+Only the live acceptance for P0 remains:
+
+- an authorized maintenance window is required to run a converter-triggered
+  interview against real hardware and measure report latency,
+  `health_check`/HTTP responsiveness and RSS/VmPeak during the interview
+  (CP-12 pattern);
+- the production router still runs `0.1.0-rc21-r1` (`3aa0cf9a`), which predates
+  these offline changes; deployment is a separate operator decision.
+
+Everything else in this plan is implemented and covered by the offline tests,
+scanners, differential replay and the 2026-12-06 benchmark gate below.
+
 ## Non-goals
 
 - OTA, Green Power, touchlink and full group/scene parity are outside this
