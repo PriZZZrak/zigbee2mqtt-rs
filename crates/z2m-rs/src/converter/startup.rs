@@ -17,7 +17,8 @@ use serde_json::Value;
 
 use crate::converter::http::HttpsFetcher;
 use crate::converter::transport::{
-    CustomClusterHandler, DryRunEndpointTransport, EndpointTransport,
+    CustomClusterHandler, DeviceSaveHandler, DryRunEndpointTransport, EndpointTransport,
+    InterviewHandler,
 };
 use zigbee_apiarist::zspec::zcl::utils::Cluster;
 use crate::converter::{ConverterDispatcher, ConverterTransport, DispatcherConfig};
@@ -208,15 +209,48 @@ pub async fn install_from_env(
             device.zh.add_custom_cluster(name, cluster)
         })
     };
+    let interview: InterviewHandler = {
+        let zigbee = Arc::downgrade(zigbee);
+        Arc::new(move |ieee: String, ignore_cache: bool| {
+            let zigbee = zigbee.clone();
+            Box::pin(async move {
+                let zigbee = zigbee
+                    .upgrade()
+                    .ok_or_else(|| "bridge stopped during interview".to_owned())?;
+                zigbee.request_interview(&ieee, ignore_cache).await?;
+                Ok(serde_json::json!({}))
+            })
+        })
+    };
+    let save: DeviceSaveHandler = {
+        let zigbee = Arc::downgrade(zigbee);
+        Arc::new(move |ieee: &str, operation: &Value| {
+            let zigbee = zigbee
+                .upgrade()
+                .ok_or_else(|| "bridge stopped during device.save".to_owned())?;
+            let device = zigbee
+                .resolve_device(ieee)
+                .ok_or_else(|| format!("Device '{ieee}' does not exist"))?;
+            device.apply_saved_state(operation)
+        })
+    };
     let transport: Arc<dyn ConverterTransport> = match config.transport.as_str() {
-        "endpoint" => Arc::new(EndpointTransport::with_custom_cluster(
-            resolver,
-            Some(custom_cluster.clone()),
-        )),
-        "dry-run" => Arc::new(DryRunEndpointTransport::with_custom_cluster(
-            resolver,
-            Some(custom_cluster),
-        )),
+        "endpoint" => Arc::new(
+            EndpointTransport::with_handlers(
+                resolver,
+                Some(custom_cluster.clone()),
+                Some(interview.clone()),
+            )
+            .with_device_save(save.clone()),
+        ),
+        "dry-run" => Arc::new(
+            DryRunEndpointTransport::with_handlers(
+                resolver,
+                Some(custom_cluster),
+                Some(interview),
+            )
+            .with_device_save(save),
+        ),
         other => return Err(format!("unsupported converter transport '{other}'")),
     };
     let fetcher: Arc<dyn ModuleFetcher> = match config.fetch.as_str() {
@@ -249,6 +283,16 @@ pub async fn install(
 ) -> Result<Arc<ConverterDispatcher>, String> {
     let mut dispatcher_config = DispatcherConfig::new(&config.artifact_dir, &config.herdsman_dir);
     dispatcher_config.runtime.external_path = config.external_path.clone().unwrap_or_default();
+    // A waiting interview must not stop reports for other devices. The worker
+    // is still a single interpreter; this only lets independent devices have
+    // a job in flight while another job waits on its host promise.
+    dispatcher_config.runtime.max_concurrent_jobs = std::env::var(
+        "Z2M_CONVERTER_MAX_CONCURRENT",
+    )
+    .ok()
+    .and_then(|value| value.parse::<usize>().ok())
+    .filter(|value| *value > 0)
+    .unwrap_or(4);
     let dispatcher = ConverterDispatcher::start_lazy(
         dispatcher_config,
         transport,

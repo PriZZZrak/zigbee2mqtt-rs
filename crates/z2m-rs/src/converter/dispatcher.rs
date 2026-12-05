@@ -16,8 +16,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use converter_runtime::{
-    CancelDeviceStatus, ConverterRuntime, JobEvent, JobId, JobOutcome, JobRequest, JobState,
-    RuntimeConfig, RuntimeSnapshot, ShutdownStatus, SubmitError,
+    CancelDeviceStatus, ConverterRuntime, HostRequest, HostResult, JobEvent, JobId, JobOutcome,
+    JobRequest, JobState, RuntimeConfig, RuntimeSnapshot, ShutdownStatus, SubmitError,
 };
 use serde_json::{json, Map, Value};
 use tokio::sync::oneshot;
@@ -263,38 +263,19 @@ impl ConverterDispatcher {
         let host_task = tokio::spawn(async move {
             while let Some(request) = host_rx.recv().await {
                 crate::util::hil_evidence::host_request(&request.device, &request.operation);
-                let result = transport.execute(&request).await;
-                let evidence = match &result {
-                    converter_runtime::HostResult::Ok(value) => value.clone(),
-                    converter_runtime::HostResult::Err(error) => json!({"error": error}),
-                };
-                crate::util::hil_evidence::host_result(
-                    &request.device,
-                    request.correlation_id,
-                    &evidence,
-                );
-                let mut retries = 0;
-                loop {
-                    let status = {
-                        let runtime = runtime.lock().unwrap();
-                        runtime.respond(request.correlation_id, result.clone())
-                    };
-                    match status {
-                        converter_runtime::RespondStatus::Delivered
-                        | converter_runtime::RespondStatus::Closed => break,
-                        converter_runtime::RespondStatus::Backpressure => {
-                            retries += 1;
-                            if retries > 10_000 {
-                                eprintln!(
-                                    "[converter] response backpressure persisted for correlation {}",
-                                    request.correlation_id
-                                );
-                                break;
-                            }
-                            tokio::time::sleep(Duration::from_millis(1)).await;
-                        }
-                    }
+                if crate::converter::transport::is_interview_operation(&request.operation) {
+                    // `device.interview` waits on the bridge interview lane.
+                    // Keep the serial host loop free for reports/host reads.
+                    let transport = Arc::clone(&transport);
+                    let runtime = Arc::clone(&runtime);
+                    tokio::spawn(async move {
+                        let result = transport.execute(&request).await;
+                        respond_host(&runtime, &request, result).await;
+                    });
+                    continue;
                 }
+                let result = transport.execute(&request).await;
+                respond_host(&runtime, &request, result).await;
             }
         });
         *self.host_task.lock().unwrap() = Some(host_task);
@@ -340,7 +321,12 @@ impl ConverterDispatcher {
             id
         };
 
-        let timeout = self.config.runtime.job_timeout + self.config.runtime.host_timeout;
+        let timeout = self.config.runtime.job_timeout
+            + self
+                .config
+                .runtime
+                .interview_host_timeout
+                .max(self.config.runtime.host_timeout);
         match tokio::time::timeout(timeout, receiver).await {
             Ok(Ok(Ok(outcome))) => Ok(outcome),
             Ok(Ok(Err(reason))) => Err(reason),
@@ -993,6 +979,7 @@ pub fn device_spec(zh: &ZhDevice) -> Value {
         "type": zh.r#type().as_str(),
         "interviewState": zh.interview_state().as_str(),
         "skipDefaultResponse": zh.skip_default_response(),
+        "genBasic": zh.gen_basic(),
         "endpoints": endpoints,
     });
     if let Some(value) = zh.manufacturer_id() {
@@ -1291,4 +1278,41 @@ fn build_definition(
     }
 
     Arc::new(definition)
+}
+
+/// Deliver a host result to the runtime, retrying only on transient response
+/// backpressure. Interview responses arrive from a detached task, so the same
+/// delivery path is shared by the serial host loop and the interview lane.
+async fn respond_host(
+    runtime: &Arc<Mutex<ConverterRuntime>>,
+    request: &HostRequest,
+    result: HostResult,
+) {
+    let evidence = match &result {
+        HostResult::Ok(value) => value.clone(),
+        HostResult::Err(error) => json!({"error": error}),
+    };
+    crate::util::hil_evidence::host_result(&request.device, request.correlation_id, &evidence);
+    let mut retries = 0;
+    loop {
+        let status = {
+            let runtime = runtime.lock().unwrap();
+            runtime.respond(request.correlation_id, result.clone())
+        };
+        match status {
+            converter_runtime::RespondStatus::Delivered
+            | converter_runtime::RespondStatus::Closed => break,
+            converter_runtime::RespondStatus::Backpressure => {
+                retries += 1;
+                if retries > 10_000 {
+                    eprintln!(
+                        "[converter] response backpressure persisted for correlation {}",
+                        request.correlation_id
+                    );
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+        }
+    }
 }

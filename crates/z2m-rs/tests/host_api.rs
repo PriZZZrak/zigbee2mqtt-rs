@@ -32,6 +32,8 @@ async fn device_and_endpoint_shims_expose_converter_host_api() {
     std::fs::write(
         &external,
         r#"
+var iconv = require("iconv-lite");
+var events = require("node:events");
 exports.definitions = [{
   model: "HOST-API-TEST",
   vendor: "test",
@@ -72,14 +74,18 @@ exports.definitions = [{
     await endpoint.zclCommand("genOnOff", "on", {}, undefined, undefined, false, 1);
     await endpoint.zclCommandBroadcast(1, 0xfffd, "genOnOff", "on", {});
 
-    let interviewError = null;
-    try {
-      await device.interview();
-    } catch (error) {
-      interviewError = error.message;
-    }
-    if (!interviewError || interviewError.indexOf("not supported") < 0) {
-      throw new Error("device.interview must reject explicitly: " + interviewError);
+    await device.interview(true);
+
+    var emitter = new events();
+    var seen = 0;
+    emitter.on("value", function () { seen++; });
+    emitter.emit("value");
+    if (seen !== 1) throw new Error("EventEmitter.emit");
+    var unsupported = null;
+    try { iconv.default.encode("hello", "GB2312"); }
+    catch (error) { unsupported = error.message; }
+    if (!unsupported || unsupported.indexOf("not supported") < 0) {
+      throw new Error("iconv-lite must fail explicitly when called: " + unsupported);
     }
   },
 }];
@@ -160,4 +166,26 @@ exports.definitions = [{
     dispatcher.shutdown().await;
 
     let _ = std::fs::remove_dir_all(&work);
+}
+
+#[tokio::test]
+async fn unknown_host_operation_is_counted_without_payload_retention() {
+    use converter_runtime::HostRequest;
+    use z2m_rs::converter::transport::unknown_host_ops;
+    use z2m_rs::converter::ConverterTransport;
+
+    let before = unknown_host_ops();
+    let transport = OfflineMockTransport::new();
+    let request = HostRequest {
+        correlation_id: 1,
+        job_id: 1,
+        device: "0x0017880104e45519".to_owned(),
+        operation: json!({"op": "not-a-host-op", "secret": "must-not-be-retained"}),
+    };
+    let error = match transport.execute(&request).await {
+        converter_runtime::HostResult::Err(error) => error,
+        converter_runtime::HostResult::Ok(value) => panic!("unknown op accepted: {value}"),
+    };
+    assert!(error.contains("not-a-host-op"), "{error}");
+    assert_eq!(unknown_host_ops(), before + 1);
 }

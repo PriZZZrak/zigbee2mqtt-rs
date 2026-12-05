@@ -28,11 +28,52 @@ use zigbee_apiarist::zspec::zcl::zcl_frame::Frame;
 
 pub type TransportFuture = Pin<Box<dyn Future<Output = HostResult> + Send + 'static>>;
 
+/// True when a host request must run on the interview lane instead of the
+/// serial host loop. Interviews can take tens of seconds; keeping them in the
+/// loop would delay every report and host read.
+static UNKNOWN_HOST_OPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Count of host operations the transport did not implement. Payloads are not
+/// retained; the counter is exposed in `bridge/health` for triage.
+pub fn unknown_host_ops() -> u64 {
+    UNKNOWN_HOST_OPS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+fn record_unknown_host_op() {
+    UNKNOWN_HOST_OPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// True when a host request must run on the interview lane instead of the
+/// serial host loop. Interviews can take tens of seconds; keeping them in the
+/// loop would delay every report and host read.
+pub fn is_interview_operation(operation: &Value) -> bool {
+    operation.get("op").and_then(Value::as_str) == Some("interview")
+}
+
 /// Applies a converter's `device.addCustomCluster(name, definition)` to the
 /// Rust device/ZCL catalog. Upstream mutates the in-process `Device`; the Rust
 /// host boundary needs this explicit sink.
 pub type CustomClusterHandler =
     Arc<dyn Fn(&str, &str, &Value) -> Result<(), String> + Send + Sync>;
+
+/// Bridge-side interview executor used by `device.interview()`.
+///
+/// The production implementation submits to the Zigbee interview lane; the
+/// call resolves only after the interview completes or times out, but its
+/// future is detached from the serial converter host loop by the dispatcher.
+/// Applies a converter `device.save()` to the Rust device. The handler owns
+/// the field allow-list and rejects network identity changes.
+pub type DeviceSaveHandler =
+    Arc<dyn Fn(&str, &Value) -> Result<(), String> + Send + Sync>;
+
+pub type InterviewHandler = Arc<
+    dyn Fn(
+            String,
+            bool,
+        ) -> Pin<Box<dyn Future<Output = Result<Value, String>> + Send + 'static>>
+        + Send
+        + Sync,
+>;
 
 /// Bridge-side boundary for converter host operations.
 pub trait ConverterTransport: Send + Sync {
@@ -178,6 +219,7 @@ impl OfflineMockTransport {
         self.record(operation);
 
         match op {
+            "save" | "interview" | "addCustomCluster" => Ok(json!({})),
             "read" => {
                 let attributes = operation
                     .get("attributes")
@@ -233,10 +275,13 @@ impl OfflineMockTransport {
             "readReportingConfig" => Ok(json!({})),
             "zclCommand" => Ok(json!({})),
             "probe" => Ok(json!(true)),
-            other => Err(format!(
-                "offline converter transport does not implement host op '{other}' (device {}, endpoint {endpoint})",
-                request.device
-            )),
+            other => {
+                record_unknown_host_op();
+                Err(format!(
+                    "offline converter transport does not implement host op '{other}' (device {}, endpoint {endpoint})",
+                    request.device
+                ))
+            }
         }
     }
 }
@@ -301,6 +346,8 @@ struct TransportCore {
     resolver: EndpointResolver,
     calls: Arc<Mutex<Vec<Value>>>,
     custom_cluster: Option<CustomClusterHandler>,
+    interview: Option<InterviewHandler>,
+    save: Option<DeviceSaveHandler>,
 }
 
 impl EndpointTransport {
@@ -312,13 +359,31 @@ impl EndpointTransport {
         resolver: EndpointResolver,
         custom_cluster: Option<CustomClusterHandler>,
     ) -> Self {
+        Self::with_handlers(resolver, custom_cluster, None)
+    }
+
+    pub fn with_handlers(
+        resolver: EndpointResolver,
+        custom_cluster: Option<CustomClusterHandler>,
+        interview: Option<InterviewHandler>,
+    ) -> Self {
         Self {
             core: Arc::new(TransportCore {
                 resolver,
                 calls: Arc::new(Mutex::new(Vec::new())),
                 custom_cluster,
+                interview,
+                save: None,
             }),
         }
+    }
+
+    /// Install the `device.save()` handler after construction.
+    pub fn with_device_save(mut self, save: DeviceSaveHandler) -> Self {
+        if let Some(core) = Arc::get_mut(&mut self.core) {
+            core.save = Some(save);
+        }
+        self
     }
 
     pub fn calls(&self) -> Vec<Value> {
@@ -335,15 +400,33 @@ impl DryRunEndpointTransport {
         resolver: EndpointResolver,
         custom_cluster: Option<CustomClusterHandler>,
     ) -> Self {
+        Self::with_handlers(resolver, custom_cluster, None)
+    }
+
+    pub fn with_handlers(
+        resolver: EndpointResolver,
+        custom_cluster: Option<CustomClusterHandler>,
+        interview: Option<InterviewHandler>,
+    ) -> Self {
         let dry = Arc::new(DryRunSink::default());
         Self {
             core: Arc::new(TransportCore {
                 resolver,
                 calls: Arc::new(Mutex::new(Vec::new())),
                 custom_cluster,
+                interview,
+                save: None,
             }),
             dry,
         }
+    }
+
+    /// Install the `device.save()` handler after construction.
+    pub fn with_device_save(mut self, save: DeviceSaveHandler) -> Self {
+        if let Some(core) = Arc::get_mut(&mut self.core) {
+            core.save = Some(save);
+        }
+        self
     }
 
     pub fn set_read(
@@ -426,6 +509,24 @@ impl TransportCore {
             .get("op")
             .and_then(Value::as_str)
             .ok_or_else(|| "host operation is missing 'op'".to_owned())?;
+        if op == "save" {
+            let handler = self
+                .save
+                .as_ref()
+                .ok_or_else(|| "converter transport: device.save is not available".to_owned())?;
+            handler(&request.device, operation)?;
+            return Ok(json!({}));
+        }
+        if op == "interview" {
+            let handler = self.interview.as_ref().ok_or_else(|| {
+                "converter transport: device.interview is not available".to_owned()
+            })?;
+            let ignore_cache = operation
+                .get("ignoreCache")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            return handler(request.device.clone(), ignore_cache).await;
+        }
         if op == "addCustomCluster" {
             let name = operation
                 .get("name")
@@ -625,10 +726,13 @@ impl TransportCore {
                     .map(|_| json!({}))
             }
             "probe" => Ok(json!(true)),
-            other => Err(format!(
-                "converter transport does not implement host op '{other}' (device {}, endpoint {endpoint_id})",
-                request.device
-            )),
+            other => {
+                record_unknown_host_op();
+                Err(format!(
+                    "converter transport does not implement host op '{other}' (device {}, endpoint {endpoint_id})",
+                    request.device
+                ))
+            }
         }?;
         if matches!(op, "bind" | "unbind") {
             self.record(

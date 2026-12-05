@@ -113,6 +113,9 @@ impl Health {
                 "memory_percent": round4((process_kb / total_kb) * 100.0),
             },
             "mqtt": Value::Object(mqtt),
+            "converter": {
+                "unknown_host_ops": crate::converter::transport::unknown_host_ops(),
+            },
             "devices": devices,
         });
 

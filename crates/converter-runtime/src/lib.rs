@@ -41,6 +41,10 @@ pub struct RuntimeConfig {
     pub max_concurrent_jobs: usize,
     pub job_timeout: Duration,
     pub host_timeout: Duration,
+    /// Deadline for `op: "interview"` host requests. The bridge runs the
+    /// interview on its own lane; the converter waits on the promise without
+    /// holding the JS worker, so this is much longer than `host_timeout`.
+    pub interview_host_timeout: Duration,
     pub heap_limit_bytes: usize,
     /// Maximum completed outcomes kept for late `wait` calls.
     pub max_retained_outcomes: usize,
@@ -70,6 +74,7 @@ impl RuntimeConfig {
             max_concurrent_jobs: 1,
             job_timeout: Duration::from_secs(10),
             host_timeout: Duration::from_secs(5),
+            interview_host_timeout: Duration::from_secs(65),
             heap_limit_bytes: 128 << 20,
             max_retained_outcomes: 256,
             max_metric_samples: 4096,
@@ -777,6 +782,7 @@ struct PendingHost {
     job_id: JobId,
     capability: PromiseCapability,
     sent_at: Instant,
+    deadline: Instant,
 }
 
 struct PendingHosts {
@@ -1083,6 +1089,8 @@ impl Worker {
         let host_metrics = Arc::clone(&counters);
         let max_host_payload_bytes = config.max_host_payload_bytes;
         let max_pending_host_ops = config.max_pending_host_ops;
+        let host_timeout = config.host_timeout;
+        let interview_host_timeout = config.interview_host_timeout;
         let host_active_jobs = Rc::new(RefCell::new(HashMap::<JobId, u64>::new()));
         let active_jobs_for_op = Rc::clone(&host_active_jobs);
         let active_jobs_done = Rc::clone(&host_active_jobs);
@@ -1221,6 +1229,11 @@ impl Worker {
                     ));
                 }
                 let device = parsed["device"].as_str().unwrap_or("").to_owned();
+                let timeout = if parsed["op"].as_str() == Some("interview") {
+                    interview_host_timeout
+                } else {
+                    host_timeout
+                };
                 let capability = scope.new_promise()?;
                 let promise = capability.promise.clone();
                 let correlation_id = {
@@ -1247,6 +1260,7 @@ impl Worker {
                             job_id,
                             capability,
                             sent_at: Instant::now(),
+                            deadline: Instant::now() + timeout,
                         },
                     );
                     id
@@ -1961,7 +1975,13 @@ impl Worker {
             .jobs
             .iter()
             .filter(|(_, job)| {
-                matches!(job.state, JobState::Running | JobState::Waiting)
+                // A job waiting for a host operation is bounded by that
+                // operation's own deadline (the interview lane returns an
+                // explicit error). Cancelling it after `job_timeout` would
+                // abort every interview after 10 s.
+                let waiting_on_host = job.state == JobState::Waiting && job.pending_hosts > 0;
+                !waiting_on_host
+                    && matches!(job.state, JobState::Running | JobState::Waiting)
                     && job.started_at.is_some_and(|started| {
                         now.duration_since(started) >= self.config.job_timeout
                     })
@@ -1976,13 +1996,19 @@ impl Worker {
             .borrow()
             .map
             .iter()
-            .filter(|(_, pending)| now.duration_since(pending.sent_at) >= self.config.host_timeout)
+            .filter(|(_, pending)| now >= pending.deadline)
             .map(|(id, _)| *id)
             .collect();
         for correlation_id in host_timeouts {
             self.counters.lock().unwrap().host_timeouts += 1;
             let pending = { self.pending.borrow_mut().map.remove(&correlation_id) };
             if let Some(pending) = pending {
+                if let Some(job) = self.jobs.get_mut(&pending.job_id) {
+                    job.pending_hosts = job.pending_hosts.saturating_sub(1);
+                    if job.pending_hosts == 0 && job.state == JobState::Waiting {
+                        job.state = JobState::Running;
+                    }
+                }
                 let _ = pending.capability.reject(
                     &mut self.context,
                     Value::String(JsString::try_from_utf8("host operation timeout").unwrap()),

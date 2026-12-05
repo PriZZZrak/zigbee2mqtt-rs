@@ -8,7 +8,8 @@
     "methods": [
       "getEndpoint",
       "addCustomCluster",
-      "save"
+      "save",
+      "interview"
     ],
     "properties": [
       "applicationVersion",
@@ -91,6 +92,7 @@
       "command",
       "commandResponse",
       "configureReporting",
+      "interview",
       "read",
       "saveClusterAttributeKeyValue",
       "unbind",
@@ -107,10 +109,8 @@
     "reason": "Fallback probes for Group/other entity shapes in shared helpers; Endpoint itself exposes ID."
   },
   "unsupported": {
-    "device": [
-      "interview"
-    ],
+    "device": [],
     "endpoint": [],
-    "reason": "device.interview is a controller lifecycle operation owned by the bridge; a converter job cannot wait for a full interview inside its 10 s timeout."
+    "reason": "None: device.interview runs on the bridge interview lane (bounded, coalesced, explicit timeout) and returns a normal promise to the converter."
   }
 }

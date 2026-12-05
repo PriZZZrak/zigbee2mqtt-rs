@@ -26,6 +26,7 @@ use zigbee_apiarist::controller::model::entity::inject_database;
 use zigbee_converters::{ConvertData, ConvertMeta, ToMeta, ToTarget};
 
 use z2m_rs::converter::{ConverterDispatcher, DispatcherConfig, OfflineMockTransport};
+use zigbee_converters::{OnEventBaseData, OnEventEvent};
 
 struct Source {
     dir: PathBuf,
@@ -71,6 +72,24 @@ fn create_device(spec: &Value) -> Result<Arc<ZhDevice>, String> {
         InterviewState::Successful,
         None,
     )?;
+    if let Some(value) = spec["applicationVersion"].as_u64() {
+        zh.set_application_version(value as u32);
+    }
+    if let Some(value) = spec["stackVersion"].as_u64() {
+        zh.set_stack_version(value as u32);
+    }
+    if let Some(value) = spec["hardwareVersion"].as_u64() {
+        zh.set_hardware_version(value as u32);
+    }
+    if let Some(value) = spec["zclVersion"].as_u64() {
+        zh.set_zcl_version(value as u32);
+    }
+    if let Some(value) = spec["dateCode"].as_str() {
+        zh.set_date_code(value.to_owned());
+    }
+    if let Some(value) = spec["softwareBuildID"].as_str() {
+        zh.set_software_build_id(value.to_owned());
+    }
     for endpoint in spec["endpoints"].as_array().into_iter().flatten() {
         let id = endpoint["id"].as_u64().unwrap_or(1) as u8;
         let zh_endpoint = zh.create_endpoint(id)?;
@@ -93,6 +112,9 @@ fn create_device(spec: &Value) -> Result<Arc<ZhDevice>, String> {
                 .filter_map(Value::as_u64)
                 .map(|value| value as u16)
                 .collect();
+        }
+        if let Some(clusters) = endpoint.get("clusters") {
+            *zh_endpoint.clusters.lock().unwrap() = clusters.clone();
         }
     }
     Ok(zh)
@@ -424,6 +446,42 @@ async fn main() {
                 .configure(&source, &model, &prepared.locator, Arc::clone(&device))
                 .await
                 .map(|_| json!({"result": null})),
+            "onEvent" => {
+                let base = OnEventBaseData {
+                    device: Arc::clone(&device),
+                    state: case["state"].clone(),
+                    options: case["options"].clone(),
+                    device_exposes_changed: Arc::new(|| {}),
+                };
+                let event = match case["eventType"].as_str().unwrap_or("deviceAnnounce") {
+                    "start" => OnEventEvent::Start(base),
+                    "deviceJoined" => OnEventEvent::DeviceJoined(base),
+                    "deviceAnnounce" => OnEventEvent::DeviceAnnounce(base),
+                    "deviceNetworkAddressChanged" => {
+                        OnEventEvent::DeviceNetworkAddressChanged(base)
+                    }
+                    "deviceInterview" => OnEventEvent::DeviceInterview {
+                        data: base,
+                        status: case["status"].as_str().unwrap_or("successful").to_owned(),
+                    },
+                    "deviceOptionsChanged" => OnEventEvent::DeviceOptionsChanged {
+                        data: base,
+                        from: case["from"].clone(),
+                        to: case["to"].clone(),
+                    },
+                    "stop" => OnEventEvent::Stop {
+                        ieee_addr: ieee.clone(),
+                    },
+                    other => {
+                        results.push(json!({"id": id, "kind": kind, "error": format!("unsupported eventType {other}")}));
+                        continue;
+                    }
+                };
+                dispatcher
+                    .on_event(&source, &model, &prepared.locator, Arc::clone(&device), event)
+                    .await
+                    .map(|_| json!({"result": null}))
+            }
             other => Err(format!("unsupported case kind {other}")),
         };
         let calls = transport.calls()[calls_before..].to_vec();

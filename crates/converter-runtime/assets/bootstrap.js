@@ -222,6 +222,132 @@
     },
   };
   var zclModule = Object.assign({}, zcl, { Zcl: zcl });
+
+  // ---- module shims used by herdsman converter/adapter code ---------------
+  function EventEmitter() {
+    this._events = Object.create(null);
+    this._maxListeners = undefined;
+  }
+  EventEmitter.prototype.addListener = EventEmitter.prototype.on = function (name, fn) {
+    var list = this._events[name] || (this._events[name] = []);
+    list.push(fn);
+    return this;
+  };
+  EventEmitter.prototype.once = function (name, fn) {
+    var self = this;
+    function wrapper() {
+      self.removeListener(name, wrapper);
+      return fn.apply(self, arguments);
+    }
+    wrapper.listener = fn;
+    return this.on(name, wrapper);
+  };
+  EventEmitter.prototype.removeListener = EventEmitter.prototype.off = function (name, fn) {
+    var list = this._events[name];
+    if (!list) return this;
+    this._events[name] = list.filter(function (entry) {
+      return entry !== fn && entry.listener !== fn;
+    });
+    return this;
+  };
+  EventEmitter.prototype.removeAllListeners = function (name) {
+    if (name === undefined) this._events = Object.create(null);
+    else delete this._events[name];
+    return this;
+  };
+  EventEmitter.prototype.emit = function (name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var list = this._events[name];
+    if (!list) return false;
+    list.slice().forEach(function (fn) { fn.apply(this, args); }, this);
+    return true;
+  };
+  EventEmitter.prototype.listenerCount = function (name) {
+    return (this._events[name] || []).length;
+  };
+  EventEmitter.prototype.eventNames = function () { return Object.keys(this._events); };
+  EventEmitter.prototype.setMaxListeners = function (value) { this._maxListeners = value; return this; };
+  EventEmitter.defaultMaxListeners = 10;
+  EventEmitter.once = function (emitter, name) {
+    return new Promise(function (resolve) {
+      emitter.once(name, function () { resolve(Array.prototype.slice.call(arguments)); });
+    });
+  };
+
+  function deepEqual(a, b) {
+    if (a === b) return true;
+    if (a && b && typeof a === "object" && typeof b === "object" && a instanceof Date && b instanceof Date) {
+      return a.getTime() === b.getTime();
+    }
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    var left = Object.keys(a);
+    var right = Object.keys(b);
+    if (left.length !== right.length) return false;
+    for (var i = 0; i < left.length; i++) {
+      var key = left[i];
+      if (!Object.prototype.hasOwnProperty.call(b, key) || !deepEqual(a[key], b[key])) return false;
+    }
+    return true;
+  }
+  var fastDeepEqual = { __esModule: true, default: deepEqual, equal: deepEqual };
+
+  function debounce(fn, wait, immediate) {
+    var timer = null;
+    function debounced() {
+      var self = this;
+      var args = arguments;
+      if (timer) clearTimeout(timer);
+      if (immediate && !timer) fn.apply(self, args);
+      timer = setTimeout(function () {
+        timer = null;
+        if (!immediate) fn.apply(self, args);
+      }, wait || 0);
+      return debounced;
+    }
+    debounced.cancel = function () { if (timer) clearTimeout(timer); timer = null; };
+    debounced.flush = function () { if (timer) { clearTimeout(timer); timer = null; fn(); } };
+    return debounced;
+  }
+
+  function unsupportedModule(name) {
+    var proxy;
+    var handler = {
+      get: function (_target, property) {
+        if (property === "__esModule") return true;
+        if (property === "default") return proxy;
+        if (property === "then") return undefined;
+        return function () {
+          throw new Error(name + "." + String(property) + " is not supported by the converter host");
+        };
+      },
+    };
+    proxy = new Proxy(function () {
+      throw new Error(name + " is not supported by the converter host");
+    }, handler);
+    return proxy;
+  }
+
+  var osShim = {
+    platform: function () { return "linux"; },
+    arch: function () { return "arm64"; },
+    hostname: function () { return "router"; },
+    tmpdir: function () { return "/tmp"; },
+    homedir: function () { return "/tmp"; },
+    EOL: "\n",
+    cpus: function () { return []; },
+    totalmem: function () { return 512 * 1024 * 1024; },
+    freemem: function () { return 128 * 1024 * 1024; },
+    networkInterfaces: function () { return {}; },
+  };
+  var urlShim = {
+    URL: typeof URL !== "undefined" ? URL : undefined,
+    URLSearchParams: typeof URLSearchParams !== "undefined" ? URLSearchParams : undefined,
+    fileURLToPath: function () { throw new Error("url.fileURLToPath is not supported by the converter host"); },
+    pathToFileURL: function () { throw new Error("url.pathToFileURL is not supported by the converter host"); },
+  };
+  var perfHooksShim = { performance: { now: function () { return Date.now(); } } };
+
   var builtins = {
     "zigbee-herdsman": { Zcl: zcl, ZSpec: {}, getTimeClusterAttributes: function () {
       return {
@@ -254,6 +380,28 @@
       existsSync: exists,
       readFileSync: function (p) { return __readFile(p); },
     },
+    "node:events": EventEmitter,
+    events: EventEmitter,
+    "node:os": osShim,
+    os: osShim,
+    "node:url": urlShim,
+    url: urlShim,
+    "node:perf_hooks": perfHooksShim,
+    perf_hooks: perfHooksShim,
+    "fast-deep-equal/es6": fastDeepEqual,
+    "fast-deep-equal": fastDeepEqual,
+    debounce: debounce,
+    "iconv-lite": unsupportedModule("iconv-lite"),
+    "@date-fns/tz": unsupportedModule("@date-fns/tz"),
+    "@serialport/stream": unsupportedModule("@serialport/stream"),
+    "@serialport/bindings-cpp": unsupportedModule("@serialport/bindings-cpp"),
+    "bonjour-service": unsupportedModule("bonjour-service"),
+    slip: unsupportedModule("slip"),
+    "zigbee-on-host": unsupportedModule("zigbee-on-host"),
+    "zigbee-on-host/dist/utils/logger": unsupportedModule("zigbee-on-host/dist/utils/logger"),
+    "zigbee-on-host/dist/zigbee/zigbee": unsupportedModule("zigbee-on-host/dist/zigbee/zigbee"),
+    "node:net": unsupportedModule("node:net"),
+    net: unsupportedModule("node:net"),
   };
 
   function packagePath(spec) {
@@ -667,13 +815,36 @@
         }
         return hostCall({ op: "addCustomCluster", device: device.ieeeAddr, name: name, definition: definition }, jobId, jobGeneration, state);
       },
-      save: function () { return Promise.resolve(); },
-      interview: function () {
-        // The bridge owns the join/announce interview lifecycle. A converter
-        // triggered interview would exceed the converter job timeout and
-        // duplicate the bridge's controller work; fail explicitly instead of
-        // surfacing a bare "not a function" TypeError.
-        return Promise.reject(new Error("device.interview is not supported by the bridge converter host"));
+      save: function () {
+        // Upstream persists the whole device; the bridge accepts only the
+        // allow-listed fields (powerSource, genBasic versions, meta) and
+        // endpoint cluster lists, and rejects network identity changes.
+        var fields = {};
+        var names = ["powerSource", "applicationVersion", "stackVersion", "hardwareVersion",
+          "zclVersion", "dateCode", "softwareBuildID", "modelID"];
+        for (var i = 0; i < names.length; i++) {
+          if (device[names[i]] !== undefined) fields[names[i]] = cloneRecord(device[names[i]]);
+        }
+        fields.meta = cloneRecord(device.meta || {});
+        var endpoints = (device.endpoints || []).map(function (ep) {
+          return {
+            id: ep.ID,
+            inputClusters: (ep.inputClusters || []).slice(),
+            outputClusters: (ep.outputClusters || []).slice(),
+          };
+        });
+        var op = { op: "save", device: device.ieeeAddr, fields: fields, endpoints: endpoints };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
+      },
+      interview: function (ignoreCache) {
+        // The bridge runs the interview on its own low-priority lane. The
+        // promise resolves with the real result (or an explicit timeout
+        // error); it never occupies the single converter worker while the
+        // controller work is in progress.
+        var op = { op: "interview", device: device.ieeeAddr, ignoreCache: ignoreCache === true };
+        state.calls.push(op);
+        return hostCall(op, jobId, jobGeneration, state);
       },
     };
     device.endpoints = endpointsSpec.map(function (endpointSpec) {

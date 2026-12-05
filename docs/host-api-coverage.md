@@ -1,14 +1,13 @@
 # Converter host API coverage
 
 Status: **scanner, converter shims, differential replay and CI gates
-implemented; `device.interview` is temporarily explicit unsupported and is
-P0 for Yandex in the follow-up plan.** This is the tracker for the converter host
-surface used by the pinned `zigbee-herdsman-converters` catalog. It does not
-claim parity; it lists what the pinned converters call and what the Rust/QuickJS
-host currently provides.
+implemented; `device.interview` runs on the bridge interview lane (P0 for
+Yandex).** This is the tracker for the converter host surface used by the
+pinned `zigbee-herdsman-converters` catalog. It does not claim parity; it lists
+what the pinned converters call and what the Rust/QuickJS host currently
+provides.
 
-Follow-up work, including the required Yandex `device.interview` work, is in
-[converter coverage plan](converter-coverage-plan.md).
+Follow-up work is tracked in [converter coverage plan](converter-coverage-plan.md).
 
 ## Why
 
@@ -82,9 +81,9 @@ Generated with `tools/host-api/scan.mjs` over `dist/devices`, `dist/lib` and
 |---|---:|
 | method calls | 5302 |
 | distinct methods | 41 |
-| implemented methods | 40 |
+| implemented methods | 41 |
 | missing methods | 0 |
-| explicitly unsupported | 1 |
+| explicitly unsupported | 0 |
 | property reads | 934 |
 | distinct properties | 25 |
 | missing properties | 0 |
@@ -101,16 +100,39 @@ Implemented in the first slice:
   `saveClusterAttributeKeyValue`, `getClusterAttributeValue`, `save`,
   `addBinding`, `hasBind`, `getBindIndex`, `report`, `writeStructured`,
   `readReportingConfig`, `zclCommand`, `zclCommandBroadcast`.
+- `device.genBasic` is populated from the Rust genBasic map (not an empty
+  object), so converters that read `genBasic.swBuildId`/`appVersion` behave
+  like upstream.
+- `device.save()` applies an allow-list to the Rust device: `powerSource`,
+  `applicationVersion`, `stackVersion`, `hardwareVersion`, `zclVersion`,
+  `dateCode`, `softwareBuildID`, `modelID`, `meta` and endpoint input/output
+  cluster lists. Network identity fields (IEEE, network address,
+  PAN/channel/network key) and unknown fields are rejected explicitly.
+  `crates/z2m-rs/tests/device_save.rs` checks the cross-job device spec;
+  `host_api` checks the identity rejection.
 - `saveClusterAttributeKeyValue` persists on the Rust endpoint `clusters` map
   (not only inside the configure job); subsequent device specs carry it, so
   `fromZigbee.metering` can read multiplier/divisor. Covered by the
   `endpoint_transport` persistence test.
 
-Explicitly unsupported (`tools/host-api/inventory.json`):
+`device.interview(ignoreCache)` runs through a bridge-owned interview lane:
 
-| receiver | method | calls | decision |
-|---|---|---:|---|
-| `device` | `interview` | 2 | **P0, required for Yandex.** Temporary explicit rejection so affected configure/onEvent paths log a clear error instead of `TypeError`. The bounded bridge-controlled design is tracked in [converter coverage plan](converter-coverage-plan.md); it must not block the JS worker for all devices or change network identity. |
+- `Zigbee::request_interview` resolves the `ZhDevice` and calls
+  `Device::re_interview(ignore_cache)` on a detached Tokio task;
+- the lane allows one interview at a time, coalesces concurrent requests for
+  the same device and applies a cooldown (`Z2M_INTERVIEW_TIMEOUT_SECS` default
+  60 s, `Z2M_INTERVIEW_COOLDOWN_SECS` default 10 s);
+- the dispatcher moves `interview` host operations off the serial host loop,
+  and the runtime keeps jobs waiting on a host operation bounded by
+  `interview_host_timeout` instead of the 10 s job timeout;
+- the converter sees success only after the interview completes and an
+  explicit `interview of '<ieee>' timed out after N s` error on timeout;
+- production sets `max_concurrent_jobs` (default 4) so another device's
+  reports are not queued behind an awaiting interview.
+
+Covered by `crates/z2m-rs/tests/interview.rs` (success, timeout, Yandex
+announce + output-cluster bind, Sunricher model-change configure, report while
+interviewing) and the lane unit tests in `converter/interview.rs`.
 
 The baseline is now empty: a new missing member fails `--check` immediately.
 
@@ -126,6 +148,10 @@ families through both the pinned Node stack and the Rust dispatcher
 | `schneider-cctfr6700-temperature-report` | `endpoint.report` | MATCH |
 | `livolo-ti0001-cover-open` | `endpoint.writeStructured` | MATCH |
 | `generic-zcl-command` | `endpoint.zclCommand` | MATCH |
+| `moes-zts-eu-1gang-configure` | `device.save()` + identity fields | MATCH |
+| `bitron-av2010-25-metering-after-configure` | persisted multiplier/divisor in the device spec | MATCH |
+| `yandex-yndx-00537-device-announce` | `device.interview(true)` + output-cluster binds | MATCH |
+| `moes-zts-eu-1gang-device-announce` | Tuya `onEvent` path | MATCH |
 
 The replay also exposed and fixed a module-loader gap: herdsman's
 `zspec/utils` imports `node:crypto` at load time. The converter host now

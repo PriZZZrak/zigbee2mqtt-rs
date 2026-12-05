@@ -337,9 +337,20 @@ impl Entity for Device {
 
 impl Device {
     /// Upstream `reInterview(eventBus)` (`model/device.ts:74-91`).
+    /// Apply the allow-listed fields carried by a converter `device.save()`.
+    ///
+    /// Upstream persists the whole `Device`; the Rust host only accepts fields
+    /// that converters legitimately mutate. Network identity (IEEE, network
+    /// address, PAN/channel/keys) is bridge-owned and explicitly rejected.
+    pub fn apply_saved_state(&self, operation: &Value) -> Result<(), String> {
+        apply_saved_state(&self.zh, operation)
+    }
+
+    /// Upstream `reInterview(eventBus)` (`model/device.ts:74-91`).
     pub async fn re_interview(
         self: &Arc<Self>,
         event_bus: Arc<Mutex<crate::event_bus::EventBus>>,
+        ignore_cache: bool,
     ) -> Result<(), String> {
         let name = self.name();
         event_bus
@@ -347,7 +358,7 @@ impl Device {
             .unwrap()
             .emit_device_interview(json!({"status": "started", "device": self.event_value()}));
 
-        match self.zh.interview(true).await {
+        match self.zh.interview(ignore_cache).await {
             Ok(()) => {
                 self.resolve_definition(true);
                 event_bus.lock().unwrap().emit_device_interview(
@@ -366,4 +377,99 @@ impl Device {
             }
         }
     }
+}
+
+/// Field/endpoint allow-list for converter `device.save()` calls.
+///
+/// Allowed: `powerSource`, the genBasic version fields, `dateCode`,
+/// `softwareBuildID`, `modelID`, `meta` and endpoint input/output cluster
+/// lists. Network identity and unknown fields are rejected explicitly.
+pub fn apply_saved_state(zh: &ZhDevice, operation: &Value) -> Result<(), String> {
+    if let Some(fields) = operation.get("fields") {
+        let fields = fields
+            .as_object()
+            .ok_or_else(|| "device.save: fields must be an object".to_owned())?;
+        for (key, value) in fields {
+            match key.as_str() {
+                "powerSource" => zh.set_power_source(value.clone()),
+                "applicationVersion" => zh.set_application_version(saved_u32(key, value)?),
+                "stackVersion" => zh.set_stack_version(saved_u32(key, value)?),
+                "hardwareVersion" => zh.set_hardware_version(saved_u32(key, value)?),
+                "zclVersion" => zh.set_zcl_version(saved_u32(key, value)?),
+                "dateCode" => zh.set_date_code(saved_string(key, value)?),
+                "softwareBuildID" => zh.set_software_build_id(saved_string(key, value)?),
+                "modelID" => zh.set_model_id(saved_string(key, value)?),
+                "meta" => {
+                    let meta = value
+                        .as_object()
+                        .ok_or_else(|| "device.save: meta must be an object".to_owned())?;
+                    *zh.meta.lock().unwrap() = Value::Object(meta.clone());
+                }
+                "ieeeAddr" | "networkAddress" | "nwkAddr" | "nwk" | "panId" | "panID"
+                | "channel" | "channelList" | "networkKey" | "extPanId" | "extendedPanId"
+                | "trustCenter" | "coordinator" => {
+                    return Err(format!(
+                        "device.save: field '{key}' is not allowed (network identity is bridge-owned)"
+                    ));
+                }
+                other => {
+                    return Err(format!(
+                        "device.save: field '{other}' is not allowed by the Rust host"
+                    ));
+                }
+            }
+        }
+    }
+    if let Some(endpoints) = operation.get("endpoints") {
+        let endpoints = endpoints
+            .as_array()
+            .ok_or_else(|| "device.save: endpoints must be an array".to_owned())?;
+        for endpoint in endpoints {
+            let id = endpoint
+                .get("id")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| "device.save: endpoint.id is required".to_owned())?;
+            let id =
+                u8::try_from(id).map_err(|_| format!("device.save: invalid endpoint id {id}"))?;
+            let target = zh
+                .get_endpoint(id)
+                .ok_or_else(|| format!("device.save: endpoint {id} does not exist"))?;
+            for (field, clusters) in [
+                ("inputClusters", &target.input_clusters),
+                ("outputClusters", &target.output_clusters),
+            ] {
+                let Some(values) = endpoint.get(field) else {
+                    continue;
+                };
+                let values = values.as_array().ok_or_else(|| {
+                    format!("device.save: endpoint {id} {field} must be an array")
+                })?;
+                let mut parsed = Vec::with_capacity(values.len());
+                for value in values {
+                    let value = value.as_u64().ok_or_else(|| {
+                        format!("device.save: endpoint {id} {field} must contain numeric ids")
+                    })?;
+                    parsed.push(u16::try_from(value).map_err(|_| {
+                        format!("device.save: endpoint {id} {field} id {value} is out of range")
+                    })?);
+                }
+                *clusters.lock().unwrap() = parsed;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn saved_u32(field: &str, value: &Value) -> Result<u32, String> {
+    value
+        .as_u64()
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or_else(|| format!("device.save: {field} must be a u32"))
+}
+
+fn saved_string(field: &str, value: &Value) -> Result<String, String> {
+    value
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| format!("device.save: {field} must be a string"))
 }

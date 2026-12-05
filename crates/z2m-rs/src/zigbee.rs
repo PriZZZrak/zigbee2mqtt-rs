@@ -9,6 +9,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::time::Duration;
 
 use serde_json::{json, Value};
 use zigbee_apiarist::adapter::transport::{AdapterTransport, TransportOptions};
@@ -93,6 +94,9 @@ pub struct Zigbee {
     serial_last_rx_ms: AtomicU64,
     /// Unix milliseconds of the last MQTT `set`/`get` handed to the adapter.
     serial_last_tx_ms: AtomicU64,
+    /// Bridge-owned interview lane (`device.interview()`), initialized once
+    /// the `Arc<Self>` exists.
+    interview: OnceLock<Arc<crate::converter::interview::InterviewLane>>,
 }
 
 impl Zigbee {
@@ -159,9 +163,57 @@ impl Zigbee {
             test_stop_count: std::sync::atomic::AtomicUsize::new(0),
             serial_last_rx_ms: AtomicU64::new(0),
             serial_last_tx_ms: AtomicU64::new(0),
+            interview: OnceLock::new(),
         });
         let _ = zigbee.self_ref.set(Arc::downgrade(&zigbee));
+        zigbee.install_interview_lane();
         zigbee
+    }
+
+    /// Create the bridge-owned interview lane. Single slot, coalesced per
+    /// device, bounded by the controller/bridge (`Device::re_interview`).
+    fn install_interview_lane(&self) {
+        let timeout = env_seconds("Z2M_INTERVIEW_TIMEOUT_SECS", 60);
+        let cooldown = env_seconds("Z2M_INTERVIEW_COOLDOWN_SECS", 10);
+        let weak = self
+            .self_ref
+            .get()
+            .cloned()
+            .unwrap_or_else(std::sync::Weak::new);
+        let lane = crate::converter::interview::InterviewLane::new(
+            timeout,
+            cooldown,
+            move |ieee: String, ignore_cache: bool| {
+                let weak = weak.clone();
+                Box::pin(async move {
+                    let zigbee = weak
+                        .upgrade()
+                        .ok_or_else(|| "bridge stopped during interview".to_owned())?;
+                    let device = zigbee
+                        .resolve_device(&ieee)
+                        .ok_or_else(|| format!("Device '{ieee}' does not exist"))?;
+                    device
+                        .re_interview(zigbee.event_bus.clone(), ignore_cache)
+                        .await
+                })
+            },
+        );
+        let _ = self.interview.set(Arc::new(lane));
+    }
+
+    /// Run `Device::interview` through the dedicated low-priority lane.
+    /// Callers (the converter `device.interview()` host operation) await the
+    /// result; the lane itself runs off the converter worker and host loop.
+    pub async fn request_interview(
+        &self,
+        ieee: &str,
+        ignore_cache: bool,
+    ) -> Result<(), String> {
+        let lane = self
+            .interview
+            .get()
+            .ok_or_else(|| "interview lane is not initialized".to_owned())?;
+        lane.interview(ieee, ignore_cache).await
     }
 
     /// Converter registry handle (shared with every resolved `Device`).
@@ -1348,4 +1400,12 @@ fn unix_millis() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0)
+}
+
+fn env_seconds(name: &str, default: u64) -> Duration {
+    std::env::var(name)
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .map(Duration::from_secs)
+        .unwrap_or_else(|| Duration::from_secs(default))
 }

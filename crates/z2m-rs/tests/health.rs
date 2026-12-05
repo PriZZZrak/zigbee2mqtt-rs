@@ -100,6 +100,7 @@ async fn publishes_bridge_health_payload() {
     assert!(payload["os"]["memory_used_mb"].is_number());
     assert!(payload["os"]["memory_percent"].is_number());
     assert!(payload["process"]["uptime_sec"].is_number());
+    assert!(payload["converter"]["unknown_host_ops"].is_number());
     assert_eq!(payload["mqtt"]["published"], 5);
     assert_eq!(payload["mqtt"]["received"], 2);
     assert!(payload["mqtt"]["queued"].is_number());

@@ -6,6 +6,7 @@
 
 pub mod dispatcher;
 pub mod http;
+pub mod interview;
 pub mod startup;
 pub mod transport;
 

@@ -511,7 +511,9 @@ impl Bridge {
         if let Some(result) = test_reinterview {
             result?;
         } else {
-            device.re_interview(self.context.event_bus.clone()).await?;
+            device
+                .re_interview(self.context.event_bus.clone(), true)
+                .await?;
         }
         Ok(utils::get_response(
             message,
