@@ -39,10 +39,12 @@ mkdir -p "$work/control"
     printf 'Description: %s\n' "$description"
 } > "$work/control/control"
 if [ -n "$conffiles" ]; then
-    printf 'Conffiles:\n' >> "$work/control/control"
+    # OpenWrt ipkg-build puts conffiles in a separate file inside
+    # control.tar.gz (plain paths, sorted); a `Conffiles:` control field is
+    # rejected by opkg 24.10 ("Failed to parse Conffiles line").
     for file in $conffiles; do
-        printf ' %s\n' "$file" >> "$work/control/control"
-    done
+        printf '%s\n' "$file"
+    done | LC_ALL=C sort -u > "$work/control/conffiles"
 fi
 if [ -n "$control_extra" ] && [ -d "$control_extra" ]; then
     cp -a "$control_extra"/. "$work/control"/
@@ -52,8 +54,8 @@ if [ -n "$control_extra" ] && [ -d "$control_extra" ]; then
 fi
 
 printf '2.0\n' > "$work/debian-binary"
-tar -C "$work/control" -czf "$work/control.tar.gz" .
-tar -C "$payload" -czf "$work/data.tar.gz" .
+tar -C "$work/control" --owner=0 --group=0 -czf "$work/control.tar.gz" .
+tar -C "$payload" --owner=0 --group=0 -czf "$work/data.tar.gz" .
 
 # OpenWrt >= 23.05 opkg reads .ipk as a gzipped tar with these three members
 # (an `ar` archive is rejected as "Malformed package file" by 24.10).
