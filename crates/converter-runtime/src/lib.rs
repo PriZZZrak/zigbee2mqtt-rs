@@ -1617,6 +1617,10 @@ impl Worker {
         job.pending_hosts = job.pending_hosts.saturating_sub(1);
         if job.pending_hosts == 0 {
             job.state = JobState::Running;
+            // The job timeout bounds JS execution, not time spent waiting for
+            // the bridge (an interview). Restart the budget when the host
+            // result resumes the job; the host operation has its own deadline.
+            job.started_at = Some(Instant::now());
             self.states
                 .lock()
                 .unwrap()

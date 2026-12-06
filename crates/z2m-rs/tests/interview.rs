@@ -407,3 +407,31 @@ async fn sunricher_model_change_reinterviews() {
     rig.dispatcher.shutdown().await;
     let _ = std::fs::remove_dir_all(&rig.work);
 }
+
+#[tokio::test]
+async fn interview_exceeding_job_timeout_completes() {
+    let _guard = serial();
+    let Some(rig) = rig(
+        &[(INTERVIEW, "INTERVIEW-TEST", vec![0, 6], vec![])],
+        Some(Duration::from_millis(300)),
+        |config| {
+            config.runtime.job_timeout = Duration::from_millis(100);
+            config.runtime.interview_host_timeout = Duration::from_secs(2);
+        },
+    )
+    .await
+    else {
+        return;
+    };
+    rig.dispatcher
+        .configure(
+            &rig.prepared[0].source,
+            &rig.prepared[0].lookup_model,
+            &rig.prepared[0].locator,
+            rig.devices[0].clone(),
+        )
+        .await
+        .expect("host wait must not consume the JS job timeout");
+    rig.dispatcher.shutdown().await;
+    let _ = std::fs::remove_dir_all(&rig.work);
+}
