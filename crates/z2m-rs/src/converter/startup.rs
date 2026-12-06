@@ -11,6 +11,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use converter_artifact::{CacheConfig, FetchError, LazyConfig, ModuleFetcher, ModuleRecord};
 use serde_json::Value;
@@ -293,6 +294,16 @@ pub async fn install(
     .and_then(|value| value.parse::<usize>().ok())
     .filter(|value| *value > 0)
     .unwrap_or(4);
+    // The host deadline must outlive the lane deadline; otherwise the runtime
+    // rejects a long interview before the lane can return its explicit error.
+    if let Some(seconds) = std::env::var("Z2M_INTERVIEW_TIMEOUT_SECS")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|value| *value > 0)
+    {
+        dispatcher_config.runtime.interview_host_timeout =
+            Duration::from_secs(seconds.saturating_add(5));
+    }
     let dispatcher = ConverterDispatcher::start_lazy(
         dispatcher_config,
         transport,
