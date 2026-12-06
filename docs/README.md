@@ -4,13 +4,14 @@
 
 - [OpenWrt packages, signed feed and service setup](openwrt-packaging.md)
 - [Building an OpenWrt package with the SDK](../packaging/openwrt-pkg/README.md)
-- [Production migration and rollback plan](migration-production.md) — prepared, not executed
+- [Production migration and rollback plan](migration-production.md) — executed 2026-12-02
 - [Remote diagnostics](observability.md) and [Virtual Node Oracle](../tools/virtual-node/README.md)
 
 ## Development and evidence
 
 - [Porting and parity rules](porting-parity.md), [parity matrix](parity-matrix.md) and [dependency map](dependency-map.md)
 - [Converter artifacts, manifest and resolver](converter-artifact-generator.md) and [bridge integration](converter-bridge-integration.md)
+- [External JS and OTA port plan](external-js-ota-plan.md)
 - [Oracle tooling](../tools/oracle/README.md), [golden corpus](../tools/bench/README.md) and [coverage](coverage.md)
 - [R1 acceptance](hil/2026-11-18-final-r1-acceptance.md), [converter HIL evidence](hil-readiness.md) and [HIL runner](hil-session-runner.md)
 - [Routerich diagnostics overhead (offline mock traffic)](hil/2026-11-30-diagnostics-overhead.md)
