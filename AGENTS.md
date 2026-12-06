@@ -9,9 +9,11 @@ affects the task, ask before implementing that part.
   The bridge embeds `quickjs-oxide` for pinned upstream JS converters. Node.js
   in this architecture runs off-router for offline oracle/replay and build
   tooling only; it is never a sidecar or fallback for Rust.
-- The live installation still ran Node.js after the attended HIL-2 rollback.
-  Production migration is **prepared, not executed**. See
-  [HIL readiness](docs/hil-readiness.md) and
+- Production migration was **executed on 2026-12-02**: Node.js packages and
+  `/opt/zigbee2mqtt` are removed and Routerich runs `zigbee2mqtt-rs` only.
+  Production currently runs `0.1.0-rc22-r6` (commit `0ec0e7ce`); the live P0
+  converter-triggered interview acceptance passed on 2026-12-06. The earlier
+  HIL-2 rollback is historical. See [HIL readiness](docs/hil-readiness.md) and
   [production migration](docs/migration-production.md).
 - R1 (`r1-2026-11-20`) was the core-only milestone. Its JS exclusion describes
   that milestone, not current `main`. The earlier Boa implementation and

@@ -6,7 +6,9 @@ zigbee2mqtt-rs is a Zigbee-to-MQTT bridge for embedded Linux, targeting OpenWrt 
 
 ## Status and hardware
 
-The R1 core passed hardware acceptance on a Routerich AX3000 v1 (OpenWrt 24.10.8) with a SONOFF Dongle-P (CC2652P, Z-Stack 3.x). A subsequent attended converter test resumed the existing network, resolved three devices and verified the SZ-T04 sensor path from raw Zigbee reports to fresh MQTT publications. The test ended with a rollback to Node.js. **Production migration is prepared, not executed.**
+The R1 core passed hardware acceptance on a Routerich AX3000 v1 (OpenWrt 24.10.8) with a SONOFF Dongle-P (CC2652P, Z-Stack 3.x). The earlier HIL-2 rollback to Node.js was superseded by the **executed production migration (2026-12-02)**: Node.js packages and `/opt/zigbee2mqtt` are removed, and Routerich runs `zigbee2mqtt-rs` only.
+
+Production currently runs **0.1.0-rc22-r6** (commit `0ec0e7ce`), `bridge/state=online`. The 2026-12-06 live P0 acceptance completed a converter-triggered `device.interview(true)` on real hardware: other-device reports stayed at 21 ms p50/p95, HTTP and health remained responsive, and RSS stayed around 62 MiB. See [converter coverage](docs/converter-coverage-plan.md).
 
 The implemented adapter family is TI Z-Stack (ZNP over serial or TCP). Z-Stack 1.2 paths, including CC2531, are covered by code and offline tests; hardware acceptance is for the serial Dongle-P. Other adapter families are unsupported. The tested device and API cases do not establish full device-catalog, Windfront or live Home Assistant parity. OTA flashing is outside the verified scope.
 
@@ -21,9 +23,33 @@ See the [R1 acceptance report](docs/hil/2026-11-18-final-r1-acceptance.md), [con
 
 See the [converter artifact and resolver documentation](docs/converter-artifact-generator.md) and the [bridge integration notes](docs/converter-bridge-integration.md).
 
+## Parity coverage (estimate, 2026-12-06)
+
+These are evidence-based estimates, not a claim of complete parity:
+
+- **Converter host API used by the pinned catalog: effectively 100%** — 41/41
+  methods and 25/25 properties implemented, no missing ZCL clusters, commands
+  or data types used by the catalog (six numeric manufacturer attributes are
+  baselined). Differential replay is `MATCH` on nine cases and golden parity on
+  all 36 scenarios, including external Lytko cases.
+- **Tracked bridge core surfaces: about 85% PORTED** — 58 of 68 rows in the
+  [parity matrix](docs/parity-matrix.md) are `PORTED`; 5 are partial, 1 is
+  differential-pending and 4 are approved omissions (OTA flashing/update,
+  external JS/converters/extensions).
+- **Whole upstream product: roughly 60–65%** — only the Z-Stack/ZNP adapter
+  family is supported, OTA and external JS are omitted, and full
+  device-catalog, Home Assistant and Windfront parity is not exhaustively
+  verified. Device converters are not rewritten in Rust: the pinned JavaScript
+  runs in the embedded engine, so "porting" there means host-API coverage.
+- Code volume (indicative only): about 70.8k Rust non-test lines versus about
+  96.8k TypeScript lines in the upstream bridge and herdsman core.
+
+The matrix counts are documentation, not a coverage metric; see
+[test coverage audit](docs/test-coverage-audit.md).
+
 ## Install on OpenWrt
 
-Development packages are available through the [opkg feed](https://prizzzrak.github.io/zigbee2mqtt-rs/feed/Packages): the bridge for `aarch64_cortex-a53` and a separate Windfront package. Follow the [signed-feed setup](docs/openwrt-packaging.md#router-setup) before running `opkg update` and `opkg install zigbee2mqtt-rs`. The published `0.0.1-hil1-r1` IPK lacks `graph.json` and cannot start the lazy converter loader; use a verified local `.ipk` for converter testing (see the [OpenWrt SDK build instructions](packaging/openwrt-pkg/README.md)). See [Releases](https://github.com/PriZZZrak/zigbee2mqtt-rs/releases) for published artifacts.
+Packages are built locally with the OpenWrt SDK or published through the [opkg feed](https://prizzzrak.github.io/zigbee2mqtt-rs/feed/Packages) (bridge for `aarch64_cortex-a53` plus a separate Windfront package). Follow the [signed-feed setup](docs/openwrt-packaging.md#router-setup) before `opkg update`/`opkg install`, and verify the version and SHA-256 before installing. The lazy converter loader requires `manifest.json`, `index.z2idx1` and `graph.json` in the packaged artifact. The public feed can lag the production build: the latest feed entry checked on 2026-12-06 is `0.1.0-rc9-r1`, while production runs a verified locally built `0.1.0-rc22-r6`. See the [OpenWrt SDK build instructions](packaging/openwrt-pkg/README.md) and [Releases](https://github.com/PriZZZrak/zigbee2mqtt-rs/releases).
 
 On an existing installation, follow the [production migration plan](docs/migration-production.md) before installing or starting the bridge. It covers backups, free space, exclusive coordinator access and rollback.
 
