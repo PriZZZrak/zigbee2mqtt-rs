@@ -37,9 +37,9 @@ counterpart.
 | `extension/onEvent.ts` | `crates/z2m-rs/src/extension/on_event.rs` | PORTED | `tests/on_event.rs` |
 | `extension/publish.ts` | `crates/z2m-rs/src/extension/publish.rs` | PORTED | `tests/publish.rs`; converter-database cases tracked in the per-case map |
 | `extension/receive.ts` | `crates/z2m-rs/src/extension/receive.rs` | PORTED | `tests/receive.rs`, `tests/calibration.rs` |
-| `extension/externalJS.ts` | — | OMITTED | user JavaScript evaluation forbidden (AGENTS §5 Q5) |
-| `extension/externalConverters.ts` | — | OMITTED | same |
-| `extension/externalExtensions.ts` | — | OMITTED | same |
+| `extension/externalJS.ts` | QuickJS converter host | PARTIAL | one trusted external converter module is evaluated in the bounded QuickJS host with the converter-host API only; no fs/network/process access, no arbitrary modules |
+| `extension/externalConverters.ts` | `crates/z2m-rs/src/converter/startup.rs` | PARTIAL | one `.js`/`.cjs`/`.mjs` module from `external_converters/` when `advanced.enable_external_js` is true; external definitions take precedence; multiple files are rejected with an explicit startup error |
+| `extension/externalExtensions.ts` | — | OMITTED | external extension modules are not supported (the external module path is limited to converters) |
 | `extension/otaUpdate.ts` | — | OMITTED | OTA out of R1 (AGENTS §4) |
 | `types/api.ts` | — | types only | no runtime behaviour |
 | `types/dom.shim.d.ts` | — | types only | no runtime behaviour |
