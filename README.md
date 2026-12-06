@@ -33,13 +33,15 @@ These are evidence-based estimates, not a claim of complete parity:
   baselined). Differential replay is `MATCH` on nine cases and golden parity on
   all 36 scenarios, including external Lytko cases.
 - **Tracked bridge core surfaces: about 85% PORTED** — 58 of 68 rows in the
-  [parity matrix](docs/parity-matrix.md) are `PORTED`; 6 are partial
-  (including one trusted external converter module; arbitrary external JS
-  extension modules are not supported), 1 is differential-pending and 3 are
-  approved omissions (OTA flashing/update).
+  [parity matrix](docs/parity-matrix.md) are `PORTED`; 9 are partial
+  (including one trusted external converter module and the offline OTA
+  subsystem, whose live acceptance is blocked pending a verified device;
+  arbitrary external JS extension modules are not supported), 1 is
+  differential-pending and there are no approved behavioural omissions.
 - **Whole upstream product: roughly 60–65%** — only the Z-Stack/ZNP adapter
-  family is supported; OTA and arbitrary external JS extension modules are
-  omitted, while one trusted external converter module is supported. Full
+  family is supported; OTA is implemented offline but not hardware-verified or
+  enabled in production, and arbitrary external JS extension modules are not
+  supported, while one trusted external converter module is. Full
   device-catalog, Home Assistant and Windfront parity is not exhaustively
   verified. Device converters are not rewritten in Rust: the pinned JavaScript
   runs in the embedded engine, so "porting" there means host-API coverage.

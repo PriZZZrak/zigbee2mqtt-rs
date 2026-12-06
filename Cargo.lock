@@ -1942,6 +1942,7 @@ dependencies = [
  "converter-artifact",
  "converter-runtime",
  "futures-util",
+ "libc",
  "md-5",
  "regex",
  "rumqttc-v4-next",
@@ -2008,6 +2009,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serial2-tokio",
+ "sha2",
  "socket2",
  "tokio",
 ]

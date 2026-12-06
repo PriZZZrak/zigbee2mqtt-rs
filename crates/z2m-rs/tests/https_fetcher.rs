@@ -528,6 +528,54 @@ fn public_converter_release_module_matches_manifest() {
     );
 }
 
+#[test]
+fn absolute_fetch_and_streaming_download_match() {
+    let body = b"firmware-body-for-ota".to_vec();
+    let Some(server) = TestServer::start(vec![
+        ("/z2hc/fw.ota", Scripted::ok(&body)),
+        ("/z2hc/fw-chunked.ota", Scripted::chunked(&body)),
+    ]) else {
+        return;
+    };
+    let fetcher = HttpsFetcher::new(server.config(1024, Duration::from_secs(5))).unwrap();
+    let base = format!("https://127.0.0.1:{}", server.address.port());
+
+    let fetched = fetcher
+        .fetch_absolute(&format!("{base}/z2hc/fw.ota"))
+        .unwrap();
+    assert_eq!(fetched, body);
+
+    let mut streamed = Vec::new();
+    let written = fetcher
+        .download_absolute(&format!("{base}/z2hc/fw.ota"), &mut streamed)
+        .unwrap();
+    assert_eq!(written, body.len() as u64);
+    assert_eq!(streamed, body);
+
+    let mut chunked = Vec::new();
+    fetcher
+        .download_absolute(&format!("{base}/z2hc/fw-chunked.ota"), &mut chunked)
+        .unwrap();
+    assert_eq!(chunked, body);
+}
+
+#[test]
+fn streaming_download_honours_the_size_cap() {
+    let body = vec![7u8; 2048];
+    let Some(server) = TestServer::start(vec![("/z2hc/big.ota", Scripted::ok(&body))]) else {
+        return;
+    };
+    let fetcher = HttpsFetcher::new(server.config(1024, Duration::from_secs(5))).unwrap();
+    let mut streamed = Vec::new();
+    let error = fetcher
+        .download_absolute(
+            &format!("https://127.0.0.1:{}/z2hc/big.ota", server.address.port()),
+            &mut streamed,
+        )
+        .unwrap_err();
+    assert!(matches!(error, converter_artifact::FetchError::TooLarge));
+}
+
 /// Opt-in end-to-end cache fetch from the published Release: the ModuleCache
 /// downloads the real module, verifies size/SHA-256 and activates it.
 #[test]

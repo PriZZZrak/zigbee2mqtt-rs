@@ -1,12 +1,11 @@
 // Original: .upstream/zigbee-herdsman/src/controller/model/device.ts
 // Upstream revision: zigbee-herdsman v11.2.0 (c1a54e3d).
 //
-// R1 scope note: OTA is explicitly excluded from R1 (user decision). The
-// upstream OTA members (`checkOta` :1495, `updateOta` :?, `abortOta`,
-// `scheduleOta`, `unscheduleOta`, `findMatchingOtaImage` :?, `#waitForOtaCommand`
-// :1495, `#notifyOta`) and the OTA-only fields (#scheduledOta/#otaInProgress/
-// #otaAbortController) are intentionally NOT ported. Everything else in
-// device.ts is ported.
+// The OTA members (`checkOta` :1592, `updateOta` :1656, `abortOta` :1874,
+// `scheduleOta` :1878, `unscheduleOta` :1893, `findMatchingOtaImage` :1530,
+// `#waitForOtaCommand` :1495, `#notifyOta` :1582) are ported below. The
+// per-device OTA session is implemented in `OtaSession`; the bridge extension
+// supplies the already-fetched index/image.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,11 +13,16 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use serde_json::{json, Map, Value};
 
+use crate::adapter::events::ZclPayload;
 use crate::controller::database::{DeviceType, EntityType};
+use crate::controller::helpers::ota::{
+    self, OtaCheckResult, OtaCurrentImage, OtaDataSettings, OtaExtraMetas, OtaImage, OtaImageMeta,
+    OtaSource,
+};
 use crate::controller::helpers::zcl_transaction_sequence_number;
-use crate::controller::model::endpoint::{BindInternal, Endpoint};
+use crate::controller::model::endpoint::{BindInternal, Endpoint, Options};
 use crate::controller::model::entity::Entity;
-use crate::controller::tstype::KeyValue;
+use crate::controller::tstype::{KeyValue, SendPolicy};
 use crate::utils::logger::logger;
 use crate::utils::time_service::TimeService;
 use crate::utils::wait::wait;
@@ -27,6 +31,7 @@ use crate::zspec::enums::BroadcastAddress;
 use crate::zspec::zcl::definition::status::Status;
 use crate::zspec::zcl::utils::Cluster;
 use crate::zspec::zcl::utils::{CustomClusters, Utils};
+use crate::zspec::zcl::zcl_frame::try_from_buffer;
 use crate::zspec::zcl::zcl_frame::Frame;
 use crate::zspec::zcl::zcl_header::Direction;
 use crate::zspec::zcl::zcl_header::FrameType;
@@ -121,6 +126,9 @@ pub struct Device {
     pending_request_timeout: Mutex<u64>,
     custom_clusters: Mutex<CustomClusters>,
     gp_security_key: Mutex<Option<Vec<u8>>>,
+    ota_in_progress: AtomicBool,
+    scheduled_ota: Mutex<Option<OtaSource>>,
+    ota_abort: Mutex<Option<Arc<AtomicBool>>>,
     pub meta: Mutex<KeyValue>,
     listeners: Mutex<Vec<Arc<dyn Fn(&crate::controller::events::ControllerEvent) + Send + Sync>>>,
 }
@@ -201,6 +209,9 @@ impl Device {
             pending_request_timeout: Mutex::new(pending_request_timeout),
             custom_clusters: Mutex::new(CustomClusters::empty()),
             gp_security_key: Mutex::new(gp_security_key),
+            ota_in_progress: AtomicBool::new(false),
+            scheduled_ota: Mutex::new(None),
+            ota_abort: Mutex::new(None),
             meta: Mutex::new(meta),
             listeners: Mutex::new(Vec::new()),
         }
@@ -2449,8 +2460,714 @@ impl Device {
         Ok(())
     }
 
+    /// Upstream `endpoints.find((e) => e.supportsOutputCluster("genOta"))`.
+    pub fn ota_endpoint(&self) -> Option<Arc<Endpoint>> {
+        self.endpoints()
+            .into_iter()
+            .find(|endpoint| endpoint.supports_output_cluster(Value::from("genOta")))
+    }
+
+    pub fn ota_in_progress(&self) -> bool {
+        self.ota_in_progress.load(Ordering::SeqCst)
+    }
+
+    pub fn scheduled_ota(&self) -> Option<OtaSource> {
+        self.scheduled_ota.lock().unwrap().clone()
+    }
+
+    /// Upstream `scheduleOta(source)` (`device.ts:1878-1892`).
+    pub fn schedule_ota(&self, source: OtaSource) -> Result<(), String> {
+        if self.ota_endpoint().is_none() {
+            return Err(format!(
+                "No endpoint found with OTA cluster support for {}",
+                self.ieee_addr()
+            ));
+        }
+        if self.scheduled_ota.lock().unwrap().is_some() {
+            logger().info(
+                &format!(
+                    "Previously scheduled OTA update for '{}' was cancelled in favor of new schedule request",
+                    self.ieee_addr()
+                ),
+                NS,
+            );
+        }
+        *self.scheduled_ota.lock().unwrap() = Some(source);
+        logger().info(
+            &format!(
+                "Scheduled OTA update for '{}' on next request from device",
+                self.ieee_addr()
+            ),
+            NS,
+        );
+        Ok(())
+    }
+
+    /// Upstream `unscheduleOta()` (`device.ts:1893-1899`).
+    pub fn unschedule_ota(&self) {
+        if self.scheduled_ota.lock().unwrap().take().is_some() {
+            logger().info(
+                &format!(
+                    "Previously scheduled OTA update for '{}' was cancelled",
+                    self.ieee_addr()
+                ),
+                NS,
+            );
+        }
+    }
+
+    /// Upstream `abortOta()` (`device.ts:1874-1876`): the next block response
+    /// carries `ABORT`.
+    pub fn abort_ota(&self) -> bool {
+        let guard = self.ota_abort.lock().unwrap();
+        if let Some(abort) = guard.as_ref() {
+            abort.store(true, Ordering::SeqCst);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Upstream `findMatchingOtaImage` (`device.ts:1530-1580`).
+    pub fn find_matching_ota_image<'a>(
+        &self,
+        images: &'a [OtaImageMeta],
+        current: &OtaCurrentImage,
+        extra_metas: &OtaExtraMetas,
+    ) -> Option<&'a OtaImageMeta> {
+        let model_id = self.model_id();
+        let manufacturer_name = self.manufacturer_name();
+        ota::find_matching_image(
+            images,
+            current,
+            extra_metas,
+            model_id.as_deref(),
+            manufacturer_name.as_deref(),
+        )
+    }
+
+    /// Upstream `#waitForOtaCommand` (`device.ts:1495-1519`).
+    async fn wait_for_ota_command(
+        &self,
+        endpoint: &Endpoint,
+        command_id: u8,
+        default_rsp_command_id: Option<u8>,
+        timeout: u64,
+    ) -> Result<
+        (
+            u64,
+            tokio::sync::oneshot::Receiver<Result<ZclPayload, String>>,
+        ),
+        String,
+    > {
+        Entity::adapter()
+            .wait_for_zcl(
+                self.network_address(),
+                endpoint.ID,
+                ota::GEN_OTA_CLUSTER_ID,
+                command_id,
+                default_rsp_command_id,
+                timeout,
+            )
+            .await
+    }
+
+    /// Upstream `#notifyOta` (`device.ts:1582-1602`). Sends `imageNotify` and
+    /// waits for `queryNextImageRequest` (60 s).
+    pub async fn notify_ota(&self, endpoint: &Arc<Endpoint>) -> Result<(Value, u8), String> {
+        let custom_clusters = self.custom_clusters();
+        let (waiter_id, receiver) = self
+            .wait_for_ota_command(
+                endpoint,
+                ota::QUERY_NEXT_IMAGE_REQUEST_ID,
+                Some(ota::IMAGE_NOTIFY_ID),
+                60_000,
+            )
+            .await?;
+        let notify = endpoint
+            .command_response(
+                Value::from("genOta"),
+                Value::from("imageNotify"),
+                json!({"payloadType": 0, "queryJitter": 100}),
+                Some(Options {
+                    send_policy: Some(SendPolicy::Immediate),
+                    ..Default::default()
+                }),
+                None,
+            )
+            .await;
+        if let Err(error) = notify {
+            let _ = Entity::adapter().cancel_wait(waiter_id).await;
+            return Err(format!("Device didn't respond to OTA request ({error})"));
+        }
+        match receiver.await {
+            Ok(Ok(payload)) => {
+                let frame = try_from_buffer(
+                    payload.cluster_id,
+                    payload.header,
+                    &payload.data,
+                    &custom_clusters,
+                )
+                .map_err(|error| format!("Device didn't respond to OTA request ({error})"))?;
+                Ok((
+                    frame.payload.clone(),
+                    frame.header.transaction_sequence_number,
+                ))
+            }
+            Ok(Err(error)) => Err(format!("Device didn't respond to OTA request ({error})")),
+            Err(error) => Err(format!("Device didn't respond to OTA request ({error})")),
+        }
+    }
+
+    /// Upstream `checkOta` (`device.ts:1592-1654`). The index is fetched by
+    /// the caller; when `current` is absent this notifies the device and
+    /// answers `NO_IMAGE_AVAILABLE` exactly like upstream.
+    pub async fn check_ota(
+        &self,
+        images: &[OtaImageMeta],
+        current: Option<Value>,
+        extra_metas: &OtaExtraMetas,
+        downgrade: bool,
+        endpoint: Option<Arc<Endpoint>>,
+    ) -> Result<OtaCheckResult, String> {
+        let endpoint = endpoint.or_else(|| self.ota_endpoint()).ok_or_else(|| {
+            format!(
+                "No endpoint found with OTA cluster support for {}",
+                self.ieee_addr()
+            )
+        })?;
+
+        if self.model_id().as_deref() == Some("PP-WHT-US") {
+            // https://github.com/Koenkk/zigbee-OTA/pull/14
+            if let Some(scenes_endpoint) = self
+                .endpoints()
+                .into_iter()
+                .find(|endpoint| endpoint.supports_output_cluster(Value::from("genScenes")))
+            {
+                scenes_endpoint
+                    .write(
+                        Value::from("genScenes"),
+                        json!({"currentGroup": 49502}),
+                        None,
+                    )
+                    .await?;
+            }
+        }
+
+        let mut current = match current {
+            Some(current) => current,
+            None => {
+                let (payload, tsn) = self.notify_ota(&endpoint).await?;
+                endpoint
+                    .command_response(
+                        Value::from("genOta"),
+                        Value::from("queryNextImageResponse"),
+                        json!({"status": ota::STATUS_NO_IMAGE_AVAILABLE}),
+                        None,
+                        Some(tsn),
+                    )
+                    .await?;
+                payload
+            }
+        };
+
+        // Some Lumi devices report a wrong fileVersion in the query; prefer the
+        // attribute report value (`device.ts:1618-1627`).
+        if let Some(lumi) = self
+            .meta
+            .lock()
+            .unwrap()
+            .get("lumiFileVersion")
+            .and_then(Value::as_u64)
+        {
+            if matches!(
+                self.model_id().as_deref(),
+                Some("lumi.airrtc.agl001")
+                    | Some("lumi.curtain.acn003")
+                    | Some("lumi.curtain.agl001")
+            ) {
+                current["fileVersion"] = json!(lumi);
+            }
+        }
+
+        let current = OtaCurrentImage::from_payload(&current)?;
+        let meta = self
+            .find_matching_ota_image(images, &current, extra_metas)
+            .cloned();
+        let available = ota::image_available(meta.as_ref(), &current, downgrade);
+        Ok(OtaCheckResult {
+            available,
+            current,
+            available_meta: meta,
+        })
+    }
+
+    /// Upstream `updateOta` (`device.ts:1656-1872`). The caller has already
+    /// notified the device (when needed) and fetched the image. `None` means
+    /// no matching/newer image and produces `NO_IMAGE_AVAILABLE`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn update_ota(
+        &self,
+        image: Option<OtaImage>,
+        request_payload: &Value,
+        request_tsn: u8,
+        data_settings: OtaDataSettings,
+        abort: Arc<AtomicBool>,
+        on_progress: Arc<dyn Fn(u32, u64) + Send + Sync>,
+        endpoint: Option<Arc<Endpoint>>,
+    ) -> Result<(OtaCurrentImage, Option<OtaCurrentImage>), String> {
+        if self.ota_in_progress.swap(true, Ordering::SeqCst) {
+            return Err(format!("OTA already in progress for {}", self.ieee_addr()));
+        }
+        *self.ota_abort.lock().unwrap() = Some(abort.clone());
+        let result = self
+            .update_ota_inner(
+                image,
+                request_payload,
+                request_tsn,
+                data_settings,
+                abort,
+                on_progress,
+                endpoint,
+            )
+            .await;
+        self.ota_in_progress.store(false, Ordering::SeqCst);
+        *self.ota_abort.lock().unwrap() = None;
+        result
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn update_ota_inner(
+        &self,
+        image: Option<OtaImage>,
+        request_payload: &Value,
+        request_tsn: u8,
+        data_settings: OtaDataSettings,
+        abort: Arc<AtomicBool>,
+        on_progress: Arc<dyn Fn(u32, u64) + Send + Sync>,
+        endpoint: Option<Arc<Endpoint>>,
+    ) -> Result<(OtaCurrentImage, Option<OtaCurrentImage>), String> {
+        let endpoint = endpoint.or_else(|| self.ota_endpoint()).ok_or_else(|| {
+            format!(
+                "No endpoint found with OTA cluster support for {}",
+                self.ieee_addr()
+            )
+        })?;
+        let from = OtaCurrentImage::from_payload(request_payload)?;
+
+        let response = match &image {
+            Some(image) => json!({
+                "status": ota::STATUS_SUCCESS,
+                "manufacturerCode": image.header.manufacturer_code,
+                "imageType": image.header.image_type,
+                "fileVersion": image.header.file_version,
+                "imageSize": image.header.total_image_size,
+            }),
+            None => json!({"status": ota::STATUS_NO_IMAGE_AVAILABLE}),
+        };
+        endpoint
+            .command_response(
+                Value::from("genOta"),
+                Value::from("queryNextImageResponse"),
+                response,
+                None,
+                Some(request_tsn),
+            )
+            .await?;
+
+        let Some(image) = image else {
+            return Ok((from, None));
+        };
+
+        logger().debug(&format!("Starting OTA update for {}", self.ieee_addr()), NS);
+        let to = OtaCurrentImage {
+            manufacturer_code: image.header.manufacturer_code,
+            image_type: image.header.image_type,
+            file_version: image.header.file_version,
+            hardware_version: image.header.minimum_hardware_version,
+        };
+        let session = OtaSession::new(
+            self.ieee_addr(),
+            self.network_address(),
+            endpoint.clone(),
+            image,
+            data_settings,
+            on_progress,
+            self.custom_clusters(),
+        );
+        let end = session.run(abort).await?;
+        let end_frame = end;
+        let status = end_frame
+            .payload
+            .get("status")
+            .and_then(Value::as_u64)
+            .unwrap_or(ota::STATUS_SUCCESS as u64) as u8;
+
+        if status == ota::STATUS_SUCCESS {
+            endpoint
+                .command_response(
+                    Value::from("genOta"),
+                    Value::from("upgradeEndResponse"),
+                    json!({
+                        "manufacturerCode": to.manufacturer_code,
+                        "imageType": to.image_type,
+                        "fileVersion": to.file_version,
+                        // 0 makes the device treat upgradeTime as an offset.
+                        "currentTime": 0,
+                        "upgradeTime": 1,
+                    }),
+                    None,
+                    Some(end_frame.header.transaction_sequence_number),
+                )
+                .await?;
+            session.progress(100, 0);
+            logger().info(
+                &format!(
+                    "Update of {} successful ({} seconds). Waiting for device announce...",
+                    self.ieee_addr(),
+                    session.start_time.elapsed().as_secs()
+                ),
+                NS,
+            );
+            Ok((from, Some(to)))
+        } else {
+            // Per the OTA spec a failed upgrade gets a default response, not
+            // an upgrade end response (`device.ts:1840-1857`).
+            let _ = endpoint
+                .default_response(
+                    ota::UPGRADE_END_REQUEST_ID,
+                    ota::STATUS_SUCCESS,
+                    ota::GEN_OTA_CLUSTER_ID,
+                    end_frame.header.transaction_sequence_number,
+                    None,
+                )
+                .await;
+            Err(format!(
+                "OTA update of {} failed with reason: {}",
+                self.ieee_addr(),
+                status_name(status)
+            ))
+        }
+    }
+
     fn arc_self(self: &Arc<Self>) -> Arc<Self> {
         self.clone()
+    }
+}
+
+fn status_name(status: u8) -> String {
+    match status {
+        0x00 => "SUCCESS".to_owned(),
+        0x95 => "ABORT".to_owned(),
+        0x96 => "INVALID_IMAGE".to_owned(),
+        0x97 => "WAIT_FOR_DATA".to_owned(),
+        0x98 => "NO_IMAGE_AVAILABLE".to_owned(),
+        0x99 => "REQUIRE_MORE_IMAGE".to_owned(),
+        other => format!("0x{other:02x}"),
+    }
+}
+
+/// Ported from upstream `OtaSession` (`ota.ts:416-630`).
+struct OtaSession {
+    ieee_addr: String,
+    network_address: u16,
+    endpoint: Arc<Endpoint>,
+    image: OtaImage,
+    data_settings: OtaDataSettings,
+    on_progress: Arc<dyn Fn(u32, u64) + Send + Sync>,
+    custom_clusters: CustomClusters,
+    start_time: std::time::Instant,
+    last_block_response: Mutex<Option<std::time::Instant>>,
+    last_progress_update: Mutex<Option<std::time::Instant>>,
+}
+
+impl OtaSession {
+    fn new(
+        ieee_addr: String,
+        network_address: u16,
+        endpoint: Arc<Endpoint>,
+        image: OtaImage,
+        mut data_settings: OtaDataSettings,
+        on_progress: Arc<dyn Fn(u32, u64) + Send + Sync>,
+        custom_clusters: CustomClusters,
+    ) -> Self {
+        // Upstream manufacturer-specific request timeout overrides
+        // (`ota.ts:432-459`).
+        match image.header.manufacturer_code {
+            ota::MANUFACTURER_ROBERT_BOSCH_GMBH => data_settings.request_timeout = 60 * 60 * 1000,
+            ota::MANUFACTURER_LEGRAND_GROUP => data_settings.request_timeout = 30 * 60 * 1000,
+            ota::MANUFACTURER_SHENZHEN_COOLKIT if image.header.image_type == 8199 => {
+                data_settings.request_timeout = 3_600_000
+            }
+            _ => {}
+        }
+        if data_settings.request_timeout == 0 {
+            data_settings.request_timeout = 150_000;
+        }
+        if data_settings.base_size == 0 {
+            data_settings.base_size = 50;
+        }
+
+        let expected_blocks =
+            (image.header.total_image_size as u64).div_ceil(data_settings.base_size.max(1));
+        let blocks_per_sec = if data_settings.response_delay > 0 {
+            ((1000.0 / data_settings.response_delay as f64) * 100.0).round() / 100.0
+        } else {
+            20.0
+        };
+        let remaining = (expected_blocks as f64 / blocks_per_sec).round() as u64;
+        on_progress(0, remaining);
+        logger().info(
+            &format!(
+                "OTA update of '{}' estimated at {} seconds ({} chunks, {} per second)",
+                ieee_addr, remaining, expected_blocks, blocks_per_sec
+            ),
+            NS,
+        );
+
+        Self {
+            ieee_addr,
+            network_address,
+            endpoint,
+            image,
+            data_settings,
+            on_progress,
+            custom_clusters,
+            start_time: std::time::Instant::now(),
+            last_block_response: Mutex::new(None),
+            last_progress_update: Mutex::new(Some(std::time::Instant::now())),
+        }
+    }
+
+    fn progress(&self, progress: u32, remaining: u64) {
+        (self.on_progress)(progress, remaining);
+    }
+
+    async fn register(
+        &self,
+        command_id: u8,
+        default_rsp_command_id: Option<u8>,
+        timeout: u64,
+    ) -> Result<
+        (
+            u64,
+            tokio::sync::oneshot::Receiver<Result<ZclPayload, String>>,
+        ),
+        String,
+    > {
+        Entity::adapter()
+            .wait_for_zcl(
+                self.network_address,
+                self.endpoint.ID,
+                ota::GEN_OTA_CLUSTER_ID,
+                command_id,
+                default_rsp_command_id,
+                timeout,
+            )
+            .await
+    }
+
+    fn parse(&self, payload: &ZclPayload) -> Result<Frame, String> {
+        try_from_buffer(
+            payload.cluster_id,
+            payload.header,
+            &payload.data,
+            &self.custom_clusters,
+        )
+        .map_err(|error| error.to_string())
+    }
+
+    /// Upstream `run` (`ota.ts:475-520`).
+    async fn run(&self, abort: Arc<AtomicBool>) -> Result<Frame, String> {
+        let mut upgrade = self
+            .register(ota::UPGRADE_END_REQUEST_ID, None, 2_147_483_647)
+            .await?;
+
+        loop {
+            let (block_id, mut block_rx) = self
+                .register(
+                    ota::IMAGE_BLOCK_REQUEST_ID,
+                    Some(ota::IMAGE_BLOCK_RESPONSE_ID),
+                    self.data_settings.request_timeout,
+                )
+                .await?;
+            let (page_id, mut page_rx) = self
+                .register(
+                    ota::IMAGE_PAGE_REQUEST_ID,
+                    Some(ota::IMAGE_BLOCK_RESPONSE_ID),
+                    self.data_settings.request_timeout,
+                )
+                .await?;
+
+            let chosen = tokio::select! {
+                result = &mut block_rx => (0u8, result),
+                result = &mut page_rx => (1u8, result),
+                result = &mut upgrade.1 => (2u8, result),
+            };
+
+            let _ = Entity::adapter().cancel_wait(block_id).await;
+            let _ = Entity::adapter().cancel_wait(page_id).await;
+
+            let (kind, result) = chosen;
+            let payload = match result {
+                Ok(Ok(payload)) => payload,
+                Ok(Err(error)) => {
+                    if kind == 2 {
+                        return Err(format!(
+                            "Device {} did not start/finish firmware download after being notified. ({error})",
+                            self.ieee_addr
+                        ));
+                    }
+                    return Err(format!(
+                        "Device {} did not start/finish firmware download after being notified. ({error})",
+                        self.ieee_addr
+                    ));
+                }
+                Err(error) => {
+                    return Err(format!(
+                        "Device {} did not start/finish firmware download after being notified. ({error})",
+                        self.ieee_addr
+                    ));
+                }
+            };
+            let frame = self.parse(&payload)?;
+
+            if frame.header.is_global() {
+                // Ignore default responses; re-arm the upgrade waiter when it
+                // was the one consumed (this port's matcher cannot exclude
+                // global frames by default-response command id).
+                if kind == 2 {
+                    upgrade = self
+                        .register(ota::UPGRADE_END_REQUEST_ID, None, 2_147_483_647)
+                        .await?;
+                }
+                continue;
+            }
+
+            match kind {
+                2 => {
+                    let _ = Entity::adapter().cancel_wait(upgrade.0).await;
+                    return Ok(frame);
+                }
+                1 => {
+                    let page_payload = &frame.payload;
+                    let page_size = page_payload
+                        .get("pageSize")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0);
+                    let mut page_offset = 0;
+                    while page_offset < page_size {
+                        page_offset = self
+                            .send_image_block_response(&frame, page_offset, page_size, &abort)
+                            .await?;
+                    }
+                }
+                _ => {
+                    self.send_image_block_response(&frame, 0, 0, &abort).await?;
+                }
+            }
+        }
+    }
+
+    /// Upstream `sendImageBlockResponse` (`ota.ts:560-625`).
+    async fn send_image_block_response(
+        &self,
+        frame: &Frame,
+        page_offset: u64,
+        page_size: u64,
+        abort: &AtomicBool,
+    ) -> Result<u64, String> {
+        let delay = self.data_settings.response_delay;
+        if delay > 0 {
+            let elapsed = self
+                .last_block_response
+                .lock()
+                .unwrap()
+                .map(|last| last.elapsed().as_millis() as u64);
+            if let Some(elapsed) = elapsed {
+                if elapsed < delay {
+                    tokio::time::sleep(std::time::Duration::from_millis(delay - elapsed)).await;
+                }
+            }
+        }
+        *self.last_block_response.lock().unwrap() = Some(std::time::Instant::now());
+
+        let tsn = frame.header.transaction_sequence_number;
+        if abort.load(Ordering::SeqCst) {
+            let _ = self
+                .endpoint
+                .command_response(
+                    Value::from("genOta"),
+                    Value::from("imageBlockResponse"),
+                    json!({"status": ota::STATUS_ABORT}),
+                    None,
+                    Some(tsn),
+                )
+                .await;
+            return Err("abort".to_owned());
+        }
+
+        let block = ota::build_image_block_payload(
+            &self.image,
+            &frame.payload,
+            page_offset,
+            page_size,
+            self.data_settings.base_size,
+        )?;
+        let next_offset = page_offset + block.data_size as u64;
+        self.endpoint
+            .command_response(
+                Value::from("genOta"),
+                Value::from("imageBlockResponse"),
+                block.to_json(),
+                None,
+                Some(tsn),
+            )
+            .await?;
+
+        self.maybe_report_progress(&frame.payload);
+        Ok(next_offset)
+    }
+
+    fn maybe_report_progress(&self, request_payload: &Value) {
+        let now = std::time::Instant::now();
+        let mut last = self.last_progress_update.lock().unwrap();
+        if last.is_some_and(|last| now.duration_since(last) < std::time::Duration::from_secs(30)) {
+            return;
+        }
+        *last = Some(now);
+        drop(last);
+
+        let fil_offset = request_payload
+            .get("fileOffset")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        if fil_offset == 0 {
+            return;
+        }
+        let total = self.image.header.total_image_size as u64;
+        if total == 0 {
+            return;
+        }
+        let duration = self.start_time.elapsed().as_secs_f64();
+        if duration <= 0.0 {
+            return;
+        }
+        let bytes_per_second = fil_offset as f64 / duration;
+        if bytes_per_second <= 0.0 {
+            return;
+        }
+        let percentage = ((fil_offset as f64 / total as f64) * 10_000.0).round() / 100.0;
+        let remaining =
+            ((total.saturating_sub(fil_offset)) as f64 / bytes_per_second).round() as u64;
+        logger().info(
+            &format!(
+                "OTA update of '{}' at {}%, {} seconds remaining",
+                self.ieee_addr, percentage, remaining
+            ),
+            NS,
+        );
+        self.progress(percentage as u32, remaining);
     }
 }
 
@@ -2499,6 +3216,347 @@ mod tests {
     struct FakeAdapter {
         frames: Mutex<Vec<Frame>>,
         all_frames: Mutex<Vec<Frame>>,
+    }
+
+    /// Deterministic OTA device: one block request, then `upgradeEndRequest`
+    /// resolves when the block response is observed.
+    struct OtaFakeAdapter {
+        frames: Mutex<Vec<Frame>>,
+        block_remaining: Mutex<usize>,
+        upgrade_sender: Mutex<Option<tokio::sync::oneshot::Sender<Result<ZclPayload, String>>>>,
+        pending_senders: Mutex<Vec<tokio::sync::oneshot::Sender<Result<ZclPayload, String>>>>,
+        query_payload: ZclPayload,
+        block_payload: ZclPayload,
+        upgrade_payload: ZclPayload,
+    }
+
+    impl OtaFakeAdapter {
+        fn new(image: &OtaImage) -> Self {
+            let header = &image.header;
+            // fieldControl bit 0 = hardwareVersion present.
+            let mut query_data = vec![1u8];
+            query_data.extend_from_slice(&header.manufacturer_code.to_le_bytes());
+            query_data.extend_from_slice(&header.image_type.to_le_bytes());
+            query_data.extend_from_slice(&header.file_version.to_le_bytes());
+            query_data
+                .extend_from_slice(&header.minimum_hardware_version.unwrap_or(1).to_le_bytes());
+
+            let mut block_data = vec![0u8];
+            block_data.extend_from_slice(&header.manufacturer_code.to_le_bytes());
+            block_data.extend_from_slice(&header.image_type.to_le_bytes());
+            block_data.extend_from_slice(&header.file_version.to_le_bytes());
+            block_data.extend_from_slice(&0u32.to_le_bytes());
+            block_data.push(50);
+
+            let mut upgrade_data = vec![ota::STATUS_SUCCESS];
+            upgrade_data.extend_from_slice(&header.manufacturer_code.to_le_bytes());
+            upgrade_data.extend_from_slice(&header.image_type.to_le_bytes());
+            upgrade_data.extend_from_slice(&header.file_version.to_le_bytes());
+
+            Self {
+                frames: Mutex::new(Vec::new()),
+                block_remaining: Mutex::new(1),
+                upgrade_sender: Mutex::new(None),
+                pending_senders: Mutex::new(Vec::new()),
+                query_payload: ota_payload(ota::QUERY_NEXT_IMAGE_REQUEST_ID, 0x11, query_data),
+                block_payload: ota_payload(ota::IMAGE_BLOCK_REQUEST_ID, 0x12, block_data),
+                upgrade_payload: ota_payload(ota::UPGRADE_END_REQUEST_ID, 0x13, upgrade_data),
+            }
+        }
+    }
+
+    fn ota_payload(command_id: u8, tsn: u8, payload: Vec<u8>) -> ZclPayload {
+        // `ZclPayload.data` carries the complete ZCL frame; the header is
+        // parsed separately and `header.length` is the header size (3).
+        let mut data = vec![0x01u8, tsn, command_id];
+        data.extend_from_slice(&payload);
+        ZclPayload {
+            cluster_id: ota::GEN_OTA_CLUSTER_ID,
+            data,
+            header: Some(Header::new(
+                FrameControl {
+                    reserved_bits: 0,
+                    frame_type: FrameType::SPECIFIC,
+                    direction: Direction::CLIENT_TO_SERVER,
+                    disable_default_response: false,
+                    manufacturer_specific: false,
+                },
+                None,
+                tsn,
+                command_id,
+            )),
+            address: Value::String("0x00124b0000000001".to_string()),
+            endpoint: 1,
+            linkquality: 100,
+            group_id: 0,
+            was_broadcast: false,
+            destination_endpoint: 1,
+        }
+    }
+
+    impl ControllerAdapter for OtaFakeAdapter {
+        fn has_zdo_message_overhead(&self) -> bool {
+            false
+        }
+        fn send_zdo(
+            &self,
+            _ieee: &str,
+            _nwk: u16,
+            _cluster: u16,
+            _payload: &[u8],
+            _disable_response: bool,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send + '_>>
+        {
+            Box::pin(async move { Ok(json!([0, {}])) })
+        }
+        fn send_zcl_frame_to_endpoint(
+            &self,
+            _ieee: &str,
+            _nwk: u16,
+            _endpoint: u8,
+            frame: &Frame,
+            _timeout: u64,
+            _disable_response: bool,
+            _disable_recovery: bool,
+            _source_endpoint: Option<u8>,
+            _profile_id: Option<u16>,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<Option<ZclPayload>, String>> + Send + '_>,
+        > {
+            self.frames.lock().unwrap().push(frame.clone());
+            if frame.command.name == "imageBlockResponse" {
+                if let Some(sender) = self.upgrade_sender.lock().unwrap().take() {
+                    let _ = sender.send(Ok(self.upgrade_payload.clone()));
+                }
+            }
+            let tsn = frame.header.transaction_sequence_number;
+            Box::pin(async move { Ok(Some(response_payload(ota::GEN_OTA_CLUSTER_ID, tsn))) })
+        }
+        fn send_zcl_frame_to_group(
+            &self,
+            _group_id: u16,
+            _frame: &Frame,
+            _source_endpoint: Option<u8>,
+            _profile_id: Option<u16>,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send + '_>>
+        {
+            Box::pin(async move { Ok(()) })
+        }
+        fn send_zcl_frame_to_all(
+            &self,
+            _endpoint: u8,
+            _frame: &Frame,
+            _source_endpoint: u8,
+            _destination: u16,
+            _profile_id: Option<u16>,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send + '_>>
+        {
+            Box::pin(async move { Ok(()) })
+        }
+
+        fn wait_for_zcl(
+            &self,
+            _network_address: u16,
+            _endpoint: u8,
+            _cluster_id: u16,
+            command_id: u8,
+            _default_rsp_command_id: Option<u8>,
+            _timeout: u64,
+        ) -> std::pin::Pin<
+            Box<
+                dyn std::future::Future<
+                        Output = Result<
+                            (
+                                u64,
+                                tokio::sync::oneshot::Receiver<Result<ZclPayload, String>>,
+                            ),
+                            String,
+                        >,
+                    > + Send
+                    + '_,
+            >,
+        > {
+            let event = match command_id {
+                ota::QUERY_NEXT_IMAGE_REQUEST_ID => Some(self.query_payload.clone()),
+                ota::IMAGE_BLOCK_REQUEST_ID => {
+                    let mut remaining = self.block_remaining.lock().unwrap();
+                    if *remaining > 0 {
+                        *remaining -= 1;
+                        Some(self.block_payload.clone())
+                    } else {
+                        None
+                    }
+                }
+                ota::UPGRADE_END_REQUEST_ID => None,
+                _ => None,
+            };
+            let (sender, receiver) = tokio::sync::oneshot::channel();
+            if let Some(payload) = event {
+                let _ = sender.send(Ok(payload));
+            } else if command_id == ota::UPGRADE_END_REQUEST_ID {
+                *self.upgrade_sender.lock().unwrap() = Some(sender);
+            } else {
+                self.pending_senders.lock().unwrap().push(sender);
+            }
+            Box::pin(async move { Ok((1, receiver)) })
+        }
+    }
+
+    #[tokio::test]
+    async fn ota_notify_and_block_session_complete_offline() {
+        let _lock = crate::controller::model::test_support::serial();
+        let path = std::env::temp_dir().join(format!(
+            "z2m-ota-model-{}.db",
+            crate::utils::datetime::now_ms()
+        ));
+        Entity::inject_database(Arc::new(Mutex::new(Database::open(&path))));
+        Device::reset_cache();
+        Group::reset_cache();
+
+        let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.upstream/zigbee-herdsman/test/data/zbminir2_v1.0.8.ota");
+        if !fixture.is_file() {
+            return;
+        }
+        let image = ota::parse_ota_image(&std::fs::read(fixture).unwrap()).unwrap();
+        let adapter = Arc::new(OtaFakeAdapter::new(&image));
+        Entity::inject_adapter(adapter.clone());
+
+        let device = Device::create(
+            DeviceType::Router,
+            "0x00124b0000000001",
+            0x1234,
+            Some(0x1234),
+            Some("Test".to_string()),
+            Some("Mains (single phase)".to_string()),
+            Some("TEST".to_string()),
+            InterviewState::Successful,
+            None,
+        )
+        .unwrap();
+        let endpoint = device.create_endpoint(1).unwrap();
+        endpoint
+            .output_clusters
+            .lock()
+            .unwrap()
+            .push(ota::GEN_OTA_CLUSTER_ID);
+
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        assert_eq!(tsn, 0x11);
+        assert_eq!(payload["manufacturerCode"], image.header.manufacturer_code);
+
+        let progress = Arc::new(Mutex::new(Vec::new()));
+        let progress_clone = progress.clone();
+        let on_progress: Arc<dyn Fn(u32, u64) + Send + Sync> = Arc::new(move |value, remaining| {
+            progress_clone.lock().unwrap().push((value, remaining));
+        });
+        let abort = Arc::new(AtomicBool::new(false));
+        let result = device
+            .update_ota(
+                Some(image.clone()),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                abort,
+                on_progress,
+                Some(endpoint.clone()),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.0.file_version, image.header.file_version);
+        assert_eq!(
+            result.1.as_ref().map(|to| to.file_version),
+            Some(image.header.file_version)
+        );
+        let frames = adapter.frames.lock().unwrap();
+        let names: Vec<&str> = frames
+            .iter()
+            .map(|frame| frame.command.name.as_str())
+            .collect();
+        assert!(names.contains(&"imageNotify"));
+        assert!(names.contains(&"queryNextImageResponse"));
+        assert!(names.contains(&"imageBlockResponse"));
+        assert!(names.contains(&"upgradeEndResponse"));
+        assert!(progress
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(value, _)| *value == 100));
+    }
+
+    #[tokio::test]
+    async fn ota_abort_sends_abort_block_status() {
+        let _lock = crate::controller::model::test_support::serial();
+        let path = std::env::temp_dir().join(format!(
+            "z2m-ota-abort-{}.db",
+            crate::utils::datetime::now_ms()
+        ));
+        Entity::inject_database(Arc::new(Mutex::new(Database::open(&path))));
+        Device::reset_cache();
+        Group::reset_cache();
+
+        let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.upstream/zigbee-herdsman/test/data/zbminir2_v1.0.8.ota");
+        if !fixture.is_file() {
+            return;
+        }
+        let image = ota::parse_ota_image(&std::fs::read(fixture).unwrap()).unwrap();
+        let adapter = Arc::new(OtaFakeAdapter::new(&image));
+        Entity::inject_adapter(adapter.clone());
+
+        let device = Device::create(
+            DeviceType::Router,
+            "0x00124b0000000001",
+            0x1234,
+            Some(0x1234),
+            Some("Test".to_string()),
+            Some("Mains (single phase)".to_string()),
+            Some("TEST".to_string()),
+            InterviewState::Successful,
+            None,
+        )
+        .unwrap();
+        let endpoint = device.create_endpoint(1).unwrap();
+        endpoint
+            .output_clusters
+            .lock()
+            .unwrap()
+            .push(ota::GEN_OTA_CLUSTER_ID);
+
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        let abort = Arc::new(AtomicBool::new(true));
+        let error = device
+            .update_ota(
+                Some(image),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                abort,
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap_err();
+        assert!(error.contains("abort"), "{error}");
+        let frames = adapter.frames.lock().unwrap();
+        let abort_frame = frames
+            .iter()
+            .find(|frame| {
+                frame.command.name == "imageBlockResponse"
+                    && frame.payload.get("status").and_then(Value::as_u64)
+                        == Some(ota::STATUS_ABORT as u64)
+            })
+            .expect("abort block response");
+        assert_eq!(abort_frame.header.transaction_sequence_number, 0x12);
     }
 
     impl FakeAdapter {

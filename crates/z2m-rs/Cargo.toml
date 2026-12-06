@@ -25,6 +25,9 @@ rustls-rustcrypto = "0.1.0-pre.0"
 rustls-pemfile = "2"
 rustls-native-certs = "0.8"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [features]
 converter-probe = []
 

@@ -97,6 +97,231 @@ impl HttpsFetcher {
         &self.config
     }
 
+    /// Build a client for an absolute HTTPS URL. Used by the OTA subsystem,
+    /// which fetches an operator-selected index/firmware rather than a
+    /// manifest-relative module. The URL still has to be HTTPS and redirects
+    /// stay on the original host (or the documented GitHub asset hosts).
+    pub fn for_url(url: &str, max_bytes: u64, timeout: Duration) -> Result<Self, String> {
+        let parsed = parse_https_redirect(url)?;
+        Self::new(HttpsFetcherConfig {
+            base_url: format!("https://{}/", parsed.host_with_port()),
+            max_bytes,
+            timeout,
+            max_redirects: 3,
+            trust_pem: None,
+            extra_asset_hosts: Vec::new(),
+        })
+    }
+
+    /// Bounded HTTPS GET for an absolute URL. The caller is responsible for
+    /// the source policy (official index, operator URL, offline mode).
+    pub fn fetch_absolute(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+        let deadline = std::time::Instant::now() + self.config.timeout;
+        let origin = parse_https_redirect(url).map_err(FetchError::Network)?;
+        let mut redirects = 0;
+        let mut current = url.to_owned();
+        loop {
+            let parsed = parse_https_redirect(&current).map_err(FetchError::Network)?;
+            if !redirect_allowed(&origin, &parsed, &self.config.extra_asset_hosts) {
+                return Err(FetchError::Network(
+                    "redirect left the requested host".to_owned(),
+                ));
+            }
+            match self.get_once(&parsed, deadline)? {
+                Response::Body(bytes) => return Ok(bytes),
+                Response::Redirect(location) => {
+                    redirects += 1;
+                    if redirects > self.config.max_redirects {
+                        return Err(FetchError::Network("too many redirects".to_owned()));
+                    }
+                    current = if location.starts_with("https://") {
+                        location
+                    } else if location.starts_with('/') {
+                        format!("https://{}{}", parsed.host_with_port(), location)
+                    } else {
+                        return Err(FetchError::Network(
+                            "relative/non-https redirect rejected".to_owned(),
+                        ));
+                    };
+                }
+            }
+        }
+    }
+
+    /// Streaming variant of [`Self::fetch_absolute`]. The body is written to
+    /// `sink` in bounded chunks so a firmware image is never held in memory.
+    pub fn download_absolute(&self, url: &str, sink: &mut impl Write) -> Result<u64, FetchError> {
+        let deadline = std::time::Instant::now() + self.config.timeout;
+        let origin = parse_https_redirect(url).map_err(FetchError::Network)?;
+        let mut redirects = 0;
+        let mut current = url.to_owned();
+        loop {
+            let parsed = parse_https_redirect(&current).map_err(FetchError::Network)?;
+            if !redirect_allowed(&origin, &parsed, &self.config.extra_asset_hosts) {
+                return Err(FetchError::Network(
+                    "redirect left the requested host".to_owned(),
+                ));
+            }
+            match self.get_once_to(&parsed, deadline, sink)? {
+                StreamResponse::Written(bytes) => return Ok(bytes),
+                StreamResponse::Redirect(location) => {
+                    redirects += 1;
+                    if redirects > self.config.max_redirects {
+                        return Err(FetchError::Network("too many redirects".to_owned()));
+                    }
+                    current = if location.starts_with("https://") {
+                        location
+                    } else if location.starts_with('/') {
+                        format!("https://{}{}", parsed.host_with_port(), location)
+                    } else {
+                        return Err(FetchError::Network(
+                            "relative/non-https redirect rejected".to_owned(),
+                        ));
+                    };
+                }
+            }
+        }
+    }
+
+    fn get_once_to(
+        &self,
+        url: &ParsedUrl,
+        deadline: std::time::Instant,
+        sink: &mut impl Write,
+    ) -> Result<StreamResponse, FetchError> {
+        let address = (url.host.as_str(), url.port)
+            .to_socket_addrs()
+            .map_err(|error| FetchError::Network(error.to_string()))?
+            .next()
+            .ok_or_else(|| FetchError::Network("no resolved address".to_owned()))?;
+        let tcp = TcpStream::connect_timeout(&address, self.config.timeout)
+            .map_err(|error| FetchError::Network(error.to_string()))?;
+        tcp.set_read_timeout(Some(self.config.timeout)).ok();
+        tcp.set_write_timeout(Some(self.config.timeout)).ok();
+        let server = ServerName::try_from(url.host.clone())
+            .map_err(|error| FetchError::Network(error.to_string()))?;
+        let connection = ClientConnection::new(Arc::clone(&self.tls), server)
+            .map_err(|error| FetchError::Network(error.to_string()))?;
+        let mut stream = StreamOwned::new(connection, tcp);
+        let request = format!(
+            "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: z2m-rs-ota/1\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+            url.path,
+            url.host_with_port()
+        );
+        stream
+            .write_all(request.as_bytes())
+            .map_err(|error| FetchError::Network(error.to_string()))?;
+        stream.flush().ok();
+
+        let mut response = Vec::new();
+        let mut chunk = [0u8; 8192];
+        let mut header_end = None;
+        while response.len() <= 32 * 1024 {
+            if std::time::Instant::now() >= deadline {
+                return Err(FetchError::Network("total timeout exceeded".to_owned()));
+            }
+            let read = stream
+                .read(&mut chunk)
+                .map_err(|error| FetchError::Network(error.to_string()))?;
+            if read == 0 {
+                break;
+            }
+            response.extend_from_slice(&chunk[..read]);
+            if let Some(index) = response.windows(4).position(|window| window == b"\r\n\r\n") {
+                header_end = Some(index + 4);
+                break;
+            }
+        }
+        let header_end =
+            header_end.ok_or_else(|| FetchError::Network("incomplete HTTP headers".to_owned()))?;
+        let headers = String::from_utf8_lossy(&response[..header_end]).to_string();
+        let mut lines = headers.split("\r\n");
+        let status_line = lines.next().unwrap_or_default();
+        let status = status_line
+            .split_whitespace()
+            .nth(1)
+            .and_then(|value| value.parse::<u16>().ok())
+            .ok_or_else(|| FetchError::Network("invalid HTTP status".to_owned()))?;
+        let mut content_length = None;
+        let mut chunked = false;
+        let mut location = None;
+        for line in lines {
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            let name = name.trim().to_ascii_lowercase();
+            let value = value.trim();
+            match name.as_str() {
+                "content-length" => content_length = value.parse::<u64>().ok(),
+                "transfer-encoding" if value.eq_ignore_ascii_case("chunked") => chunked = true,
+                "location" => location = Some(value.to_owned()),
+                _ => {}
+            }
+        }
+        if (300..400).contains(&status) {
+            return location
+                .map(StreamResponse::Redirect)
+                .ok_or_else(|| FetchError::Network("redirect without Location".to_owned()));
+        }
+        if status != 200 {
+            return Err(FetchError::Network(format!("HTTP status {status}")));
+        }
+        if content_length.is_some_and(|length| length > self.config.max_bytes) {
+            return Err(FetchError::TooLarge);
+        }
+
+        let body = &response[header_end..];
+        let mut written = 0u64;
+        let write = |sink: &mut dyn Write, bytes: &[u8]| -> Result<(), FetchError> {
+            sink.write_all(bytes)
+                .map_err(|error| FetchError::Network(format!("write failed: {error}")))
+        };
+        if chunked {
+            written = copy_chunked_to(body, &mut stream, sink, self.config.max_bytes, deadline)?;
+        } else if let Some(length) = content_length {
+            let initial = body.len().min(length as usize);
+            write(sink, &body[..initial])?;
+            written = initial as u64;
+            while written < length {
+                if std::time::Instant::now() >= deadline {
+                    return Err(FetchError::Network("total timeout exceeded".to_owned()));
+                }
+                let want = (length - written).min(chunk.len() as u64) as usize;
+                let read = stream
+                    .read(&mut chunk[..want])
+                    .map_err(|error| FetchError::Network(error.to_string()))?;
+                if read == 0 {
+                    return Err(FetchError::Network("truncated response".to_owned()));
+                }
+                write(sink, &chunk[..read])?;
+                written += read as u64;
+            }
+        } else {
+            write(sink, body)?;
+            written = body.len() as u64;
+            loop {
+                if std::time::Instant::now() >= deadline {
+                    return Err(FetchError::Network("total timeout exceeded".to_owned()));
+                }
+                let read = stream
+                    .read(&mut chunk)
+                    .map_err(|error| FetchError::Network(error.to_string()))?;
+                if read == 0 {
+                    break;
+                }
+                written += read as u64;
+                if written > self.config.max_bytes {
+                    return Err(FetchError::TooLarge);
+                }
+                write(sink, &chunk[..read])?;
+            }
+        }
+        if written > self.config.max_bytes {
+            return Err(FetchError::TooLarge);
+        }
+        Ok(StreamResponse::Written(written))
+    }
+
     fn fetch_path(&self, path: &str) -> Result<Vec<u8>, FetchError> {
         let deadline = std::time::Instant::now() + self.config.timeout;
         // An empty path means "the trusted base itself"; manifests always use
@@ -368,6 +593,63 @@ fn parse_https_inner(url: &str, allow_query: bool) -> Result<ParsedUrl, String> 
 enum Response {
     Body(Vec<u8>),
     Redirect(String),
+}
+
+#[derive(Debug)]
+enum StreamResponse {
+    Written(u64),
+    Redirect(String),
+}
+
+fn copy_chunked_to(
+    initial: &[u8],
+    stream: &mut impl Read,
+    sink: &mut impl Write,
+    max: u64,
+    deadline: std::time::Instant,
+) -> Result<u64, FetchError> {
+    let mut input = initial.to_vec();
+    let mut written = 0u64;
+    loop {
+        if std::time::Instant::now() >= deadline {
+            return Err(FetchError::Network("total timeout exceeded".to_owned()));
+        }
+        let Some(index) = input.windows(2).position(|window| window == b"\r\n") else {
+            let mut buffer = [0u8; 4096];
+            let read = stream
+                .read(&mut buffer)
+                .map_err(|error| FetchError::Network(error.to_string()))?;
+            if read == 0 {
+                return Err(FetchError::Network("truncated chunked body".to_owned()));
+            }
+            input.extend_from_slice(&buffer[..read]);
+            continue;
+        };
+        let line = String::from_utf8_lossy(&input[..index]).to_string();
+        let size = usize::from_str_radix(line.split(';').next().unwrap_or("").trim(), 16)
+            .map_err(|_| FetchError::Network("invalid chunk size".to_owned()))?;
+        input.drain(..index + 2);
+        if size == 0 {
+            return Ok(written);
+        }
+        if written.saturating_add(size as u64) > max {
+            return Err(FetchError::TooLarge);
+        }
+        while input.len() < size + 2 {
+            let mut buffer = [0u8; 4096];
+            let read = stream
+                .read(&mut buffer)
+                .map_err(|error| FetchError::Network(error.to_string()))?;
+            if read == 0 {
+                return Err(FetchError::Network("truncated chunk".to_owned()));
+            }
+            input.extend_from_slice(&buffer[..read]);
+        }
+        sink.write_all(&input[..size])
+            .map_err(|error| FetchError::Network(format!("write failed: {error}")))?;
+        written += size as u64;
+        input.drain(..size + 2);
+    }
 }
 fn decode_chunked(
     initial: &[u8],

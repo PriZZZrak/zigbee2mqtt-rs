@@ -44,8 +44,8 @@ upstream case counts, test-symbol references, map sums and doc links).
 | Controller helpers (request/queue/install codes/zclFrameConverter/zclTSN) | `controller/helpers/*` | PORTED | upstream request-queue semantics, full install-code vectors, converter tests |
 | `controller/touchlink.ts` | `controller/touchlink.ts` | PORTED | scan/identify/factory-reset frames + lock/restore tests |
 | Controller Entity / ZigbeeEntity + ControllerAdapter boundary | `controller/model/entity.ts`, `zigbeeEntity.ts` | PORTED | injection roundtrip + trait-object test |
-| Controller models (Device/Endpoint/Group) | `controller/model/{device,endpoint,group}.ts` | DIFFERENTIAL_PENDING | CRUD/registries, ZCL read/write/command/report/config-reporting, interview, `onZclData`, binds, groups, DB round-trip; `test/device.test.ts` ported 19/19 in `tests/device_suite.rs` (`docs/device-test-parity.md`), which found and fixed two default-response bugs; Node state/event transcript still missing (CP-08) (caller direction was overwritten; non-SUCCESS status dropped when `disableDefaultResponse` was set). OTA omitted per decision, per-device HA discovery out of the initial R1 surface |
-| Device OTA methods (`checkOta`/`updateOta`/`abortOta`/`scheduleOta`/`unscheduleOta`/`findMatchingOtaImage`/`#waitForOtaCommand`/`#notifyOta`) | `controller/model/device.ts:1495-1899` | OMITTED | R1 excludes OTA (user decision); `controller/helpers/ota.ts` needs HTTPS + SHA-512 and no HTTP/TLS/hash dependency may be added. Fields `#scheduledOta`/`#otaInProgress`/`#otaAbortController` and the `scheduledOta` DB field are omitted consistently |
+| Controller models (Device/Endpoint/Group) | `controller/model/{device,endpoint,group}.ts` | DIFFERENTIAL_PENDING | CRUD/registries, ZCL read/write/command/report/config-reporting, interview, `onZclData`, binds, groups, DB round-trip; `test/device.test.ts` ported 19/19 in `tests/device_suite.rs` (`docs/device-test-parity.md`), which found and fixed two default-response bugs; Node state/event transcript still missing (CP-08) (caller direction was overwritten; non-SUCCESS status dropped when `disableDefaultResponse` was set). OTA methods are ported offline (see the OTA row); per-device HA discovery is outside the initial R1 surface |
+| Device OTA methods (`checkOta`/`updateOta`/`abortOta`/`scheduleOta`/`unscheduleOta`/`findMatchingOtaImage`/`#waitForOtaCommand`/`#notifyOta`) | `controller/model/device.ts:1495-1899` | PARTIAL | Methods and `OtaSession` ported offline in `controller/model/device.rs`; fake-adapter success (notify → block → upgrade end) and abort tests; bounded waiters use the existing Z-Stack waitress. Gaps: multi-page/repeated-block/fault tests, all 79 upstream `device-ota` cases are mapped in `docs/ota-port-plan.md` rather than copied, Node differential and HIL pending |
 | ZCL cluster catalog | `zspec/zcl/definition/cluster.ts` | PORTED | generated `definition/clusters.json` from upstream v11.2.0: all 129 clusters with attributes, commands, responses, defaults, limits and conditions; `differential_zcl::zcl_catalog_covers_all_upstream_clusters` checks every entry by name and ID |
 | `controller.test.ts` | `test/controller.test.ts` | PORTED | 311 / 311 upstream `it` cases are mapped 1:1 in `docs/controller-test-parity.md` (suite `tests/controller_suite.rs`, 220 tests, plus controller/green-power unit tests). Request-queue cases use the public queue/test-support accessors; the rxOnCap case assembles the spec-valid commissioning frame bytes because upstream mocks `Frame.fromBuffer` (no GPD 0xe0 writer). |
 | `controller/events.ts` | `controller/events.ts` | PORTED | typed payloads + `ControllerEvent` enum |
@@ -56,7 +56,7 @@ upstream case counts, test-symbol references, map sums and doc links).
 | `adapter/z-stack/adapter.test.ts` | `test/adapter/z-stack/adapter.test.ts` | PORTED | `tests/adapter_zstack_suite.rs`: serial-wire ZNP mock mirroring `ZnpRequestMockBuilder`, upstream NV fixtures (1.2/3.0.x/3.x.0, aligned/unaligned/extended), upstream backup JSON; 130 tests cover commissioning, restore/create/legacy backup failures, diagnostics, LED/power, permit join, ZCL send/retry/route-discovery/timeout, groups/broadcast/inter-PAN, incoming messages + chunked `dataRetrieve`, device events, `waitFor` and all ZDO payload cases. See `docs/wire-differential.md`; per-case mapping (124 upstream cases / 130 Rust tests) in `docs/zstack-adapter-test-parity.md` |
 | ZCL frame/codec tests | `test/zcl.test.ts`, `test/zspec/zcl/utils.test.ts` | PORTED | `tests/zcl_test.rs`: 147 real tests with exact upstream vectors, covering all 230 upstream cases (191 single `it` + 39 `it.each` rows; per-case mapping in `docs/zcl-test-parity.md`); no tautological/placeholder assertions. `tests/zspec/zcl/utils_test.rs` (54 tests: processAttributeWrite/PreRead/PostRead, parameter write/read, defaults/restrictions for both attribute and parameter variants), `tests/zcl_cluster_roundtrip.rs` (every catalog cluster serializes/parses a command and read frame) |
 | `controller/greenPower.ts` | `controller/greenPower.ts` | PORTED | pairing/commissioning option codecs, security-key encryption, notification decryption/re-parse, commissioning/decommissioning/channel-request handling, `permitJoin`, `deviceJoined`/`deviceLeave`; upstream unit cases ported (option vectors, GPP/MIC omission, FULLENCR decrypt, MOES commissioning vector) |
-| `controller/helpers/ota.ts` | `controller/helpers/ota.ts` | OMITTED | R1 excludes OTA flashing (user decision); no HTTP/TLS or SHA-512 dependency |
+| `controller/helpers/ota.ts` | `controller/helpers/ota.rs` | PARTIAL | Header/sub-element/image parser, file-backed range reads, pure-Rust SHA-512, index parsing/matching, block payload and manufacturer quirks; four upstream fixtures and six unit tests. HTTP/index fetch and storage live in `z2m-rs/src/extension/ota_update.rs`. Gaps: Node parse differential and fault-injection tests |
 | Green Power | `controller/greenPower.ts` | PORTED | see row above |
 | GPD frame codec (`GPD_FRAME` read/write) | `zspec/zcl/buffaloZcl.ts` | PORTED | commissioning/channel/custom writes, commissioning/channel/attribute-report/read-rsp parses with `payloadSize` positioning |
 | MQTT transport | `lib/mqtt.ts` | PORTED | `rumqttc-v4-next` (aliased `rumqttc`, no ring/aws-lc) with `mqtt://` and `mqtts://` (rustls + rustls-rustcrypto, `reject_unauthorized`/ca/cert/key), retained/QoS1-2, self-publish skip, unsubscribe, live `queued`; TLS exercised against a local aedes TLS broker (`docs/mqtt-broker-differential.md`); `server` accepts an omitted port (1883/8883 defaults, mqtt.js parity) and `mqtt.maximum_packet_size` bounds the incoming direction only (outgoing uses the protocol maximum, matching mqtt.js) |
@@ -85,7 +85,7 @@ upstream case counts, test-symbol references, map sums and doc links).
 | Onboarding | `lib/util/onboarding.ts` | PORTED | data-dir preparation, `onboard()` gate, `/data`/`/submit`/`/submit-zip` handlers, failure page, ZIP extraction with traversal guards and the server loops in `util::onboarding`; `test/onboarding.test.ts` ported (28/29 cases in `tests/onboarding.rs`, `docs/onboarding-test-parity.md`), which added minimal-defaults creation, read-time migrations and truncated-body rejection; the `settings.write` I/O-error case is a documented deviation |
 | Extension test oracle (upstream vitest) | `test/extensions/*` | PORTED | all 15 upstream files pass on the pinned checkout: 598/598 (HA duplicate-mapping needs the upstream-intended >5s timeout); per-file mapping and residual per-case gaps in `docs/extension-test-parity.md` |
 | External JS converters/extensions | `lib/extension/external*.ts` | PARTIAL | one trusted external converter module from `external_converters/` is supported (operator opt-in, host-API limited, external definitions take precedence); arbitrary external JS extension modules and multiple converter files are not supported (explicit startup error) |
-| OTA update | `lib/extension/otaUpdate.ts` | OMITTED | OTA out of R1 (AGENTS §4/§5) |
+| OTA update | `lib/extension/otaUpdate.ts` | PARTIAL | `z2m-rs/src/extension/ota_update.rs`: gated `advanced.enable_ota=false` default, MQTT check/update/schedule/unschedule + abort/downgrade, state/progress, automatic check interval, re-interview, streaming firmware download, retention/free-space/atomic storage, bounded concurrency. Gaps: upstream `otaUpdate` fixture suite, paused-clock and restart fault tests, HIL |
 | Controller publish pipeline | `lib/controller.ts` | PARTIAL | `publishEntityState` (cache_state, retain/qos/retention tracking, include_device_information, last_seen, linkquality, filtered_attributes, json/attribute outputs, PublishEntityState event) and `iteratePayloadAttributeOutput`; lifecycle/extensions wiring pending; MQTT v5 message-expiry is tracked but not sent (rumqttc built without v5) |
 | Backup metadata (`toUnifiedBackup`/`fromUnifiedBackup`/`fromLegacyBackup`) | `utils/backup.ts` | PORTED | unified round-trip against the real router backup; legacy parser unit test |
 | HIL (coordinator in container) | — | PORTED | Dongle Plus `10c4:ea60`, SYS version + NV init, see `docs/hil/2026-11-09-dongle-plus.md` |
@@ -109,7 +109,8 @@ promise, so the port enqueues and awaits the response without holding the lock.
 
 Known gaps (not parity claims):
 
-- **OTA** is omitted per the user decision (see the matrix row above).
+- **OTA** is implemented offline (see the matrix rows above); live acceptance is
+  **HIL BLOCKED — NO VERIFIED OTA DEVICE** and no production OTA claim is made.
 - Model differential: `tools/oracle/model-transcript.mjs` runs the same
   Device/Endpoint/Group operations with the pinned herdsman model classes and
   the Rust example (`model_transcript.rs`) and compares the transcripts
@@ -168,9 +169,10 @@ Per AGENTS §1/§6 the test router currently runs the Node.js Zigbee2MQTT, so a
 hardware run needs an explicit redeploy and user coordination; no destructive
 operation or recommissioning was attempted.
 
-Remaining ledger item: **`controller/helpers/ota.ts` needs HTTPS and SHA-512**.
-The crate has no HTTP/TLS or hashing dependency and `docs/dependency-map.md`
-declares none; that is why OTA stays out of R1 rather than being stubbed.
+OTA now has the pure-Rust SHA-512 and HTTPS path (`sha2` in
+`zigbee-apiarist`, the existing rustls provider for retrieval). The remaining
+ledger item is **live OTA HIL**: no verified OTA-capable device is paired and
+no authorized hardware window exists.
 
 ## Next evidence to add
 

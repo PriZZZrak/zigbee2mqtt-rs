@@ -14,7 +14,8 @@ use crate::extension::extension::{Extension, ExtensionContext};
 use crate::extension::{
     availability::Availability, bind::Bind, bridge::Bridge, configure::Configure,
     frontend::Frontend, groups::Groups, health::Health, homeassistant::HomeAssistant,
-    network_map::NetworkMap, on_event::OnEvent, publish::Publish, receive::Receive,
+    network_map::NetworkMap, on_event::OnEvent, ota_update::OtaUpdate, publish::Publish,
+    receive::Receive,
 };
 use crate::model::entity::Entity;
 use crate::mqtt::{Mqtt, MqttPublishOptions};
@@ -387,6 +388,7 @@ impl Controller {
             "NetworkMap" => NetworkMap::new(context) as Arc<dyn Extension>,
             "Groups" => Groups::new(context) as Arc<dyn Extension>,
             "Bind" => Bind::new(context) as Arc<dyn Extension>,
+            "OTAUpdate" => OtaUpdate::new(context) as Arc<dyn Extension>,
             "Availability" => Availability::new(context) as Arc<dyn Extension>,
             "Health" => Health::new(context) as Arc<dyn Extension>,
             "HomeAssistant" => HomeAssistant::new(context) as Arc<dyn Extension>,
@@ -434,7 +436,7 @@ impl Controller {
         enable: bool,
         name: String,
     ) -> Result<(), String> {
-        const BUILT_INS: [&str; 12] = [
+        const BUILT_INS: [&str; 13] = [
             "Availability",
             "Bind",
             "Bridge",
@@ -443,6 +445,7 @@ impl Controller {
             "Health",
             "NetworkMap",
             "OnEvent",
+            "OTAUpdate",
             "Publish",
             "Receive",
             "HomeAssistant",
@@ -641,6 +644,7 @@ impl Controller {
             "NetworkMap",
             "Groups",
             "Bind",
+            "OTAUpdate",
             "Availability",
             "Health",
         ]

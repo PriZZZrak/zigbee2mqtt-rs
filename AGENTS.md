@@ -76,9 +76,10 @@ for ZNP serial and TCP transports.
 - Operations: remote diagnostics with bounded, non-blocking delivery, and
   offline Virtual Node differential replay. Protect trace and transport
   credentials; keep live captures outside Git.
-- Scope limits: unsupported adapter families, OTA, full catalog/HA/Windfront
-  parity, CC2531 hardware acceptance and long-run HIL must not be claimed.
-  Published packages and offline tests do not establish production readiness.
+- Scope limits: unsupported adapter families, live OTA acceptance without a
+  verified device and authorized window, full catalog/HA/Windfront parity,
+  CC2531 hardware acceptance and long-run HIL must not be claimed. Published
+  packages and offline tests do not establish production readiness.
 
 ## 5. Decisions and remaining questions
 

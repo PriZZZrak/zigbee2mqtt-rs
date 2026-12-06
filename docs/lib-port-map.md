@@ -40,7 +40,7 @@ counterpart.
 | `extension/externalJS.ts` | QuickJS converter host | PARTIAL | one trusted external converter module is evaluated in the bounded QuickJS host with the converter-host API only; no fs/network/process access, no arbitrary modules |
 | `extension/externalConverters.ts` | `crates/z2m-rs/src/converter/startup.rs` | PARTIAL | one `.js`/`.cjs`/`.mjs` module from `external_converters/` when `advanced.enable_external_js` is true; external definitions take precedence; multiple files are rejected with an explicit startup error |
 | `extension/externalExtensions.ts` | — | OMITTED | external extension modules are not supported (the external module path is limited to converters) |
-| `extension/otaUpdate.ts` | — | OMITTED | OTA out of R1 (AGENTS §4) |
+| `extension/otaUpdate.ts` | `crates/z2m-rs/src/extension/ota_update.rs` | PARTIAL | gated `advanced.enable_ota=false` default; MQTT check/update/schedule/unschedule + abort/downgrade, state/progress, automatic check interval, re-interview, streaming download, retention/free-space/atomic storage and bounded concurrency; upstream fixture suite and HIL pending (see `docs/ota-port-plan.md`) |
 | `types/api.ts` | — | types only | no runtime behaviour |
 | `types/dom.shim.d.ts` | — | types only | no runtime behaviour |
 | `types/types.d.ts` | — | types only | no runtime behaviour |

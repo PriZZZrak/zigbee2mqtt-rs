@@ -69,6 +69,7 @@ impl Settings {
                 "pan_id": "GENERATE",
                 "ext_pan_id": "GENERATE",
                 "enable_external_js": false,
+                "enable_ota": false,
             },
             "frontend": {"enabled": false, "port": 8080},
             "homeassistant": {"enabled": false},
@@ -983,6 +984,7 @@ fn defaults() -> Value {
             },
         },
         "ota": {
+            "enable_automatic_update_check": false,
             "update_check_interval": 24 * 60,
             "disable_automatic_update_check": false,
             "image_block_request_timeout": 150000,
@@ -1015,6 +1017,7 @@ fn defaults() -> Value {
             "timestamp_format": "YYYY-MM-DD HH:mm:ss",
             "output": "json",
             "enable_external_js": true,
+            "enable_ota": false,
         },
         "health": {"interval": 10, "reset_on_check": false},
     })

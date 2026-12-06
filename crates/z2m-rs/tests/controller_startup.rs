@@ -365,6 +365,17 @@ async fn aborting_with_active_mqtt_stops_runtime_and_restarts_cleanly() {
         || controller.extensions_len() >= 3,
     )
     .await;
+    wait_for(
+        "bridge subscription",
+        std::time::Duration::from_secs(5),
+        || {
+            broker
+                .subscriptions()
+                .iter()
+                .any(|filter| filter == "z2m/#")
+        },
+    )
+    .await;
     assert_eq!(
         controller.extensions_len(),
         3,
@@ -430,7 +441,7 @@ async fn aborting_with_active_mqtt_stops_runtime_and_restarts_cleanly() {
     ));
     restarted.start().await.expect("second start");
     assert!(mqtt.lock().await.is_connected());
-    assert_eq!(restarted.extensions_len(), 10);
+    assert_eq!(restarted.extensions_len(), 11);
     assert!(restarted.event_bus.lock().unwrap().listener_count() > 0);
     assert!(restarted.state.lock().unwrap().has_save_timer());
     wait_for("resubscribed", std::time::Duration::from_secs(5), || {

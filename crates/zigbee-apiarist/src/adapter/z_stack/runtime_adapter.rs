@@ -111,6 +111,52 @@ impl ZStackRuntimeAdapter {
 }
 
 impl ControllerAdapter for ZStackRuntimeAdapter {
+    fn wait_for_zcl(
+        &self,
+        network_address: u16,
+        endpoint: u8,
+        cluster_id: u16,
+        command_id: u8,
+        default_rsp_command_id: Option<u8>,
+        timeout: u64,
+    ) -> crate::controller::controller::ControllerFuture<
+        '_,
+        (
+            u64,
+            tokio::sync::oneshot::Receiver<Result<ZclPayload, String>>,
+        ),
+    > {
+        let adapter = self.adapter.clone();
+        Box::pin(async move {
+            Ok(adapter
+                .lock()
+                .await
+                .wait_for(
+                    network_address,
+                    endpoint,
+                    crate::zspec::zcl::zcl_header::FrameType::SPECIFIC,
+                    crate::zspec::zcl::zcl_header::Direction::CLIENT_TO_SERVER,
+                    None,
+                    cluster_id,
+                    command_id,
+                    default_rsp_command_id,
+                    timeout,
+                )
+                .await)
+        })
+    }
+
+    fn cancel_wait(
+        &self,
+        waiter_id: u64,
+    ) -> crate::controller::controller::ControllerFuture<'_, ()> {
+        let adapter = self.adapter.clone();
+        Box::pin(async move {
+            adapter.lock().await.cancel_wait(waiter_id).await;
+            Ok(())
+        })
+    }
+
     fn has_zdo_message_overhead(&self) -> bool {
         self.has_zdo_message_overhead
     }

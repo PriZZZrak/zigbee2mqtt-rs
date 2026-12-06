@@ -68,6 +68,34 @@ pub trait ControllerAdapter: Send + Sync {
         destination: u16,
         profile_id: Option<u16>,
     ) -> AdapterFuture<'_, ()>;
+
+    /// Upstream `Adapter.waitFor` used by the OTA session.
+    fn wait_for_zcl(
+        &self,
+        _network_address: u16,
+        _endpoint: u8,
+        _cluster_id: u16,
+        _command_id: u8,
+        _default_rsp_command_id: Option<u8>,
+        _timeout: u64,
+    ) -> AdapterFuture<
+        '_,
+        (
+            u64,
+            tokio::sync::oneshot::Receiver<Result<ZclPayload, String>>,
+        ),
+    > {
+        Box::pin(async move {
+            let (sender, receiver) = tokio::sync::oneshot::channel();
+            let _ = sender.send(Err("adapter does not support ZCL waiters".to_owned()));
+            Ok((0, receiver))
+        })
+    }
+
+    /// Cancel a waiter returned by `wait_for_zcl` (upstream `waiter.cancel`).
+    fn cancel_wait(&self, _waiter_id: u64) -> AdapterFuture<'_, ()> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 static DATABASE: OnceLock<RwLock<Option<Arc<Mutex<Database>>>>> = OnceLock::new();

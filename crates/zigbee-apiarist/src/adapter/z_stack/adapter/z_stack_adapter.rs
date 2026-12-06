@@ -2392,6 +2392,11 @@ impl ZStackAdapter {
 }
 
 impl ZStackAdapter {
+    /// Cancel a waiter registered by `wait_for` (upstream `waiter.cancel`).
+    pub async fn cancel_wait(&self, waiter_id: u64) {
+        self.waitress.remove(waiter_id).await;
+    }
+
     /// Upstream `waitFor(networkAddress, endpoint, frameType, direction, ...)`.
     #[allow(clippy::too_many_arguments)]
     pub async fn wait_for(

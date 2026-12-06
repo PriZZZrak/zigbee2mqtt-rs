@@ -256,6 +256,15 @@ impl State {
         self.state.remove(&id.key()).is_some()
     }
 
+    /// Mutate the cached state without emitting `StateChange`. Upstream does
+    /// this directly in `otaUpdate.ts:60-73` when clearing stale OTA progress
+    /// and the `updating` state after a restart.
+    pub fn mutate_cached(&mut self, id: &EntityId, update: impl FnOnce(&mut Value)) {
+        if let Some(value) = self.state.get_mut(&id.key()) {
+            update(value);
+        }
+    }
+
     /// Test hook: whether the periodic save timer is running (doc-hidden).
     #[doc(hidden)]
     pub fn has_save_timer(&self) -> bool {
