@@ -223,12 +223,22 @@ claim production acceptance from an offline probe.
 
 ## Remaining gate
 
-Only the live acceptance for P0 remains:
+Only the live acceptance for P0 remains.
 
-- an authorized maintenance window is required to run a converter-triggered
-  interview against real hardware and measure report latency,
-  `health_check`/HTTP responsiveness and RSS/VmPeak during the interview
-  (CP-12 pattern);
+Live attempt 2026-12-06 (authorized window): **blocked before the interview**.
+The pinned catalog only calls `device.interview` from `yandex.js` and
+`lib/sunricher.js`; Routerich has no Yandex/Sunricher device and the paired
+Lytko/Moes/Nous definitions do not trigger an interview. Pairing was
+forbidden, and a temporary test converter was not used to fake the trigger.
+No device command or interview ran; production stayed on
+`0.1.0-rc21-r1` (`3aa0cf9a`). A package from `55c2757` was built and
+checksummed but not installed. Evidence:
+`backups/20261206-p0-live/`. To close this gate, pair a Yandex/Sunricher device
+(or explicitly authorize a temporary test converter) and reopen the window.
+
+- an authorized maintenance window with a suitable device is required to run
+  a converter-triggered interview and measure report latency,
+  `health_check`/HTTP responsiveness and RSS/VmPeak (CP-12 pattern);
 - the production router still runs `0.1.0-rc21-r1` (`3aa0cf9a`), which predates
   these offline changes; deployment is a separate operator decision.
 
