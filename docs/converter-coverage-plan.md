@@ -1,15 +1,15 @@
 # Converter coverage plan
 
-Status: **implemented offline (2026-12-06); live interview acceptance and
-deployment remain gated.** This is the follow-up plan after the host API
+Status: **implemented offline and live P0 acceptance PASS (2026-12-06).** This is the follow-up plan after the host API
 scanner, shims and differential replay in
 [host API coverage](host-api-coverage.md). It tracks the remaining
 converter-facing gaps; it does not claim parity.
 
 Implementation summary (2026-12-06):
 
-- P0 interview lane implemented and covered by offline tests; live acceptance
-  still requires an authorized maintenance window.
+- P0 interview lane implemented, covered by offline tests and accepted live on
+  Routerich (converter-triggered interview, 20.687 s, reports/health/RSS
+  stayed responsive).
 - P1 ZCL catalog scanner, Node builtin scanner and `device.save()` persistence
   implemented with CI gates and baselines.
 - P2 differential expanded to nine `MATCH` cases; unknown host-op counter
@@ -221,29 +221,30 @@ class, no linear memory growth, and no report/health latency equal to the
 interview duration. Record the exact commands, environment and results; do not
 claim production acceptance from an offline probe.
 
-## Remaining gate
+## Live acceptance result (2026-12-06) — PASS
 
-Only the live acceptance for P0 remains.
+Authorized maintenance window, production Routerich.
 
-Live attempt 2026-12-06 (authorized window): **blocked before the interview**.
-The pinned catalog only calls `device.interview` from `yandex.js` and
-`lib/sunricher.js`; Routerich has no Yandex/Sunricher device and the paired
-Lytko/Moes/Nous definitions do not trigger an interview. Pairing was
-forbidden, and a temporary test converter was not used to fake the trigger.
-No device command or interview ran; production stayed on
-`0.1.0-rc21-r1` (`3aa0cf9a`). A package from `55c2757` was built and
-checksummed but not installed. Evidence:
-`backups/20261206-p0-live/`. To close this gate, pair a Yandex/Sunricher device
-(or explicitly authorize a temporary test converter) and reopen the window.
-
-- an authorized maintenance window with a suitable device is required to run
-  a converter-triggered interview and measure report latency,
-  `health_check`/HTTP responsiveness and RSS/VmPeak (CP-12 pattern);
-- the production router still runs `0.1.0-rc21-r1` (`3aa0cf9a`), which predates
-  these offline changes; deployment is a separate operator decision.
-
-Everything else in this plan is implemented and covered by the offline tests,
-scanners, differential replay and the 2026-12-06 benchmark gate below.
+- No Yandex/Sunricher device is paired. A temporary trusted external converter
+  preserved the Lytko definitions and gave the paired SZ-T04
+  (`0xa4c13887bf43cc0f`, TS0601) a `configure` that calls
+  `device.interview(true)`. A normal `deviceInterview` event ran that configure
+  (no commissioning, pairing, NV/PAN/channel/key change, OTA or factory reset).
+- Direct bridge interview: 89.15 s; converter `device.interview(true)` lane:
+  **20.687 s, success** (`host_result {}`), then
+  `Successfully configured ... (definition vp0-live6)`.
+- During the 20.7 s lane: other-device frame→publish latency 21/21/21 ms
+  (p50/p95/max, n=3; whole 90 s window 17/21/27 ms, n=10); HTTP frontend
+  2.17/7.15/53.6 ms (p50/p95/max, n=48); `health_check` RTT p50 1020 ms,
+  max 1040 ms, unchanged from baseline; VmSize/VmPeak/VmRSS max
+  85,992/86,816/62,984 KiB; runtime waiting/pending 0, no host timeouts or
+  backpressure, no new failed jobs, no panic.
+- Temporary converter, diagnostics control and interview env were removed.
+  Production runs `0.1.0-rc22-r6` / `0ec0e7ce`, online, all six devices
+  successful. Evidence: `backups/20261206-p0-live/RESULTS.md`.
+- Two defects found by the live run were fixed before acceptance:
+  the job budget now restarts after a host result, and the interview timeout is
+  plumbed through the service with a derived host deadline.
 
 ## Non-goals
 
