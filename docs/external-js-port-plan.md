@@ -82,7 +82,10 @@ and startup quarantine. External extensions are a separate, rejected surface.
   - temp file write and worker `externalValidate`;
   - atomic rename only after validation;
   - registry rebuild before success;
-  - rollback file and active JS set on rebuild failure.
+  - async rollback that reloads the previous JS module set, rebuilds the
+    registry and verifies the worker-reported module names, registry result and
+    restored file set; failures are reported instead of silently ignored;
+  - a process-wide async update lock serializes concurrent save/remove.
 - Registry rebuild prepares external and package definitions outside the
   registry lock, then swaps `DefinitionRegistry` and re-resolves devices.
 - Existing in-flight converter jobs hold their prepared `DefinitionRef` and
@@ -91,7 +94,9 @@ and startup quarantine. External extensions are a separate, rejected surface.
   - `external_mqtt::mqtt_save_remove_and_disabled_extension_error`
   - `external_converters::transactional_save_and_remove_files_and_registry_survive`
   - `external_converters::hot_reload_during_reports_does_not_lose_messages`
-  - `external_converters::failed_prepare_keeps_previous_registry_and_file`.
+  - `external_converters::failed_prepare_keeps_previous_registry_and_file`
+    (checks the old converter actually converts a report after rollback)
+  - `external_converters::concurrent_save_and_remove_are_serialized`.
   - `external_converters::saved_converter_reloads_after_restart`.
 
 ### E4 — Quarantine, limits and rollback
@@ -112,7 +117,8 @@ and startup quarantine. External extensions are a separate, rejected surface.
 | Conflicting definitions + Node differential | `external_precedence` fixture generated from pinned 26.125.0 |
 | MQTT converter/save/remove | `external_mqtt` test (success, disabled, unsupported extension) |
 | Hot reload during Zigbee reports | `hot_reload_during_reports_does_not_lose_messages` |
-| Failed prepare keeps registry | `failed_prepare_keeps_previous_registry_and_file` |
+| Failed prepare keeps registry | `failed_prepare_keeps_previous_registry_and_file` (registry, file and actual conversion) |
+| Concurrent save/remove | `concurrent_save_and_remove_are_serialized` |
 | Converters persist after restart | `saved_converter_reloads_after_restart` (save, shutdown, new dispatcher, reload/prepare) |
 | Lytko works | Existing `lazy_dispatch` Lytko/multi-model tests |
 | No blocking of other devices | Reports run concurrently with save; worker queues serialize without dropping |
@@ -129,6 +135,10 @@ cargo test -p z2m-rs --test external_precedence
 CONVERTER_ARTIFACT_DIR=target/converter-artifact \
   cargo test -p z2m-rs --test lazy_dispatch
 ```
+
+CI sets `CONVERTER_ARTIFACT_DIR` explicitly in both the converter-artifact and
+package workflows and fails the step if the directory is absent, so these
+integration tests cannot silently skip.
 
 ## 4. External extensions — rejected
 

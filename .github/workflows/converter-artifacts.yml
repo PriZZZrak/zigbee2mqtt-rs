@@ -152,6 +152,17 @@ jobs:
           cargo run -q -p converter-artifact --bin manifest_verify -- target/artifact-a | tee target/manifest-verify.json
           node tools/artifact-generator/check-manifest-gates.js target/artifact-a | tee target/manifest-gates.json
 
+      - name: External converter integration
+        env:
+          CONVERTER_ARTIFACT_DIR: ${{ github.workspace }}/target/artifact-a
+        run: |
+          set -euo pipefail
+          test -d "$CONVERTER_ARTIFACT_DIR"
+          cargo test -q -p z2m-rs --test external_converters
+          cargo test -q -p z2m-rs --test external_mqtt
+          cargo test -q -p z2m-rs --test external_precedence
+          cargo test -q -p z2m-rs --test lazy_dispatch -- --test-threads=1
+
       - name: Resolver differential
         env:
           UPSTREAM: ${{ runner.temp }}/upstream/node_modules

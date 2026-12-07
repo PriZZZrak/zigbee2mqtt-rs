@@ -125,6 +125,17 @@ jobs:
             if (m.artifactId !== pin.artifactId || m.host.abi !== pin.hostAbi) throw new Error("artifact identity");
           '
 
+      - name: External converter integration
+        env:
+          CONVERTER_ARTIFACT_DIR: ${{ github.workspace }}/target/converter-artifact
+        run: |
+          set -euo pipefail
+          test -d "$CONVERTER_ARTIFACT_DIR"
+          cargo test -q -p z2m-rs --test external_converters
+          cargo test -q -p z2m-rs --test external_mqtt
+          cargo test -q -p z2m-rs --test external_precedence
+          cargo test -q -p z2m-rs --test lazy_dispatch -- --test-threads=1
+
       - name: Build the static aarch64 binary
         run: |
           set -euo pipefail

@@ -8,11 +8,18 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use serde_json::Value;
+
 use crate::converter::ConverterDispatcher;
 use crate::zigbee::Zigbee;
 
 const MAX_EXTERNAL_CODE_BYTES: usize = 1024 * 1024;
 const TMP_PREFIX: &str = ".tmp-ed42d4f2-";
+
+/// Serializes save/remove transactions. The converter worker itself is
+/// single-threaded, but file replacement and registry rebuild must not
+/// interleave between two MQTT requests.
+static EXTERNAL_UPDATE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Clone, Debug)]
 pub struct ExternalModule {
@@ -102,10 +109,7 @@ fn checked_target(data_dir: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
-async fn apply(
-    zigbee: &Arc<Zigbee>,
-    modules: &[ExternalModule],
-) -> Result<(), String> {
+async fn apply(zigbee: &Arc<Zigbee>, modules: &[ExternalModule]) -> Result<(), String> {
     let dispatcher = zigbee
         .converter_dispatcher()
         .ok_or_else(|| "External converter runtime is not active".to_owned())?;
@@ -119,21 +123,54 @@ async fn apply(
     Ok(())
 }
 
-fn rollback(
-    zigbee: &Arc<Zigbee>,
-    modules: &[ExternalModule],
-) {
-    // Best-effort restore of the previous active set. Errors are logged by the
-    // caller's response path; we never mask the original failure.
-    let _ = zigbee
-        .converter_dispatcher()
-        .map(|dispatcher| {
-            let pairs: Vec<(String, PathBuf)> = modules
+fn module_names(value: &Value) -> Option<Vec<String>> {
+    let result = value.get("result").unwrap_or(value);
+    result
+        .get("modules")
+        .and_then(Value::as_array)
+        .map(|modules| {
+            modules
                 .iter()
-                .map(|module| (module.name.clone(), module.path.clone()))
-                .collect();
-            let _ = dispatcher.reload_external_modules(&pairs);
-        });
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+}
+
+/// Restore the previous JS module set and Rust registry. Returns an explicit
+/// error when either the worker or registry did not reach the expected state.
+async fn rollback(zigbee: &Arc<Zigbee>, modules: &[ExternalModule]) -> Result<(), String> {
+    let dispatcher = zigbee
+        .converter_dispatcher()
+        .ok_or_else(|| "External converter runtime is not active".to_owned())?;
+    let pairs: Vec<(String, PathBuf)> = modules
+        .iter()
+        .map(|module| (module.name.clone(), module.path.clone()))
+        .collect();
+    dispatcher.clear_external_prepared_cache();
+    let value = dispatcher
+        .reload_external_modules(&pairs)
+        .await
+        .map_err(|error| format!("rollback reload failed: {error}"))?;
+    let expected: Vec<String> = modules.iter().map(|module| module.name.clone()).collect();
+    match module_names(&value) {
+        Some(actual) if actual == expected => {}
+        Some(actual) => {
+            return Err(format!(
+                "rollback worker module set mismatch: expected {expected:?}, got {actual:?}"
+            ))
+        }
+        None => return Err("rollback worker did not report its module set".to_owned()),
+    }
+    dispatcher
+        .rebuild_registry(zigbee)
+        .await
+        .map_err(|error| format!("rollback registry rebuild failed: {error}"))?;
+    Ok(())
+}
+
+fn names(modules: &[ExternalModule]) -> Vec<String> {
+    modules.iter().map(|module| module.name.clone()).collect()
 }
 
 pub async fn save(
@@ -142,6 +179,7 @@ pub async fn save(
     name: &str,
     code: &str,
 ) -> Result<(), String> {
+    let _update = EXTERNAL_UPDATE_LOCK.lock().await;
     if code.is_empty() {
         return Err("Invalid payload".to_owned());
     }
@@ -163,14 +201,12 @@ pub async fn save(
     ));
     std::fs::write(&temporary, code)
         .map_err(|error| format!("cannot write external converter: {error}"))?;
-    if let Err(error) = dispatcher
-        .validate_external_module(name, &temporary)
-        .await
-    {
+    if let Err(error) = dispatcher.validate_external_module(name, &temporary).await {
         let _ = std::fs::remove_file(&temporary);
         return Err(format!("{name} contains invalid code: {error}"));
     }
     let previous = std::fs::read(&target).ok();
+    let previous_modules = list_modules(data_dir)?;
     std::fs::rename(&temporary, &target)
         .map_err(|error| format!("cannot commit external converter: {error}"))?;
     let modules = list_modules(data_dir)?;
@@ -182,27 +218,31 @@ pub async fn save(
             } else {
                 let _ = std::fs::remove_file(&target);
             }
-            if let Ok(previous_modules) = list_modules(data_dir) {
-                rollback(zigbee, &previous_modules);
+            let restored = list_modules(data_dir)
+                .map_err(|restore| format!("{error}; rollback file scan failed: {restore}"))?;
+            if names(&restored) != names(&previous_modules) {
+                return Err(format!(
+                    "{error}; rollback file set mismatch: expected {:?}, got {:?}",
+                    names(&previous_modules),
+                    names(&restored)
+                ));
             }
+            rollback(zigbee, &previous_modules)
+                .await
+                .map_err(|rollback| format!("{error}; {rollback}"))?;
             Err(error)
         }
     }
 }
 
-pub async fn remove(
-    zigbee: &Arc<Zigbee>,
-    data_dir: &Path,
-    name: &str,
-) -> Result<(), String> {
+pub async fn remove(zigbee: &Arc<Zigbee>, data_dir: &Path, name: &str) -> Result<(), String> {
+    let _update = EXTERNAL_UPDATE_LOCK.lock().await;
     validate_name(name)?;
     let target = checked_target(data_dir, name)?;
     if !target.is_file() {
-        return Err(format!(
-            "{name} ({}) doesn't exist",
-            target.display()
-        ));
+        return Err(format!("{name} ({}) doesn't exist", target.display()));
     }
+    let previous_modules = list_modules(data_dir)?;
     let backup = external_dir(data_dir).join(format!(
         "{TMP_PREFIX}remove-{}-{}",
         std::process::id(),
@@ -218,9 +258,18 @@ pub async fn remove(
         }
         Err(error) => {
             let _ = std::fs::rename(&backup, &target);
-            if let Ok(previous_modules) = list_modules(data_dir) {
-                rollback(zigbee, &previous_modules);
+            let restored = list_modules(data_dir)
+                .map_err(|restore| format!("{error}; rollback file scan failed: {restore}"))?;
+            if names(&restored) != names(&previous_modules) {
+                return Err(format!(
+                    "{error}; rollback file set mismatch: expected {:?}, got {:?}",
+                    names(&previous_modules),
+                    names(&restored)
+                ));
             }
+            rollback(zigbee, &previous_modules)
+                .await
+                .map_err(|rollback| format!("{error}; {rollback}"))?;
             Err(error)
         }
     }

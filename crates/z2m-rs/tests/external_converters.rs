@@ -206,7 +206,8 @@ fn override_module(vendor: &str, throw_exposes: bool) -> String {
         r#"module.exports = [{{
   model: "TS0601", vendor: "{vendor}", description: "override", zigbeeModel: ["TS0601"],
   fingerprint: [{{modelID: "TS0601", manufacturerName: "_TZE200_locansqn", priority: 100}}],
-  fromZigbee: [], toZigbee: [],
+  fromZigbee: [{{cluster: "genOnOff", type: "attributeReport", convert: async function () {{ return {{vendor: "{vendor}"}}; }}}}],
+  toZigbee: [],
   exposes: function () {{ {} return []; }},
 }}];"#,
         if throw_exposes {
@@ -405,6 +406,108 @@ async fn failed_prepare_keeps_previous_registry_and_file() {
         file.contains("V1"),
         "failed prepare must keep the previous file"
     );
+
+    // The previous JS worker and registry must still execute the old converter,
+    // not merely leave the file on disk.
+    let prepared = dispatcher
+        .prepare_external(&device.zh)
+        .await
+        .unwrap()
+        .unwrap();
+    let data = ConvertData {
+        r#type: "attributeReport".to_owned(),
+        device: device.zh.clone(),
+        endpoint: device.zh.get_endpoint(1).unwrap(),
+        cluster: "genOnOff".to_owned(),
+        data: json!({"onOff": 1}),
+        group_id: None,
+        linkquality: 120,
+        meta: json!({}),
+    };
+    let meta = ConvertMeta {
+        device: device.zh.clone(),
+        state: json!({}),
+        device_exposes_changed: Arc::new(|| {}),
+    };
+    let (converted, _) = dispatcher
+        .from_zigbee(
+            &prepared.source,
+            &prepared.lookup_model,
+            &prepared.locator,
+            data,
+            Arc::new(|_| Box::pin(async {})),
+            json!({}),
+            meta,
+        )
+        .await
+        .unwrap();
+    assert_eq!(converted.unwrap()["vendor"], "V1");
+    dispatcher.shutdown().await;
+}
+
+#[tokio::test]
+async fn concurrent_save_and_remove_are_serialized() {
+    let Ok(_) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
+        return;
+    };
+    let _guard = zigbee_apiarist::controller::model::test_support::serial();
+    let work = temp("concurrent");
+    database(&work);
+    let dir = work.join("external_converters");
+    std::fs::create_dir_all(&dir).unwrap();
+    let dispatcher = dispatcher(&work, Vec::new()).await;
+    let event_bus = Arc::new(std::sync::Mutex::new(EventBus::new()));
+    let settings = Arc::new(std::sync::Mutex::new(Settings::new(json!({
+        "advanced": {"enable_external_js": true}
+    }))));
+    let logger = Arc::new(std::sync::Mutex::new(Logger::new()));
+    let zigbee = Zigbee::new(event_bus, settings, logger);
+    zigbee.set_converter_dispatcher(dispatcher.clone());
+
+    let first = module("CONCURRENT_A", "A");
+    let second = module("CONCURRENT_B", "B");
+    let (a, b) = tokio::join!(
+        external::save(&zigbee, &work, "a.js", &first),
+        external::save(&zigbee, &work, "b.js", &second),
+    );
+    a.unwrap();
+    b.unwrap();
+    let modules = external::list_modules(&work).unwrap();
+    assert_eq!(
+        modules
+            .iter()
+            .map(|module| module.name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["a.js", "b.js"]
+    );
+    assert_eq!(
+        dispatcher
+            .prepare_external(&device("CONCURRENT_A"))
+            .await
+            .unwrap()
+            .unwrap()
+            .metadata
+            .vendor,
+        "A"
+    );
+    assert_eq!(
+        dispatcher
+            .prepare_external(&device("CONCURRENT_B"))
+            .await
+            .unwrap()
+            .unwrap()
+            .metadata
+            .vendor,
+        "B"
+    );
+
+    let (a, b) = tokio::join!(
+        external::remove(&zigbee, &work, "a.js"),
+        external::remove(&zigbee, &work, "b.js"),
+    );
+    a.unwrap();
+    b.unwrap();
+    assert!(external::list_modules(&work).unwrap().is_empty());
     dispatcher.shutdown().await;
 }
 
