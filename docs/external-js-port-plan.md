@@ -92,6 +92,7 @@ and startup quarantine. External extensions are a separate, rejected surface.
   - `external_converters::transactional_save_and_remove_files_and_registry_survive`
   - `external_converters::hot_reload_during_reports_does_not_lose_messages`
   - `external_converters::failed_prepare_keeps_previous_registry_and_file`.
+  - `external_converters::saved_converter_reloads_after_restart`.
 
 ### E4 — Quarantine, limits and rollback
 
@@ -112,7 +113,7 @@ and startup quarantine. External extensions are a separate, rejected surface.
 | MQTT converter/save/remove | `external_mqtt` test (success, disabled, unsupported extension) |
 | Hot reload during Zigbee reports | `hot_reload_during_reports_does_not_lose_messages` |
 | Failed prepare keeps registry | `failed_prepare_keeps_previous_registry_and_file` |
-| Converters persist after restart | Files stay in `external_converters`; startup scan/reload is the same path |
+| Converters persist after restart | `saved_converter_reloads_after_restart` (save, shutdown, new dispatcher, reload/prepare) |
 | Lytko works | Existing `lazy_dispatch` Lytko/multi-model tests |
 | No blocking of other devices | Reports run concurrently with save; worker queues serialize without dropping |
 | No message loss on switch | In-flight report completes; subsequent report uses the new definition |

@@ -409,6 +409,58 @@ async fn failed_prepare_keeps_previous_registry_and_file() {
 }
 
 #[tokio::test]
+async fn saved_converter_reloads_after_restart() {
+    let Ok(_) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
+        return;
+    };
+    let _guard = zigbee_apiarist::controller::model::test_support::serial();
+    let work = temp("restart");
+    database(&work);
+    let dir = work.join("external_converters");
+    std::fs::create_dir_all(&dir).unwrap();
+    let first = dispatcher(&work, Vec::new()).await;
+    let event_bus = Arc::new(std::sync::Mutex::new(EventBus::new()));
+    let settings = Arc::new(std::sync::Mutex::new(Settings::new(json!({
+        "advanced": {"enable_external_js": true}
+    }))));
+    let logger = Arc::new(std::sync::Mutex::new(Logger::new()));
+    let zigbee = Zigbee::new(event_bus, settings, logger);
+    zigbee.set_converter_dispatcher(first.clone());
+    external::save(&zigbee, &work, "restart.js", &module("RESTART", "Restart"))
+        .await
+        .unwrap();
+    first.shutdown().await;
+
+    let modules = external::list_modules(&work).unwrap();
+    assert_eq!(modules.len(), 1);
+    let restarted = dispatcher(
+        &work,
+        modules.iter().map(|module| module.path.clone()).collect(),
+    )
+    .await;
+    restarted
+        .reload_external_modules(
+            &modules
+                .iter()
+                .map(|module| (module.name.clone(), module.path.clone()))
+                .collect::<Vec<_>>(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        restarted
+            .prepare_external(&device("RESTART"))
+            .await
+            .unwrap()
+            .unwrap()
+            .metadata
+            .vendor,
+        "Restart"
+    );
+    restarted.shutdown().await;
+}
+
+#[tokio::test]
 async fn transactional_save_and_remove_files_and_registry_survive() {
     let Ok(_) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
         return;
