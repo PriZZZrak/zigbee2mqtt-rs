@@ -106,6 +106,11 @@ impl Bridge {
             )),
             "coordinator_check" => self.coordinator_check(&message).await,
             "options" => self.bridge_options(&message).await,
+            "converter/save" => self.converter_save(&message).await,
+            "converter/remove" => self.converter_remove(&message).await,
+            "extension/save" | "extension/remove" => {
+                Err("External extensions are not supported".to_string())
+            }
             _ => return,
         };
 
@@ -1234,13 +1239,75 @@ impl Bridge {
     /// Upstream `ExternalJSExtension.publishExternalJS()`
     /// (`externalJS.ts:224-229`): Windfront's dev console reads retained
     /// `bridge/converters` / `bridge/extensions` arrays of `{name, code}`.
+    fn external_js_enabled(&self) -> bool {
+        self.context.settings_value()["advanced"]["enable_external_js"]
+            .as_bool()
+            .unwrap_or(false)
+    }
+
+    async fn converter_save(&self, message: &Value) -> Result<Value, String> {
+        if !self.external_js_enabled() {
+            return Err("External JS is disabled (advanced.enable_external_js=false)".to_string());
+        }
+        let name = message
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "Invalid payload".to_string())?;
+        let code = message
+            .get("code")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "Invalid payload".to_string())?;
+        crate::converter::external::save(
+            &self.context.zigbee,
+            &crate::util::data::get_path(),
+            name,
+            code,
+        )
+        .await?;
+        self.publish_external_js().await;
+        self.context
+            .event_bus
+            .lock()
+            .unwrap()
+            .emit_exposes_and_devices_changed();
+        Ok(utils::get_response(message, json!({}), None))
+    }
+
+    async fn converter_remove(&self, message: &Value) -> Result<Value, String> {
+        if !self.external_js_enabled() {
+            return Err("External JS is disabled (advanced.enable_external_js=false)".to_string());
+        }
+        let name = message
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "Invalid payload".to_string())?;
+        crate::converter::external::remove(
+            &self.context.zigbee,
+            &crate::util::data::get_path(),
+            name,
+        )
+        .await?;
+        self.publish_external_js().await;
+        self.context
+            .event_bus
+            .lock()
+            .unwrap()
+            .emit_exposes_and_devices_changed();
+        Ok(utils::get_response(message, json!({}), None))
+    }
+
     async fn publish_external_js(&self) {
         let base = crate::util::data::get_path();
         for (directory, topic) in [
             ("external_converters", "bridge/converters"),
             ("external_extensions", "bridge/extensions"),
         ] {
-            let payload = external_js_payload(&base.join(directory));
+            let payload = if directory == "external_extensions" {
+                // External extensions are deliberately unsupported.
+                json!([])
+            } else {
+                external_js_payload(&base.join(directory))
+            };
             self.context
                 .mqtt
                 .lock()
@@ -1616,7 +1683,8 @@ fn external_js_payload(directory: &std::path::Path) -> Value {
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
         if name.starts_with(".tmp-ed42d4f2-")
-            || !(name.ends_with(".js") || name.ends_with(".cjs") || name.ends_with(".mjs"))
+            || name.ends_with(".invalid")
+            || !(name.ends_with(".js") || name.ends_with(".cjs"))
         {
             continue;
         }

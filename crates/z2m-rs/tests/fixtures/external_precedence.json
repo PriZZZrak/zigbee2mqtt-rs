@@ -1,0 +1,65 @@
+{
+  "revision": "zigbee-herdsman-converters 26.125.0",
+  "cases": [
+    {
+      "name": "last-added-wins",
+      "first": {
+        "model": "DUP",
+        "vendor": "A"
+      },
+      "second": {
+        "model": "DUP",
+        "vendor": "B"
+      },
+      "expected": {
+        "model": "DUP",
+        "vendor": "B"
+      }
+    },
+    {
+      "name": "higher-fingerprint-wins",
+      "first": {
+        "model": "DUP",
+        "vendor": "A"
+      },
+      "second": {
+        "model": "DUP",
+        "vendor": "B"
+      },
+      "expected": {
+        "model": "DUP",
+        "vendor": "B"
+      }
+    },
+    {
+      "name": "equal-priority-last-added-wins",
+      "first": {
+        "model": "DUP",
+        "vendor": "A"
+      },
+      "second": {
+        "model": "DUP",
+        "vendor": "B"
+      },
+      "expected": {
+        "model": "DUP",
+        "vendor": "B"
+      }
+    },
+    {
+      "name": "different-model",
+      "first": {
+        "model": "DUP",
+        "vendor": "A"
+      },
+      "second": {
+        "model": "OTHER",
+        "vendor": "B"
+      },
+      "expected": {
+        "model": "DUP",
+        "vendor": "A"
+      }
+    }
+  ]
+}

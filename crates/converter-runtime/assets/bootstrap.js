@@ -6,7 +6,18 @@
 
 (function () {
   var root = globalThis.__root;
-  var externalPath = globalThis.__external;
+  var externalPaths = (function () {
+    var value = globalThis.__external;
+    try {
+      var parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.filter(function (entry) { return !!entry; });
+      if (typeof parsed === "string" && parsed) return [parsed];
+    } catch (error) {}
+    return value ? [value] : [];
+  })();
+  var externalByName = Object.create(null);
+  var externalLoadOrder = [];
+  var externalInitialized = false;
   var zclPath = globalThis.__zclPath;
   var herdsmanRoot = globalThis.__herdsmanRoot;
   var moduleCache = Object.create(null);
@@ -413,6 +424,13 @@
     return null;
   }
 
+  function isExternalDir(directory) {
+    for (var i = 0; i < externalPaths.length; i++) {
+      if (dirname(externalPaths[i]) === directory) return true;
+    }
+    return false;
+  }
+
   function makeRequire(fromDir) {
     return function require(spec) {
       if (builtins[spec]) return builtins[spec];
@@ -425,7 +443,9 @@
       var target;
       if (spec.charAt(0) === ".") target = resolveFile(join(fromDir, spec));
       else if (spec.charAt(0) === "/") target = resolveFile(spec);
-      else target = resolveFile(join(root, "node_modules", spec));
+      else if (isExternalDir(fromDir)) {
+        throw new Error("unsupported module '" + spec + "' from external converter '" + fromDir + "'; only node builtins, zigbee-herdsman and zigbee-herdsman-converters are allowed");
+      } else target = resolveFile(join(root, "node_modules", spec));
       if (!target) throw new Error("Cannot find module '" + spec + "' from '" + fromDir + "'");
       return load(target);
     };
@@ -443,6 +463,189 @@
     var factory = new Function("exports", "require", "module", "__filename", "__dirname", source);
     factory(module.exports, makeRequire(dirname(path)), module, path, dirname(path));
     return module.exports;
+  }
+
+  function normalizeExternalDefinitions(mod) {
+    var definitions = mod && mod.default !== undefined ? mod.default : mod;
+    if (definitions && definitions.definitions) definitions = definitions.definitions;
+    if (!Array.isArray(definitions)) definitions = [definitions];
+    return definitions.filter(function (definition) { return definition !== undefined && definition !== null; });
+  }
+
+  function looksLikeEsm(source) {
+    return /^\s*(import\s|export\s)/m.test(source) || /\bexport\s+default\b/.test(source);
+  }
+
+  function loadExternalModule(path, name) {
+    var source = __readFile(path);
+    if (String(path).slice(-4) === ".mjs") {
+      throw new Error("unsupported ESM: '.mjs' modules are not supported; use CommonJS .js/.cjs");
+    }
+    if (looksLikeEsm(source)) {
+      throw new Error("unsupported ESM: external converter '" + name + "' uses import/export; use CommonJS");
+    }
+    return load(path);
+  }
+
+  function buildExternalState(paths) {
+    var byName = Object.create(null);
+    var loadOrder = [];
+    for (var i = 0; i < paths.length; i++) {
+      var path = paths[i];
+      var name = basename(path);
+      var definitions = normalizeExternalDefinitions(loadExternalModule(path, name));
+      for (var j = 0; j < definitions.length; j++) {
+        definitions[j].externalConverterName = name;
+      }
+      byName[name] = definitions;
+      loadOrder.push(path);
+    }
+    return {byName: byName, loadOrder: loadOrder};
+  }
+
+  function clearExternalCaches() {
+    for (var path in moduleCache) {
+      for (var i = 0; i < externalLoadOrder.length; i++) {
+        if (path === externalLoadOrder[i] || path.indexOf(externalLoadOrder[i] + ".") === 0) {
+          delete moduleCache[path];
+          break;
+        }
+      }
+    }
+    definitionCache = Object.create(null);
+    preparedCache = Object.create(null);
+    metadataCache = Object.create(null);
+  }
+
+  function registerExternal(paths) {
+    var state = buildExternalState(paths);
+    if (pkg && pkg.removeExternalDefinitions) pkg.removeExternalDefinitions();
+    if (pkg && pkg.addExternalDefinition) {
+      for (var i = 0; i < state.loadOrder.length; i++) {
+        var definitions = state.byName[basename(state.loadOrder[i])];
+        for (var j = 0; j < definitions.length; j++) pkg.addExternalDefinition(definitions[j]);
+      }
+    }
+    externalByName = state.byName;
+    externalLoadOrder = state.loadOrder;
+    externalPaths = paths;
+    externalInitialized = true;
+  }
+
+  function ensureExternal() {
+    if (!externalInitialized) registerExternal(externalPaths.slice());
+  }
+
+  function normalizeModelId(model) {
+    return String(model || "").replace(/\0[\s\S]*$/, "").trim().toLowerCase();
+  }
+
+  function externalMatchesModel(definition, model, normalized) {
+    if (definition.model && normalizeModelId(definition.model) === normalized) return true;
+    var zigbeeModels = Array.isArray(definition.zigbeeModel)
+      ? definition.zigbeeModel
+      : (definition.zigbeeModel ? [definition.zigbeeModel] : []);
+    for (var i = 0; i < zigbeeModels.length; i++) {
+      if (normalizeModelId(zigbeeModels[i]) === normalized || zigbeeModels[i] === model) return true;
+    }
+    if (definition.fingerprint) {
+      for (var j = 0; j < definition.fingerprint.length; j++) {
+        var fpModel = definition.fingerprint[j].modelID;
+        if (fpModel && normalizeModelId(fpModel) === normalized) return true;
+      }
+    }
+    return false;
+  }
+
+  function deviceLike(spec) {
+    if (!spec) return null;
+    var endpoints = (spec.endpoints || []).map(function (endpoint) {
+      return {ID: endpoint.id !== undefined ? endpoint.id : endpoint.ID};
+    });
+    return {
+      modelID: spec.modelID,
+      manufacturerName: spec.manufacturerName,
+      type: spec.type,
+      applicationVersion: spec.applicationVersion,
+      manufacturerID: spec.manufacturerID,
+      dateCode: spec.dateCode,
+      hardwareVersion: spec.hardwareVersion,
+      powerSource: spec.powerSource,
+      softwareBuildID: spec.softwareBuildID,
+      stackVersion: spec.stackVersion,
+      zclVersion: spec.zclVersion,
+      ieeeAddr: spec.ieeeAddr,
+      endpoints: endpoints,
+      getEndpoint: function (id) {
+        for (var i = 0; i < endpoints.length; i++) if (endpoints[i].ID === id) return endpoints[i];
+        return undefined;
+      },
+    };
+  }
+
+  function fingerprintMatches(fingerprint, device) {
+    if (!device) return false;
+    function equalOrUndefined(value, expected) { return expected === undefined || value === expected; }
+    if (!equalOrUndefined(device.applicationVersion, fingerprint.applicationVersion)) return false;
+    if (!equalOrUndefined(device.manufacturerID, fingerprint.manufacturerID)) return false;
+    if (fingerprint.type && device.type !== fingerprint.type) return false;
+    if (fingerprint.dateCode && device.dateCode !== fingerprint.dateCode) return false;
+    if (!equalOrUndefined(device.hardwareVersion, fingerprint.hardwareVersion)) return false;
+    if (fingerprint.manufacturerName && device.manufacturerName !== fingerprint.manufacturerName) return false;
+    if (fingerprint.modelID && device.modelID !== fingerprint.modelID) return false;
+    if (fingerprint.powerSource && device.powerSource !== fingerprint.powerSource) return false;
+    if (fingerprint.softwareBuildID && device.softwareBuildID !== fingerprint.softwareBuildID) return false;
+    if (!equalOrUndefined(device.stackVersion, fingerprint.stackVersion)) return false;
+    if (!equalOrUndefined(device.zclVersion, fingerprint.zclVersion)) return false;
+    if (fingerprint.ieeeAddr && !new RegExp(fingerprint.ieeeAddr).test(device.ieeeAddr || "")) return false;
+    if (fingerprint.endpoints) {
+      var deviceIds = (device.endpoints || []).map(function (endpoint) { return endpoint.ID; });
+      var expectedIds = fingerprint.endpoints.map(function (endpoint) { return endpoint.ID; });
+      if (deviceIds.length !== expectedIds.length || expectedIds.some(function (id) { return deviceIds.indexOf(id) < 0; })) return false;
+      for (var i = 0; i < fingerprint.endpoints.length; i++) {
+        var expected = fingerprint.endpoints[i];
+        var actual = device.getEndpoint(expected.ID);
+        if (!actual) return false;
+        if (expected.inputClusters && expected.inputClusters.some(function (cluster) { return (actual.inputClusters || []).indexOf(cluster) < 0; })) return false;
+        if (expected.outputClusters && expected.outputClusters.some(function (cluster) { return (actual.outputClusters || []).indexOf(cluster) < 0; })) return false;
+      }
+    }
+    return true;
+  }
+
+  function selectExternalDefinition(model, deviceSpec) {
+    ensureExternal();
+    var normalized = normalizeModelId(model);
+    var candidates = [];
+    for (var i = externalLoadOrder.length - 1; i >= 0; i--) {
+      var definitions = externalByName[basename(externalLoadOrder[i])] || [];
+      for (var j = definitions.length - 1; j >= 0; j--) {
+        if (externalMatchesModel(definitions[j], model, normalized)) candidates.push(definitions[j]);
+      }
+    }
+    if (!candidates.length) return null;
+    if (candidates.length === 1 && candidates[0].zigbeeModel) return candidates[0];
+    var device = deviceLike(deviceSpec);
+    var best = null;
+    var bestPriority;
+    for (var k = 0; k < candidates.length; k++) {
+      var fingerprints = candidates[k].fingerprint || [];
+      for (var f = 0; f < fingerprints.length; f++) {
+        var priority = fingerprints[f].priority === undefined ? 0 : fingerprints[f].priority;
+        if (fingerprintMatches(fingerprints[f], device) && (bestPriority === undefined || priority > bestPriority)) {
+          best = candidates[k];
+          bestPriority = priority;
+        }
+      }
+    }
+    if (best) return best;
+    for (var m = 0; m < candidates.length; m++) {
+      var models = Array.isArray(candidates[m].zigbeeModel) ? candidates[m].zigbeeModel : [candidates[m].zigbeeModel];
+      for (var n = 0; n < models.length; n++) {
+        if (models[n] === model || normalizeModelId(models[n]) === normalizeModelId(deviceSpec && deviceSpec.modelID)) return candidates[m];
+      }
+    }
+    return null;
   }
 
   // ---- Node shims -------------------------------------------------------
@@ -858,21 +1061,21 @@
       (spec.index !== undefined ? spec.index : "") + "|" + spec.model;
   }
 
-  function findDefinition(spec) {
+  function findDefinition(spec, device) {
     var key = definitionKey(spec);
-    if (definitionCache[key]) return definitionCache[key];
+    if (spec.source !== "external" && definitionCache[key]) return definitionCache[key];
+    if (spec.source === "external") {
+      var external = selectExternalDefinition(spec.model, device);
+      if (!external) throw new Error("definition not found: " + spec.model + " in external converter");
+      return external;
+    }
     var coordinate = null;
     var definitions;
-    if (spec.source !== "external") {
+    {
       modelsIndex = modelsIndex || JSON.parse(__readFile(join(root, "dist/models-index.json")));
       coordinate = modelsIndex[String(spec.model || "").trim().toLowerCase()];
     }
-    if (spec.source === "external") {
-      definitions = load(externalPath);
-      if (definitions && definitions.default) definitions = definitions.default;
-      if (!definitions.definitions) definitions = Array.isArray(definitions) ? definitions : [definitions];
-      else definitions = definitions.definitions;
-    } else {
+    {
       if (!spec.file && coordinate && coordinate[0] && coordinate[0][0]) spec.file = coordinate[0][0];
       var module = load(join(root, "dist/devices", spec.file));
       definitions = module.definitions || module.default || module;
@@ -914,9 +1117,10 @@
   }
 
   var metadataCache = {};
-  function prepare(spec) {
+  function prepare(spec, device) {
     var key = definitionKey(spec);
-    if (!preparedCache[key]) preparedCache[key] = pkg.prepareDefinition(findDefinition(spec));
+    if (spec.source === "external") return pkg.prepareDefinition(findDefinition(spec, device));
+    if (!preparedCache[key]) preparedCache[key] = pkg.prepareDefinition(findDefinition(spec, device));
     return preparedCache[key];
   }
   function canCacheMetadata(definition) {
@@ -927,6 +1131,42 @@
   async function runScenario(scenario) {
     globalThis.__timerJobId = scenario.__jobId || 0;
     globalThis.__timerDevice = scenario.__deviceKey || (scenario.device && scenario.device.ieeeAddr) || "";
+    if (scenario.kind === "externalValidate") {
+      var validateName = scenario.name || basename(scenario.path || "");
+      var loaded = loadExternalModule(scenario.path, validateName);
+      var validateDefinitions = normalizeExternalDefinitions(loaded);
+      if (!validateDefinitions.length) throw new Error("external converter exports no definitions");
+      var models = [];
+      for (var v = 0; v < validateDefinitions.length; v++) {
+        var preparedDefinition = pkg.prepareDefinition(validateDefinitions[v]);
+        models.push(preparedDefinition.model || "");
+      }
+      delete moduleCache[scenario.path];
+      return {result: {definitions: validateDefinitions.length, models: models}, published: [], calls: [], converterMs: 0, hostMs: 0, hostCalls: 0, perf: {serializeMs: 0, boundaryMs: 0, resumeMs: 0, mockMs: 0, hostCalls: 0}};
+    }
+    if (scenario.kind === "externalReload") {
+      var modules = scenario.modules || [];
+      var paths = modules.map(function (module) { return module.path; });
+      var oldPaths = externalLoadOrder.slice();
+      var allPaths = oldPaths.concat(paths);
+      for (var c = 0; c < allPaths.length; c++) delete moduleCache[allPaths[c]];
+      definitionCache = Object.create(null);
+      preparedCache = Object.create(null);
+      metadataCache = Object.create(null);
+      var state = buildExternalState(paths);
+      if (pkg && pkg.removeExternalDefinitions) pkg.removeExternalDefinitions();
+      if (pkg && pkg.addExternalDefinition) {
+        for (var r = 0; r < state.loadOrder.length; r++) {
+          var stateDefinitions = state.byName[basename(state.loadOrder[r])] || [];
+          for (var q = 0; q < stateDefinitions.length; q++) pkg.addExternalDefinition(stateDefinitions[q]);
+        }
+      }
+      externalByName = state.byName;
+      externalLoadOrder = state.loadOrder;
+      externalPaths = paths;
+      externalInitialized = true;
+      return {result: {modules: modules.map(function (module) { return module.name; }), definitions: state.loadOrder.reduce(function (count, path) { return count + (state.byName[basename(path)] || []).length; }, 0)}, published: [], calls: [], converterMs: 0, hostMs: 0, hostCalls: 0, perf: {serializeMs: 0, boundaryMs: 0, resumeMs: 0, mockMs: 0, hostCalls: 0}};
+    }
     if (scenario.kind === "jsLoop") {
       while (true) {}
     }
@@ -975,7 +1215,7 @@
         }
       });
     }
-    var definition = prepare(scenario.definition);
+    var definition = prepare(scenario.definition, scenario.device);
     var jobState = {
       calls: [],
       readValues: Object.assign({}, scenario.readValues || {}),
@@ -1024,7 +1264,8 @@
         (definitionSpec.index !== undefined ? definitionSpec.index : "") + "|" +
         (definitionSpec.model || "") + "|" +
         (canCacheMetadata(definition) ? "static" : "dynamic");
-      if (canCacheMetadata(definition) && metadataCache[metadataKey]) {
+      var externalMetadata = Boolean(definition.externalConverterName);
+      if (!externalMetadata && canCacheMetadata(definition) && metadataCache[metadataKey]) {
         return { result: metadataCache[metadataKey], published: [], calls: [], converterMs: converterMs, hostMs: jobState.hostMs, hostCalls: jobState.hostCalls, perf: jobState.perf };
       }
       var zigbeeModels = Array.isArray(definition.zigbeeModel)
@@ -1065,7 +1306,7 @@
         options: definition.options || [],
         staticExposes: typeof definition.exposes !== "function",
       };
-      if (canCacheMetadata(definition)) metadataCache[metadataKey] = metadata;
+      if (!externalMetadata && canCacheMetadata(definition)) metadataCache[metadataKey] = metadata;
       return { result: metadata, published: [], calls: [], converterMs: converterMs, hostMs: jobState.hostMs, hostCalls: jobState.hostCalls, perf: jobState.perf };
     }
 

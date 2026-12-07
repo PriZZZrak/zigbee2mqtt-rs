@@ -74,6 +74,13 @@ impl DefinitionRegistry {
         self.insert_shared(definition);
     }
 
+    /// Register a shared external definition and mark it for external
+    /// diagnostics/reload accounting.
+    pub fn register_shared_external(&mut self, definition: DefinitionRef) {
+        self.insert_shared(definition);
+        self.external_count += 1;
+    }
+
     fn insert(&mut self, definition: Definition) {
         self.insert_shared(Arc::new(definition));
     }

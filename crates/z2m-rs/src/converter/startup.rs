@@ -21,9 +21,9 @@ use crate::converter::transport::{
     CustomClusterHandler, DeviceSaveHandler, DryRunEndpointTransport, EndpointTransport,
     InterviewHandler,
 };
-use zigbee_apiarist::zspec::zcl::utils::Cluster;
 use crate::converter::{ConverterDispatcher, ConverterTransport, DispatcherConfig};
 use crate::zigbee::Zigbee;
+use zigbee_apiarist::zspec::zcl::utils::Cluster;
 
 /// Fetcher for an artifact installed on disk (no network).
 pub struct ArtifactDirFetcher {
@@ -62,11 +62,11 @@ pub struct LazyStartupConfig {
     pub transport: String,
     /// `file` (installed artifact) or `https` (trusted manifest retrieval).
     pub fetch: String,
-    /// Single external converter module, when `advanced.enable_external_js`
-    /// is enabled. Upstream `externalConverters` loads every `.js` file from
-    /// `<data>/external_converters`; the R1 runtime accepts one module per
-    /// start and rejects an ambiguous directory explicitly.
-    pub external_path: Option<PathBuf>,
+    /// External converter modules, when `advanced.enable_external_js` is
+    /// enabled. Upstream `externalConverters` loads every `.js`/`.cjs` file
+    /// from `<data>/external_converters`; `.mjs` is rejected as unsupported
+    /// ESM. Deterministic filename order is used for reload/registration.
+    pub external_paths: Vec<PathBuf>,
 }
 
 impl LazyStartupConfig {
@@ -107,7 +107,7 @@ impl LazyStartupConfig {
             allow_network,
             transport,
             fetch,
-            external_path: None,
+            external_paths: Vec::new(),
         }))
     }
 }
@@ -117,25 +117,22 @@ impl LazyStartupConfig {
 /// Upstream `externalConverters` starts only when
 /// `advanced.enable_external_js` is true and loads every `.js`/`.cjs`/`.mjs`
 /// file from `<data>/external_converters` (`externalJS.ts:104-112,203-210`).
-/// The converter realm hosts one external module, so more than one file is an
-/// explicit unsupported configuration instead of a silent first-file choice.
-fn external_converter(data_path: &Path, settings: &Value) -> Result<Option<PathBuf>, String> {
+/// This port loads every `.js`/`.cjs` module in deterministic filename order;
+/// `.mjs` is passed to startup validation so it can be rejected/quarantined as
+/// unsupported ESM.
+fn external_converter(data_path: &Path, settings: &Value) -> Result<Vec<PathBuf>, String> {
     let enabled = settings
         .get("advanced")
         .and_then(|advanced| advanced.get("enable_external_js"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
     if !enabled {
-        return Ok(None);
-    }
-    if let Some(path) = std::env::var_os("Z2M_CONVERTER_EXTERNAL").filter(|value| !value.is_empty())
-    {
-        return Ok(Some(PathBuf::from(path)));
+        return Ok(Vec::new());
     }
     let directory = data_path.join("external_converters");
     let entries = match std::fs::read_dir(&directory) {
         Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => {
             return Err(format!(
                 "cannot read external converters at {}: {error}",
@@ -151,7 +148,7 @@ fn external_converter(data_path: &Path, settings: &Value) -> Result<Option<PathB
             continue;
         }
         let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with(".tmp-ed42d4f2-") {
+        if name.starts_with(".tmp-ed42d4f2-") || name.ends_with(".invalid") {
             continue;
         }
         if name.ends_with(".js") || name.ends_with(".cjs") || name.ends_with(".mjs") {
@@ -159,18 +156,7 @@ fn external_converter(data_path: &Path, settings: &Value) -> Result<Option<PathB
         }
     }
     files.sort();
-    match files.len() {
-        0 => Ok(None),
-        1 => Ok(files.pop()),
-        _ => Err(format!(
-            "multiple external converters are not supported by the lazy runtime: {}",
-            files
-                .iter()
-                .map(|path| path.display().to_string())
-                .collect::<Vec<_>>()
-                .join(", ")
-        )),
-    }
+    Ok(files)
 }
 
 fn required_path(name: &str) -> Result<PathBuf, String> {
@@ -189,7 +175,7 @@ pub async fn install_from_env(
     let Some(mut config) = LazyStartupConfig::from_env(data_path)? else {
         return Ok(false);
     };
-    config.external_path = external_converter(data_path, settings)?;
+    config.external_paths = external_converter(data_path, settings)?;
     let resolver = {
         let zigbee = Arc::downgrade(zigbee);
         Arc::new(move |ieee: &str, endpoint: u8| {
@@ -201,7 +187,9 @@ pub async fn install_from_env(
     let custom_cluster: CustomClusterHandler = {
         let zigbee = Arc::downgrade(zigbee);
         Arc::new(move |ieee: &str, name: &str, definition: &Value| {
-            let zigbee = zigbee.upgrade().ok_or_else(|| "bridge stopped".to_owned())?;
+            let zigbee = zigbee
+                .upgrade()
+                .ok_or_else(|| "bridge stopped".to_owned())?;
             let device = zigbee
                 .resolve_device(ieee)
                 .ok_or_else(|| format!("Device '{ieee}' does not exist"))?;
@@ -245,12 +233,8 @@ pub async fn install_from_env(
             .with_device_save(save.clone()),
         ),
         "dry-run" => Arc::new(
-            DryRunEndpointTransport::with_handlers(
-                resolver,
-                Some(custom_cluster),
-                Some(interview),
-            )
-            .with_device_save(save),
+            DryRunEndpointTransport::with_handlers(resolver, Some(custom_cluster), Some(interview))
+                .with_device_save(save),
         ),
         other => return Err(format!("unsupported converter transport '{other}'")),
     };
@@ -283,17 +267,24 @@ pub async fn install(
     fetcher: Arc<dyn ModuleFetcher>,
 ) -> Result<Arc<ConverterDispatcher>, String> {
     let mut dispatcher_config = DispatcherConfig::new(&config.artifact_dir, &config.herdsman_dir);
-    dispatcher_config.runtime.external_path = config.external_path.clone().unwrap_or_default();
+    let external_root = config
+        .database
+        .parent()
+        .map(|parent| parent.join("external_converters"))
+        .unwrap_or_default();
+    let _ = std::fs::create_dir_all(&external_root);
+    dispatcher_config.runtime.external_roots = vec![external_root];
+    dispatcher_config.runtime.external_paths = config.external_paths.clone();
+    dispatcher_config.runtime.external_path =
+        config.external_paths.first().cloned().unwrap_or_default();
     // A waiting interview must not stop reports for other devices. The worker
     // is still a single interpreter; this only lets independent devices have
     // a job in flight while another job waits on its host promise.
-    dispatcher_config.runtime.max_concurrent_jobs = std::env::var(
-        "Z2M_CONVERTER_MAX_CONCURRENT",
-    )
-    .ok()
-    .and_then(|value| value.parse::<usize>().ok())
-    .filter(|value| *value > 0)
-    .unwrap_or(4);
+    dispatcher_config.runtime.max_concurrent_jobs = std::env::var("Z2M_CONVERTER_MAX_CONCURRENT")
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(4);
     // The host deadline must outlive the lane deadline; otherwise the runtime
     // rejects a long interview before the lane can return its explicit error.
     if let Some(seconds) = std::env::var("Z2M_INTERVIEW_TIMEOUT_SECS")
@@ -320,6 +311,39 @@ pub async fn install(
         config.allow_network,
     )
     .await?;
+    let external_paths = if config.external_paths.is_empty() {
+        Vec::new()
+    } else {
+        config.external_paths.clone()
+    };
+    if !external_paths.is_empty() {
+        let mut active = Vec::new();
+        for path in external_paths {
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or_default();
+            match dispatcher.validate_external_module(&name, &path).await {
+                Ok(_) => active.push((name, path)),
+                Err(error) => {
+                    let invalid = path.with_file_name(format!("{name}.invalid"));
+                    let _ = std::fs::rename(&path, &invalid);
+                    zigbee.logger().lock().unwrap().error(
+                        &format!(
+                            "Invalid external converter '{}' was ignored and renamed to '{}' ({error})",
+                            path.display(),
+                            invalid.display()
+                        ),
+                        "z2m",
+                    );
+                }
+            }
+        }
+        dispatcher
+            .reload_external_modules(&active)
+            .await
+            .map_err(|error| format!("external converter reload: {error}"))?;
+    }
     let report = dispatcher.startup_report().unwrap_or_default();
     zigbee.logger().lock().unwrap().info(
         &format!(
@@ -376,35 +400,36 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("one.js"), "module.exports = {};").unwrap();
         let settings = json!({"advanced": {"enable_external_js": false}});
-        assert_eq!(external_converter(&data, &settings).unwrap(), None);
+        assert!(external_converter(&data, &settings).unwrap().is_empty());
     }
 
     #[test]
-    fn external_converter_accepts_a_single_module() {
+    fn external_converter_lists_multiple_modules_in_filename_order() {
         let data = temp_data();
         let dir = data.join("external_converters");
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("one.js"), "module.exports = {};").unwrap();
-        std::fs::write(dir.join("ignore.txt"), "not a module").unwrap();
-        let found = external_converter(&data, &enabled()).unwrap().unwrap();
-        assert_eq!(found, dir.join("one.js"));
-    }
-
-    #[test]
-    fn external_converter_rejects_ambiguous_directories() {
-        let data = temp_data();
-        let dir = data.join("external_converters");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("one.js"), "module.exports = {};").unwrap();
         std::fs::write(dir.join("two.js"), "module.exports = {};").unwrap();
-        let error = external_converter(&data, &enabled()).unwrap_err();
-        assert!(error.contains("multiple external converters"), "{error}");
+        std::fs::write(dir.join("one.cjs"), "module.exports = {};").unwrap();
+        std::fs::write(dir.join("ignore.txt"), "not a module").unwrap();
+        std::fs::write(dir.join("bad.js.invalid"), "invalid").unwrap();
+        let found = external_converter(&data, &enabled()).unwrap();
+        assert_eq!(found, vec![dir.join("one.cjs"), dir.join("two.js")]);
+    }
+
+    #[test]
+    fn external_converter_includes_mjs_for_startup_quarantine() {
+        let data = temp_data();
+        let dir = data.join("external_converters");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("esm.mjs"), "export default {};").unwrap();
+        let found = external_converter(&data, &enabled()).unwrap();
+        assert_eq!(found, vec![dir.join("esm.mjs")]);
     }
 
     #[test]
     fn external_converter_ignores_a_missing_directory() {
         let data = temp_data();
-        assert_eq!(external_converter(&data, &enabled()).unwrap(), None);
+        assert!(external_converter(&data, &enabled()).unwrap().is_empty());
     }
 }
 

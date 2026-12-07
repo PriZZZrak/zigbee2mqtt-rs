@@ -76,9 +76,10 @@ Set `/etc/zigbee2mqtt-rs/mode` to:
 - `offline`: disable downloading; use a pre-seeded verified cache or an IPK
   built with `--with-devices`.
 
-`advanced.enable_external_js: true` enables a single trusted external module
-under `/etc/zigbee2mqtt/external_converters/`. `Z2M_CONVERTER_EXTERNAL` can
-override the path when set in the bridge environment. For optional
+`advanced.enable_external_js: true` enables trusted CommonJS converter modules
+(`.js`/`.cjs`) under `/etc/zigbee2mqtt/external_converters/`; all files load in
+filename order, `.mjs`/ESM is rejected. `Z2M_CONVERTER_EXTERNAL` is no longer
+required. For optional
 `/etc/zigbee2mqtt-rs/diagnostics.env` settings, see
 [observability](observability.md).
 

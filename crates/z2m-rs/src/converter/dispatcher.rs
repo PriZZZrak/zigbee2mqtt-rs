@@ -378,6 +378,136 @@ impl ConverterDispatcher {
         scenario
     }
 
+    /// Validate an external module without activating it. Used before a
+    /// transactional save/remove commit.
+    pub async fn validate_external_module(
+        &self,
+        name: &str,
+        path: &std::path::Path,
+    ) -> Result<Value, String> {
+        let scenario = json!({
+            "kind": "externalValidate",
+            "name": name,
+            "path": path.to_string_lossy(),
+        });
+        let outcome = self.dispatch("external", scenario).await?;
+        Self::completed_result(outcome)
+    }
+
+    /// Atomically replace the active external module set in the worker realm.
+    /// The JS side builds and validates the new set before clearing the old
+    /// modules, so a failed prepare keeps the previous working set.
+    pub async fn reload_external_modules(
+        &self,
+        modules: &[(String, std::path::PathBuf)],
+    ) -> Result<Value, String> {
+        let modules: Vec<Value> = modules
+            .iter()
+            .map(|(name, path)| json!({"name": name, "path": path.to_string_lossy()}))
+            .collect();
+        let outcome = self
+            .dispatch(
+                "external",
+                json!({"kind": "externalReload", "modules": modules}),
+            )
+            .await?;
+        Self::completed_result(outcome)
+    }
+
+    /// Prepare only the external definition selected for this device.
+    pub async fn prepare_external(
+        self: &Arc<Self>,
+        zh: &ZhDevice,
+    ) -> Result<Option<PreparedDefinition>, String> {
+        match self
+            .prepare_with_sources(zh, DefinitionLocator::default(), &["external"])
+            .await
+        {
+            Ok(prepared) => Ok(Some(prepared)),
+            Err(error) if error.contains("definition not found") => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Prepare the package definition selected by the lazy/resolver path.
+    pub async fn prepare_package(
+        self: &Arc<Self>,
+        zh: &ZhDevice,
+    ) -> Result<Option<PreparedDefinition>, String> {
+        let locator = {
+            let lazy = self.lazy.lock().unwrap();
+            lazy.as_ref().map(|lazy| lazy.resolve(&device_profile(zh)))
+        };
+        let locator = match locator {
+            Some(Some(resolution)) => DefinitionLocator {
+                file: Some(runtime_definition_file(&resolution.file.path)),
+                index: Some(resolution.file_index),
+            },
+            _ => DefinitionLocator::default(),
+        };
+        match self.prepare_with_sources(zh, locator, &["package"]).await {
+            Ok(prepared) => Ok(Some(prepared)),
+            Err(error) if error.contains("definition not found") => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    pub fn clear_external_prepared_cache(&self) {
+        self.prepared_cache
+            .lock()
+            .unwrap()
+            .retain(|key, _| !key.starts_with("external|"));
+    }
+
+    /// Rebuild the shared registry from freshly prepared external and package
+    /// definitions. The old registry stays active until the complete new set
+    /// is ready, then devices are told to re-resolve.
+    pub async fn rebuild_registry(self: &Arc<Self>, zigbee: &Arc<Zigbee>) -> Result<usize, String> {
+        let devices = zigbee.devices_iterator(|device| {
+            device.r#type() != zigbee_apiarist::controller::database::DeviceType::Coordinator
+        });
+        let mut registry = zigbee_converters::DefinitionRegistry::new();
+        let mut selected = Vec::new();
+        for device in &devices {
+            let external = self.prepare_external(&device.zh).await?;
+            let package = match self.prepare_package(&device.zh).await {
+                Ok(package) => package,
+                Err(error) => {
+                    zigbee.logger().lock().unwrap().debug(
+                        &format!(
+                            "Converter package definition unavailable for '{}': {error}",
+                            device.ieee_addr()
+                        ),
+                        "z2m",
+                    );
+                    None
+                }
+            };
+            if let Some(prepared) = &external {
+                registry.register_shared_external(prepared.definition.clone());
+            }
+            if let Some(prepared) = &package {
+                registry.register_shared(prepared.definition.clone());
+            }
+            if let Some(prepared) = external.as_ref().or(package.as_ref()) {
+                selected.push((device.ieee_addr(), prepared.clone()));
+            }
+        }
+        *zigbee.converters().lock().unwrap() = registry;
+        for device in &devices {
+            device.resolve_definition(true);
+        }
+        for (ieee, prepared) in selected {
+            if let Some(device) = zigbee.resolve_device(&ieee) {
+                self.record_definition_identity(&device.zh, &prepared);
+            }
+        }
+        Ok(devices
+            .iter()
+            .filter(|device| device.definition().is_some())
+            .count())
+    }
+
     /// Prepare (evaluate and merge) a definition in the JS realm and expose it
     /// as an ordinary Definition for the existing extensions. When the lazy
     /// loader resolved the device, the exact module and index are carried into
@@ -467,8 +597,13 @@ impl ConverterDispatcher {
             .model_id()
             .ok_or_else(|| "device has no modelID".to_owned())?;
         let cache_key = |source: &str| {
+            let device_key = if source == "external" {
+                zh.ieee_addr()
+            } else {
+                String::new()
+            };
             format!(
-                "{source}|{}|{}|{model}",
+                "{source}|{}|{}|{model}|{device_key}",
                 locator.file.as_deref().unwrap_or_default(),
                 locator
                     .index
@@ -603,35 +738,16 @@ impl ConverterDispatcher {
     /// existing registry. Unsupported devices remain definition-less, matching
     /// the upstream not-found fallback.
     pub async fn prepare_and_register(self: &Arc<Self>, zigbee: &Arc<Zigbee>) -> usize {
-        let mut registered = 0;
-        for device in zigbee.devices_iterator(|device| {
-            device.r#type() != zigbee_apiarist::controller::database::DeviceType::Coordinator
-        }) {
-            match self.prepare(&device.zh).await {
-                Ok(prepared) => {
-                    self.record_definition_identity(&device.zh, &prepared);
-                    zigbee
-                        .converters()
-                        .lock()
-                        .unwrap()
-                        .register_shared(prepared.definition);
-                    device.resolve_definition(true);
-                    if device.definition().is_some() {
-                        registered += 1;
-                    }
-                }
-                Err(error) => {
-                    zigbee.logger().lock().unwrap().debug(
-                        &format!(
-                            "Converter runtime has no definition for '{}': {error}",
-                            device.ieee_addr()
-                        ),
-                        "z2m",
-                    );
-                }
+        match self.rebuild_registry(zigbee).await {
+            Ok(registered) => registered,
+            Err(error) => {
+                zigbee.logger().lock().unwrap().debug(
+                    &format!("Converter registry rebuild failed: {error}"),
+                    "z2m",
+                );
+                0
             }
         }
-        registered
     }
 
     /// Cancel all work and timers owned by a device. Non-blocking and safe to

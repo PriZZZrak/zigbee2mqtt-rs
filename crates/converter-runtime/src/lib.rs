@@ -33,6 +33,12 @@ pub struct RuntimeConfig {
     pub package_root: PathBuf,
     pub herdsman_root: PathBuf,
     pub external_path: PathBuf,
+    /// Multiple trusted external converter modules. When empty, the
+    /// backward-compatible single `external_path` is used.
+    pub external_paths: Vec<PathBuf>,
+    /// Additional directories allowed for external module reads/writes even
+    /// when no module exists yet (e.g. before the first converter/save).
+    pub external_roots: Vec<PathBuf>,
     /// Maximum queued jobs per device (one running + this many queued).
     pub max_per_device_queue: usize,
     /// Maximum admitted jobs across all devices (queued + running).
@@ -69,6 +75,8 @@ impl RuntimeConfig {
             package_root: package_root.into(),
             herdsman_root: herdsman_root.into(),
             external_path: PathBuf::new(),
+            external_paths: Vec::new(),
+            external_roots: Vec::new(),
             max_per_device_queue: 16,
             max_total_queue: 128,
             max_concurrent_jobs: 1,
@@ -821,12 +829,20 @@ impl AllowedFiles {
             }
         }
         let mut files = HashSet::new();
-        if !config.external_path.as_os_str().is_empty() {
-            if let Ok(file) = config.external_path.canonicalize() {
+        let mut external_paths = config.external_paths.clone();
+        if external_paths.is_empty() && !config.external_path.as_os_str().is_empty() {
+            external_paths.push(config.external_path.clone());
+        }
+        for root in &config.external_roots {
+            if let Ok(root) = root.canonicalize() {
+                roots.push(root);
+            }
+        }
+        for external_path in &external_paths {
+            if let Ok(file) = external_path.canonicalize() {
                 files.insert(file);
             }
-            if let Some(parent) = config
-                .external_path
+            if let Some(parent) = external_path
                 .parent()
                 .and_then(|parent| parent.canonicalize().ok())
             {
@@ -1328,10 +1344,14 @@ impl Worker {
             )
             .map_err(|error| format!("__runtimeFailed: {error:?}"))?;
 
+        let mut external_paths = config.external_paths.clone();
+        if external_paths.is_empty() && !config.external_path.as_os_str().is_empty() {
+            external_paths.push(config.external_path.clone());
+        }
         let preamble = format!(
             "globalThis.__root = {}; globalThis.__external = {}; globalThis.__zclPath = 'bench:zcl'; globalThis.__herdsmanRoot = {}; globalThis.__zclJson = {}; globalThis.__profileHost = false;",
             serde_json::to_string(&config.package_root.to_string_lossy()).unwrap(),
-            serde_json::to_string(&config.external_path.to_string_lossy()).unwrap(),
+            serde_json::to_string(&external_paths.iter().map(|path| path.to_string_lossy().to_string()).collect::<Vec<_>>()).unwrap(),
             serde_json::to_string(
                 &config
                     .herdsman_root

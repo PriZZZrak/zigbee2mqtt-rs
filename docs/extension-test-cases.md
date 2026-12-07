@@ -262,6 +262,11 @@ Coverage classes:
 
 ## externalConverters.test.ts
 
+> The upstream vitest cases below are not copied 1:1. Current E1–E5 offline
+> coverage lives in `crates/z2m-rs/tests/external_converters.rs`,
+> `external_mqtt.rs` and `external_precedence.rs`; the rows remain marked
+> `omitted` only for the per-case upstream mapping.
+
 | # | Upstream case | Class | Evidence / reason |
 |---:|---|---|---|
 | 1 | loads nothing | `omitted` | external JavaScript evaluation is forbidden (AGENTS §5 Q5) |

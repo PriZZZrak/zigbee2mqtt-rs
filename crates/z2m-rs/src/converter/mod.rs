@@ -5,6 +5,7 @@
 // Publish, Configure and OnEvent flow.
 
 pub mod dispatcher;
+pub mod external;
 pub mod http;
 pub mod interview;
 pub mod startup;

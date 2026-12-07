@@ -37,9 +37,9 @@ counterpart.
 | `extension/onEvent.ts` | `crates/z2m-rs/src/extension/on_event.rs` | PORTED | `tests/on_event.rs` |
 | `extension/publish.ts` | `crates/z2m-rs/src/extension/publish.rs` | PORTED | `tests/publish.rs`; converter-database cases tracked in the per-case map |
 | `extension/receive.ts` | `crates/z2m-rs/src/extension/receive.rs` | PORTED | `tests/receive.rs`, `tests/calibration.rs` |
-| `extension/externalJS.ts` | QuickJS converter host | PARTIAL | one trusted external converter module is evaluated in the bounded QuickJS host with the converter-host API only; no fs/network/process access, no arbitrary modules |
-| `extension/externalConverters.ts` | `crates/z2m-rs/src/converter/startup.rs` | PARTIAL | one `.js`/`.cjs`/`.mjs` module from `external_converters/` when `advanced.enable_external_js` is true; external definitions take precedence; multiple files are rejected with an explicit startup error |
-| `extension/externalExtensions.ts` | — | OMITTED | external extension modules are not supported (the external module path is limited to converters) |
+| `extension/externalJS.ts` | QuickJS converter host | PARTIAL | multiple trusted `.js`/`.cjs` modules are evaluated in the bounded QuickJS host with the converter-host API only; ESM is rejected, arbitrary bare npm imports are rejected, and there is no fs/network/process access |
+| `extension/externalConverters.ts` | `crates/z2m-rs/src/converter/startup.rs`, `converter/external.rs` | PARTIAL | every `.js`/`.cjs` from `external_converters/` when `advanced.enable_external_js` is true; upstream duplicate/fingerprint precedence, transactional MQTT save/remove, hot reload, startup `.invalid` quarantine and Lytko coverage; `.mjs`/ESM rejected |
+| `extension/externalExtensions.ts` | — | OMITTED | external extension modules are not supported; save/remove return an explicit error and the host API is not widened |
 | `extension/otaUpdate.ts` | `crates/z2m-rs/src/extension/ota_update.rs` | PARTIAL | gated `advanced.enable_ota=false` default; MQTT check/update/schedule/unschedule + abort/downgrade, state/progress, automatic check interval, re-interview, streaming download, retention/free-space/atomic storage and bounded concurrency; committed MQTT/HA payload goldens, paused-clock/restart/link-loss and non-blocking tests; OFFLINE PASS, HIL pending (see `docs/ota-port-plan.md`) |
 | `types/api.ts` | — | types only | no runtime behaviour |
 | `types/dom.shim.d.ts` | — | types only | no runtime behaviour |
