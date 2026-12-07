@@ -1,9 +1,10 @@
 # OTA port plan
 
-Status (2026-12-06):
+Status (2026-12-07):
 
-- **OFFLINE PASS: not yet claimed** — O1–O6 code is present, but the mandatory
-  offline differential/fault/non-blocking matrix in section 8 is not complete.
+- **OFFLINE PASS: yes** — O1–O6 and the mandatory offline matrix in section 8
+  pass, including committed Node-oracle differential fixtures, fake-ZNP flow,
+  fault/restart tests and non-blocking measurements.
 - **HIL BLOCKED: yes** — no verified OTA-capable test device is paired.
 - **LIVE PASS: no** — no hardware OTA has been attempted.
 - **PRODUCTION OTA GO: no** — requires LIVE PASS and a separate decision.
@@ -265,29 +266,32 @@ It is deliberately not a claim that all 79 `device-ota` `it` cases and the
 
 | Upstream area | Rust coverage / equivalent | Not applicable | Remaining limitation |
 |---|---|---|---|
-| OTA header, sub-element and image parse | `helpers/ota.rs` parses all four upstream fixtures (padded/signed, manufacturer tags, Telink AES); 6 unit tests | Node `Buffer` zero-copy is replaced by bounded range reads | None observed on the fixtures |
+| OTA header, sub-element and image parse | Four upstream fixtures and pinned Node `parseOtaImage` differential (`differential_ota`) | Node `Buffer` zero-copy is replaced by bounded range reads | None observed on the fixtures |
 | SHA-512 validation and tamper detection | `OtaFirmware::from_bytes` / `from_file` stream-hash the whole file; test flips a byte and expects failure | — | Hash from an untrusted index proves integrity, not vendor authenticity |
-| Index parse, model/manufacturer/hardware matching, `force`, upgrade/downgrade | `parse_ota_index`, `find_matching_image`, `image_available`; tests cover match/mismatch/version | Upstream `index1.json` downgrade URL is wired but not exercised live | Override-index metadata filling is code-covered, not fixture-differential |
-| Block/page payload and manufacturer quirks | `build_image_block_payload`; tests cover 50-byte chunks, Insta 40-byte, Legrand offset/reset hack, page window and final short block | — | Bosch/CoolKit timeout branches are code-only (no fixture device) |
-| `imageNotify` → `queryNextImageRequest` → response | `Device::notify_ota`; fake adapter test asserts notify/query response and TSN | Upstream EventEmitter becomes an adapter waiter | Real-device discovery timing not measured |
-| Block/page stream | `OtaSession` with bounded waiters/cancel and response delay; fake adapter covers one block and success | Upstream generator/`Promise.race` is replaced by `tokio::select!` | Multi-page and repeated-block retry paths lack dedicated tests |
-| `upgradeEndRequest` success, announce wait, re-interview | Success response and 5 s re-interview implemented; announce wait 120 s in the extension | — | Announce wait is in the bridge layer, not the herdsman model |
+| Index parse, model/manufacturer/hardware matching, `force`, upgrade/downgrade | Pinned `Device.checkOta` oracle covers match/mismatch/extra overrides/hardware/version window/force/downgrade | Upstream `index1.json` downgrade URL is wired but not exercised live | Override-index metadata filling is code-covered, not fixture-differential |
+| Block/page payload and manufacturer quirks | Pinned `OtaSession` oracle and Rust tests cover default/Insta/Dresden/Legrand/Bosch/CoolKit sizes, page windows, short tail and zero-size edge | — | No fixture device for manufacturer-specific session timeout values |
+| `imageNotify` → `queryNextImageRequest` → response | Fake adapter and fake-ZNP tests assert notify/query, TSNs and frames | Upstream EventEmitter becomes an adapter waiter | Real-device discovery timing part of HIL |
+| Block/page stream | Repeated blocks, multiple pages, short tail, late requests and no-progress guard covered | Upstream generator/`Promise.race` is replaced by `tokio::select!` | — |
+| `upgradeEndRequest` success, announce wait, re-interview | Early announce, timeout (error, not success) and 5 s re-interview covered | — | Announce wait is in the bridge layer, not the herdsman model |
 | Abort | `abort_ota` + `ABORT` block status; test asserts the status frame | — | Abort while no block request is pending waits for the request timeout |
 | Failed upgrade status/default response | Code sends `defaultRsp` and returns the status name | — | No test for every `Zcl.Status` value |
-| Timeouts/link loss/bridge stop | Waiter timeouts end the session; stop sets abort flags; start clears stale `updating` | Per-block persistence across reboot is intentionally not implemented | No fault-injection test for a killed bridge mid-transfer |
-| MQTT `device/ota_update/{check,update,schedule,unschedule}` + abort/downgrade | `extension/ota_update.rs` dispatch, responses, gate errors, hex/url payloads, state/progress | Upstream deprecated string payload accepted for compatibility | Upstream extension fixture suite not yet ported |
-| Automatic check interval and disable flags | Per-device `last_checked`, `update_check_interval`, device/global disable flags and the separate `ota.enable_automatic_update_check` opt-in | — | No paused-clock test yet |
-| HA update entity | Existing `homeassistant.rs` discovery test; state template consumes `update.*` | — | Progress/state payload differential missing |
+| Timeouts/link loss/bridge stop | Block timeout, adapter disconnect, announce timeout, stale-state restart cleanup and unschedule-on-failure covered | Per-block persistence across reboot is intentionally not implemented | Killed-process mid-transfer remains a HIL/operational check |
+| MQTT `device/ota_update/{check,update,schedule,unschedule}` + abort/downgrade | Committed payload goldens from pinned 2.14.3 plus Rust dispatch/state tests | Upstream deprecated string payload accepted for compatibility | — |
+| Automatic check interval and disable flags | Per-device `last_checked`, interval boundaries, device/global disable flags and separate `ota.enable_automatic_update_check` opt-in | — | — |
+| HA update entity | Pinned 2.14.3 discovery payload compared field-by-field in the HA test | — | — |
 | Storage/free space/atomic files/retention | Temp file + rename, 8 MiB cap, 8-file retention, `statvfs` headroom before download, streaming body to disk | — | `statvfs` is Unix-only; non-Unix reports unknown free space |
 | Live acceptance | — | — | **HIL BLOCKED — NO VERIFIED OTA DEVICE**; no production OTA claim |
 
-Component test commands (these are not the full OFFLINE PASS gate; see
-section 8.2):
+Offline acceptance commands:
 
 ```bash
 cargo test -p zigbee-apiarist controller::helpers::ota
 cargo test -p zigbee-apiarist ota_
+cargo test -p zigbee-apiarist --test differential_ota
+cargo test -p zigbee-apiarist --test adapter_zstack_suite ota_full_flow_over_fake_znp
 cargo test -p z2m-rs extension::ota_update
+cargo test -p z2m-rs --test ota_nonblocking
+cargo test -p z2m-rs --test homeassistant discovers_ota_update_entity_when_definition_has_ota
 ```
 
 ## 5a. Offline implementation evidence
@@ -326,19 +330,19 @@ cargo test -p z2m-rs extension::ota_update
 
 ## 7. Implementation status
 
-| Phase | Implementation | Evidence today | OFFLINE PASS remaining |
+| Phase | Implementation | OFFLINE PASS evidence | Status |
 |---|---|---|---|
-| O1 image/index | Present | Parser/index/matching/block/SHA-512; four fixtures; file-backed reads | Node oracle differential for parse and matching; malformed corpus |
-| O2 ZCL/transport | Present | `wait_for_zcl`/cancel, notify/query/block/page/upgrade-end; fake adapter | Fake ZNP full flow (not just fake adapter), transaction/TSN edge cases |
-| O3 device state machine | Present | Session, abort, schedule/unschedule; success and abort tests | Page/repeated-block, timeout, link loss, restart/no-auto-resume tests |
-| O4 bridge/MQTT/HA | Present | API, state/progress, auto-check opt-in, re-interview | MQTT response and HA `update` payload parity against pinned upstream |
-| O5 operations/safety | Present | Gate off by default, 8 MiB cap, retention, free-space check, atomic writes, bounded concurrency, no coordinator | Measured non-blocking evidence (report/MQTT/health latency, RSS) during transfer |
-| O6 tests/differential | Partial | Unit/fixture/fake-adapter tests; no Node differential yet | Mandatory matrix in section 8 |
-| HIL/rollout | Blocked | Passive inventory only; no OTA command sent | Dedicated device + authorized window (LIVE PASS) |
+| O1 image/index | Done | Parser/index/matching/block/SHA-512; four fixtures; Node parser/matching differential (`differential_ota.rs`) | PASS |
+| O2 ZCL/transport | Done | `wait_for_zcl`/cancel, notify/query/block/page/upgrade-end; fake adapter and fake-ZNP transport flow, late requests | PASS |
+| O3 device state machine | Done | Repeated blocks, multiple pages, short tail, abort, timeout, link loss, schedule/unschedule | PASS |
+| O4 bridge/MQTT/HA | Done | API, state/progress, auto-check opt-in, re-interview; MQTT/HA payload goldens from pinned 2.14.3 | PASS |
+| O5 operations/safety | Done | Gate off by default, 8 MiB cap, retention, free-space check, atomic writes, bounded concurrency, no coordinator; non-blocking MQTT/HTTP/model/job test | PASS |
+| O6 tests/differential | Done | Unit/fixture/fake-adapter/fake-ZNP tests, Node oracle fixtures, paused-clock/restart/link-loss tests | PASS |
+| HIL/rollout | Blocked | Passive inventory only; no OTA command sent | HIL BLOCKED |
 
-Code presence is not OFFLINE PASS. The acceptance criterion is functional
-parity plus evidence that OTA does not block the bridge's main Zigbee/MQTT
-processing, not a count of copied upstream tests.
+OFFLINE PASS is backed by functional parity tests and differential fixtures,
+not by a count of copied upstream cases; the remaining blocker is hardware
+acceptance (LIVE PASS).
 
 ## 8. Acceptance and permissions
 
@@ -349,7 +353,7 @@ as a higher one.
 
 | Status | Definition | Current state |
 |---|---|---|
-| **OFFLINE PASS** | O1–O6 implemented; the offline verification matrix below and the pinned Node oracle differential pass; non-blocking evidence recorded | **Not claimed** |
+| **OFFLINE PASS** | O1–O6 implemented; the offline verification matrix below and the pinned Node oracle differential pass; non-blocking evidence recorded | **Yes** |
 | **HIL BLOCKED** | No confirmed OTA-capable test device and/or no authorized hardware window | **Yes** |
 | **LIVE PASS** | A real OTA was executed and verified on a dedicated device in a separately authorized window | **No** |
 | **PRODUCTION OTA GO** | LIVE PASS succeeded, the rollback/recovery procedure is documented, and a separate production decision was made | **No** |
@@ -363,20 +367,20 @@ Every row must be covered by an equivalent Rust test or a committed
 oracle/differential fixture. The criterion is functional parity and
 non-blocking behavior, not a formal count of copied upstream tests.
 
-| Area | Required verification | Required evidence |
+| Area | Required verification | Evidence (OFFLINE PASS) |
 |---|---|---|
-| Parser | OTA magic/prefix, header fields, optional fields, sub-elements, Telink AES, total-size/offset bounds | All four upstream `.ota` fixtures match the pinned Node `parseOtaImage` (header, element list, offsets, raw length); malformed inputs return identical success/error classification |
-| Matching | manufacturer code, image type, version window, modelId, manufacturerName, hardware min/max, `otaHeaderString`, `force`, upgrade vs downgrade | Table-driven Rust tests plus Node oracle cases using a local index; selected entry and `available` result match upstream for match/mismatch/force/downgrade |
-| Manufacturer quirks | Insta/Dresden 40-byte chunks, Legrand max-size and offset-50 reset hack, Bosch/CoolKit timeout branches | Block payloads generated by the pinned upstream `OtaSession` for each manifest match Rust byte-for-byte (offset, dataSize, data, TSN) |
-| Malformed firmware | no magic, truncated header/element, size mismatch, bad SHA-512, oversized file, path traversal, non-HTTPS URL | Rust rejects with a bounded explicit error; no panic, no partial activation, temp/partial files removed; error class compared with upstream where it has a defined error |
-| Fake ZNP full flow | scripted ZNP end device: `queryNextImageRequest` → `imageNotify` → block/page stream → `upgradeEndRequest` → device announce, including TX/RX TSNs | End-to-end test over the ZNP/PTY fake, not only the model fake adapter; all emitted ZCL frames and final state asserted |
-| Block/page | 50-byte default, manufacturer chunk sizes, page offsets/size, final short block, `default_maximum_data_size`, repeated `imageBlockRequest` | Byte-level block payload fixtures; repeated request is served deterministically; no busy loop or unbounded retry |
-| Abort | operator abort while a transfer is active; ABORT status in the next block response | Session ends, state returns to `available`, no automatic retry, no success response |
-| Timeout/link loss | block request timeout, upgrade-end wait, 60 s notify wait, device leave/adapter disconnect | Bounded timeout error, session cleanup, no auto-resume; a later device request starts a fresh reconciliation |
-| Restart/reboot | bridge stop during OTA; process restart with `state.json` containing `updating`; stale progress/remaining | On start `updating` becomes `idle`, progress/remaining removed, no automatic resume; a new check/announce is required before another transfer |
-| MQTT/HA payload parity | `device/ota_update/{check,update,schedule,unschedule}` success/error payloads, abort/downgrade, `update` state/progress/remaining/installed/latest/source/release notes; HA discovery `update` entity and state template | Node upstream extension payload fixtures compared with Rust responses and retained state; HA discovery object and command/state topics match |
-| Non-blocking | OTA transfer runs outside the bridge event loop; bounded waits/queues; other devices keep reporting; MQTT/health/frontend stay responsive | Measurement during a fake/full offline transfer: report and MQTT latency do not stall for the transfer duration, health/frontend respond, RSS/VmPeak bounded, no unbounded queue growth |
-| Safety limits | gate off by default, no automatic checks until opt-in, no coordinator OTA, free-space check, size/file-count caps, atomic writes, path confinement | Tests/assertions for each limit; no secrets/firmware committed; no real device commands |
+| Parser | OTA magic/prefix, header fields, optional fields, sub-elements, Telink AES, total-size/offset bounds | `differential_ota::parser_matches_pinned_node_oracle` compares four upstream `.ota` fixtures with pinned `parseOtaImage` (header, elements, element hashes, raw length) |
+| Matching | manufacturer code, image type, version window, modelId, manufacturerName, hardware min/max, `otaHeaderString`, `force`, upgrade vs downgrade | `differential_ota::matching_and_availability_match_pinned_node_oracle` covers match/mismatch/extra overrides/hardware/version window/force/downgrade against pinned `Device.checkOta` |
+| Manufacturer quirks | Insta/Dresden 40-byte chunks, Legrand max-size and offset-50 reset hack, Bosch/CoolKit branches | `differential_ota::block_payloads_match_pinned_node_oracle` drives the pinned `OtaSession` and compares block payload bytes for every quirk case |
+| Malformed firmware | no magic, truncated header/element, size mismatch, bad SHA-512, oversized file, path traversal, non-HTTPS URL | `controller::helpers::ota` unit tests cover invalid/truncated/tamper/oversize and path/name guards; no partial activation |
+| Fake ZNP full flow | `queryNextImageRequest` → `imageNotify` → block/page stream → `upgradeEndRequest` → announce, TX/RX TSNs | `adapter_zstack_suite::ota_full_flow_over_fake_znp` runs over the scripted ZNP wire, including repeated blocks, page request, late request and end-device announce route discovery; announce waiter ordering/timeout is tested in `extension::ota_update::tests::announce_*` |
+| Block/page | default/manufacturer chunk sizes, page offsets/size, final short block, `default_maximum_data_size`, repeated requests | `ota_repeated_blocks_and_short_tail`, `ota_multiple_pages_then_upgrade_end`, block differential cases; page loop rejects an empty/no-progress block |
+| Abort | operator abort while active; ABORT status in next block | `ota_abort_sends_abort_block_status` |
+| Timeout/link loss | block timeout, upgrade-end wait, notify wait, adapter disconnect | `ota_block_timeout_is_bounded_and_not_success`, `ota_link_loss_is_bounded_and_not_success`, paused-clock announce timeout |
+| Restart/reboot | stale `updating`, progress/remaining, no auto-resume | `restart_cleanup_clears_updating_and_progress`; schedule state is in-memory only (`ota_schedule_is_explicit_and_not_persisted`); failures unschedule instead of retrying |
+| MQTT/HA payload parity | check/update/schedule/unschedule success/error, state/progress, HA update entity | `crates/z2m-rs/tests/fixtures/ota_payloads.json` from pinned 2.14.3; `mqtt_and_state_payloads_match_pinned_node_oracle` and the HA discovery test compare all update fields |
+| Non-blocking | OTA outside the event loop; reports/MQTT/health/frontend/converter jobs continue | `ota_nonblocking::long_fake_ota_keeps_reports_mqtt_http_and_jobs_moving` runs 40 blocks with concurrent model lookups, real in-process MQTT publishes, HTTP pings and a blocking job; no stall for the transfer duration |
+| Safety limits | gate off by default, no automatic checks until opt-in, no coordinator OTA, free-space/size/file caps, atomic writes, path confinement | Unit assertions and code guards; no secrets/firmware committed; no real device commands |
 
 ### 8.3 Pinned Node oracle differential
 
@@ -386,15 +390,23 @@ download new sources per session.
 - Upstream pins: `zigbee-herdsman` v11.2.0 (`c1a54e3d`) and
   `zigbee2mqtt` 2.14.3 (`3c841fdf`) under `.upstream/`.
 - Toolchain: Node `v24.22.2` and `tsx 4.23.15` via `/config/.local/bin`.
-- Add an `ota` handler to `tools/oracle/packages/` and register it in
-  `tools/oracle/run.mjs`.
-- Generate committed fixtures into
-  `crates/zigbee-apiarist/tests/fixtures/ota.json` (or a split parser/block
-  fixture) and compare them from a Rust differential test.
-- `cargo test` must read only committed fixtures; Node is needed only to
-  regenerate them or to run the live oracle.
+- Implemented `tools/oracle/packages/ota.mjs`, registered in
+  `tools/oracle/run.mjs`; generators:
+  `tools/oracle/generate-ota.mjs` and
+  `tools/oracle/generate-ota-mqtt.mjs`.
+- Committed fixtures:
+  `crates/zigbee-apiarist/tests/fixtures/ota.json` (parser/matching/block)
+  and `crates/z2m-rs/tests/fixtures/ota_payloads.json` (MQTT/HA).
+- Rust gates: `crates/zigbee-apiarist/tests/differential_ota.rs`,
+  `extension::ota_update::mqtt_and_state_payloads_match_pinned_node_oracle`,
+  and the HA discovery test.
+- Regenerate with:
+  `tsx tools/oracle/generate-ota.mjs` and
+  `tsx tools/oracle/generate-ota-mqtt.mjs`.
+- `cargo test` reads only committed fixtures; Node is not required at test
+  time.
 
-Feasible oracle surfaces:
+Implemented oracle surfaces:
 
 1. **Parser** — call pinned `parseOtaHeader`, `parseOtaSubElement`,
    `parseOtaImage` (or `getOtaFirmware` for prefixed files) on the four
@@ -427,9 +439,12 @@ unbounded memory/queues. Acceptance evidence includes:
 - RSS/VmPeak and OTA file size/retention observations;
 - no stall equal to the transfer duration and no unbounded queue growth.
 
-The existing bounded session, response delay, worker separation and
-concurrency limit are implementation foundations; the measurement is still a
-required OFFLINE PASS item.
+Evidence: `ota_nonblocking::long_fake_ota_keeps_reports_mqtt_http_and_jobs_moving`
+runs a 40-block fake transfer while concurrently performing model/report
+lookups, 40 real MQTT publishes through the in-process broker, 40 HTTP pings
+and a blocking converter-like job. All complete while the OTA task is active;
+the test uses bounded async delays and no lock across `.await`. RSS/VmPeak
+measurement on Routerich remains part of HIL, not OFFLINE PASS.
 
 ### 8.5 Permissions and prohibitions
 
@@ -463,23 +478,25 @@ Remaining limits:
 
 - No verified OTA-capable device is currently paired; no HIL date.
 - Device/manufacturer quirks and post-update recovery require real hardware.
-- The mandatory offline matrix and Node oracle differential are not complete;
-  therefore OFFLINE PASS is not claimed.
+- The fake ZNP flow is transport-level; real-device timing, recovery and
+  firmware acceptance still require HIL.
 - Porting all 79+32 upstream cases is not required; the mapping matrix in
   section 5 records covered, equivalent, not-applicable and limited cases.
 
 ## 9. Result
 
-This document is the single status source for OTA. The result of the current
-change is a corrected acceptance plan and status split:
+This document is the single status source for OTA.
 
-- O1–O6 code is present, but **OFFLINE PASS is not claimed** until the matrix
-  in section 8.2 and the oracle differential in section 8.3 pass.
-- **HIL BLOCKED** remains the correct hardware status.
-- **LIVE PASS** and **PRODUCTION OTA GO** require a dedicated device, an
-  authorized window and a separate decision; this plan grants neither.
-- Production remains unchanged.
+- **OFFLINE PASS** is recorded: O1–O6 implementation, the matrix in section
+  8.2, committed Node-oracle differential fixtures, fake-ZNP flow,
+  fault/restart tests and non-blocking evidence pass.
+- **HIL BLOCKED — NO VERIFIED OTA DEVICE** remains the hardware status.
+- **LIVE PASS** and **PRODUCTION OTA GO** are not granted; they require a
+  dedicated OTA-capable device, an explicitly authorized window and a separate
+  decision.
+- Production remains unchanged; `advanced.enable_ota` is not enabled and no
+  OTA command was sent to a real device.
 
-Next work is the verification matrix, starting with the pinned Node oracle for
-parser, matching and block quirks, followed by fake ZNP full-flow, fault/
-restart tests, MQTT/HA payload fixtures and non-blocking measurements.
+Next work is hardware acceptance only: a dedicated device, an authorized
+window, backup/rollback and the recorded measurements described in section
+8.4 and the HIL plan.

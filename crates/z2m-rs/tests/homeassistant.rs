@@ -799,6 +799,29 @@ async fn discovers_ota_update_entity_when_definition_has_ota() {
         payload["payload_install"],
         json!(format!("{{\"id\": \"{IEEE}\"}}"))
     );
+
+    let fixture_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/ota_payloads.json");
+    let fixture: Value =
+        serde_json::from_str(&std::fs::read_to_string(fixture_path).unwrap()).unwrap();
+    let expected = &fixture["cases"]["ha_update_discovery"]["payload"];
+    for key in [
+        "command_topic",
+        "device_class",
+        "entity_category",
+        "entity_picture",
+        "name",
+        "object_id",
+        "state_topic",
+        "value_template",
+    ] {
+        assert_eq!(payload[key], expected[key], "HA update field {key}");
+    }
+    assert_eq!(payload["default_entity_id"], "update.lamp");
+    assert_eq!(
+        payload["unique_id"],
+        json!(format!("{IEEE}_update_zigbee2mqtt"))
+    );
 }
 
 #[tokio::test]
@@ -2114,7 +2137,9 @@ async fn bridge_entity_config_echo_is_not_cleared() {
     let harness = harness();
     let ha = HomeAssistant::new(harness.context.clone());
     ha.clone().start().await.unwrap();
-    let topic = format!("homeassistant/binary_sensor/{ENCODED_BASE}_0x00124b0024c16b95/connection_state/config");
+    let topic = format!(
+        "homeassistant/binary_sensor/{ENCODED_BASE}_0x00124b0024c16b95/connection_state/config"
+    );
     let payload = config(&harness, &topic).await.expect("bridge entity");
     harness.mqtt.lock().await.attempted.clear();
 

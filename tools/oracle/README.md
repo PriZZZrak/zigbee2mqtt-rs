@@ -62,6 +62,17 @@ printf '%s\n' \
   | tsx tools/oracle/run.mjs
 ```
 
+## OTA fixtures
+
+```bash
+tsx tools/oracle/generate-ota.mjs       # parser/matching/block
+tsx tools/oracle/generate-ota-mqtt.mjs  # MQTT/HA update payloads
+```
+
+Writes `crates/zigbee-apiarist/tests/fixtures/ota.json` and
+`crates/z2m-rs/tests/fixtures/ota_payloads.json`. The Rust gates
+(`differential_ota`, OTA unit tests) read only the committed JSON.
+
 ## Add a module
 
 1. Add `packages/<module>.mjs` exporting `handle(job)`.

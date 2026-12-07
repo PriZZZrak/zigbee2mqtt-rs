@@ -31,7 +31,7 @@ Result on 2026-11-14: **598 / 598 passed** (15 files, 0 failed).
 | `publish.test.ts` | 110 | `crates/z2m-rs/tests/publish.rs` (4) | Topic parsing, unsupported device, set/get dispatch, optimistic publish |
 | `receive.test.ts` | 34 | `crates/z2m-rs/tests/receive.rs` (5) | Definition-less fallback, converter payload, unsupported cluster, debounce, conflict; calibration has `crates/z2m-rs/tests/calibration.rs` (5) |
 | `external*.test.ts` | 27 | `crates/z2m-rs/tests/host_api.rs` (partial) | PARTIAL: one trusted external converter module is supported and tested through the converter host; the upstream external-converter/extension case matrix is not ported, and external extension modules are omitted |
-| `otaUpdate.test.ts` | 51 | 2 | PARTIAL: MQTT API/state/automatic check implemented in `extension/ota_update.rs`; Rust unit tests cover hex decoding and safe file names. The 51 upstream cases are mapped by behaviour, not copied; MQTT fixtures, paused-clock checks and HIL remain (see `docs/ota-port-plan.md`) |
+| `otaUpdate.test.ts` | 51 | 2 | PARTIAL: MQTT API/state/automatic check implemented in `extension/ota_update.rs`; Rust unit tests cover hex decoding, safe file names, state/response payload goldens from pinned 2.14.3, announce timeout/early announce, restart cleanup and interval boundaries. The 51 upstream cases are mapped by behaviour, not copied; HIL remains (see `docs/ota-port-plan.md`) |
 
 ## Per-case mapping
 

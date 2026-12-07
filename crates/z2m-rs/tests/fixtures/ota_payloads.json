@@ -1,0 +1,191 @@
+{
+  "revision": "zigbee2mqtt 2.14.3 (3c841fdf)",
+  "generatedBy": "tools/oracle/generate-ota-mqtt.mjs",
+  "cases": {
+    "check_available": {
+      "state": {
+        "update": {
+          "state": "available",
+          "installed_version": 10,
+          "latest_version": 12,
+          "latest_source": "https://x",
+          "latest_release_notes": "notes"
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/check",
+        "payload": {
+          "data": {
+            "downgrade": false,
+            "id": "0x01",
+            "release_notes": "notes",
+            "source": "https://x",
+            "update_available": true
+          },
+          "status": "ok"
+        }
+      }
+    },
+    "check_unavailable": {
+      "state": {
+        "update": {
+          "state": "idle",
+          "installed_version": 12,
+          "latest_version": 12,
+          "latest_source": "https://x",
+          "latest_release_notes": null
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/check",
+        "payload": {
+          "data": {
+            "downgrade": false,
+            "id": "0x01",
+            "source": "https://x",
+            "update_available": false
+          },
+          "status": "ok"
+        }
+      }
+    },
+    "update_success": {
+      "state": {
+        "update": {
+          "state": "idle",
+          "installed_version": 12,
+          "latest_version": 12,
+          "latest_source": null,
+          "latest_release_notes": null
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/update",
+        "payload": {
+          "data": {
+            "from": {
+              "file_version": 10
+            },
+            "id": "0x01",
+            "to": {
+              "file_version": 12
+            }
+          },
+          "status": "ok"
+        }
+      }
+    },
+    "update_no_image": {
+      "state": {
+        "update": {
+          "state": "idle",
+          "installed_version": 10,
+          "latest_version": 10,
+          "latest_source": null,
+          "latest_release_notes": null
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/update",
+        "payload": {
+          "data": {},
+          "error": "Update of 'lamp' failed (No image currently available)",
+          "status": "error"
+        }
+      }
+    },
+    "schedule_default": {
+      "state": {
+        "update": {
+          "state": "scheduled",
+          "installed_version": 9,
+          "latest_version": 9,
+          "latest_source": null,
+          "latest_release_notes": null
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/schedule",
+        "payload": {
+          "data": {
+            "id": "0x01"
+          },
+          "status": "ok"
+        }
+      }
+    },
+    "schedule_url": {
+      "state": {
+        "update": {
+          "state": "scheduled",
+          "installed_version": 9,
+          "latest_version": 9,
+          "latest_source": null,
+          "latest_release_notes": null
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/schedule",
+        "payload": {
+          "data": {
+            "id": "0x01",
+            "url": "https://example.invalid/fw.ota"
+          },
+          "status": "ok"
+        }
+      }
+    },
+    "unschedule": {
+      "state": {
+        "update": {
+          "state": "idle",
+          "installed_version": 9,
+          "latest_version": 9,
+          "latest_source": null,
+          "latest_release_notes": null
+        }
+      },
+      "response": {
+        "topic": "bridge/response/device/ota_update/unschedule",
+        "payload": {
+          "data": {
+            "id": "0x01"
+          },
+          "status": "ok"
+        }
+      }
+    },
+    "ha_update_discovery": {
+      "topic": "update/0x01/update/config",
+      "payload": {
+        "availability": [
+          {
+            "topic": "zigbee2mqtt/bridge/state",
+            "value_template": "{{ value_json.state }}"
+          }
+        ],
+        "command_topic": "zigbee2mqtt/bridge/request/device/ota_update/update",
+        "default_entity_id": "update.lamp",
+        "device": {
+          "identifiers": [
+            "zigbee2mqtt_0x01"
+          ],
+          "manufacturer": "Test",
+          "model": "test",
+          "model_id": "TEST",
+          "name": "lamp",
+          "sw_version": "Zigbee2MQTT undefined"
+        },
+        "device_class": "firmware",
+        "entity_category": "config",
+        "entity_picture": "https://github.com/Koenkk/zigbee2mqtt/raw/master/images/logo.png",
+        "name": null,
+        "object_id": "lamp",
+        "payload_install": "{\"id\": \"0x01\"}",
+        "state_topic": "zigbee2mqtt/lamp",
+        "unique_id": "0x01_update_zigbee2mqtt",
+        "value_template": "{% if \"update\" in value_json %}{\"latest_version\":\"{{ value_json['update']['latest_version'] }}\",\"installed_version\":\"{{ value_json['update']['installed_version'] }}\",\"update_percentage\":{{ value_json['update'].get('progress', 'null') }},\"in_progress\":{{ (value_json['update'].get('state') == 'updating')|lower }}}{% endif %}"
+      }
+    }
+  }
+}

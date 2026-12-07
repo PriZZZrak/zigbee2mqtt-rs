@@ -3057,9 +3057,15 @@ impl OtaSession {
                         .unwrap_or(0);
                     let mut page_offset = 0;
                     while page_offset < page_size {
-                        page_offset = self
+                        let next = self
                             .send_image_block_response(&frame, page_offset, page_size, &abort)
                             .await?;
+                        if next <= page_offset {
+                            return Err(
+                                "OTA page request made no progress (empty block)".to_owned()
+                            );
+                        }
+                        page_offset = next;
                     }
                 }
                 _ => {
@@ -3218,20 +3224,44 @@ mod tests {
         all_frames: Mutex<Vec<Frame>>,
     }
 
-    /// Deterministic OTA device: one block request, then `upgradeEndRequest`
-    /// resolves when the block response is observed.
+    /// Programmable OTA device for block/page streams. Block and page queues
+    /// are consumed per waiter registration; `upgradeEndRequest` resolves once
+    /// both queues are empty and an `imageBlockResponse` was observed.
     struct OtaFakeAdapter {
         frames: Mutex<Vec<Frame>>,
-        block_remaining: Mutex<usize>,
+        block_requests: Mutex<std::collections::VecDeque<(u32, u8, u8)>>, // offset, max, tsn
+        page_requests: Mutex<std::collections::VecDeque<(u32, u16, u8)>>, // offset, page size, tsn
         upgrade_sender: Mutex<Option<tokio::sync::oneshot::Sender<Result<ZclPayload, String>>>>,
-        pending_senders: Mutex<Vec<tokio::sync::oneshot::Sender<Result<ZclPayload, String>>>>,
+        disconnect: AtomicBool,
         query_payload: ZclPayload,
-        block_payload: ZclPayload,
         upgrade_payload: ZclPayload,
+        manufacturer_code: u16,
+        image_type: u16,
+        file_version: u32,
     }
 
     impl OtaFakeAdapter {
         fn new(image: &OtaImage) -> Self {
+            Self::with_blocks(image, vec![(0, 50, 0x12)])
+        }
+
+        fn with_blocks(image: &OtaImage, blocks: Vec<(u32, u8, u8)>) -> Self {
+            Self::with_script(image, blocks, Vec::new())
+        }
+
+        fn with_pages(image: &OtaImage, pages: Vec<(u32, u16, u8)>) -> Self {
+            Self::with_script(image, Vec::new(), pages)
+        }
+
+        fn empty(image: &OtaImage) -> Self {
+            Self::with_script(image, Vec::new(), Vec::new())
+        }
+
+        fn with_script(
+            image: &OtaImage,
+            blocks: Vec<(u32, u8, u8)>,
+            pages: Vec<(u32, u16, u8)>,
+        ) -> Self {
             let header = &image.header;
             // fieldControl bit 0 = hardwareVersion present.
             let mut query_data = vec![1u8];
@@ -3241,13 +3271,6 @@ mod tests {
             query_data
                 .extend_from_slice(&header.minimum_hardware_version.unwrap_or(1).to_le_bytes());
 
-            let mut block_data = vec![0u8];
-            block_data.extend_from_slice(&header.manufacturer_code.to_le_bytes());
-            block_data.extend_from_slice(&header.image_type.to_le_bytes());
-            block_data.extend_from_slice(&header.file_version.to_le_bytes());
-            block_data.extend_from_slice(&0u32.to_le_bytes());
-            block_data.push(50);
-
             let mut upgrade_data = vec![ota::STATUS_SUCCESS];
             upgrade_data.extend_from_slice(&header.manufacturer_code.to_le_bytes());
             upgrade_data.extend_from_slice(&header.image_type.to_le_bytes());
@@ -3255,12 +3278,47 @@ mod tests {
 
             Self {
                 frames: Mutex::new(Vec::new()),
-                block_remaining: Mutex::new(1),
+                block_requests: Mutex::new(blocks.into()),
+                page_requests: Mutex::new(pages.into()),
                 upgrade_sender: Mutex::new(None),
-                pending_senders: Mutex::new(Vec::new()),
+                disconnect: AtomicBool::new(false),
                 query_payload: ota_payload(ota::QUERY_NEXT_IMAGE_REQUEST_ID, 0x11, query_data),
-                block_payload: ota_payload(ota::IMAGE_BLOCK_REQUEST_ID, 0x12, block_data),
                 upgrade_payload: ota_payload(ota::UPGRADE_END_REQUEST_ID, 0x13, upgrade_data),
+                manufacturer_code: header.manufacturer_code,
+                image_type: header.image_type,
+                file_version: header.file_version,
+            }
+        }
+
+        fn block_payload(&self, offset: u32, max: u8, tsn: u8) -> ZclPayload {
+            let mut block_data = vec![0u8];
+            block_data.extend_from_slice(&self.manufacturer_code.to_le_bytes());
+            block_data.extend_from_slice(&self.image_type.to_le_bytes());
+            block_data.extend_from_slice(&self.file_version.to_le_bytes());
+            block_data.extend_from_slice(&offset.to_le_bytes());
+            block_data.push(max);
+            ota_payload(ota::IMAGE_BLOCK_REQUEST_ID, tsn, block_data)
+        }
+
+        fn page_payload(&self, offset: u32, page_size: u16, tsn: u8) -> ZclPayload {
+            let mut page_data = vec![0u8];
+            page_data.extend_from_slice(&self.manufacturer_code.to_le_bytes());
+            page_data.extend_from_slice(&self.image_type.to_le_bytes());
+            page_data.extend_from_slice(&self.file_version.to_le_bytes());
+            page_data.extend_from_slice(&offset.to_le_bytes());
+            page_data.push(50);
+            page_data.extend_from_slice(&page_size.to_le_bytes());
+            page_data.extend_from_slice(&0u16.to_le_bytes());
+            ota_payload(ota::IMAGE_PAGE_REQUEST_ID, tsn, page_data)
+        }
+
+        fn maybe_upgrade(&self) {
+            if self.block_requests.lock().unwrap().is_empty()
+                && self.page_requests.lock().unwrap().is_empty()
+            {
+                if let Some(sender) = self.upgrade_sender.lock().unwrap().take() {
+                    let _ = sender.send(Ok(self.upgrade_payload.clone()));
+                }
             }
         }
     }
@@ -3325,9 +3383,7 @@ mod tests {
         > {
             self.frames.lock().unwrap().push(frame.clone());
             if frame.command.name == "imageBlockResponse" {
-                if let Some(sender) = self.upgrade_sender.lock().unwrap().take() {
-                    let _ = sender.send(Ok(self.upgrade_payload.clone()));
-                }
+                self.maybe_upgrade();
             }
             let tsn = frame.header.transaction_sequence_number;
             Box::pin(async move { Ok(Some(response_payload(ota::GEN_OTA_CLUSTER_ID, tsn))) })
@@ -3361,7 +3417,7 @@ mod tests {
             _cluster_id: u16,
             command_id: u8,
             _default_rsp_command_id: Option<u8>,
-            _timeout: u64,
+            timeout: u64,
         ) -> std::pin::Pin<
             Box<
                 dyn std::future::Future<
@@ -3376,27 +3432,44 @@ mod tests {
                     + '_,
             >,
         > {
-            let event = match command_id {
+            if self.disconnect.load(Ordering::SeqCst)
+                && matches!(
+                    command_id,
+                    ota::IMAGE_BLOCK_REQUEST_ID | ota::IMAGE_PAGE_REQUEST_ID
+                )
+            {
+                let (sender, receiver) = tokio::sync::oneshot::channel();
+                let _ = sender.send(Err("adapter disconnected".to_owned()));
+                return Box::pin(async move { Ok((1, receiver)) });
+            }
+            let payload = match command_id {
                 ota::QUERY_NEXT_IMAGE_REQUEST_ID => Some(self.query_payload.clone()),
-                ota::IMAGE_BLOCK_REQUEST_ID => {
-                    let mut remaining = self.block_remaining.lock().unwrap();
-                    if *remaining > 0 {
-                        *remaining -= 1;
-                        Some(self.block_payload.clone())
-                    } else {
-                        None
-                    }
-                }
-                ota::UPGRADE_END_REQUEST_ID => None,
+                ota::IMAGE_BLOCK_REQUEST_ID => self
+                    .block_requests
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .map(|(offset, max, tsn)| self.block_payload(offset, max, tsn)),
+                ota::IMAGE_PAGE_REQUEST_ID => self
+                    .page_requests
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .map(|(offset, size, tsn)| self.page_payload(offset, size, tsn)),
                 _ => None,
             };
             let (sender, receiver) = tokio::sync::oneshot::channel();
-            if let Some(payload) = event {
+            if let Some(payload) = payload {
                 let _ = sender.send(Ok(payload));
             } else if command_id == ota::UPGRADE_END_REQUEST_ID {
                 *self.upgrade_sender.lock().unwrap() = Some(sender);
             } else {
-                self.pending_senders.lock().unwrap().push(sender);
+                // Mirror the adapter waitress timeout instead of holding a
+                // sender forever.
+                tokio::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(timeout)).await;
+                    let _ = sender.send(Err(format!("Timeout after {timeout}ms")));
+                });
             }
             Box::pin(async move { Ok((1, receiver)) })
         }
@@ -3557,6 +3630,299 @@ mod tests {
             })
             .expect("abort block response");
         assert_eq!(abort_frame.header.transaction_sequence_number, 0x12);
+    }
+
+    fn ota_test_device(adapter: Arc<OtaFakeAdapter>, name: &str) -> (Arc<Device>, Arc<Endpoint>) {
+        let path = std::env::temp_dir().join(format!(
+            "z2m-ota-{name}-{}.db",
+            crate::utils::datetime::now_ms()
+        ));
+        Entity::inject_database(Arc::new(Mutex::new(Database::open(&path))));
+        Device::reset_cache();
+        Group::reset_cache();
+        Entity::inject_adapter(adapter);
+        let device = Device::create(
+            DeviceType::Router,
+            "0x00124b0000000001",
+            0x1234,
+            Some(0x1234),
+            Some("Test".to_string()),
+            Some("Mains (single phase)".to_string()),
+            Some("TEST".to_string()),
+            InterviewState::Successful,
+            None,
+        )
+        .unwrap();
+        let endpoint = device.create_endpoint(1).unwrap();
+        endpoint
+            .output_clusters
+            .lock()
+            .unwrap()
+            .push(ota::GEN_OTA_CLUSTER_ID);
+        (device, endpoint)
+    }
+
+    fn ota_fixture() -> Option<OtaImage> {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.upstream/zigbee-herdsman/test/data/zbminir2_v1.0.8.ota");
+        path.is_file()
+            .then(|| ota::parse_ota_image(&std::fs::read(path).unwrap()).unwrap())
+    }
+
+    fn ota_block_frames(adapter: &OtaFakeAdapter) -> Vec<(u32, u32, u8)> {
+        adapter
+            .frames
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|frame| frame.command.name == "imageBlockResponse")
+            .filter_map(|frame| {
+                Some((
+                    frame.payload.get("fileOffset")?.as_u64()? as u32,
+                    frame.payload.get("dataSize")?.as_u64()? as u32,
+                    frame.header.transaction_sequence_number,
+                ))
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn ota_schedule_is_explicit_and_not_persisted() {
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let adapter = Arc::new(OtaFakeAdapter::empty(&image));
+        let (device, _endpoint) = ota_test_device(adapter, "schedule");
+        let source = OtaSource {
+            url: Some("https://example.invalid/fw.ota".to_owned()),
+            downgrade: false,
+        };
+        device.schedule_ota(source.clone()).unwrap();
+        assert_eq!(device.scheduled_ota(), Some(source));
+        assert!(!device.ota_in_progress());
+        let entry = device.test_database_entry();
+        assert!(entry.get("scheduledOta").is_none());
+        assert!(entry.get("scheduled_ota").is_none());
+        device.unschedule_ota();
+        assert!(device.scheduled_ota().is_none());
+    }
+
+    #[tokio::test]
+    async fn ota_repeated_blocks_and_short_tail() {
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let total = image.header.total_image_size;
+        let adapter = Arc::new(OtaFakeAdapter::with_blocks(
+            &image,
+            vec![(0, 50, 0x21), (50, 50, 0x22), (total - 10, 50, 0x23)],
+        ));
+        let (device, endpoint) = ota_test_device(adapter.clone(), "blocks");
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        let result = device
+            .update_ota(
+                Some(image.clone()),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            result.1.as_ref().map(|to| to.file_version),
+            Some(image.header.file_version)
+        );
+        assert_eq!(
+            ota_block_frames(&adapter),
+            vec![(0, 50, 0x21), (50, 50, 0x22), (total - 10, 10, 0x23)]
+        );
+        assert!(!device.ota_in_progress());
+        assert!(device.scheduled_ota().is_none());
+    }
+
+    #[tokio::test]
+    async fn ota_multiple_pages_then_upgrade_end() {
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let adapter = Arc::new(OtaFakeAdapter::with_pages(
+            &image,
+            vec![(0, 120, 0x31), (120, 120, 0x32)],
+        ));
+        let (device, endpoint) = ota_test_device(adapter.clone(), "pages");
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        let result = device
+            .update_ota(
+                Some(image.clone()),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap();
+        assert!(result.1.is_some());
+        assert_eq!(
+            ota_block_frames(&adapter),
+            vec![
+                (0, 50, 0x31),
+                (50, 50, 0x31),
+                (100, 20, 0x31),
+                (120, 50, 0x32),
+                (170, 50, 0x32),
+                (220, 20, 0x32),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn ota_page_at_end_fails_instead_of_looping() {
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let total = image.header.total_image_size;
+        let adapter = Arc::new(OtaFakeAdapter::with_pages(&image, vec![(total, 100, 0x71)]));
+        let (device, endpoint) = ota_test_device(adapter, "page-end");
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        let error = device
+            .update_ota(
+                Some(image),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap_err();
+        assert!(error.contains("no progress"), "{error}");
+        assert!(!device.ota_in_progress());
+    }
+
+    #[tokio::test]
+    async fn ota_block_timeout_is_bounded_and_not_success() {
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let adapter = Arc::new(OtaFakeAdapter::empty(&image));
+        let (device, endpoint) = ota_test_device(adapter, "timeout");
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        let started = std::time::Instant::now();
+        let error = device
+            .update_ota(
+                Some(image),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 50,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap_err();
+        assert!(error.contains("did not start/finish"), "{error}");
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        assert!(!device.ota_in_progress());
+        assert!(device.scheduled_ota().is_none());
+    }
+
+    #[tokio::test]
+    async fn ota_transfer_does_not_block_concurrent_bridge_work() {
+        use std::sync::atomic::AtomicUsize;
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let blocks = (0..20)
+            .map(|index| (index * 50, 50u8, 0x60 + index as u8))
+            .collect();
+        let adapter = Arc::new(OtaFakeAdapter::with_blocks(&image, blocks));
+        let (device, endpoint) = ota_test_device(adapter, "non-blocking");
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+
+        let stop = Arc::new(AtomicBool::new(false));
+        let progress = Arc::new(AtomicUsize::new(0));
+        let worker = {
+            let stop = stop.clone();
+            let progress = progress.clone();
+            tokio::spawn(async move {
+                while !stop.load(Ordering::SeqCst) {
+                    // The bridge's report/model path and MQTT/state readers use
+                    // these lookups; they must keep running during the transfer.
+                    let _ = Device::by_ieee_addr("0x00124b0000000001", false);
+                    let _ = Entity::adapter();
+                    progress.fetch_add(1, Ordering::SeqCst);
+                    tokio::task::yield_now().await;
+                }
+            })
+        };
+
+        device
+            .update_ota(
+                Some(image),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 2,
+                    base_size: 50,
+                },
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap();
+        stop.store(true, Ordering::SeqCst);
+        worker.await.unwrap();
+        assert!(
+            progress.load(Ordering::SeqCst) > 10,
+            "concurrent bridge work made no progress during OTA"
+        );
+    }
+
+    #[tokio::test]
+    async fn ota_link_loss_is_bounded_and_not_success() {
+        let _lock = crate::controller::model::test_support::serial();
+        let Some(image) = ota_fixture() else { return };
+        let adapter = Arc::new(OtaFakeAdapter::new(&image));
+        adapter.disconnect.store(true, Ordering::SeqCst);
+        let (device, endpoint) = ota_test_device(adapter, "link-loss");
+        let (payload, tsn) = device.notify_ota(&endpoint).await.unwrap();
+        let error = device
+            .update_ota(
+                Some(image),
+                &payload,
+                tsn,
+                OtaDataSettings {
+                    request_timeout: 5_000,
+                    response_delay: 0,
+                    base_size: 50,
+                },
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(|_, _| {}),
+                Some(endpoint),
+            )
+            .await
+            .unwrap_err();
+        assert!(error.contains("disconnected"), "{error}");
+        assert!(!device.ota_in_progress());
+        assert!(device.scheduled_ota().is_none());
     }
 
     impl FakeAdapter {

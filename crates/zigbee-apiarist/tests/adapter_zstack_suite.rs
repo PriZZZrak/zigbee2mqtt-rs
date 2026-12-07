@@ -3333,3 +3333,309 @@ async fn send_zcl_frame_network_address_timeout_should_rewrite_child_entry_and_r
         "commands: {commands:?}"
     );
 }
+
+fn ota_frame(
+    name: &str,
+    response: bool,
+    direction: zigbee_apiarist::zspec::zcl::zcl_header::Direction,
+    tsn: u8,
+    payload: serde_json::Value,
+) -> zigbee_apiarist::zspec::zcl::zcl_frame::Frame {
+    use zigbee_apiarist::zspec::zcl::utils::{CustomClusters, Utils};
+    use zigbee_apiarist::zspec::zcl::zcl_header::FrameType;
+    let cluster = Utils::get_cluster("genOta", None, &CustomClusters::empty());
+    let command = if response {
+        Utils::get_cluster_command_response(&cluster, name)
+    } else {
+        Utils::get_cluster_command(&cluster, name)
+    };
+    zigbee_apiarist::zspec::zcl::zcl_frame::Frame::create_with_definitions(
+        cluster,
+        command,
+        FrameType::SPECIFIC as u8,
+        direction as u8,
+        true,
+        None,
+        tsn,
+        payload,
+        0,
+    )
+}
+
+async fn inject_ota_request(harness: &Harness, name: &str, tsn: u8, payload: serde_json::Value) {
+    use zigbee_apiarist::adapter::z_stack::unpi::constants::Subsystem;
+    use zigbee_apiarist::zspec::zcl::zcl_header::Direction;
+    let frame = ota_frame(name, false, Direction::CLIENT_TO_SERVER, tsn, payload);
+    let data = frame.to_buffer();
+    harness.mock.inject_areq(
+        Subsystem::AF,
+        "incomingMsg",
+        serde_json::json!({
+            "clusterid": 0x0019,
+            "srcendpoint": 1,
+            "srcaddr": 0x1234,
+            "linkquality": 100,
+            "groupid": 0,
+            "len": data.len(),
+            "data": data,
+        }),
+    );
+}
+
+async fn send_ota_response(harness: &mut Harness, name: &str, tsn: u8, payload: serde_json::Value) {
+    use zigbee_apiarist::zspec::zcl::zcl_header::Direction;
+    let frame = ota_frame(name, true, Direction::SERVER_TO_CLIENT, tsn, payload);
+    harness
+        .adapter
+        .send_zcl_frame_to_endpoint(
+            "0x00124b0000000001",
+            0x1234,
+            1,
+            &frame,
+            1000,
+            true,
+            true,
+            None,
+            None,
+        )
+        .await
+        .expect("send OTA response");
+}
+
+#[tokio::test]
+async fn ota_full_flow_over_fake_znp() {
+    use zigbee_apiarist::zspec::zcl::zcl_header::{Direction, FrameType};
+    let mut harness = started_3x0().await;
+
+    // queryNextImageRequest
+    let (_, query) = harness
+        .adapter
+        .wait_for(
+            0x1234,
+            1,
+            FrameType::SPECIFIC,
+            Direction::CLIENT_TO_SERVER,
+            None,
+            0x0019,
+            1,
+            Some(0),
+            2000,
+        )
+        .await;
+    send_ota_response(
+        &mut harness,
+        "imageNotify",
+        0x10,
+        serde_json::json!({"payloadType": 0, "queryJitter": 100}),
+    )
+    .await;
+    inject_ota_request(
+        &harness,
+        "queryNextImageRequest",
+        0x11,
+        serde_json::json!({
+            "fieldControl": 1,
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 1,
+            "hardwareVersion": 1,
+        }),
+    )
+    .await;
+    let query = query.await.expect("query waiter").expect("query payload");
+    assert_eq!(query.endpoint, 1);
+    send_ota_response(
+        &mut harness,
+        "queryNextImageResponse",
+        0x11,
+        serde_json::json!({
+            "status": 0,
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 4104,
+            "imageSize": 277180,
+        }),
+    )
+    .await;
+
+    // Two block requests, including the final short block.
+    for (tsn, offset, size) in [(0x21u8, 0u32, 50u8), (0x22, 277170, 10)] {
+        let (_, block) = harness
+            .adapter
+            .wait_for(
+                0x1234,
+                1,
+                FrameType::SPECIFIC,
+                Direction::CLIENT_TO_SERVER,
+                None,
+                0x0019,
+                3,
+                Some(5),
+                2000,
+            )
+            .await;
+        inject_ota_request(
+            &harness,
+            "imageBlockRequest",
+            tsn,
+            serde_json::json!({
+                "fieldControl": 0,
+                "manufacturerCode": 4742,
+                "imageType": 8,
+                "fileVersion": 4104,
+                "fileOffset": offset,
+                "maximumDataSize": 50,
+            }),
+        )
+        .await;
+        let block = block.await.expect("block waiter").expect("block payload");
+        assert_eq!(block.endpoint, 1);
+        send_ota_response(
+            &mut harness,
+            "imageBlockResponse",
+            tsn,
+            serde_json::json!({
+                "status": 0,
+                "manufacturerCode": 4742,
+                "imageType": 8,
+                "fileVersion": 4104,
+                "fileOffset": offset,
+                "dataSize": size,
+                "data": vec![0u8; size as usize],
+            }),
+        )
+        .await;
+    }
+
+    // Page request: transport accepts the page and its block responses.
+    let (_, page) = harness
+        .adapter
+        .wait_for(
+            0x1234,
+            1,
+            FrameType::SPECIFIC,
+            Direction::CLIENT_TO_SERVER,
+            None,
+            0x0019,
+            4,
+            Some(5),
+            2000,
+        )
+        .await;
+    inject_ota_request(
+        &harness,
+        "imagePageRequest",
+        0x31,
+        serde_json::json!({
+            "fieldControl": 0,
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 4104,
+            "fileOffset": 0,
+            "maximumDataSize": 50,
+            "pageSize": 120,
+            "responseSpacing": 0,
+        }),
+    )
+    .await;
+    let page = page.await.expect("page waiter").expect("page payload");
+    assert_eq!(page.endpoint, 1);
+
+    // upgradeEndRequest
+    let (_, upgrade) = harness
+        .adapter
+        .wait_for(
+            0x1234,
+            1,
+            FrameType::SPECIFIC,
+            Direction::CLIENT_TO_SERVER,
+            None,
+            0x0019,
+            6,
+            None,
+            2000,
+        )
+        .await;
+    inject_ota_request(
+        &harness,
+        "upgradeEndRequest",
+        0x41,
+        serde_json::json!({
+            "status": 0,
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 4104,
+        }),
+    )
+    .await;
+    let upgrade = upgrade
+        .await
+        .expect("upgrade waiter")
+        .expect("upgrade payload");
+    assert_eq!(upgrade.endpoint, 1);
+    send_ota_response(
+        &mut harness,
+        "upgradeEndResponse",
+        0x41,
+        serde_json::json!({
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 4104,
+            "currentTime": 0,
+            "upgradeTime": 1,
+        }),
+    )
+    .await;
+
+    // Late block request after completion must not panic or block the adapter.
+    let before = harness.mock.count("dataRequest");
+    inject_ota_request(
+        &harness,
+        "imageBlockRequest",
+        0x51,
+        serde_json::json!({
+            "fieldControl": 0,
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 4104,
+            "fileOffset": 100,
+            "maximumDataSize": 50,
+        }),
+    )
+    .await;
+    send_ota_response(
+        &mut harness,
+        "imageBlockResponse",
+        0x51,
+        serde_json::json!({
+            "status": 0,
+            "manufacturerCode": 4742,
+            "imageType": 8,
+            "fileVersion": 4104,
+            "fileOffset": 100,
+            "dataSize": 50,
+            "data": vec![0u8; 50],
+        }),
+    )
+    .await;
+    assert!(harness.mock.count("dataRequest") > before);
+
+    // Device announce after the upgrade; the adapter's route discovery path
+    // must still run, and the bridge announce waiters are exercised separately
+    // by the OTA extension tests.
+    let before_route = harness.mock.count("extRouteDisc");
+    harness.mock.inject_zdo(
+        0x0013,
+        Some(0x1234),
+        &[
+            serde_json::json!(0),
+            serde_json::json!({
+                "capabilities": {"deviceType": 0},
+                "eui64": "0x00124b0000000001",
+                "nwkAddress": 0x1234,
+            }),
+        ],
+    );
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    assert!(harness.mock.count("extRouteDisc") > before_route);
+}

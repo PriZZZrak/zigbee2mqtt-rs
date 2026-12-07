@@ -12,8 +12,9 @@ import {handle as constants} from "./packages/constants.mjs";
 import {handle as zcl} from "./packages/zcl.mjs";
 import {handle as zpi_object} from "./packages/zpi_object.mjs";
 import {handle as structs} from "./packages/structs.mjs";
+import {handle as ota} from "./packages/ota.mjs";
 
-const HANDLERS = {frame, buffalo, buffalo_znp, zcl, zpi_object, structs, constants};
+const HANDLERS = {frame, buffalo, buffalo_znp, zcl, zpi_object, structs, constants, ota};
 
 const rl = createInterface({input: process.stdin, crlfDelay: Infinity});
 for await (const line of rl) {
@@ -28,7 +29,7 @@ for await (const line of rl) {
         if (!handler) {
             throw new Error(`unknown oracle module '${job.module}'`);
         }
-        result = handler(job);
+        result = await handler(job);
     } catch (error) {
         result = {error: error.message};
     }

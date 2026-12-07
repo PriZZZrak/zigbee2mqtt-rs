@@ -48,12 +48,61 @@ const FREE_SPACE_HEADROOM: u64 = 4 * 1024 * 1024;
 const ANNOUNCE_TIMEOUT: Duration = Duration::from_secs(120);
 const REINTERVIEW_DELAY: Duration = Duration::from_secs(5);
 
+/// Per-device `deviceAnnounce` waiters. Registration happens before the OTA
+/// transfer, so an announce that arrives before or between
+/// `upgradeEndResponse` and the wait is not lost. `notify_one` stores a permit
+/// when nobody is currently awaiting.
+#[derive(Default)]
+struct AnnounceWaiters {
+    waiters: Mutex<HashMap<String, Arc<tokio::sync::Notify>>>,
+}
+
+impl AnnounceWaiters {
+    fn register(&self, ieee: &str) -> Arc<tokio::sync::Notify> {
+        self.waiters
+            .lock()
+            .unwrap()
+            .entry(ieee.to_string())
+            .or_insert_with(|| Arc::new(tokio::sync::Notify::new()))
+            .clone()
+    }
+
+    fn signal(&self, ieee: &str) {
+        if let Some(notify) = self.waiters.lock().unwrap().get(ieee) {
+            notify.notify_one();
+        }
+    }
+
+    fn remove(&self, ieee: &str) {
+        self.waiters.lock().unwrap().remove(ieee);
+    }
+
+    async fn wait(
+        &self,
+        ieee: &str,
+        notify: Arc<tokio::sync::Notify>,
+        timeout: Duration,
+    ) -> Result<(), String> {
+        let timed_out = tokio::time::timeout(timeout, notify.notified())
+            .await
+            .is_err();
+        self.remove(ieee);
+        if timed_out {
+            Err(format!(
+                "Device {ieee} did not announce after the OTA transfer; firmware state is unverified"
+            ))
+        } else {
+            Ok(())
+        }
+    }
+}
+
 pub struct OtaUpdate {
     context: ExtensionContext,
     request_regex: regex::Regex,
     in_progress: Mutex<HashSet<String>>,
     last_checked: Mutex<HashMap<String, u64>>,
-    announce_waiters: Mutex<HashMap<String, Arc<tokio::sync::Notify>>>,
+    announce_waiters: AnnounceWaiters,
     abort_flags: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Bounded number of concurrent firmware transfers. The Zigbee event loop
     /// keeps serving reports and MQTT while at most this many run.
@@ -76,7 +125,7 @@ impl OtaUpdate {
             context,
             in_progress: Mutex::new(HashSet::new()),
             last_checked: Mutex::new(HashMap::new()),
-            announce_waiters: Mutex::new(HashMap::new()),
+            announce_waiters: AnnounceWaiters::default(),
             abort_flags: Mutex::new(HashMap::new()),
             update_slots: tokio::sync::Semaphore::new(2),
             stop: Arc::new(AtomicBool::new(false)),
@@ -121,11 +170,10 @@ impl OtaUpdate {
         })
     }
 
-    /// Post-update work shared by operator and scheduled updates: wait for the
-    /// device announce (or 120 s), clear stale progress, publish the new
-    /// version and force a re-interview/re-configure.
+    /// Post-update work shared by operator and scheduled updates. The caller
+    /// has already observed `deviceAnnounce` (registered before the transfer),
+    /// so a timeout must not be treated as success.
     async fn after_successful_update(&self, device: &Arc<Device>, to: &OtaCurrentImage) {
-        self.wait_for_announce(&device.ieee_addr()).await;
         self.clear_progress_and_remaining(device);
         self.publish_update(
             device,
@@ -681,26 +729,22 @@ impl OtaUpdate {
         }))
     }
 
-    async fn wait_for_announce(&self, ieee: &str) {
-        let notify = {
-            let mut waiters = self.announce_waiters.lock().unwrap();
-            waiters
-                .entry(ieee.to_string())
-                .or_insert_with(|| Arc::new(tokio::sync::Notify::new()))
-                .clone()
-        };
-        let timed_out = tokio::time::timeout(ANNOUNCE_TIMEOUT, notify.notified())
+    fn register_announce_waiter(&self, ieee: &str) -> Arc<tokio::sync::Notify> {
+        self.announce_waiters.register(ieee)
+    }
+
+    fn remove_announce_waiter(&self, ieee: &str) {
+        self.announce_waiters.remove(ieee);
+    }
+
+    async fn wait_for_announce(
+        &self,
+        ieee: &str,
+        notify: Arc<tokio::sync::Notify>,
+    ) -> Result<(), String> {
+        self.announce_waiters
+            .wait(ieee, notify, ANNOUNCE_TIMEOUT)
             .await
-            .is_err();
-        self.announce_waiters.lock().unwrap().remove(ieee);
-        if timed_out {
-            self.context.logger.lock().unwrap().debug(
-                &format!(
-                    "Timed out waiting for device announce for {ieee}, OTA update considered finished"
-                ),
-                NS,
-            );
-        }
     }
 
     async fn on_device_message(self: &Arc<Self>, data: Value) {
@@ -762,6 +806,7 @@ impl OtaUpdate {
                         return;
                     }
                 };
+                let announce = self.register_announce_waiter(&ieee);
                 let result = self
                     .run_update(
                         device.clone(),
@@ -774,19 +819,35 @@ impl OtaUpdate {
                     .await;
                 drop(update_slot);
                 match result {
-                    Ok((from, Some(to))) => {
-                        self.after_successful_update(&device, &to).await;
-                        self.context.logger.lock().unwrap().info(
-                            &format!(
-                                "Device '{}' was OTA updated from '{}' to '{}'",
-                                device.name(),
-                                from.file_version,
-                                to.file_version
-                            ),
-                            NS,
-                        );
-                    }
+                    Ok((from, Some(to))) => match self.wait_for_announce(&ieee, announce).await {
+                        Ok(()) => {
+                            self.after_successful_update(&device, &to).await;
+                            self.context.logger.lock().unwrap().info(
+                                &format!(
+                                    "Device '{}' was OTA updated from '{}' to '{}'",
+                                    device.name(),
+                                    from.file_version,
+                                    to.file_version
+                                ),
+                                NS,
+                            );
+                        }
+                        Err(error) => {
+                            self.clear_progress_and_remaining(&device);
+                            self.publish_update(&device, "idle", None, None, None).await;
+                            self.context.logger.lock().unwrap().error(
+                                    &format!(
+                                        "OTA transfer of '{}' finished but could not be confirmed: {error}",
+                                        device.name()
+                                    ),
+                                    NS,
+                                );
+                        }
+                    },
                     Ok((_, None)) => {
+                        self.remove_announce_waiter(&ieee);
+                        device.zh.unschedule_ota();
+                        self.publish_update(&device, "idle", None, None, None).await;
                         self.context.logger.lock().unwrap().info(
                             &format!(
                                 "No OTA image currently available for '{}'. Unscheduled.",
@@ -796,16 +857,17 @@ impl OtaUpdate {
                         );
                     }
                     Err(error) => {
-                        self.context.logger.lock().unwrap().debug(
+                        self.remove_announce_waiter(&ieee);
+                        device.zh.unschedule_ota();
+                        self.context.logger.lock().unwrap().error(
                             &format!(
-                                "OTA update of '{}' failed ({error}). Retry scheduled for next request.",
+                                "OTA update of '{}' failed ({error}). Unscheduled; re-schedule explicitly after checking the device state.",
                                 device.name()
                             ),
                             NS,
                         );
                         self.clear_progress_and_remaining(&device);
-                        self.publish_update(&device, "scheduled", None, None, None)
-                            .await;
+                        self.publish_update(&device, "idle", None, None, None).await;
                     }
                 }
                 self.in_progress.lock().unwrap().remove(&ieee);
@@ -830,15 +892,13 @@ impl OtaUpdate {
             if !disable {
                 let interval = self.settings_ota()["update_check_interval"]
                     .as_u64()
-                    .unwrap_or(1440)
-                    .saturating_mul(60_000);
+                    .unwrap_or(1440);
                 let now = zigbee_apiarist::utils::datetime::now_ms();
-                let check = self
-                    .last_checked
-                    .lock()
-                    .unwrap()
-                    .get(&ieee)
-                    .is_none_or(|last| now.saturating_sub(*last) > interval);
+                let check = automatic_check_due(
+                    self.last_checked.lock().unwrap().get(&ieee).copied(),
+                    now,
+                    interval,
+                );
                 if check {
                     self.in_progress.lock().unwrap().insert(ieee.clone());
                     self.last_checked.lock().unwrap().insert(ieee.clone(), now);
@@ -1053,13 +1113,12 @@ impl OtaUpdate {
                         self.publish_response(
                             "bridge/response/device/ota_update/check",
                             &message,
-                            json!({
-                                "id": id,
-                                "update_available": check.available,
-                                "downgrade": downgrade,
-                                "source": check.available_meta.as_ref().map(|meta| meta.url.clone()),
-                                "release_notes": check.available_meta.as_ref().and_then(|meta| meta.release_notes.clone()),
-                            }),
+                            check_response_data(
+                                &id,
+                                check.available,
+                                downgrade,
+                                check.available_meta.as_ref(),
+                            ),
                         )
                         .await;
                     }
@@ -1159,6 +1218,7 @@ impl OtaUpdate {
                         return;
                     }
                 };
+                let announce = self.register_announce_waiter(&ieee);
                 let result = self
                     .run_update(
                         device.clone(),
@@ -1172,6 +1232,21 @@ impl OtaUpdate {
                 drop(update_slot);
                 match result {
                     Ok((from, Some(to))) => {
+                        if let Err(error) = self.wait_for_announce(&ieee, announce).await {
+                            self.clear_progress_and_remaining(&device);
+                            self.publish_update(&device, "idle", None, None, None).await;
+                            self.publish_error(
+                                "bridge/response/device/ota_update/update",
+                                &message,
+                                &format!(
+                                    "OTA transfer of '{}' finished but device did not announce; firmware state is unverified ({error})",
+                                    device.name()
+                                ),
+                            )
+                            .await;
+                            self.in_progress.lock().unwrap().remove(&ieee);
+                            return;
+                        }
                         self.after_successful_update(&device, &to).await;
                         let firmware_to = Self::read_firmware_info(&device).await;
                         self.context.logger.lock().unwrap().info(
@@ -1187,23 +1262,18 @@ impl OtaUpdate {
                         self.publish_response(
                             "bridge/response/device/ota_update/update",
                             &message,
-                            json!({
-                                "id": id,
-                                "from": {
-                                    "file_version": from.file_version,
-                                    "software_build_id": firmware_from.as_ref().and_then(|info| info.get("software_build_id")).cloned().unwrap_or(Value::Null),
-                                    "date_code": firmware_from.as_ref().and_then(|info| info.get("date_code")).cloned().unwrap_or(Value::Null),
-                                },
-                                "to": {
-                                    "file_version": to.file_version,
-                                    "software_build_id": firmware_to.as_ref().and_then(|info| info.get("software_build_id")).cloned().unwrap_or(Value::Null),
-                                    "date_code": firmware_to.as_ref().and_then(|info| info.get("date_code")).cloned().unwrap_or(Value::Null),
-                                },
-                            }),
+                            update_response_data(
+                                &id,
+                                &from,
+                                &to,
+                                firmware_from.as_ref(),
+                                firmware_to.as_ref(),
+                            ),
                         )
                         .await;
                     }
                     Ok((from, None)) => {
+                        self.remove_announce_waiter(&ieee);
                         self.clear_progress_and_remaining(&device);
                         self.publish_update(
                             &device,
@@ -1228,6 +1298,7 @@ impl OtaUpdate {
                         .await;
                     }
                     Err(error) => {
+                        self.remove_announce_waiter(&ieee);
                         self.clear_progress_and_remaining(&device);
                         self.publish_update(&device, "available", None, None, None)
                             .await;
@@ -1304,7 +1375,7 @@ impl OtaUpdate {
                 self.publish_response(
                     "bridge/response/device/ota_update/schedule",
                     &message,
-                    json!({"id": id, "url": source.url}),
+                    schedule_response_data(&id, source.url.as_deref()),
                 )
                 .await;
             }
@@ -1381,9 +1452,7 @@ impl Extension for OtaUpdate {
                         .and_then(|device| device.get("ieeeAddr"))
                         .and_then(Value::as_str)
                     {
-                        if let Some(notify) = this.announce_waiters.lock().unwrap().get(ieee) {
-                            notify.notify_waiters();
-                        }
+                        this.announce_waiters.signal(ieee);
                     }
                 }),
             );
@@ -1431,6 +1500,83 @@ impl Extension for OtaUpdate {
             Ok(())
         })
     }
+}
+
+/// Upstream clears stale OTA progress and a `updating` state at start
+/// (`otaUpdate.ts:60-73`). Extracted so the restart cleanup is testable.
+fn automatic_check_due(last_checked: Option<u64>, now: u64, interval_minutes: u64) -> bool {
+    last_checked
+        .is_none_or(|last| now.saturating_sub(last) > interval_minutes.saturating_mul(60_000))
+}
+
+fn clear_stale_ota_update(value: &mut Value) {
+    let Some(update) = value.get_mut("update").and_then(Value::as_object_mut) else {
+        return;
+    };
+    update.remove("progress");
+    update.remove("remaining");
+    if update.get("state").and_then(Value::as_str) == Some("updating") {
+        update.insert("state".to_owned(), json!("idle"));
+    }
+}
+
+fn check_response_data(
+    id: &str,
+    available: bool,
+    downgrade: bool,
+    meta: Option<&OtaImageMeta>,
+) -> Value {
+    let mut data = serde_json::Map::new();
+    data.insert("id".to_owned(), json!(id));
+    data.insert("update_available".to_owned(), json!(available));
+    data.insert("downgrade".to_owned(), json!(downgrade));
+    if let Some(meta) = meta {
+        data.insert("source".to_owned(), json!(meta.url));
+        if let Some(notes) = &meta.release_notes {
+            data.insert("release_notes".to_owned(), json!(notes));
+        }
+    }
+    Value::Object(data)
+}
+
+fn update_side(version: u32, info: Option<&Value>) -> Value {
+    let mut side = serde_json::Map::new();
+    side.insert("file_version".to_owned(), json!(version));
+    for key in ["software_build_id", "date_code"] {
+        if let Some(value) = info
+            .and_then(|info| info.get(key))
+            .filter(|value| !value.is_null())
+        {
+            side.insert(key.to_owned(), value.clone());
+        }
+    }
+    Value::Object(side)
+}
+
+fn update_response_data(
+    id: &str,
+    from: &OtaCurrentImage,
+    to: &OtaCurrentImage,
+    firmware_from: Option<&Value>,
+    firmware_to: Option<&Value>,
+) -> Value {
+    let mut data = serde_json::Map::new();
+    data.insert("id".to_owned(), json!(id));
+    data.insert(
+        "from".to_owned(),
+        update_side(from.file_version, firmware_from),
+    );
+    data.insert("to".to_owned(), update_side(to.file_version, firmware_to));
+    Value::Object(data)
+}
+
+fn schedule_response_data(id: &str, url: Option<&str>) -> Value {
+    let mut data = serde_json::Map::new();
+    data.insert("id".to_owned(), json!(id));
+    if let Some(url) = url {
+        data.insert("url".to_owned(), json!(url));
+    }
+    Value::Object(data)
 }
 
 /// Upstream `#getEntityPublishPayload` (`otaUpdate.ts:222-256`).
@@ -1560,6 +1706,44 @@ mod tests {
         assert!(decode_hex("zz").is_err());
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn announce_before_wait_is_not_lost() {
+        let waiters = AnnounceWaiters::default();
+        let notify = waiters.register("0x01");
+        waiters.signal("0x01");
+        assert!(waiters
+            .wait("0x01", notify, Duration::from_secs(1))
+            .await
+            .is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn announce_timeout_is_an_error_and_cleans_the_waiter() {
+        let waiters = AnnounceWaiters::default();
+        let notify = waiters.register("0x02");
+        let error = waiters
+            .wait("0x02", notify, Duration::from_millis(10))
+            .await
+            .unwrap_err();
+        assert!(error.contains("did not announce"));
+        assert!(waiters.waiters.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn announce_during_wait_resolves_immediately() {
+        let waiters = Arc::new(AnnounceWaiters::default());
+        let notify = waiters.register("0x03");
+        let signal = waiters.clone();
+        tokio::spawn(async move {
+            tokio::task::yield_now().await;
+            signal.signal("0x03");
+        });
+        assert!(waiters
+            .wait("0x03", notify, Duration::from_secs(1))
+            .await
+            .is_ok());
+    }
+
     #[test]
     fn update_payload_maps_check_and_progress() {
         use zigbee_apiarist::controller::helpers::ota::{
@@ -1626,6 +1810,173 @@ mod tests {
         assert_eq!(idle["state"], "idle");
         assert_eq!(idle["latest_version"], 10);
         assert!(idle.get("progress").is_none());
+    }
+
+    #[test]
+    fn automatic_check_interval_boundaries() {
+        let interval = 1440;
+        let minute = 60_000;
+        assert!(automatic_check_due(None, 10 * minute, interval));
+        assert!(!automatic_check_due(Some(0), interval * minute, interval));
+        assert!(automatic_check_due(
+            Some(0),
+            interval * minute + 1,
+            interval
+        ));
+        assert!(!automatic_check_due(Some(10), 9, interval));
+    }
+
+    #[test]
+    fn restart_cleanup_clears_updating_and_progress() {
+        let mut updating = json!({
+            "temperature": 21,
+            "update": {
+                "state": "updating",
+                "progress": 42,
+                "remaining": 7,
+                "installed_version": 10,
+                "latest_version": 12,
+            },
+        });
+        clear_stale_ota_update(&mut updating);
+        assert_eq!(updating["update"]["state"], "idle");
+        assert!(updating["update"].get("progress").is_none());
+        assert!(updating["update"].get("remaining").is_none());
+        assert_eq!(updating["update"]["installed_version"], 10);
+        assert_eq!(updating["temperature"], 21);
+
+        let mut idle = json!({"update": {"state": "idle", "progress": 1}});
+        clear_stale_ota_update(&mut idle);
+        assert_eq!(idle["update"]["state"], "idle");
+        assert!(idle["update"].get("progress").is_none());
+    }
+
+    #[test]
+    fn mqtt_and_state_payloads_match_pinned_node_oracle() {
+        use serde_json::json;
+        use zigbee_apiarist::controller::helpers::ota::{
+            OtaCheckResult, OtaCurrentImage, OtaImageMeta,
+        };
+
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/ota_payloads.json");
+        let fixture: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let cases = &fixture["cases"];
+        let meta = |version: u32, url: &str, notes: Option<&str>| OtaImageMeta {
+            manufacturer_code: 1,
+            image_type: 2,
+            file_version: version,
+            url: url.to_owned(),
+            sha512: None,
+            model_id: None,
+            manufacturer_name: Vec::new(),
+            min_file_version: None,
+            max_file_version: None,
+            hardware_version_min: None,
+            hardware_version_max: None,
+            ota_header_string: None,
+            force: false,
+            release_notes: notes.map(str::to_owned),
+        };
+        let current = |version: u32| OtaCurrentImage {
+            manufacturer_code: 1,
+            image_type: 2,
+            file_version: version,
+            hardware_version: None,
+        };
+        let initial = json!({
+            "installed_version": 9,
+            "latest_version": 9,
+            "latest_source": null,
+            "latest_release_notes": null,
+        });
+
+        let available = OtaCheckResult {
+            available: true,
+            current: current(10),
+            available_meta: Some(meta(12, "https://x", Some("notes"))),
+        };
+        assert_eq!(
+            build_update_payload(&json!({}), "", Some(&available), None, None),
+            cases["check_available"]["state"]["update"]
+        );
+        let unavailable = OtaCheckResult {
+            available: false,
+            current: current(12),
+            available_meta: Some(meta(12, "https://x", None)),
+        };
+        assert_eq!(
+            build_update_payload(&json!({}), "", Some(&unavailable), None, None),
+            cases["check_unavailable"]["state"]["update"]
+        );
+        let installed = OtaCheckResult {
+            available: false,
+            current: current(12),
+            available_meta: None,
+        };
+        assert_eq!(
+            build_update_payload(&initial, "", Some(&installed), None, None),
+            cases["update_success"]["state"]["update"]
+        );
+        let installed_10 = OtaCheckResult {
+            available: false,
+            current: current(10),
+            available_meta: None,
+        };
+        assert_eq!(
+            build_update_payload(&initial, "", Some(&installed_10), None, None),
+            cases["update_no_image"]["state"]["update"]
+        );
+        assert_eq!(
+            build_update_payload(&initial, "scheduled", None, None, None),
+            cases["schedule_default"]["state"]["update"]
+        );
+        assert_eq!(
+            build_update_payload(&initial, "idle", None, None, None),
+            cases["unschedule"]["state"]["update"]
+        );
+
+        let message = json!({"id": "0x01"});
+        let check_data = check_response_data(
+            "0x01",
+            true,
+            false,
+            Some(&meta(12, "https://x", Some("notes"))),
+        );
+        assert_eq!(
+            crate::util::utils::get_response(&message, check_data, None),
+            cases["check_available"]["response"]["payload"]
+        );
+        let check_data =
+            check_response_data("0x01", false, false, Some(&meta(12, "https://x", None)));
+        assert_eq!(
+            crate::util::utils::get_response(&message, check_data, None),
+            cases["check_unavailable"]["response"]["payload"]
+        );
+        assert_eq!(
+            crate::util::utils::get_response(
+                &message,
+                update_response_data("0x01", &current(10), &current(12), None, None),
+                None,
+            ),
+            cases["update_success"]["response"]["payload"]
+        );
+        assert_eq!(
+            crate::util::utils::get_response(&message, schedule_response_data("0x01", None), None,),
+            cases["schedule_default"]["response"]["payload"]
+        );
+        assert_eq!(
+            crate::util::utils::get_response(
+                &message,
+                schedule_response_data("0x01", Some("https://example.invalid/fw.ota")),
+                None,
+            ),
+            cases["schedule_url"]["response"]["payload"]
+        );
+        assert_eq!(
+            crate::util::utils::get_response(&message, json!({"id": "0x01"}), None,),
+            cases["unschedule"]["response"]["payload"]
+        );
     }
 
     #[test]

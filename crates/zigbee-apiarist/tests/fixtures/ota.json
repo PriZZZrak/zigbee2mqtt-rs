@@ -1,0 +1,926 @@
+{
+  "revision": "zigbee-herdsman 11.2.0 (c1a54e3d)",
+  "generatedBy": "tools/oracle/generate-ota.mjs",
+  "fixtures": [
+    {
+      "name": "zbminir2_v1.0.8.ota",
+      "header": {
+        "otaUpgradeFileIdentifier": 200208670,
+        "otaHeaderVersion": 256,
+        "otaHeaderLength": 56,
+        "otaHeaderFieldControl": 0,
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 4104,
+        "zigbeeStackVersion": 2,
+        "otaHeaderString": "ota-file-test\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "totalImageSize": 277180
+      },
+      "elements": [
+        {
+          "tagId": 0,
+          "length": 277118,
+          "dataSha256": "1f3cf9b56852756e1ea74c24d35394c3a0fcbe190f44c229b54b73cddbe39ed0"
+        }
+      ],
+      "rawLength": 277180
+    },
+    {
+      "name": "manuf-tags-tradfri-cv-cct-unified_release_prod_v587757105_33e34452-9267-4665-bc5a-844c8f61f063.ota",
+      "header": {
+        "otaUpgradeFileIdentifier": 200208670,
+        "otaHeaderVersion": 256,
+        "otaHeaderLength": 56,
+        "otaHeaderFieldControl": 0,
+        "manufacturerCode": 4476,
+        "imageType": 16902,
+        "fileVersion": 587757105,
+        "zigbeeStackVersion": 2,
+        "otaHeaderString": "GBL GBL_tradfri_cv_cct_unified\u0000\u0000",
+        "totalImageSize": 215884
+      },
+      "elements": [
+        {
+          "tagId": 0,
+          "length": 204576,
+          "dataSha256": "3b5f0ff147dc33a0fc1f192aacb1af9d19e9b63640085726ac687eaa7e02e703"
+        },
+        {
+          "tagId": 65471,
+          "length": 64,
+          "dataSha256": "442b9a4bff2c03b48263469dc5d9150b8730fe9b99d06f7a0556076150969588"
+        },
+        {
+          "tagId": 65470,
+          "length": 11170,
+          "dataSha256": "aeef491ac2df3258a4887434aefbc4eac69fc88364edca14b9c086a94fe4f91f"
+        }
+      ],
+      "rawLength": 215884
+    },
+    {
+      "name": "padded-tretakt_smart_plug_soc-0x1100-2.4.25-prod.ota.ota.signed",
+      "header": {
+        "otaUpgradeFileIdentifier": 200208670,
+        "otaHeaderVersion": 256,
+        "otaHeaderLength": 56,
+        "otaHeaderFieldControl": 0,
+        "manufacturerCode": 4476,
+        "imageType": 4352,
+        "fileVersion": 33816613,
+        "zigbeeStackVersion": 2,
+        "otaHeaderString": "GBL tretakt_smart_plug_soc\u0000\u0000\u0000\u0000\u0000\u0000",
+        "totalImageSize": 280318
+      },
+      "elements": [
+        {
+          "tagId": 0,
+          "length": 280256,
+          "dataSha256": "2c446e0254ccbbe45b348bc14e8401182945bfe482bdf519e523c59f1eaca3dd"
+        }
+      ],
+      "rawLength": 280318
+    },
+    {
+      "name": "telink-aes-A60_RGBW_T-0x00B6-0x03483712-MF_DIS.OTA",
+      "header": {
+        "otaUpgradeFileIdentifier": 200208670,
+        "otaHeaderVersion": 256,
+        "otaHeaderLength": 56,
+        "otaHeaderFieldControl": 0,
+        "manufacturerCode": 4489,
+        "imageType": 182,
+        "fileVersion": 55064338,
+        "zigbeeStackVersion": 2,
+        "otaHeaderString": "Telink OTA Sample Usage\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "totalImageSize": 256224
+      },
+      "elements": [
+        {
+          "tagId": 61440,
+          "length": 256160,
+          "dataSha256": "6c2e9aed2b405708d8d254aae3993c5187155e52cdc6031bb4c3914a4b56707c"
+        }
+      ],
+      "rawLength": 256224
+    }
+  ],
+  "blocks": [
+    {
+      "name": "default-offset-0",
+      "fileOffset": 0,
+      "maximumDataSize": 50,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 50,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d746573740000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "name": "default-offset-50",
+      "fileOffset": 50,
+      "maximumDataSize": 50,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 50,
+          "dataSize": 50,
+          "dataHex": "0000bc3a040000007e3a0400eb17a603080000000000000301010000fa0606fa10000000e2390400faf121a41755b066f920"
+        }
+      ]
+    },
+    {
+      "name": "short-tail",
+      "fileOffset": 277170,
+      "maximumDataSize": 50,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 277170,
+          "dataSize": 10,
+          "dataHex": "04fc0400000066b58fe3"
+        }
+      ]
+    },
+    {
+      "name": "insta-40",
+      "manufacturerCode": 4474,
+      "fileOffset": 0,
+      "maximumDataSize": 64,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4474,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 40,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d7465737400000000000000"
+        }
+      ]
+    },
+    {
+      "name": "dresden-40",
+      "manufacturerCode": 4405,
+      "fileOffset": 0,
+      "maximumDataSize": 64,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4405,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 40,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d7465737400000000000000"
+        }
+      ]
+    },
+    {
+      "name": "legrand-reset-hack",
+      "manufacturerCode": 4129,
+      "fileOffset": 50,
+      "maximumDataSize": 12,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4129,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 78,
+          "dataSize": 64,
+          "dataHex": "fa0606fa10000000e2390400faf121a41755b066f92016d2f90707f9240000008983445dceecdc1f1921a059afea079498fde22362731d0f38428b107d811b48"
+        }
+      ]
+    },
+    {
+      "name": "legrand-max-size",
+      "manufacturerCode": 4129,
+      "fileOffset": 0,
+      "maximumDataSize": 64,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4129,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 64,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d7465737400000000000000000000000000000000000000bc3a040000007e3a0400eb17"
+        }
+      ]
+    },
+    {
+      "name": "bosch-default",
+      "manufacturerCode": 4617,
+      "fileOffset": 0,
+      "maximumDataSize": 50,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4617,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 50,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d746573740000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "name": "coolkit-default",
+      "manufacturerCode": 4742,
+      "fileOffset": 0,
+      "maximumDataSize": 50,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 50,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d746573740000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "name": "max-12",
+      "fileOffset": 0,
+      "maximumDataSize": 12,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 12,
+          "dataHex": "1ef1ee0b0001380000008612"
+        }
+      ]
+    },
+    {
+      "name": "max-0",
+      "fileOffset": 0,
+      "maximumDataSize": 0,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 0,
+          "dataHex": ""
+        }
+      ]
+    },
+    {
+      "name": "base-40",
+      "fileOffset": 0,
+      "maximumDataSize": 100,
+      "baseSize": 40,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 40,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d7465737400000000000000"
+        }
+      ]
+    },
+    {
+      "name": "page-120",
+      "fileOffset": 0,
+      "maximumDataSize": 50,
+      "pageSize": 120,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 50,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d746573740000000000000000000000000000000000"
+        },
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 50,
+          "dataSize": 50,
+          "dataHex": "0000bc3a040000007e3a0400eb17a603080000000000000301010000fa0606fa10000000e2390400faf121a41755b066f920"
+        },
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 100,
+          "dataSize": 20,
+          "dataHex": "16d2f90707f9240000008983445dceecdc1f1921"
+        }
+      ]
+    },
+    {
+      "name": "page-30",
+      "fileOffset": 0,
+      "maximumDataSize": 50,
+      "pageSize": 30,
+      "responses": [
+        {
+          "command": "imageBlockResponse",
+          "status": 0,
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4104,
+          "fileOffset": 0,
+          "dataSize": 30,
+          "dataHex": "1ef1ee0b000138000000861208000810000002006f74612d66696c652d74"
+        }
+      ]
+    }
+  ],
+  "matching": [
+    {
+      "name": "upgrade-available",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      }
+    },
+    {
+      "name": "same-version-not-available",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 10,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": false,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      }
+    },
+    {
+      "name": "downgrade",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 12,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "downgrade": true,
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 12,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      }
+    },
+    {
+      "name": "model-mismatch",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "OTHER",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": false,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": null
+      }
+    },
+    {
+      "name": "manufacturer-mismatch",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Other"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": false,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": null
+      }
+    },
+    {
+      "name": "extra-model-override",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "EXTRA",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "extraMetas": {
+        "modelId": "EXTRA"
+      },
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "EXTRA",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base"
+        }
+      }
+    },
+    {
+      "name": "extra-manufacturer-override",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Extra"
+          ],
+          "releaseNotes": "base"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "extraMetas": {
+        "manufacturerName": "Extra"
+      },
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Extra"
+          ],
+          "releaseNotes": "base"
+        }
+      }
+    },
+    {
+      "name": "hardware-min-extra",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "hardwareVersionMin": 2
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "extraMetas": {
+        "hardwareVersionMin": 2
+      },
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "hardwareVersionMin": 2
+        }
+      }
+    },
+    {
+      "name": "hardware-min-reject",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "hardwareVersionMin": 2
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": false,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": null
+      }
+    },
+    {
+      "name": "header-string-mismatch",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "otaHeaderString": "other"
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 1,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "extraMetas": {
+        "otaHeaderString": "expected"
+      },
+      "expected": {
+        "available": false,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 1,
+          "hardwareVersion": 1
+        },
+        "availableMeta": null
+      }
+    },
+    {
+      "name": "file-version-window",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "minFileVersion": 2,
+          "maxFileVersion": 5
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 4,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 4,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "minFileVersion": 2,
+          "maxFileVersion": 5
+        }
+      }
+    },
+    {
+      "name": "file-version-window-reject",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "minFileVersion": 2,
+          "maxFileVersion": 5
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 6,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": false,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 6,
+          "hardwareVersion": 1
+        },
+        "availableMeta": null
+      }
+    },
+    {
+      "name": "force-equal-version",
+      "index": [
+        {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "force": true
+        }
+      ],
+      "current": {
+        "manufacturerCode": 4742,
+        "imageType": 8,
+        "fileVersion": 10,
+        "hardwareVersion": 1
+      },
+      "modelID": "TEST",
+      "manufacturerName": "Test",
+      "expected": {
+        "available": true,
+        "current": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "hardwareVersion": 1
+        },
+        "availableMeta": {
+          "manufacturerCode": 4742,
+          "imageType": 8,
+          "fileVersion": 10,
+          "url": "https://example.invalid/base.ota",
+          "modelId": "TEST",
+          "manufacturerName": [
+            "Test"
+          ],
+          "releaseNotes": "base",
+          "force": true
+        }
+      }
+    }
+  ]
+}

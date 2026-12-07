@@ -271,7 +271,8 @@ impl OtaImage {
         self.header.total_image_size
     }
 
-    fn read_block(&self, offset: u32, length: u32) -> Result<Vec<u8>, String> {
+    /// Read a byte range from the backing memory or open file handle.
+    pub fn read_block(&self, offset: u32, length: u32) -> Result<Vec<u8>, String> {
         self.firmware.read_range(offset as u64, length as u64)
     }
 }
@@ -687,8 +688,7 @@ pub fn build_image_block_payload(
         .ok_or_else(|| "OTA request lacks 'fileOffset'".to_owned())?;
     let maximum_data_size = request_payload
         .get("maximumDataSize")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
+        .and_then(Value::as_u64);
 
     let mut data_size = base_data_size;
     if manufacturer_code == MANUFACTURER_INSTA_GMBH
@@ -697,9 +697,10 @@ pub fn build_image_block_payload(
         data_size = 40;
     }
     if manufacturer_code == MANUFACTURER_LEGRAND_GROUP {
-        data_size = maximum_data_size;
+        data_size = maximum_data_size.unwrap_or(0);
     }
-    if maximum_data_size > 0 {
+    if let Some(maximum_data_size) = maximum_data_size {
+        // Upstream applies `Math.min` for any finite value, including zero.
         data_size = data_size.min(maximum_data_size);
     }
 
@@ -707,7 +708,7 @@ pub fn build_image_block_payload(
     // Hack for https://github.com/Koenkk/zigbee-OTA/issues/328.
     if manufacturer_code == MANUFACTURER_LEGRAND_GROUP
         && file_offset == 50
-        && maximum_data_size == 12
+        && maximum_data_size == Some(12)
     {
         start = 78;
         data_size = 64;
