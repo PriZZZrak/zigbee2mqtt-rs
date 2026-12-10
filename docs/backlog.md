@@ -77,6 +77,19 @@
 - **Revisit only if:** repeated/long stalls are measured outside manual pairing,
   or pairing becomes frequent enough to affect SLA. Then evaluate a scheduler
   priority for prepare jobs, not a second realm.
+- **Status 2026-12-11 (not closed):** the *full-interview* variant was fixed
+  separately by the bridge-owned interview lane (`16cc6e9`); the 2026-12-06 live
+  P0 acceptance showed 21 ms p50/p95 for other reports during a
+  converter-triggered `device.interview(true)`. Pairing prepare still runs
+  through `ConverterDispatcher::pair_device` →
+  `prepare_with_locator`/`prepare_with_sources` → `dispatch`, i.e. as a job on
+  the single QuickJS worker (`dispatcher.rs:945-991`, `600-652`); the module
+  download is now materialized on a blocking thread before that job, and the
+  host probe (`lazy_bridge_probe --mode impact --pair-delay-ms 120`) measured a
+  0.486 ms max, but the exact manual-pairing scenario has not been re-measured
+  on Routerich since the interview-lane change. Next release: run that
+  on-router measurement; close PERF-001 with evidence if the stall is small, or
+  move prepare to a bridge-owned lane/priority if not.
 
 ## ZCL-001 — handled parse failures are recorded as panics (low priority)
 
