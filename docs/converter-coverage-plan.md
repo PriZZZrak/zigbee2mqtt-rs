@@ -241,10 +241,11 @@ Authorized maintenance window, production Routerich.
   backpressure, no new failed jobs, no panic.
 - Temporary converter, diagnostics control and interview env were removed.
   Production ran `0.1.0-rc22-r6` / `0ec0e7ce` for the P0 acceptance; the
-  current deployment is `0.1.0-rc22-r7` / `09659e3` (2026-12-10 memory-guard
-  build), online, all six devices successful. Evidence:
-  `backups/20261206-p0-live/RESULTS.md` and
-  `backups/20261210-deploy-guard/README.md`.
+  current deployment is `0.1.1` / `876eac3` (2026-12-10 feed package
+  `0.1.1-r1`), online, all six devices successful. Evidence:
+  `backups/20261206-p0-live/RESULTS.md`,
+  `backups/20261210-deploy-guard/README.md` and
+  `docs/release-plan-0.1.1.md`.
 - Two defects found by the live run were fixed before acceptance:
   the job budget now restarts after a host result, and the interview timeout is
   plumbed through the service with a derived host deadline.

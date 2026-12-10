@@ -11,9 +11,10 @@ affects the task, ask before implementing that part.
   tooling only; it is never a sidecar or fallback for Rust.
 - Production migration was **executed on 2026-12-02**: Node.js packages and
   `/opt/zigbee2mqtt` are removed and Routerich runs `zigbee2mqtt-rs` only.
-  Production currently runs `0.1.0-rc22-r7` (commit `09659e3`), deployed on
-  2026-12-10 with the bounded frontend/test-transcript changes, 192 MiB address
-  space cap, 32 MiB JS heap and memory guard; the previous package is backed up
+  Production currently runs `0.1.1` (commit `876eac3`), deployed on 2026-12-10
+  from the signed feed package `0.1.1-r1` (tag `v0.1.1`) with the bounded
+  frontend/test-transcript changes, 192 MiB address space cap, 32 MiB JS heap
+  and memory guard; the previous `0.1.0-rc22-r7` package remains backed up
   under `backups/20261210-deploy-guard/`. The live P0 converter-triggered
   interview acceptance passed on 2026-12-06. The earlier HIL-2 rollback is
   historical. See [HIL readiness](docs/hil-readiness.md) and

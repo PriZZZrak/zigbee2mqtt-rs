@@ -1,17 +1,17 @@
 # Release plan — 0.1.1 (2026-12-10)
 
-Status: **0.1.1 release in preparation; code and evidence are the candidate
-already deployed as 0.1.0-rc22-r7, re-versioned by operator decision**.
+Status: **0.1.1 released and deployed to production on 2026-12-10**; telemetry
+watch continues after the alignment restart.
 
 ## Candidate identity
 
 | Item | Value |
 |---|---|
-| Bridge package (production) | `0.1.0-rc22-r7` |
-| Code commit (embedded in production) | `09659e3` |
-| Release candidate commit | `c6034d6` (no-external skip, test timeout, hermetic TLS test temp dirs, corrected test waits, lazy-dispatch serialization, timezone cache reset; production behavior unchanged) |
+| Bridge package (production) | `0.1.1-r1` (aligned 2026-12-10 23:10 UTC+4) |
+| Code commit (embedded in production) | `876eac3` |
+| Release commit | `876eac3` (0.1.1 version bump and feed pruning on top of the tested candidate `c6034d6`) |
 | Docs/status commits | `49851ba`, `6ba271e` |
-| Source tag to create | `v0.1.1` |
+| Source tag | `v0.1.1` (created 2026-12-10) |
 | CI package version (tag-driven) | `0.1.1-r1` (Makefile `PKG_RELEASE=1`) |
 | Bridge `bridge/info.version` | `0.1.1` (`CARGO_PKG_VERSION`) |
 | Production ipk sha256 | `ba130b8fee21a482e164c84de5a6963fc7b807293973330175c8fb1443186e78` |
@@ -208,10 +208,56 @@ numbering, so the tag and feed entry are not part of the release. The artifact
 hashes remain in the CI log and in `backups/20261210-release-rc22-r7/superseded/`
 for audit only.
 
-## Tag and CI — 0.1.1
+## Tag and CI — 0.1.1 (2026-12-10 18:48 UTC)
 
-Pending: tag creation and workflow result are recorded here after the release
-commit is pushed.
+- Annotated tag **`v0.1.1`** pushed at release commit `876eac3` (tag object
+  `1a6eb791`); the withdrawn `v0.1.0-rc22-r7` tag was deleted from `origin`.
+- Package workflow `zigbee2mqtt-rs package` run `48620470832`: **success**;
+  bilingual-README and observability workflows for `main`: **success**; GitHub
+  Pages deployment completed.
+- Feed: `0.1.1-r1` published; the superseded `0.1.0-rc22-r7-r1` entry and files
+  are absent from the re-signed `Packages` (checked via the `gh-pages` branch
+  and the public URL once the Pages cache refreshed).
+  - ipk 8,804,293 bytes,
+    sha256 `a6ee50e2349c507c7c87f6577ac7d0c79d15f3f733bc1a15f3737b44d6397030`;
+  - source archive 40,362,570 bytes,
+    sha256 `5c0d777cf133d382d14d038b935f3b2ed92598bd8852ed2fa32c546a7aef0782`,
+    `GIT_COMMIT` `876eac3`;
+  - packaged binary sha256
+    `6369ad433efed8397b7ffe6be381d8e150f604ccd07ca1f21976a126f567965a`.
+- CI ipk verified against `.meta`/feed: control `0.1.1-r1`,
+  aarch64 static ELF, pinned manifest identity
+  (`z2hc-26.125.0-zh-11.2.0-abi1`, ABI 1, GitHub Release retrieval),
+  byte-identical `index.z2idx1`/`graph.json`, no `dist/devices`, init and
+  `mode`/`diagnostics.env` present, `SOURCE.txt` matching the source archive,
+  206 vendored crates and no unlicensed fixture, 192 MiB cap.
+- Evidence copies: `backups/20261210-release-0.1.1/`; the withdrawn rc22
+  artifacts are under `backups/20261210-release-rc22-r7/superseded/`.
+
+## Production alignment (2026-12-10 23:10 UTC+4)
+
+Operator-authorized install of the CI package:
+
+- Uploaded `zigbee2mqtt-rs_0.1.1-r1_aarch64_cortex-a53.ipk`, verified sha256
+  `a6ee50e2…` on the router. The rollback `0.1.0-rc22-r7` ipk was already in
+  `/tmp` and `backups/20261210-deploy-guard/out/`.
+- Stopped the old process (PID 30570), waited for `/dev/ttyUSB0` release, ran
+  `opkg install`: exit 0, `0.1.0-rc22-r7` → `0.1.1-r1`. The operator-modified
+  `/etc/zigbee2mqtt-rs/diagnostics.env` was kept (opkg wrote
+  `.env-opkg`, removed after verification); `configuration.yaml` sha256
+  `53a0acde…` unchanged; init script unchanged
+  (`c7fc7f4e…`).
+- Started the service; PID 7518, `bridge/state=online`,
+  `bridge/info` version `0.1.1`, commit `876eac36`, coordinator ZStack3x0,
+  5 devices + coordinator interviewed, `Max address space=201326592`.
+- Baseline VmSize 65.9 MB / RSS 43.6 MB / heap 5.8 MB; telemetry session
+  `z2m-7518-1796929767109`; `memory_guard` events 0. Diagnostics show
+  `hvacThermostat`, `haElectricalMeasurement` and Tuya frames decoded, with
+  state publishes to both thermostats, the temperature sensor and the two
+  unnamed devices.
+- Rollback if needed: stop, `opkg install` the rc22-r7 ipk from `/tmp`,
+  start; the verified rc22-r6 snapshot remains in
+  `backups/20261210-deploy-guard/current/`.
 
 ## Release steps
 
