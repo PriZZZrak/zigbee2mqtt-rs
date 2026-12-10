@@ -234,11 +234,17 @@ Memory/stability maintenance release.
 - Added a memory guard: converter-worker restart at the soft threshold, graceful
   process restart before the hard cap, with lifecycle telemetry.
 - Telemetry collector: session-count retention; cleaned duplicate sessions.
+- Converter startup no longer resolves an empty external-converter path, which
+  could report a spurious `path is outside the converter sandbox` error on
+  installations without external modules.
 
 ## Evidence
 - Production post-deploy baseline: VmSize 66.3 MB / RSS 43.9 MB (old 86.7/60).
 - 192 MiB limit verified; uncompressed Windfront main JS now HTTP 200.
-- 2 h / 3 h telemetry results: <fill from gate>.
+- 2 h: VmSize 66.3 → 89.2 MB, RSS 43.9 → 63.6 MB (+22.9 MB, 0.19 MB/min).
+- 3 h: VmSize 94.4 MB, RSS 68.0 MB (+28.1 MB, 0.15 MB/min), JS heap ~9.5 MB.
+- Same process/session for 3.1 h, zero memory-guard events, no restarts,
+  bridge online, 5 devices + coordinator with live reports.
 - No new HIL; last hardware P0 acceptance 2026-12-06 on rc22-r6.
 
 ## Known limits
