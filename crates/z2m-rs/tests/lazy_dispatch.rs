@@ -8,6 +8,7 @@ use serde_json::json;
 use zigbee_apiarist::controller::database::{Database, DeviceType};
 use zigbee_apiarist::controller::model::device::{Device as ZhDevice, InterviewState};
 use zigbee_apiarist::controller::model::entity::inject_database;
+use zigbee_apiarist::controller::model::test_support::serial;
 
 use z2m_rs::converter::{ConverterDispatcher, DispatcherConfig};
 use zigbee_converters::{ConvertData, ConvertMeta};
@@ -32,6 +33,7 @@ fn database(path: &Path) {
 }
 #[tokio::test]
 async fn lazy_dispatcher_materializes_only_paired_module_and_prepares() {
+    let _guard = serial();
     let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
         return;
     };
@@ -140,6 +142,7 @@ async fn lazy_dispatcher_materializes_only_paired_module_and_prepares() {
 
 #[tokio::test]
 async fn external_lytko_still_prepares_when_lazy_artifact_has_no_definition() {
+    let _guard = serial();
     let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
         return;
     };
@@ -265,6 +268,7 @@ async fn external_lytko_still_prepares_when_lazy_artifact_has_no_definition() {
 /// external metadata cache collision.
 #[tokio::test]
 async fn hil_profile_selects_exact_definitions_for_all_devices() {
+    let _guard = serial();
     let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
         return;
     };
@@ -357,6 +361,7 @@ async fn hil_profile_selects_exact_definitions_for_all_devices() {
 /// fails every `/l1/set/...` command with "has no endpoint 'l1'".
 #[tokio::test]
 async fn external_endpoint_function_survives_metadata_preparation() {
+    let _guard = serial();
     let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
         return;
     };
