@@ -476,14 +476,20 @@ async fn elapsed_is_added_from_the_second_message_onwards() {
     }));
     register_on_off_converter(&harness.zigbee);
 
-    for _ in 0..2 {
-        harness
-            .event_bus
-            .lock()
-            .unwrap()
-            .emit_device_message(message("genOnOff", json!({"onOff": 1})));
-        tokio::time::sleep(Duration::from_millis(60)).await;
-    }
+    harness
+        .event_bus
+        .lock()
+        .unwrap()
+        .emit_device_message(message("genOnOff", json!({"onOff": 1})));
+    wait_for_publishes(&harness.recorded, 1).await;
+    // Wait for the first publish before spacing the messages, so a slow
+    // database write cannot collapse both timestamps into one millisecond.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    harness
+        .event_bus
+        .lock()
+        .unwrap()
+        .emit_device_message(message("genOnOff", json!({"onOff": 1})));
     wait_for_publishes(&harness.recorded, 2).await;
 
     let recorded = harness.recorded.lock().unwrap();

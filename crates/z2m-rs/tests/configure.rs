@@ -852,6 +852,15 @@ async fn force_configures_after_failed_attempts() {
         emit_interview(&harness);
         tokio::time::sleep(Duration::from_millis(60)).await;
     }
+    // Interviews are handled asynchronously; wait for the automatic attempts
+    // instead of asserting immediately after a fixed sleep.
+    for _ in 0..100 {
+        if calls.lock().unwrap().len() >= 3 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(
         calls.lock().unwrap().len(),
         3,
