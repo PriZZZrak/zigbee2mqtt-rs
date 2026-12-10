@@ -188,6 +188,13 @@ Recommended sequence:
 The second restart is recommended for exact provenance. It does not change
 Zigbee configuration/data; the existing rollback bundle remains valid.
 
+## Tag and CI (2026-12-10 16:28 UTC)
+
+- Annotated tag **`v0.1.0-rc22-r7`** created and pushed at release commit
+  `965ee4d` (tag object `83ccad53`); `main` was pushed up to the same commit.
+- Tag workflow `zigbee2mqtt-rs package` run `48593093107` started; the
+  bilingual-README and observability workflows also started for `main`.
+
 ## Release steps
 
 ### A. Freeze and final checks
