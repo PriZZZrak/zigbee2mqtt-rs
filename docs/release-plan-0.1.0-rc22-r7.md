@@ -192,8 +192,29 @@ Zigbee configuration/data; the existing rollback bundle remains valid.
 
 - Annotated tag **`v0.1.0-rc22-r7`** created and pushed at release commit
   `965ee4d` (tag object `83ccad53`); `main` was pushed up to the same commit.
-- Tag workflow `zigbee2mqtt-rs package` run `48593093107` started; the
-  bilingual-README and observability workflows also started for `main`.
+- Tag workflow `zigbee2mqtt-rs package` run `48593093107`: **success** in
+  7m 34s (only a Node 20 actions deprecation warning); bilingual-README and
+  observability workflows for `main`: **success**.
+- Published feed entry `0.1.0-rc22-r7-r1`, signed `Packages`/`Packages.sig`:
+  - ipk 8,801,825 bytes,
+    sha256 `479b28c52aad4ae55be7c88bbfedae471c83a12b8b61b86781fa33b38563ac7c`;
+  - source archive 40,389,923 bytes,
+    sha256 `b5b335ab54d6f456866355e74d2ec6852c0687e1897f43bdfabf37a1df4b3609`,
+    `GIT_COMMIT` `965ee4d`;
+  - packaged binary sha256
+    `49e01e496fd857d6000497268737d3aa3f07a188e01898eebc6d1facbb375756`.
+- Downloaded CI ipk verified against its `.meta`/feed stanza; payload has the
+  pinned manifest identity (`z2hc-26.125.0-zh-11.2.0-abi1`, ABI 1, GitHub
+  Release retrieval), byte-identical `index.z2idx1`/`graph.json`, no
+  `dist/devices`, `SOURCE.txt` matching the source archive, init/mode present,
+  aarch64 static ELF and the 192 MiB cap.
+- The local verification ipk above uses the repository test artifact
+  (`artifactId` `dev-local`, `example.invalid` retrieval); it is evidence for
+  the packaging path only and is not published. The CI ipk is authoritative.
+- Evidence copies: `backups/20261210-release-rc22-r7/` (ipk, `.meta`, source
+  archive, `SHA256SUMS`, release notes). Local `usign` is not installed, so the
+  detached feed signature was not re-verified here; the router's `opkg` check
+  against `public.key` remains the trust path.
 
 ## Release steps
 
