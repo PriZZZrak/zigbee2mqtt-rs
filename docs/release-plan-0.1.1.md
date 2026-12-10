@@ -157,7 +157,9 @@ All must be green before creating the tag:
 9. **CI tag workflow** success: signed `Packages`/`Packages.gz`/`Packages.sig`,
    `*.ipk`, `*.meta`, `*.source.tar.gz`; feed fast-forward only.
 10. **Release assets** uploaded and checksums recorded; no overwrite of an
-    existing release/tag.
+    existing release/tag. **Done**: GitHub Release `v0.1.1` carries the ipk,
+    `.meta`, source archive and `SHA256SUMS`; checksum re-verified from the
+    download URL.
 
 ## Local package verification (2026-12-10)
 
@@ -233,6 +235,11 @@ for audit only.
   206 vendored crates and no unlicensed fixture, 192 MiB cap.
 - Evidence copies: `backups/20261210-release-0.1.1/`; the withdrawn rc22
   artifacts are under `backups/20261210-release-rc22-r7/superseded/`.
+- GitHub Release **`v0.1.1`** published:
+  <https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/tag/v0.1.1> with the
+  ipk (8,804,293 bytes), `.ipk.meta`, source archive (40,362,570 bytes) and
+  `SHA256SUMS`; a fresh download of the ipk matches
+  `a6ee50e2…`. The release is marked latest and not a prerelease.
 
 ## Production alignment (2026-12-10 23:10 UTC+4)
 
@@ -385,8 +392,8 @@ Memory/stability maintenance release.
   safety net, not proof that the underlying growth is fixed.
 - The CI package is `0.1.1-r1`; production is aligned to it in the same
   authorized window after the tag workflow succeeds.
-- GitHub Release publication still needs an operator token or manual upload;
-  the signed feed is already the install path.
+- GitHub Release and the signed feed are published; keep the `0.1.1-r1` feed
+  entry and the release assets in sync if either is ever re-uploaded.
 - The public feed and GitHub Release are separate actions; the workflow updates
   the feed but does not create the GitHub Release.
 - Several other integration tests still build temp paths from pid+timestamp.
