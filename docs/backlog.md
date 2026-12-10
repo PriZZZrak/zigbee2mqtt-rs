@@ -1,5 +1,67 @@
 # Backlog
 
+## RT-001 — reuse the runtime generation when nothing changed (next release)
+
+- **Observed (2026-12-11, Routerich `0.1.1-r1`):** every service start builds a
+  new immutable runtime generation
+  `state/runtime/generations/gen-<pid>-<sequence>` and rewrites
+  `state/runtime/active.json` with `fsync`, even when the package artifact, ABI,
+  engine, device database, cache and loaded module set are unchanged. One
+  previous generation is kept for shutdown safety, so the steady state is two
+  directories (`gen-30570-1` 2.8 MB + `gen-7518-1` 2.6 MB in the snapshot).
+  Code: `converter-artifact/src/lazy.rs:235-315` (`materialize_runtime_package`),
+  called unconditionally from `converter/dispatcher.rs:166-169`; runtime base
+  from `Z2M_CONVERTER_RUNTIME_DIR` (`/etc/zigbee2mqtt-rs/state/runtime`).
+  Evidence: `backups/20261211-etc-zigbee2mqtt-rs/README.md`.
+- **Decision (2026-12-11):** planned for the next release. Reuse the existing
+  generation instead of writing a new one when its inputs are unchanged. This is
+  an optimization, not a correctness fix: the current design is crash-consistent
+  and bounded.
+- **Design:**
+  - Write a `runtime.json` marker inside the generation before the staging
+    rename with: marker format version, package `artifactId`, host ABI, engine
+    and engine version, `zclCatalogSha256`, and the sorted list of loaded module
+    ids with their manifest SHA-256. The marker is immutable like the
+    generation.
+  - On `start_lazy`, compute the same key from the artifact manifest, the cache
+    active generation and the startup report. If `active.json` points to a
+    generation whose marker matches, verify the referenced `index.js`,
+    `models-index.json`, `converters/*.js`, `lib/**/*.js` and
+    `devices/<id>.js` exist and match the recorded sizes, then reuse it: no
+    staging directory, no new generation, no `active.json` write.
+  - Any missing marker, missing file, size mismatch, corrupt JSON, cache
+    generation change or network fetch of a new module falls back to the
+    existing `materialize_runtime_package` path.
+  - A reused generation may come from a previous PID; that is safe because
+    generations are immutable. Keep the creator PID in the marker for
+    diagnostics.
+  - Reuse does not prune. Keep the current "active + previous" rule for
+    materialization; pruning stale generations after a safe worker stop stays a
+    separate change.
+  - Do not hash every file on the hot path: read the marker and `stat` sizes;
+    hash only on mismatch or when the marker is absent, then rebuild.
+- **Invariants:** no write into an existing generation; `active.json` remains an
+  atomic tmp+fsync+rename pointer; a crash before the pointer write leaves the
+  old active generation and a staging directory that the next run removes; a
+  reused generation never contains a module that is not in the current cache
+  active generation.
+- **Tests:** unchanged restart creates no new directory and leaves
+  `active.json` byte-identical; package/ABI/engine/module-set change rebuilds;
+  deleted or resized file rebuilds; corrupt marker rebuilds; interrupted
+  materialization recovers; cross-device hardlink fallback; reuse of a
+  generation from an earlier PID.
+- **Measurement on the target:** bytes written and start latency for a warm
+  restart before/after, generation count over several restarts, no RSS or
+  converter-load regression.
+- **Acceptance:** two consecutive restarts with no changes leave one generation,
+  an unchanged `active.json` and clean telemetry; a package or module change
+  still produces a new generation; `RUST_TEST_THREADS=1 cargo test --workspace`
+  and the external-converter suite pass; evidence recorded under `backups/`.
+- **Risks:** the marker can go stale if the cache active generation is pruned or
+  replaced independently — the cache `active.json` module hashes are part of
+  the key; external tampering with hardlinked files is detected only by the
+  size check unless a full-hash mode is added.
+
 ## PERF-001 — report delay during manual pairing (low priority)
 
 - **Observed:** one report can wait up to ~0.94 s while `prepareDefinition` of a
