@@ -56,7 +56,7 @@ Not included / not claimed:
 | Targeted tests | pass | converter-runtime, z2m lib, controller, frontend; details below |
 | Test isolation | fixed for TLS tests | `https_fetcher` used pid+timestamp temp dirs; parallel tests could collide and present one cert while trusting another (`BadSignature`). Now pid+atomic counter (7/7). Other test binaries still use pid+timestamp paths; no failure observed there, follow-up note under open risks |
 | Timing margins | fixed | consecutive gate runs exposed three timing flakes, each fixed on the test side: `https_fetcher` temp-dir collision (`4a41c23`), `bind` waited 1200 ms for a 1000 ms debounced poll (`2c538f8`), and `receive` emitted messages 60 ms apart so a slow database write collapsed the `elapsed` timestamps (`54273e2`). `receive` is now 10/10 and `bind` 10/10. The same commit waits for the three automatic `configure` attempts before asserting the count. A fourth gate run hit `lazy_dispatch` tests sharing the process-wide injected database under parallel threads (CI already runs that target with `--test-threads=1`); those tests now take the `serial()` guard (`36e8d64`, 10/10 at 8 threads and 4/4 at 1). Serialized runs also exposed `logger_timestamp` pinning `TZ=UTC` after libc had cached the zone; it now calls `tzset` (`c6034d6`). No product behavior changed |
-| Full `cargo test --workspace` | **rerun in progress** | first hermetic run with `target/converter-artifact` exposed three test-side issues: a wrong-artifact `CONVERTER_ARTIFACT_DIR`, `converter_bridge` prepare/timeout failures and `https_fetcher` `BadSignature` flakes. The two `prepare_external`/timeout causes are fixed (`68c1c15`, `eac0ad1`); the TLS flake came from pid+timestamp temp dirs colliding between parallel tests, fixed by `4a41c23` (7/7 standalone). Final rerun is the gate |
+| Full `cargo test --workspace` | **pass** | `RUST_TEST_THREADS=1 CONVERTER_ARTIFACT_DIR=... cargo test --workspace` completed every target and the workspace doc-tests with no failure. Earlier runs exposed one product-side converter bug and five test-harness flakes, all fixed: wrong-artifact `CONVERTER_ARTIFACT_DIR`, `converter_bridge` prepare/timeout (`68c1c15`, `eac0ad1`), TLS temp-dir collision (`4a41c23`), debounced poll margin (`2c538f8`), `elapsed`/configure timing (`54273e2`), lazy-dispatch shared database (`36e8d64`), cached timezone (`c6034d6`) |
 | Clippy | pass for changed crates | `-p z2m-rs -p converter-runtime --all-targets`: no errors, pre-existing test warnings only; full workspace re-run in gate |
 | Formatting | **pre-existing drift** | `cargo fmt --check` reports unrelated old files; do not run a global fmt in this release (avoids churn); changed files are formatted manually |
 | README sync | pass | `tools/docs/check-readmes.py 09659e3` passed; both READMEs updated together |
@@ -77,6 +77,12 @@ Not included / not claimed:
   spy-disabled regression.
 - `cargo test -p z2m-rs --test frontend` — 12 pass (WS replay/broadcast/TLS).
 - `cargo clippy -p z2m-rs -p converter-runtime --all-targets` — no errors.
+- `cargo clippy --workspace --all-targets` — no errors, pre-existing warning
+  classes only (test `serial()` guards are intentionally held across awaits).
+- `RUST_TEST_THREADS=1 CONVERTER_ARTIFACT_DIR=... cargo test --workspace` — pass
+  on 2026-12-10; includes `external_converters`, `external_mqtt`,
+  `external_precedence` and `lazy_dispatch`, so the CI-style external suite
+  also ran inside it.
 
 ## Telemetry gate — 2 h (2026-12-10 16:17 UTC+4)
 
@@ -112,22 +118,58 @@ All must be green before creating the tag:
    and live `last_seen`, no new errors.
 2. **Telemetry 3 h** (~17:18 UTC+4): same; compare against the old
    `86.7 → 130.7 MB / 1–3 h` restart curve.
-3. **Full workspace tests** with external converter artifact:
-   `CONVERTER_ARTIFACT_DIR=... cargo test --workspace`.
+3. **Full workspace tests** with external converter artifact and serial test
+   threads (the injected entity database is process-wide, so parallel targets
+   race): `RUST_TEST_THREADS=1 CONVERTER_ARTIFACT_DIR=... cargo test --workspace`.
 4. **External converter suite** exactly as CI runs it:
-   `external_converters`, `external_mqtt`, `external_precedence`,
-   `lazy_dispatch --test-threads=1`.
+   `external_converters` (7), `external_mqtt` (1), `external_precedence` (1),
+   `lazy_dispatch --test-threads=1` (4) — **pass** on 2026-12-10.
 5. **Full clippy** `--workspace --all-targets`; triage any new warning.
+   **Pass with warnings only**: no errors; the tree keeps its pre-existing
+   `await_holding_lock`/naming warnings in test code. The new `serial()` guards
+   in `lazy_dispatch` add the same `await_holding_lock` warning class that
+   `bind`/`receive`/`configure` already carry, because the guarded state is the
+   process-wide entity database.
 6. **Reproducible aarch64 build** from the release tag; `file` says aarch64
    static; source archive produced with `packaging/openwrt-pkg/source.sh`.
+   **Local build pass** (2026-12-10, see below); the source archive is produced
+   by the tag workflow from the same commit.
 7. **Real IPK payload inspection**: artifact manifest/index/graph, no
    `dist/devices`, licenses/SOURCE, init script, 192 MiB cap.
+   **Local payload pass** (manifest/index/graph byte-identical, licenses match,
+   init/mode present, aarch64 static ELF); `SOURCE.txt` is CI-only.
 8. **Docs**: README/README.ru sync, AGENTS production status, release notes,
    no stale production claims.
 9. **CI tag workflow** success: signed `Packages`/`Packages.gz`/`Packages.sig`,
    `*.ipk`, `*.meta`, `*.source.tar.gz`; feed fast-forward only.
 10. **Release assets** uploaded and checksums recorded; no overwrite of an
     existing release/tag.
+
+## Local package verification (2026-12-10)
+
+Built from the release candidate tree on the target architecture:
+
+- `cargo zigbuild --release -p z2m-rs --target aarch64-unknown-linux-musl`;
+  `file`: `ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped`.
+- Stripped build binary: 17,804,256 bytes,
+  sha256 `7945479fbb6cf0f83255521d2931e65d3526cc4bbb5be24ec70b36a747c1186d`.
+- Local SDK ipk `zigbee2mqtt-rs_0.1.0-rc22-r7-r1_aarch64_cortex-a53.ipk`:
+  8,871,139 bytes,
+  sha256 `200ed6bd20da80aa9d50ef42916999717ea93bcb78b11a3db00066d880d6de8e`.
+  Installed binary in the payload (SDK strips again): sha256
+  `48e17e44ebbc8626f67a2672fef9c9490aed4b91ec4af4bc0d7a05805f876491`.
+- Payload inspection passed: control `Version: 0.1.0-rc22-r7-r1`,
+  `Architecture: aarch64_cortex-a53`, executable aarch64 ELF, init script and
+  `mode` conffile present, `artifact/manifest.json`, `index.z2idx1` and
+  `graph.json` byte-identical to the test artifact, `dist/lib` and
+  `dist/converters` present, `dist/devices` absent, all license/notice files
+  match the repository.
+- The local SDK needed `CONFIG_PACKAGE_zigbee2mqtt-rs=y` in its `.config`
+  (local build state only); without it `make package/.../compile` hits the
+  AUTOREMOVE stub and produces no ipk.
+
+CI builds the same package from the tag with a fresh SDK, adds `SOURCE.txt`
+and the corresponding-source archive, then publishes the signed feed.
 
 ## Version and tag decision
 
