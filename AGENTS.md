@@ -11,9 +11,12 @@ affects the task, ask before implementing that part.
   tooling only; it is never a sidecar or fallback for Rust.
 - Production migration was **executed on 2026-12-02**: Node.js packages and
   `/opt/zigbee2mqtt` are removed and Routerich runs `zigbee2mqtt-rs` only.
-  Production currently runs `0.1.0-rc22-r6` (commit `0ec0e7ce`); the live P0
-  converter-triggered interview acceptance passed on 2026-12-06. The earlier
-  HIL-2 rollback is historical. See [HIL readiness](docs/hil-readiness.md) and
+  Production currently runs `0.1.0-rc22-r7` (commit `09659e3`), deployed on
+  2026-12-10 with the bounded frontend/test-transcript changes, 192 MiB address
+  space cap, 32 MiB JS heap and memory guard; the previous package is backed up
+  under `backups/20261210-deploy-guard/`. The live P0 converter-triggered
+  interview acceptance passed on 2026-12-06. The earlier HIL-2 rollback is
+  historical. See [HIL readiness](docs/hil-readiness.md) and
   [production migration](docs/migration-production.md).
 - R1 (`r1-2026-11-20`) was the core-only milestone. Its JS exclusion describes
   that milestone, not current `main`. The earlier Boa implementation and

@@ -358,8 +358,8 @@ as a higher one.
 | **LIVE PASS** | A real OTA was executed and verified on a dedicated device in a separately authorized window | **No** |
 | **PRODUCTION OTA GO** | LIVE PASS succeeded, the rollback/recovery procedure is documented, and a separate production decision was made | **No** |
 
-Current production stays on `0.1.0-rc22-r6`; the plan does not authorize an
-upgrade or any production OTA change.
+Current production runs `0.1.0-rc22-r7` (2026-12-10 memory-guard build); the
+plan does not authorize any production OTA change.
 
 ### 8.2 Mandatory offline verification (OFFLINE PASS gate)
 
