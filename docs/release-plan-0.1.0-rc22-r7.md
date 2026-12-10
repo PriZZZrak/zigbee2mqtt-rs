@@ -9,7 +9,8 @@ gate and the final full-repository test run**.
 |---|---|
 | Bridge package (production) | `0.1.0-rc22-r7` |
 | Code commit (embedded in production) | `09659e3` |
-| Docs/status commit | `49851ba` |
+| Release candidate commit | `68c1c15` (no-external skip + test timeout; production behavior unchanged) |
+| Docs/status commits | `49851ba`, `6ba271e` |
 | Source tag to create | `v0.1.0-rc22-r7` |
 | CI package version (tag-driven) | `0.1.0-rc22-r7-r1` (Makefile `PKG_RELEASE=1`) |
 | Production ipk sha256 | `ba130b8fee21a482e164c84de5a6963fc7b807293973330175c8fb1443186e78` |
@@ -53,7 +54,7 @@ Not included / not claimed:
 | Worktree | clean | no uncommitted tracked changes; local evidence under `backups/` is ignored |
 | Code hygiene | pass | no `todo!()`/`unimplemented!()` in `crates/`; `git diff --check` clean |
 | Targeted tests | pass | converter-runtime, z2m lib, controller, frontend; details below |
-| Full `cargo test --workspace` | **pending** | first attempt was stopped at the 30 min tool limit while compiling the large `z2m-rs` test set (no test failure reported); rerun with `CARGO_BUILD_JOBS=2` and a longer limit is in progress; must pass before tag |
+| Full `cargo test --workspace` | **pending** | first run hit a test-environment mismatch (`CONVERTER_ARTIFACT_DIR` pointed at the package artifact, which has no `index.json`); the generated-artifact run exposed `converter_bridge` failures. Fixed `prepare_external` to skip an empty external path and aligned the test job timeout; `converter_bridge` is now 9/9; full rerun with `target/converter-artifact` is in progress |
 | Clippy | pass for changed crates | `-p z2m-rs -p converter-runtime --all-targets`: no errors, pre-existing test warnings only; full workspace re-run in gate |
 | Formatting | **pre-existing drift** | `cargo fmt --check` reports unrelated old files; do not run a global fmt in this release (avoids churn); changed files are formatted manually |
 | README sync | pass | `tools/docs/check-readmes.py 09659e3` passed; both READMEs updated together |
@@ -74,6 +75,18 @@ Not included / not claimed:
   spy-disabled regression.
 - `cargo test -p z2m-rs --test frontend` — 12 pass (WS replay/broadcast/TLS).
 - `cargo clippy -p z2m-rs -p converter-runtime --all-targets` — no errors.
+
+## Telemetry gate — 2 h (2026-12-10 16:17 UTC+4)
+
+**PASS** for the memory objective at 2 h:
+
+- PID 30570 still running; `bridge/state=online`; 5 devices + coordinator;
+  live Lytko reports (`last_seen` is current in the telemetry stream).
+- VmSize 66.3 → **89.2 MB**, RSS 43.9 → **63.6 MB**, JS heap ~9.5 MB.
+- Growth **+22.9 MB / 2 h** = **0.19 MB/min**, about half the old median
+  0.375 MB/min (old sessions restarted every 1–3 h).
+- `memory_guard` lifecycle events: **0**; no restarts; no new error logs.
+- The 3 h check remains scheduled; the release stays conditional on it.
 
 ## Release gates
 
