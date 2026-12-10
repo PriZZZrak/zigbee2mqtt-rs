@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=zigbee2mqtt-rs
-PKG_VERSION:=$(if $(Z2M_RS_VERSION),$(Z2M_RS_VERSION),0.1.0)
+PKG_VERSION:=$(if $(Z2M_RS_VERSION),$(Z2M_RS_VERSION),0.1.1)
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=zigbee2mqtt-rs <noreply@github.com>

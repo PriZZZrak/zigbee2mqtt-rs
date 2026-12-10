@@ -1,7 +1,7 @@
-# Release plan — 0.1.0-rc22-r7 (2026-12-10)
+# Release plan — 0.1.1 (2026-12-10)
 
-Status: **candidate deployed, release conditional on the 2 h / 3 h telemetry
-gate and the final full-repository test run**.
+Status: **0.1.1 release in preparation; code and evidence are the candidate
+already deployed as 0.1.0-rc22-r7, re-versioned by operator decision**.
 
 ## Candidate identity
 
@@ -11,8 +11,9 @@ gate and the final full-repository test run**.
 | Code commit (embedded in production) | `09659e3` |
 | Release candidate commit | `c6034d6` (no-external skip, test timeout, hermetic TLS test temp dirs, corrected test waits, lazy-dispatch serialization, timezone cache reset; production behavior unchanged) |
 | Docs/status commits | `49851ba`, `6ba271e` |
-| Source tag to create | `v0.1.0-rc22-r7` |
-| CI package version (tag-driven) | `0.1.0-rc22-r7-r1` (Makefile `PKG_RELEASE=1`) |
+| Source tag to create | `v0.1.1` |
+| CI package version (tag-driven) | `0.1.1-r1` (Makefile `PKG_RELEASE=1`) |
+| Bridge `bridge/info.version` | `0.1.1` (`CARGO_PKG_VERSION`) |
 | Production ipk sha256 | `ba130b8fee21a482e164c84de5a6963fc7b807293973330175c8fb1443186e78` |
 | Binary sha256 | `c5bdb5ee3c0ecd29d87444e8b67ad2ecae55448e6cbecc3622c393eac60ba766` |
 | Init sha256 | `c7fc7f4ec181ca17c0f1e2206b3f7c011b0c3356603440ed36c13dffe3931fd2` |
@@ -26,6 +27,17 @@ will carry the `-r1` package release suffix. Both contain the same Rust code.
 The decision below chooses whether to install the CI `-r1` package so production
 matches the published artifact exactly.
 
+## Version policy (2026-12-10)
+
+Operator decision: this change set is published as **`0.1.1`**, a normal
+semantic release rather than another `rc` suffix. The intermediate tag
+`v0.1.0-rc22-r7` and feed entry `0.1.0-rc22-r7-r1` created earlier during this
+session are withdrawn: the tag is deleted and the feed entry is removed before
+the new signed feed is written. `crates/z2m-rs` now carries version `0.1.1`, so
+`bridge/info.version` matches the package instead of reporting `0.1.0`.
+Superseded versions are listed in `packaging/opkg/feed-prune.txt` and removed
+by the tag workflow before it re-signs `Packages`.
+
 ## Scope
 
 Included in this release:
@@ -36,6 +48,8 @@ Included in this release:
 - 192 MiB service address-space cap and 32 MiB QuickJS heap cap;
 - converter-worker / process memory guard with lifecycle telemetry;
 - telemetry collector session-count retention and cleaned local telemetry;
+- release version bump to `0.1.1` (also reported by `bridge/info.version`);
+- feed pruning of superseded versions before signing;
 - docs/status updates for the 2026-12-10 deployment.
 
 Not included / not claimed:
@@ -147,74 +161,57 @@ All must be green before creating the tag:
 
 ## Local package verification (2026-12-10)
 
-Built from the release candidate tree on the target architecture:
+Final `0.1.1` binary built from the release tree with
+`cargo zigbuild --release -p z2m-rs --target aarch64-unknown-linux-musl`:
 
-- `cargo zigbuild --release -p z2m-rs --target aarch64-unknown-linux-musl`;
-  `file`: `ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped`.
+- `file`: `ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped`.
 - Stripped build binary: 17,804,256 bytes,
-  sha256 `7945479fbb6cf0f83255521d2931e65d3526cc4bbb5be24ec70b36a747c1186d`.
-- Local SDK ipk `zigbee2mqtt-rs_0.1.0-rc22-r7-r1_aarch64_cortex-a53.ipk`:
-  8,871,139 bytes,
-  sha256 `200ed6bd20da80aa9d50ef42916999717ea93bcb78b11a3db00066d880d6de8e`.
-  Installed binary in the payload (SDK strips again): sha256
-  `48e17e44ebbc8626f67a2672fef9c9490aed4b91ec4af4bc0d7a05805f876491`.
-- Payload inspection passed: control `Version: 0.1.0-rc22-r7-r1`,
-  `Architecture: aarch64_cortex-a53`, executable aarch64 ELF, init script and
-  `mode` conffile present, `artifact/manifest.json`, `index.z2idx1` and
-  `graph.json` byte-identical to the test artifact, `dist/lib` and
-  `dist/converters` present, `dist/devices` absent, all license/notice files
-  match the repository.
-- The local SDK needed `CONFIG_PACKAGE_zigbee2mqtt-rs=y` in its `.config`
-  (local build state only); without it `make package/.../compile` hits the
-  AUTOREMOVE stub and produces no ipk.
+  sha256 `f8771216b11e5e2b2d64c2611de7ab505ef779720b0f2ae07d3ec9ed8d443ac4`.
+- `bridge/info.version` now reports `0.1.1` from `CARGO_PKG_VERSION`.
 
-CI builds the same package from the tag with a fresh SDK, adds `SOURCE.txt`
-and the corresponding-source archive, then publishes the signed feed.
+The SDK packaging path was exercised end to end during the withdrawn rc22
+attempt: the ipk built, `control` carried the expected version/architecture,
+the artifact `manifest.json`/`index.z2idx1`/`graph.json`, licenses, init script
+and `mode` conffile were present, `dist/devices` was absent and the binary was
+an aarch64 static ELF. That local ipk used the repository test artifact
+(`artifactId` `dev-local`), so it was never publishable.
+
+The final `0.1.1-r1` ipk is built and payload-checked by CI from the tag with a
+fresh SDK, the pinned artifact and `SOURCE.txt`; the CI artifact is
+authoritative. A redundant local rebuild for `0.1.1` was stopped during the
+SDK `prereq` re-hash and is not a release gate.
 
 ## Version and tag decision
 
-Recommended sequence:
+Operator decision (2026-12-10): publish as `0.1.1`, not another `rc` number.
 
-1. Commit the release plan and any final docs correction.
-2. Tag **`v0.1.0-rc22-r7`** at that release commit (the code is still the
-   `09659e3` code; only docs/release metadata differ).
-3. Let CI build `0.1.0-rc22-r7-r1` and publish the signed feed.
-4. Install that CI `-r1` package on Routerich (one short restart) so the
-   `opkg` version, source archive and `bridge/info.commit` all match the tag.
-   If the operator prefers no second restart, keep the local `rc22-r7` package
-   and state in the release notes that production runs the identical code at
-   `09659e3` while the feed carries `-r1`.
+1. Withdraw the intermediate `v0.1.0-rc22-r7` tag and the
+   `0.1.0-rc22-r7-r1` feed entry.
+2. Commit the `0.1.1` version bump (`crates/z2m-rs`, package default), the
+   superseded-version list and the docs.
+3. Tag **`v0.1.1`** and push `main` and the tag. CI builds `0.1.1-r1`, removes
+   the superseded feed entry, re-signs `Packages` and publishes the feed.
+4. Install the CI `0.1.1-r1` package on Routerich in an authorized window
+   (operator approved) so `opkg`, source archive and `bridge/info` agree, then
+   re-check state, devices and telemetry.
 
-The second restart is recommended for exact provenance. It does not change
-Zigbee configuration/data; the existing rollback bundle remains valid.
+The package restart does not change Zigbee configuration/data; the existing
+rollback bundle remains valid.
 
-## Tag and CI (2026-12-10 16:28 UTC)
+## Superseded rc22 attempt (2026-12-10 16:28 UTC)
 
-- Annotated tag **`v0.1.0-rc22-r7`** created and pushed at release commit
-  `965ee4d` (tag object `83ccad53`); `main` was pushed up to the same commit.
-- Tag workflow `zigbee2mqtt-rs package` run `48593093107`: **success** in
-  7m 34s (only a Node 20 actions deprecation warning); bilingual-README and
-  observability workflows for `main`: **success**.
-- Published feed entry `0.1.0-rc22-r7-r1`, signed `Packages`/`Packages.sig`:
-  - ipk 8,801,825 bytes,
-    sha256 `479b28c52aad4ae55be7c88bbfedae471c83a12b8b61b86781fa33b38563ac7c`;
-  - source archive 40,389,923 bytes,
-    sha256 `b5b335ab54d6f456866355e74d2ec6852c0687e1897f43bdfabf37a1df4b3609`,
-    `GIT_COMMIT` `965ee4d`;
-  - packaged binary sha256
-    `49e01e496fd857d6000497268737d3aa3f07a188e01898eebc6d1facbb375756`.
-- Downloaded CI ipk verified against its `.meta`/feed stanza; payload has the
-  pinned manifest identity (`z2hc-26.125.0-zh-11.2.0-abi1`, ABI 1, GitHub
-  Release retrieval), byte-identical `index.z2idx1`/`graph.json`, no
-  `dist/devices`, `SOURCE.txt` matching the source archive, init/mode present,
-  aarch64 static ELF and the 192 MiB cap.
-- The local verification ipk above uses the repository test artifact
-  (`artifactId` `dev-local`, `example.invalid` retrieval); it is evidence for
-  the packaging path only and is not published. The CI ipk is authoritative.
-- Evidence copies: `backups/20261210-release-rc22-r7/` (ipk, `.meta`, source
-  archive, `SHA256SUMS`, release notes). Local `usign` is not installed, so the
-  detached feed signature was not re-verified here; the router's `opkg` check
-  against `public.key` remains the trust path.
+The first tag in this session, `v0.1.0-rc22-r7` at commit `965ee4d`, ran package
+workflow `48593093107` successfully in 7m 34s and published
+`0.1.0-rc22-r7-r1` (ipk sha256 `479b28c5…`, source sha256 `b5b335ab…`,
+`GIT_COMMIT` `965ee4d`). Payload checks passed, but the operator withdrew the
+numbering, so the tag and feed entry are not part of the release. The artifact
+hashes remain in the CI log and in `backups/20261210-release-rc22-r7/superseded/`
+for audit only.
+
+## Tag and CI — 0.1.1
+
+Pending: tag creation and workflow result are recorded here after the release
+commit is pushed.
 
 ## Release steps
 
@@ -233,11 +230,12 @@ Stop if telemetry gate fails or any test/CI gate fails.
 
 ```sh
 # add release notes/plan/docs only; no code changes
-git add docs/release-plan-0.1.0-rc22-r7.md
-git commit -m "release: 0.1.0-rc22-r7"
-git tag -a v0.1.0-rc22-r7 -m "zigbee2mqtt-rs 0.1.0-rc22-r7"
+git add docs/release-plan-0.1.1.md packaging/opkg/feed-prune.txt Cargo.lock \
+  crates/z2m-rs/Cargo.toml packaging/openwrt-pkg/zigbee2mqtt-rs/Makefile
+git commit -m "release: 0.1.1"
+git tag -a v0.1.1 -m "zigbee2mqtt-rs 0.1.1"
 git push origin main
-git push origin v0.1.0-rc22-r7
+git push origin v0.1.1
 ```
 
 The tag push triggers `z2m-rs-package`; do not force-push or move the tag.
@@ -246,38 +244,38 @@ The tag push triggers `z2m-rs-package`; do not force-push or move the tag.
 
 - Confirm the workflow checked out the tag and verified the pinned converter
   Release.
-- Confirm `0.1.0-rc22-r7-r1` ipk, `.meta`, `.source.tar.gz` and signed feed.
+- Confirm `0.1.1-r1` ipk, `.meta`, `.source.tar.gz` and signed feed.
+- Confirm `0.1.0-rc22-r7-r1` is gone from the re-signed `Packages`.
 - Download the CI ipk and source archive; verify SHA-256.
 - Inspect the IPK payload as in gate 7.
 
 ### D. GitHub Release
 
-Create `v0.1.0-rc22-r7` with:
+Create `v0.1.1` with:
 
-- `zigbee2mqtt-rs_0.1.0-rc22-r7-r1_aarch64_cortex-a53.ipk`
+- `zigbee2mqtt-rs_0.1.1-r1_aarch64_cortex-a53.ipk`
 - its `.meta` and `.sha256`
 - `…source.tar.gz` and `SOURCE.txt`
 - release notes (below)
 - feed URL / install snippet
 
-Do not attach the old local `rc22-r7` package to the public release; it is a
-pre-release deployment artifact. Keep it in `backups/20261210-deploy-guard/`.
+Do not attach the withdrawn rc22 package or the local dev-local artifact; only
+the CI `0.1.1-r1` ipk, `.meta`, `.sha256`, `SOURCE.txt` and source archive.
 
-### E. Production alignment (recommended)
+### E. Production alignment (authorized)
 
-If the operator approves the second restart:
+The operator approved installing the CI package:
 
 1. Verify and back up the current `rc22-r7` binary/init (already in
    `backups/20261210-deploy-guard/current/` and `/tmp`).
-2. Stop the service; wait for `/dev/ttyUSB0` release; install the CI `-r1`
-   package; restore live conffiles if opkg prompts; start.
-3. Verify `bridge/state=online`, `bridge/info.commit` = tag commit, all devices,
-   live `last_seen`, `Max address space=201326592`, telemetry session.
+2. Stop the service; wait for `/dev/ttyUSB0` release; install the CI
+   `0.1.1-r1` package (verify sha256 first); keep live conffiles; start.
+3. Verify `bridge/state=online`, `bridge/info.version=0.1.1`,
+   `bridge/info.commit` = tag commit, all devices, live `last_seen`,
+   `Max address space=201326592`, telemetry session.
 4. Record the new evidence under `backups/20261210-deploy-guard/`.
-5. Roll back to `rc22-r7`/`rc22-r6` if not online within 5 minutes.
-
-If no second restart is approved, keep production on the local `rc22-r7`
-package and mark the feed artifact as authoritative.
+5. Roll back to the local `rc22-r7` (or `rc22-r6`) package if not online within
+   5 minutes.
 
 ### F. Post-release
 
@@ -290,7 +288,7 @@ package and mark the feed artifact as authoritative.
 ## Release notes (draft)
 
 ```markdown
-# zigbee2mqtt-rs 0.1.0-rc22-r7
+# zigbee2mqtt-rs 0.1.1
 
 Memory/stability maintenance release.
 
@@ -339,8 +337,10 @@ Memory/stability maintenance release.
 
 - 2 h/3 h telemetry is not a substitute for a long soak; the guard is the
   safety net, not proof that the underlying growth is fixed.
-- CI package version will be `-r1` while production currently runs the local
-  `rc22-r7`; decide the alignment restart before publishing.
+- The CI package is `0.1.1-r1`; production is aligned to it in the same
+  authorized window after the tag workflow succeeds.
+- GitHub Release publication still needs an operator token or manual upload;
+  the signed feed is already the install path.
 - The public feed and GitHub Release are separate actions; the workflow updates
   the feed but does not create the GitHub Release.
 - Several other integration tests still build temp paths from pid+timestamp.

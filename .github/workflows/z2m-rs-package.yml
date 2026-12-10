@@ -242,6 +242,13 @@ jobs:
             test ! -e "$dir/${file##*/}" || cmp "$file" "$dir/${file##*/}"
             cp "$file" "$dir/"
           done
+          if [ -f packaging/opkg/feed-prune.txt ]; then
+            # Superseded versions listed here are removed before re-signing.
+            while read -r obsolete; do
+              case "$obsolete" in ""|"#"*) continue ;; esac
+              rm -f "$dir"/*"$obsolete"*
+            done < packaging/opkg/feed-prune.txt
+          fi
           if [ -n "${USIGN_PRIVATE_KEY:-}" ]; then
             key="$RUNNER_TEMP/usign.key"
             printf '%s\n' "$USIGN_PRIVATE_KEY" > "$key"

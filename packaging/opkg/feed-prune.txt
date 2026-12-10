@@ -1,0 +1,3 @@
+# Superseded package versions removed from the public feed before signing.
+# One version (the `Version:` string in Packages) per line.
+0.1.0-rc22-r7-r1
