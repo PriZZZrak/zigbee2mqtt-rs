@@ -8,10 +8,24 @@ use z2m_rs::util::logger::{format_timestamp, Logger};
 
 const FIXED_MS: i64 = 1_700_000_000_000; // 2023-11-14T22:13:20Z
 
+/// libc caches the zone on first use; reload it after `TZ` changes.
+#[cfg(unix)]
+fn reset_timezone_cache() {
+    extern "C" {
+        fn tzset();
+    }
+    // SAFETY: tzset only reloads the process-wide timezone data.
+    unsafe { tzset() }
+}
+
+#[cfg(not(unix))]
+fn reset_timezone_cache() {}
+
 #[test]
 fn formats_winston_fecha_tokens() {
     // Pinned to UTC so the assertions are deterministic inside this process.
     std::env::set_var("TZ", "UTC");
+    reset_timezone_cache();
 
     assert_eq!(
         format_timestamp(FIXED_MS, "YYYY-MM-DD HH:mm:ss"),
