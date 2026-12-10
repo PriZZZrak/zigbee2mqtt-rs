@@ -132,6 +132,24 @@ async fn attribute_output_publishes_nested_topics() {
     let _ = std::fs::remove_file(state_path);
 }
 
+#[tokio::test]
+async fn production_can_disable_the_mqtt_test_spy() {
+    let _guard = serial();
+    let (controller, mqtt, state_path) =
+        harness(json!({"output": "json", "last_seen": "disable"}));
+    mqtt.lock().await.spy = false;
+
+    controller
+        .publish_entity_state(device(), json!({"state": "ON"}), None)
+        .await;
+
+    assert!(
+        mqtt.lock().await.attempted.is_empty(),
+        "the production transcript must not retain every publish"
+    );
+    let _ = std::fs::remove_file(state_path);
+}
+
 #[test]
 fn publish_options_default_is_empty() {
     assert_eq!(MqttPublishOptions::default().message_expiry_interval, None);

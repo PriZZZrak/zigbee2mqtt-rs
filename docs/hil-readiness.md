@@ -51,8 +51,10 @@ RustCrypto provider; aarch64 musl static build.
   separately staged module directory. With `--with-devices`, `dist/devices` is
   the offline module source.
 - `procd` service: exclusive serial-port ownership, respawn, nofile limit and
-  `ulimit -v 131072` (128 MB address space), based on the measured Routerich
-  VmPeak (46–53 MB); RSS is ~27–33 MB and is monitored during HIL.
+  `ulimit -v 196608` (192 MB address space, raised on 2026-12-10); RSS is
+  monitored during HIL. The earlier 128 MB cap was below the observed live
+  bridge baseline plus growth; see the telemetry analysis in
+  `backups/20261205-telemetry/analysis-20261210.md`.
 - Cache/runtime generations keep `active.json` + `lkg.json`; rollback is a
   pointer copy (or artifact-directory restore) and a restart, see
   `deploy/openwrt/README.md`.
@@ -116,10 +118,14 @@ module cached; `/tmp` tmpfs):
 | 20 devices startup | 46.4–46.7 MB | ≈46.7 MB | 26.7–27.3 MB | 7–8 |
 | pairing impact | 52.9 MB | 48.4 MB | 33.2 MB | 7 |
 
-`ulimit -v 131072` (128 MB) replaces 192 MB: it bounds address space at ~2.4×
-the measured probe peak and is still above the full bridge (MQTT/HA/frontend
-add a few MB). RSS remains ~27–33 MB; VmRSS is recorded during HIL. The limit
-is address space, not RSS, and will be revisited if many modules are active.
+The 2026-12-05…10 telemetry sessions show that the live bridge is **not** at
+the 46–53 MB probe peak: every session starts at 86–88 MB VmSize, climbs to
+130–131 MB, and is respawned by procd at the old 128 MiB cap. RSS is 60→90 MB,
+while the JS heap stays ~9.5 MB. The 2026-12-10 rule therefore uses
+`ulimit -v 196608` (192 MiB), a 32 MiB JS heap limit and a memory guard that
+first restarts the converter worker, then restarts the process gracefully if
+memory keeps rising. This is a bounded mitigation for the steady native/heap
+growth; the growth itself is still under investigation.
 
 ## 3. Live devices (read-only database snapshot)
 

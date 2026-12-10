@@ -2,7 +2,7 @@
 // Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
@@ -185,6 +185,9 @@ async fn main() {
 
     let applied = settings.lock().unwrap().get();
     let mut logger = Logger::new();
+    // Test transcriptions (`winston_logs`/`console_writes`) must not retain
+    // every log line in production; the real transports write as before.
+    logger.record_transcript = false;
     logger.advanced = applied.clone();
     logger.init();
     let logger = Arc::new(Mutex::new(logger));
@@ -196,7 +199,11 @@ async fn main() {
         event_bus.clone(),
         logger.clone(),
     )));
-    let mqtt = Arc::new(tokio::sync::Mutex::new(Mqtt::new(event_bus.clone())));
+    let mut mqtt = Mqtt::new(event_bus.clone());
+    // `attempted` is the upstream-test spy; in production it would retain
+    // every published payload for the whole process lifetime.
+    mqtt.spy = false;
+    let mqtt = Arc::new(tokio::sync::Mutex::new(mqtt));
     let controller = Arc::new(Controller::new(
         event_bus,
         zigbee.clone(),
@@ -247,6 +254,7 @@ async fn main() {
     );
 
     spawn_serial_watchdog(zigbee.clone());
+    spawn_memory_guard(controller.clone(), zigbee.clone());
 
     // Operational diagnostics: one bounded background task, no per-frame
     // allocation when diagnostics are disabled.
@@ -304,6 +312,82 @@ async fn main() {
     }
     z2m_rs::util::hil_evidence::lifecycle("stop", json!({"reason": "signal"}));
     controller.stop(false, 0).await;
+}
+
+/// Last-resort memory guard for the known steady VmSize climb. The converter
+/// worker is restarted first (keeps MQTT/WebSocket alive); if memory stays
+/// above the soft threshold the process exits gracefully so procd can respawn
+/// it before the hard `ulimit -v` abort. Thresholds assume the 192 MiB service
+/// cap added on 2026-12-10; see backups/20261205-telemetry/analysis-20261210.md.
+fn spawn_memory_guard(controller: Arc<Controller>, zigbee: Arc<Zigbee>) {
+    const SOFT_VM_KB: u64 = 180_224; // 176 MiB
+    const HARD_VM_KB: u64 = 190_464; // 186 MiB
+    const SOFT_RSS_KB: u64 = 122_880; // 120 MiB
+    const HARD_RSS_KB: u64 = 133_120; // 130 MiB
+    const WORKER_RESTART_INTERVAL: Duration = Duration::from_secs(600);
+
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(Duration::from_secs(10));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        ticker.tick().await;
+        let mut last_worker_restart = Instant::now()
+            .checked_sub(WORKER_RESTART_INTERVAL)
+            .unwrap_or_else(Instant::now);
+        loop {
+            ticker.tick().await;
+            let (rss_kb, vm_kb) = process_memory();
+            if vm_kb == 0 {
+                continue;
+            }
+            if vm_kb >= HARD_VM_KB || rss_kb >= HARD_RSS_KB {
+                let message = format!(
+                    "Memory guard: VmSize {vm_kb} kB / RSS {rss_kb} kB reached the hard threshold; restarting the bridge"
+                );
+                controller.logger.lock().unwrap().error(&message, "z2m");
+                z2m_rs::util::hil_evidence::lifecycle(
+                    "memory_guard",
+                    json!({
+                        "action": "restart_process",
+                        "vm_kb": vm_kb,
+                        "rss_kb": rss_kb,
+                    }),
+                );
+                controller.stop(true, 0).await;
+                return;
+            }
+            if (vm_kb >= SOFT_VM_KB || rss_kb >= SOFT_RSS_KB)
+                && last_worker_restart.elapsed() >= WORKER_RESTART_INTERVAL
+            {
+                let message = format!(
+                    "Memory guard: VmSize {vm_kb} kB / RSS {rss_kb} kB above the soft threshold; restarting the converter worker"
+                );
+                controller.logger.lock().unwrap().warning(&message, "z2m");
+                z2m_rs::util::hil_evidence::lifecycle(
+                    "memory_guard",
+                    json!({
+                        "action": "restart_worker",
+                        "vm_kb": vm_kb,
+                        "rss_kb": rss_kb,
+                    }),
+                );
+                if let Some(dispatcher) = zigbee.converter_dispatcher() {
+                    match dispatcher.restart().await {
+                        Ok(status) => controller
+                            .logger
+                            .lock()
+                            .unwrap()
+                            .info(&format!("Converter worker restart: {status:?}"), "z2m"),
+                        Err(error) => controller
+                            .logger
+                            .lock()
+                            .unwrap()
+                            .error(&format!("Converter worker restart failed: {error}"), "z2m"),
+                    }
+                }
+                last_worker_restart = Instant::now();
+            }
+        }
+    });
 }
 
 fn process_memory() -> (u64, u64) {

@@ -280,8 +280,11 @@ recovery.
 
 - RSS/VmSize, JS heap, pending jobs, timers and queue depth are in the periodic
   `runtime` telemetry snapshot and `bridge/health`.
-- `ulimit -v 131072` (128 MiB) is the service cap; measured Routerich VmPeak is
-  46–53 MB and RSS 27–33 MB.
+- `ulimit -v 196608` (192 MiB, 2026-12-10) is the service cap; the live bridge
+  baseline is ~86 MiB VmSize / 60 MiB RSS and the 2026-12-05…10 sessions climbed
+  to 130 MiB at the old 128 MiB cap. The 32 MiB JS heap limit and memory guard
+  are documented in `docs/hil-readiness.md`; the leak analysis is in
+  `backups/20261205-telemetry/analysis-20261210.md`.
 - Telemetry spool is bounded (512 KiB default) and lives on tmpfs; the local
   diagnostics file rotates (3 × 4 MiB) and is never written per frame in
   operational mode.

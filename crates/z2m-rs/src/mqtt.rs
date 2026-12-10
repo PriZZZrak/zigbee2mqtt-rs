@@ -71,8 +71,13 @@ pub struct Mqtt {
     /// Upstream `mqtt.force_disable_retain`: retain off on the wire, no tracking.
     pub force_disable_retain: bool,
     /// Upstream tests spy on `mqtt.publish`; this keeps the same observable
-    /// call log when no broker is connected.
+    /// call log when no broker is connected. It is a test transcript and must
+    /// be disabled by the production entry point; otherwise it retains every
+    /// published payload for the lifetime of the process.
     pub attempted: Vec<(String, String, MqttPublishOptions)>,
+    /// Test-only transcript switch. Production (`main.rs`) sets this to
+    /// `false`; unit/integration test harnesses keep the upstream spy.
+    pub spy: bool,
     client: Option<AsyncClient>,
     task: Option<tokio::task::JoinHandle<()>>,
 }
@@ -90,6 +95,7 @@ impl Mqtt {
             retained_messages: Arc::new(Mutex::new(BTreeMap::new())),
             force_disable_retain: false,
             attempted: Vec::new(),
+            spy: true,
             client: None,
             task: None,
         }
@@ -381,11 +387,13 @@ impl Mqtt {
         let topic = format!("{}/{}", base_topic, topic);
         self.queued.fetch_add(1, Ordering::SeqCst);
         let _pending = PendingPublish(self.queued.clone());
-        self.attempted.push((
-            topic.clone(),
-            String::from_utf8_lossy(&payload).to_string(),
-            options.clone(),
-        ));
+        if self.spy {
+            self.attempted.push((
+                topic.clone(),
+                String::from_utf8_lossy(&payload).to_string(),
+                options.clone(),
+            ));
+        }
         let Some(client) = self.client.as_mut() else {
             return false;
         };

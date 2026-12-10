@@ -151,7 +151,7 @@ router; the median is the reported figure.
 ## 6. GC, heap and shutdown
 
 - 16 MB heap cap remains catchable OOM (engine study, Routerich: ~336 ms).
-- Runtime default heap cap is 128 MB; job metrics expose qjs `GcStats`
+- Runtime default heap cap is 32 MB (2026-12-10; the production process address-space cap is 192 MiB); job metrics expose qjs `GcStats`
   (`collections`, `max_pause`, `live_bytes`).
 - Configure (warm): 3 GCs, max pause 12.6 ms x86 / 16.2 ms Routerich, live heap
   ~5.6 MB.

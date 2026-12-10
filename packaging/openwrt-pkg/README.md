@@ -31,5 +31,7 @@ Modes (`/etc/zigbee2mqtt-rs/mode`):
   cache or a `--with-devices` package variant.
 
 Missing definitions are reported per device and module; there is no silent
-fallback. `ulimit -v 131072` (128 MB address space) is based on the measured
-Routerich VmPeak (46–53 MB); RSS is ~27–33 MB and is monitored during HIL.
+fallback. `ulimit -v 196608` (192 MB address space, 2026-12-10) is based on the
+live bridge baseline (~86 MB VmSize / 60 MB RSS) and the 2026-12-05…10 telemetry
+sessions that climbed to 130 MB at the old 128 MB cap. The 32 MB JS heap limit
+and memory guard are documented in `docs/hil-readiness.md`.

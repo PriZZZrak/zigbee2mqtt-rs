@@ -45,9 +45,11 @@ start_service() {
 	[ -n "${Z2M_DIAGNOSTICS:-}" ] && mkdir -p "${Z2M_DIAGNOSTICS%/*}"
 
 	procd_open_instance
-	# ulimit -v bounds virtual address space; the measured Routerich VmPeak is
-	# recorded in docs/hil-readiness.md. RSS is monitored during HIL.
-	procd_set_param command /bin/sh -c "ulimit -v 131072; exec $PROG"
+	# ulimit -v bounds virtual address space. 192 MiB leaves headroom over the
+	# measured 86 MiB baseline while keeping RSS within the Routerich budget;
+	# the 2026-12-10 leak analysis and cap estimate are in
+	# backups/20261205-telemetry/analysis-20261210.md. RSS is monitored during HIL.
+	procd_set_param command /bin/sh -c "ulimit -v 196608; exec $PROG"
 	procd_set_param env \
 		ZIGBEE2MQTT_DATA="$DATA_DIR" \
 		Z2M_CONVERTER_LAZY=1 \

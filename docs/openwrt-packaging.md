@@ -63,7 +63,7 @@ logread -e zigbee2mqtt-rs
 ```
 
 The [SDK init script](../packaging/openwrt-pkg/zigbee2mqtt-rs/files/zigbee2mqtt-rs.init)
-uses `procd` with `respawn 3600 5 5` and a 128 MiB virtual address-space cap.
+uses `procd` with `respawn 3600 5 5` and a 192 MiB virtual address-space cap (2026-12-10; the live bridge baseline plus growth exceeded the earlier 128 MiB cap).
 It creates cache and runtime directories under `/var/lib/zigbee2mqtt-rs`;
 ensure the backing filesystem is persistent if offline operation must survive
 reboot. Follow the migration guide for backup and sysupgrade data retention;

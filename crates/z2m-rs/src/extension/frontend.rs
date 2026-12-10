@@ -26,7 +26,12 @@ use crate::model::entity::Entity;
 use crate::util::stringify::stringify;
 use crate::util::utils;
 
-type Clients = Arc<Mutex<HashMap<u64, mpsc::UnboundedSender<Message>>>>;
+/// Per-WebSocket-client queue. A frozen/slow browser must never grow this
+/// without bound; a client that cannot keep up is disconnected so it can
+/// reconnect and receive a fresh replay.
+const CLIENT_QUEUE_CAPACITY: usize = 512;
+
+type Clients = Arc<Mutex<HashMap<u64, mpsc::Sender<Message>>>>;
 
 pub struct Frontend {
     context: ExtensionContext,
@@ -74,10 +79,11 @@ impl Frontend {
 
     fn broadcast(&self, value: &Value) {
         let text = stringify(value);
-        self.clients
-            .lock()
-            .unwrap()
-            .retain(|_, sender| sender.send(Message::Text(text.clone().into())).is_ok());
+        self.clients.lock().unwrap().retain(|_, sender| {
+            sender
+                .try_send(Message::Text(text.clone().into()))
+                .is_ok()
+        });
     }
 
     /// Upstream `onMQTTPublishMessageOrEntityState` (`frontend.ts:204-233`).
@@ -116,7 +122,7 @@ impl Frontend {
     }
 
     /// Upstream replay on connection (`frontend.ts:176-201`).
-    async fn replay(&self, sender: &mpsc::UnboundedSender<Message>) {
+    async fn replay(&self, sender: &mpsc::Sender<Message>) -> bool {
         let retained: Vec<(String, String)> = {
             let mqtt = self.context.mqtt.lock().await;
             let retained_messages = mqtt.retained_messages.lock().unwrap();
@@ -128,13 +134,18 @@ impl Frontend {
         let prefix = format!("{}/", self.mqtt_base_topic);
         for (topic, payload) in retained {
             if let Some(topic) = topic.strip_prefix(&prefix) {
-                let _ = sender.send(Message::Text(
-                    stringify(&json!({
-                        "topic": topic,
-                        "payload": utils::parse_json(&payload, &payload),
-                    }))
-                    .into(),
-                ));
+                if sender
+                    .try_send(Message::Text(
+                        stringify(&json!({
+                            "topic": topic,
+                            "payload": utils::parse_json(&payload, &payload),
+                        }))
+                        .into(),
+                    ))
+                    .is_err()
+                {
+                    return false;
+                }
             }
         }
 
@@ -157,17 +168,23 @@ impl Frontend {
             if let Some(linkquality) = device.zh.linkquality() {
                 payload["linkquality"] = json!(linkquality);
             }
-            let _ = sender.send(Message::Text(
-                stringify(&json!({"topic": device.name(), "payload": payload})).into(),
-            ));
+            if sender
+                .try_send(Message::Text(
+                    stringify(&json!({"topic": device.name(), "payload": payload})).into(),
+                ))
+                .is_err()
+            {
+                return false;
+            }
         }
+        true
     }
 
     async fn handle_socket<S>(
         self: &Arc<Self>,
         socket: WebSocketStream<S>,
         id: u64,
-        mut receiver: mpsc::UnboundedReceiver<Message>,
+        mut receiver: mpsc::Receiver<Message>,
     ) where
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static
     {
@@ -258,9 +275,12 @@ impl Frontend {
                 .await
                 .map_err(|error| error.to_string())?;
             let id = this.next_id.fetch_add(1, Ordering::SeqCst);
-            let (sender, receiver) = mpsc::unbounded_channel::<Message>();
+            let (sender, receiver) = mpsc::channel::<Message>(CLIENT_QUEUE_CAPACITY);
             clients.lock().unwrap().insert(id, sender.clone());
-            this.replay(&sender).await;
+            if !this.replay(&sender).await {
+                clients.lock().unwrap().remove(&id);
+                return Ok(());
+            }
             Self::handle_socket(&this, socket, id, receiver).await;
             return Ok(());
         }

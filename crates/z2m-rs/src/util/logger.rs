@@ -83,10 +83,16 @@ pub struct Logger {
     pub debug_namespace_ignore: String,
     pub debug_namespace_ignore_regex: Option<String>,
     pub transports: Vec<Transport>,
-    /// Everything written to `console._stdout`.
+    /// Everything written to `console._stdout`. Test transcript only; the
+    /// production entry point disables it (`record_transcript = false`).
     pub console_writes: Vec<String>,
-    /// Calls to `logger.winston.log(level, message)`.
+    /// Calls to `logger.winston.log(level, message)`. Test transcript only; the
+    /// production entry point disables it (`record_transcript = false`).
     pub winston_logs: Vec<(String, String)>,
+    /// Test transcript switch. Upstream has no in-memory transcript: Winston
+    /// writes through its transports. The Rust test harness records here; the
+    /// production entry point disables it to avoid retaining every log line.
+    pub record_transcript: bool,
     /// Upstream `settings.advanced`. Used by `init`.
     pub advanced: Value,
     /// Test hook mirroring `vi.spyOn(fs, "rmSync").mockImplementationOnce(throw)`.
@@ -105,6 +111,7 @@ impl Logger {
         Self {
             level: "info".to_string(),
             advanced: json!({}),
+            record_transcript: true,
             ..Default::default()
         }
     }
@@ -374,13 +381,15 @@ impl Logger {
         let remove_count = directories.len() - keep_others;
         for directory in directories.into_iter().take(remove_count) {
             if let Some(error) = self.remove_error.clone() {
-                self.winston_logs.push((
-                    "error".to_string(),
-                    format!(
-                        "Failed to remove old log directory '{}': {error}",
-                        directory.display()
-                    ),
-                ));
+                if self.record_transcript {
+                    self.winston_logs.push((
+                        "error".to_string(),
+                        format!(
+                            "Failed to remove old log directory '{}': {error}",
+                            directory.display()
+                        ),
+                    ));
+                }
             } else {
                 let _ = std::fs::remove_dir_all(directory);
             }
@@ -541,7 +550,9 @@ impl Logger {
         }
 
         let message = format!("{namespace}: {message}");
-        self.winston_logs.push((level.to_string(), message.clone()));
+        if self.record_transcript {
+            self.winston_logs.push((level.to_string(), message.clone()));
+        }
         if let Some(syslog) = &self.syslog {
             syslog.send(level, &message);
         }
@@ -564,7 +575,9 @@ impl Logger {
             if !console_silent {
                 println!("{line}");
             }
-            self.console_writes.push(line);
+            if self.record_transcript {
+                self.console_writes.push(line);
+            }
         } else {
             let color = match level {
                 "error" => 31,
@@ -575,9 +588,11 @@ impl Logger {
             if !console_silent {
                 println!("[{timestamp}] {level}: \t{message}");
             }
-            self.console_writes.push(format!(
-                "[{timestamp}] \u{1b}[{color}m{level}\u{1b}[39m: \t{message}"
-            ));
+            if self.record_transcript {
+                self.console_writes.push(format!(
+                    "[{timestamp}] \u{1b}[{color}m{level}\u{1b}[39m: \t{message}"
+                ));
+            }
         }
     }
 
@@ -676,4 +691,18 @@ pub fn format_timestamp(now_ms: i64, pattern: &str) -> String {
         }
     }
     output
+}
+
+#[cfg(test)]
+mod transcript_tests {
+    use super::Logger;
+
+    #[test]
+    fn transcript_can_be_disabled_for_production() {
+        let mut logger = Logger::new();
+        logger.record_transcript = false;
+        logger.info("not retained", "z2m");
+        assert!(logger.console_writes.is_empty());
+        assert!(logger.winston_logs.is_empty());
+    }
 }

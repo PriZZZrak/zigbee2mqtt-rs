@@ -13,7 +13,8 @@ ExecStart=/usr/bin/python3 /opt/z2m-telemetry/server.py \
   --key /etc/z2m-telemetry/server.key \
   --dir /var/lib/z2m-telemetry \
   --port 8443 \
-  --retention-days 30 \
+  --retention-days 7 \
+  --retention-sessions 50 \
   --max-session-bytes 268435456
 Restart=always
 RestartSec=5

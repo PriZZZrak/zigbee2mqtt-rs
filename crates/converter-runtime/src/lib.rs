@@ -83,7 +83,10 @@ impl RuntimeConfig {
             job_timeout: Duration::from_secs(10),
             host_timeout: Duration::from_secs(5),
             interview_host_timeout: Duration::from_secs(65),
-            heap_limit_bytes: 128 << 20,
+            // Keep the JS heap well below the service address-space cap: the
+            // bridge baseline is ~87 MiB, so a 128 MiB heap limit could never
+            // be reached before `ulimit -v` killed the process.
+            heap_limit_bytes: 32 << 20,
             max_retained_outcomes: 256,
             max_metric_samples: 4096,
             max_pending_host_ops: 256,

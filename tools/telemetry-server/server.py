@@ -12,19 +12,22 @@ Read API (same bearer token):
   GET /v1/sessions
   GET /v1/events?session=...&from=<epoch_ms>&to=<epoch_ms>&type=...&ieee=...
 
-Retention (`--retention-days`) removes whole session files older than the
-window; it runs at startup and at most once per hour. `--max-session-bytes`
-caps one session directory and drops the oldest day files first.
+Retention (`--retention-days` / `--retention-sessions`) removes whole
+session files older than the window or beyond the newest N sessions; it runs
+at startup and at most once per hour. `--max-session-bytes` caps one session
+directory and drops the oldest day files first.
 
 Usage:
   python3 server.py --cert server.crt --key server.key --token TOKEN \
-      --dir /var/lib/z2m-telemetry --port 8443 --retention-days 30
+      --dir /var/lib/z2m-telemetry --port 8443 --retention-days 30 \
+      --retention-sessions 50
 """
 
 import argparse
 import hmac
 import json
 import os
+import shutil
 import ssl
 import threading
 import time
@@ -45,7 +48,7 @@ def safe_session(value):
     )[:96]
 
 
-def prune(root, retention_days, max_session_bytes):
+def prune(root, retention_days, max_session_bytes, retention_sessions):
     global LAST_PRUNE
     now = time.time()
     with PRUNE_LOCK:
@@ -76,6 +79,11 @@ def prune(root, retention_days, max_session_bytes):
                 session.rmdir()
         except OSError:
             pass
+    if retention_sessions > 0:
+        sessions = [entry for entry in root.iterdir() if entry.is_dir()]
+        sessions.sort(key=lambda entry: entry.stat().st_mtime, reverse=True)
+        for old in sessions[retention_sessions:]:
+            shutil.rmtree(old, ignore_errors=True)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -83,6 +91,7 @@ class Handler(BaseHTTPRequestHandler):
     token = ""
     root = Path(".")
     retention_days = 0
+    retention_sessions = 0
     max_session_bytes = 0
 
     def _authorized(self):
@@ -217,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
             with target.open("a", encoding="utf-8") as handle:
                 for value in lines:
                     handle.write(json.dumps(value, separators=(",", ":")) + "\n")
-        prune(self.root, self.retention_days, self.max_session_bytes)
+        prune(self.root, self.retention_days, self.max_session_bytes, self.retention_sessions)
         self._reply(200, {"accepted": len(lines), "session": session})
 
 
@@ -230,6 +239,7 @@ def main():
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8443)
     parser.add_argument("--retention-days", type=int, default=30)
+    parser.add_argument("--retention-sessions", type=int, default=50)
     parser.add_argument("--max-session-bytes", type=int, default=256 * 1024 * 1024)
     args = parser.parse_args()
     if not args.token:
@@ -239,8 +249,9 @@ def main():
     Handler.token = args.token
     Handler.root = root
     Handler.retention_days = args.retention_days
+    Handler.retention_sessions = args.retention_sessions
     Handler.max_session_bytes = args.max_session_bytes
-    prune(root, args.retention_days, args.max_session_bytes)
+    prune(root, args.retention_days, args.max_session_bytes, args.retention_sessions)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(args.cert, args.key)

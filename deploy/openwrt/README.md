@@ -47,8 +47,9 @@ verifies every module against the trusted manifest before activation. The
 `file` fetcher reads `dist/devices` from the artifact directory (only present
 with `--with-devices`).
 
-`ulimit -v 131072` (128 MB address space) replaces the earlier 192 MB. The
-measured Routerich probe VmPeak is 46–53 MB and VmRSS 27–33 MB; the limit bounds
+`ulimit -v 196608` (192 MB address space, 2026-12-10) replaces the earlier
+128 MB. The live bridge baseline is ~86 MB VmSize / ~60 MB RSS and the
+2026-12-05…10 sessions climbed to 130 MB at the old cap; the limit bounds
 address space, not RSS, and RSS is monitored during HIL. The cache/runtime generations keep the active
 and last-known-good pointers, so rollback does not require regenerating.
 
