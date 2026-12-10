@@ -667,6 +667,19 @@ fn read_frames(harness: &Harness) -> usize {
         .count()
 }
 
+/// The poll is debounced by 1000 ms upstream; wait for the read instead of
+/// sleeping for a fixed 1200 ms, which leaves too little slack on a busy host.
+async fn wait_for_poll(harness: &Harness, expected: usize, message: &str) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while read_frames(harness) < expected {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "{message} within 5 s"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+}
+
 /// Case 4: reporting setup is not repeated when the binding already exists.
 #[tokio::test]
 async fn reporting_setup_is_not_repeated() {
@@ -746,8 +759,7 @@ async fn hue_commands_poll_bound_devices() {
         json!({"button": 2}),
         None,
     );
-    tokio::time::sleep(Duration::from_millis(1_200)).await;
-    assert!(read_frames(&harness) >= 1, "button 2 did not poll the bulb");
+    wait_for_poll(&harness, 1, "button 2 did not poll the bulb").await;
 
     // Case 26: Hue button 1 reads the on/off state.
     harness.adapter.endpoint_frames.lock().unwrap().clear();
@@ -758,8 +770,7 @@ async fn hue_commands_poll_bound_devices() {
         json!({"button": 1}),
         None,
     );
-    tokio::time::sleep(Duration::from_millis(1_200)).await;
-    assert!(read_frames(&harness) >= 1, "button 1 did not poll the bulb");
+    wait_for_poll(&harness, 1, "button 1 did not poll the bulb").await;
 
     // Case 27: a group scene recall polls the group members.
     harness
@@ -785,10 +796,6 @@ async fn hue_commands_poll_bound_devices() {
         json!({"groupid": 1, "sceneid": 1}),
         Some(1),
     );
-    tokio::time::sleep(Duration::from_millis(1_200)).await;
-    assert!(
-        read_frames(&harness) >= 1,
-        "scene recall did not poll the group"
-    );
+    wait_for_poll(&harness, 1, "scene recall did not poll the group").await;
     bind.stop().await.unwrap();
 }
