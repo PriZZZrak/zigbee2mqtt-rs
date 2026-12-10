@@ -1,0 +1,241 @@
+# Release plan — 0.1.0-rc22-r7 (2026-12-10)
+
+Status: **candidate deployed, release conditional on the 2 h / 3 h telemetry
+gate and the final full-repository test run**.
+
+## Candidate identity
+
+| Item | Value |
+|---|---|
+| Bridge package (production) | `0.1.0-rc22-r7` |
+| Code commit (embedded in production) | `09659e3` |
+| Docs/status commit | `49851ba` |
+| Source tag to create | `v0.1.0-rc22-r7` |
+| CI package version (tag-driven) | `0.1.0-rc22-r7-r1` (Makefile `PKG_RELEASE=1`) |
+| Production ipk sha256 | `ba130b8fee21a482e164c84de5a6963fc7b807293973330175c8fb1443186e78` |
+| Binary sha256 | `c5bdb5ee3c0ecd29d87444e8b67ad2ecae55448e6cbecc3622c393eac60ba766` |
+| Init sha256 | `c7fc7f4ec181ca17c0f1e2206b3f7c011b0c3356603440ed36c13dffe3931fd2` |
+| Converter pin | `converter-vz2hc-26.125.0-zh-11.2.0-abi1` |
+| Windfront pin | `2.15.1` (separate package, unchanged) |
+| Rust target | `aarch64-unknown-linux-musl`, `aarch64_cortex-a53` |
+
+The production package was built locally from commit `09659e3` and the live
+Routerich artifact; the public CI package will be built from the release tag and
+will carry the `-r1` package release suffix. Both contain the same Rust code.
+The decision below chooses whether to install the CI `-r1` package so production
+matches the published artifact exactly.
+
+## Scope
+
+Included in this release:
+
+- production test-transcript/spy removal (`Mqtt.attempted`,
+  `Logger.console_writes`/`winston_logs`);
+- bounded 512-message per-client frontend WebSocket queue;
+- 192 MiB service address-space cap and 32 MiB QuickJS heap cap;
+- converter-worker / process memory guard with lifecycle telemetry;
+- telemetry collector session-count retention and cleaned local telemetry;
+- docs/status updates for the 2026-12-10 deployment.
+
+Not included / not claimed:
+
+- no new HIL. The last hardware P0 acceptance remains 2026-12-06 on
+  `0.1.0-rc22-r6`; this release has production smoke and telemetry evidence only.
+- no OTA change; production OTA remains disabled/outside scope.
+- no change to Zigbee NV, PAN, channel or keys.
+- no external-extension/ESM support expansion.
+- no Windfront or converter-artifact change.
+
+## Repository audit (2026-12-10)
+
+| Area | Result | Notes |
+|---|---|---|
+| Worktree | clean | no uncommitted tracked changes; local evidence under `backups/` is ignored |
+| Code hygiene | pass | no `todo!()`/`unimplemented!()` in `crates/`; `git diff --check` clean |
+| Targeted tests | pass | converter-runtime, z2m lib, controller, frontend; details below |
+| Full `cargo test --workspace` | **pending** | first attempt was stopped at the 30 min tool limit while compiling the large `z2m-rs` test set (no test failure reported); rerun with `CARGO_BUILD_JOBS=2` and a longer limit is in progress; must pass before tag |
+| Clippy | pass for changed crates | `-p z2m-rs -p converter-runtime --all-targets`: no errors, pre-existing test warnings only; full workspace re-run in gate |
+| Formatting | **pre-existing drift** | `cargo fmt --check` reports unrelated old files; do not run a global fmt in this release (avoids churn); changed files are formatted manually |
+| README sync | pass | `tools/docs/check-readmes.py 09659e3` passed; both READMEs updated together |
+| Shell/Python syntax | pass | package/deploy scripts `sh -n`; telemetry server `py_compile` |
+| Secrets | pass | tracked TLS files are test fixtures under `crates/z2m-rs/tests/fixtures`; no production credentials found |
+| Converter pin | pass | live artifact `artifactId` matches `packaging/converter-release.json` |
+| Windfront pin | pass | `packaging/windfront.version` = `2.15.1`; separate package |
+| Packaging cap | pass | package init and deploy init use `ulimit -v 196608`; installed process reports `Max address space 201326592` |
+| CI release path | conditional | `v*` tag triggers `.github/workflows/z2m-rs-package.yml`; it builds a signed feed and source archive but **does not run the full test suite**, so the local gate is mandatory |
+| GitHub Release assets | manual | workflow publishes feed/source but does not create a GitHub Release; create it explicitly after CI |
+| Docs consistency | fixed | stale "migration prepared, not executed" in `docs/openwrt-packaging.md` corrected; historical 128 MiB HIL notes are retained as history |
+
+### Tests already run
+
+- `cargo test -p converter-runtime` — pass (23 + other runtime tests).
+- `cargo test -p z2m-rs --lib` — 38 pass.
+- `cargo test -p z2m-rs --test controller` — 4 pass, including the production
+  spy-disabled regression.
+- `cargo test -p z2m-rs --test frontend` — 12 pass (WS replay/broadcast/TLS).
+- `cargo clippy -p z2m-rs -p converter-runtime --all-targets` — no errors.
+
+## Release gates
+
+All must be green before creating the tag:
+
+1. **Telemetry 2 h** (2026-12-10 ~16:16 UTC+4): no restarts, no guard events,
+   VmSize/RSS trend safely below soft thresholds, `bridge/state=online`, devices
+   and live `last_seen`, no new errors.
+2. **Telemetry 3 h** (~17:18 UTC+4): same; compare against the old
+   `86.7 → 130.7 MB / 1–3 h` restart curve.
+3. **Full workspace tests** with external converter artifact:
+   `CONVERTER_ARTIFACT_DIR=... cargo test --workspace`.
+4. **External converter suite** exactly as CI runs it:
+   `external_converters`, `external_mqtt`, `external_precedence`,
+   `lazy_dispatch --test-threads=1`.
+5. **Full clippy** `--workspace --all-targets`; triage any new warning.
+6. **Reproducible aarch64 build** from the release tag; `file` says aarch64
+   static; source archive produced with `packaging/openwrt-pkg/source.sh`.
+7. **Real IPK payload inspection**: artifact manifest/index/graph, no
+   `dist/devices`, licenses/SOURCE, init script, 192 MiB cap.
+8. **Docs**: README/README.ru sync, AGENTS production status, release notes,
+   no stale production claims.
+9. **CI tag workflow** success: signed `Packages`/`Packages.gz`/`Packages.sig`,
+   `*.ipk`, `*.meta`, `*.source.tar.gz`; feed fast-forward only.
+10. **Release assets** uploaded and checksums recorded; no overwrite of an
+    existing release/tag.
+
+## Version and tag decision
+
+Recommended sequence:
+
+1. Commit the release plan and any final docs correction.
+2. Tag **`v0.1.0-rc22-r7`** at that release commit (the code is still the
+   `09659e3` code; only docs/release metadata differ).
+3. Let CI build `0.1.0-rc22-r7-r1` and publish the signed feed.
+4. Install that CI `-r1` package on Routerich (one short restart) so the
+   `opkg` version, source archive and `bridge/info.commit` all match the tag.
+   If the operator prefers no second restart, keep the local `rc22-r7` package
+   and state in the release notes that production runs the identical code at
+   `09659e3` while the feed carries `-r1`.
+
+The second restart is recommended for exact provenance. It does not change
+Zigbee configuration/data; the existing rollback bundle remains valid.
+
+## Release steps
+
+### A. Freeze and final checks
+
+```sh
+git status --short                  # must be clean
+cargo test --workspace             # with CONVERTER_ARTIFACT_DIR
+cargo clippy --workspace --all-targets
+python3 tools/docs/check-readmes.py HEAD
+```
+
+Stop if telemetry gate fails or any test/CI gate fails.
+
+### B. Release commit and tag
+
+```sh
+# add release notes/plan/docs only; no code changes
+git add docs/release-plan-0.1.0-rc22-r7.md
+git commit -m "release: 0.1.0-rc22-r7"
+git tag -a v0.1.0-rc22-r7 -m "zigbee2mqtt-rs 0.1.0-rc22-r7"
+git push origin main
+git push origin v0.1.0-rc22-r7
+```
+
+The tag push triggers `z2m-rs-package`; do not force-push or move the tag.
+
+### C. CI verification
+
+- Confirm the workflow checked out the tag and verified the pinned converter
+  Release.
+- Confirm `0.1.0-rc22-r7-r1` ipk, `.meta`, `.source.tar.gz` and signed feed.
+- Download the CI ipk and source archive; verify SHA-256.
+- Inspect the IPK payload as in gate 7.
+
+### D. GitHub Release
+
+Create `v0.1.0-rc22-r7` with:
+
+- `zigbee2mqtt-rs_0.1.0-rc22-r7-r1_aarch64_cortex-a53.ipk`
+- its `.meta` and `.sha256`
+- `…source.tar.gz` and `SOURCE.txt`
+- release notes (below)
+- feed URL / install snippet
+
+Do not attach the old local `rc22-r7` package to the public release; it is a
+pre-release deployment artifact. Keep it in `backups/20261210-deploy-guard/`.
+
+### E. Production alignment (recommended)
+
+If the operator approves the second restart:
+
+1. Verify and back up the current `rc22-r7` binary/init (already in
+   `backups/20261210-deploy-guard/current/` and `/tmp`).
+2. Stop the service; wait for `/dev/ttyUSB0` release; install the CI `-r1`
+   package; restore live conffiles if opkg prompts; start.
+3. Verify `bridge/state=online`, `bridge/info.commit` = tag commit, all devices,
+   live `last_seen`, `Max address space=201326592`, telemetry session.
+4. Record the new evidence under `backups/20261210-deploy-guard/`.
+5. Roll back to `rc22-r7`/`rc22-r6` if not online within 5 minutes.
+
+If no second restart is approved, keep production on the local `rc22-r7`
+package and mark the feed artifact as authoritative.
+
+### F. Post-release
+
+- Watch telemetry for 2–3 h after the release/alignment.
+- Check guard lifecycle events, VmSize/RSS trend, no restarts, devices/last_seen.
+- Verify the signed feed install path on a non-production system if available.
+- If the guard fires or the trend regresses, stop the rollout, roll back and
+  keep the release notes limited to the observed evidence.
+
+## Release notes (draft)
+
+```markdown
+# zigbee2mqtt-rs 0.1.0-rc22-r7
+
+Memory/stability maintenance release.
+
+## Changes
+- Disabled MQTT/logger test transcripts in production; they retained every
+  published payload/log line for the process lifetime.
+- Bounded the per-client frontend WebSocket queue (512 messages); a frozen tab
+  can no longer grow it without bound.
+- Lowered the QuickJS heap cap to 32 MiB and raised the service address-space
+  cap to 192 MiB.
+- Added a memory guard: converter-worker restart at the soft threshold, graceful
+  process restart before the hard cap, with lifecycle telemetry.
+- Telemetry collector: session-count retention; cleaned duplicate sessions.
+
+## Evidence
+- Production post-deploy baseline: VmSize 66.3 MB / RSS 43.9 MB (old 86.7/60).
+- 192 MiB limit verified; uncompressed Windfront main JS now HTTP 200.
+- 2 h / 3 h telemetry results: <fill from gate>.
+- No new HIL; last hardware P0 acceptance 2026-12-06 on rc22-r6.
+
+## Known limits
+- The steady VmSize growth is mitigated by caps/guard, not fully root-caused.
+- OTA remains outside verified scope.
+- External extensions and ESM remain unsupported.
+```
+
+## Rollback
+
+- Local: `backups/20261210-deploy-guard/current/` has the verified rc22-r6
+  binary/init plus config/database/state snapshots; `/tmp` has the same
+  binary/init on the router.
+- Stop, restore binary/init, start, verify `bridge/state=online`,
+  `bridge/info.commit=0ec0e7ce` (or the current `rc22-r7` commit), devices and
+  `last_seen`.
+- Do not run commissioning/restore or change Zigbee NV/PAN/channel/keys during
+  rollback.
+- Keep the failed package/logs for analysis.
+
+## Open risks
+
+- 2 h/3 h telemetry is not a substitute for a long soak; the guard is the
+  safety net, not proof that the underlying growth is fixed.
+- CI package version will be `-r1` while production currently runs the local
+  `rc22-r7`; decide the alignment restart before publishing.
+- The public feed and GitHub Release are separate actions; the workflow updates
+  the feed but does not create the GitHub Release.

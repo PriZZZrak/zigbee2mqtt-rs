@@ -11,9 +11,10 @@ version against [`packaging/windfront.version`](../packaging/windfront.version).
 
 R1 and subsequent converter tests were attended hardware sessions. The
 [HIL-2 report](hil-readiness.md#12-hil-2-result--2026-11-29) records the rollback
-to Node.js. The [production migration](migration-production.md) is prepared,
-not executed. Do not install on an existing deployment without following
-that procedure, including verified backups and exclusive coordinator access.
+to Node.js. The [production migration](migration-production.md) was executed on
+2026-12-02; current production runs `0.1.0-rc22-r7` (2026-12-10 memory-guard
+build). Do not install on an existing deployment without following that
+procedure, including verified backups and exclusive coordinator access.
 The published `0.0.1-hil1-r1` IPK lacks `graph.json` and cannot start the lazy
 converter loader. For converter testing, use a verified local SDK build
 instead of that feed package.
