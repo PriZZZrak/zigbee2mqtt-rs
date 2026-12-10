@@ -9,7 +9,7 @@ gate and the final full-repository test run**.
 |---|---|
 | Bridge package (production) | `0.1.0-rc22-r7` |
 | Code commit (embedded in production) | `09659e3` |
-| Release candidate commit | `54273e2` (no-external skip, test timeout, hermetic TLS test temp dirs, bind/receive/configure test waits; production behavior unchanged) |
+| Release candidate commit | `36e8d64` (no-external skip, test timeout, hermetic TLS test temp dirs, corrected test waits and lazy-dispatch serialization; production behavior unchanged) |
 | Docs/status commits | `49851ba`, `6ba271e` |
 | Source tag to create | `v0.1.0-rc22-r7` |
 | CI package version (tag-driven) | `0.1.0-rc22-r7-r1` (Makefile `PKG_RELEASE=1`) |
@@ -55,7 +55,7 @@ Not included / not claimed:
 | Code hygiene | pass | no `todo!()`/`unimplemented!()` in `crates/`; `git diff --check` clean |
 | Targeted tests | pass | converter-runtime, z2m lib, controller, frontend; details below |
 | Test isolation | fixed for TLS tests | `https_fetcher` used pid+timestamp temp dirs; parallel tests could collide and present one cert while trusting another (`BadSignature`). Now pid+atomic counter (7/7). Other test binaries still use pid+timestamp paths; no failure observed there, follow-up note under open risks |
-| Timing margins | fixed | consecutive gate runs exposed three timing flakes, each fixed on the test side: `https_fetcher` temp-dir collision (`4a41c23`), `bind` waited 1200 ms for a 1000 ms debounced poll (`2c538f8`), and `receive` emitted messages 60 ms apart so a slow database write collapsed the `elapsed` timestamps (`54273e2`). `receive` is now 10/10 and `bind` 10/10. The same commit waits for the three automatic `configure` attempts before asserting the count. No product behavior changed |
+| Timing margins | fixed | consecutive gate runs exposed three timing flakes, each fixed on the test side: `https_fetcher` temp-dir collision (`4a41c23`), `bind` waited 1200 ms for a 1000 ms debounced poll (`2c538f8`), and `receive` emitted messages 60 ms apart so a slow database write collapsed the `elapsed` timestamps (`54273e2`). `receive` is now 10/10 and `bind` 10/10. The same commit waits for the three automatic `configure` attempts before asserting the count. A fourth gate run hit `lazy_dispatch` tests sharing the process-wide injected database under parallel threads (CI already runs that target with `--test-threads=1`); those tests now take the `serial()` guard (`36e8d64`, 10/10 at 8 threads and 4/4 at 1). No product behavior changed |
 | Full `cargo test --workspace` | **rerun in progress** | first hermetic run with `target/converter-artifact` exposed three test-side issues: a wrong-artifact `CONVERTER_ARTIFACT_DIR`, `converter_bridge` prepare/timeout failures and `https_fetcher` `BadSignature` flakes. The two `prepare_external`/timeout causes are fixed (`68c1c15`, `eac0ad1`); the TLS flake came from pid+timestamp temp dirs colliding between parallel tests, fixed by `4a41c23` (7/7 standalone). Final rerun is the gate |
 | Clippy | pass for changed crates | `-p z2m-rs -p converter-runtime --all-targets`: no errors, pre-existing test warnings only; full workspace re-run in gate |
 | Formatting | **pre-existing drift** | `cargo fmt --check` reports unrelated old files; do not run a global fmt in this release (avoids churn); changed files are formatted manually |
