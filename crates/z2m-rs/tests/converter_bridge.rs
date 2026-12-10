@@ -183,7 +183,9 @@ async fn harness_with_transport(
     let mut runtime_config =
         converter_runtime::RuntimeConfig::new(fixture_package(), fixture_package());
     runtime_config.max_concurrent_jobs = 4;
-    runtime_config.job_timeout = Duration::from_secs(3);
+    // Match the production job timeout; debug QuickJS under parallel test
+    // execution can exceed the old 3 s test-only bound.
+    runtime_config.job_timeout = Duration::from_secs(10);
     runtime_config.host_timeout = Duration::from_secs(1);
     runtime_config.shutdown_timeout = Duration::from_secs(1);
     configure(&mut runtime_config);

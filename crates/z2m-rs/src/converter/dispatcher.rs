@@ -419,6 +419,15 @@ impl ConverterDispatcher {
         self: &Arc<Self>,
         zh: &ZhDevice,
     ) -> Result<Option<PreparedDefinition>, String> {
+        // No configured external module means no external source. Do not ask
+        // the JS loader to read an empty path: the sandbox rejects it and a
+        // no-external deployment (including the offline fixtures) must simply
+        // fall through to the package definition.
+        if self.config.runtime.external_paths.is_empty()
+            && self.config.runtime.external_path.as_os_str().is_empty()
+        {
+            return Ok(None);
+        }
         match self
             .prepare_with_sources(zh, DefinitionLocator::default(), &["external"])
             .await
