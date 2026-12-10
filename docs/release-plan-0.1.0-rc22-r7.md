@@ -9,7 +9,7 @@ gate and the final full-repository test run**.
 |---|---|
 | Bridge package (production) | `0.1.0-rc22-r7` |
 | Code commit (embedded in production) | `09659e3` |
-| Release candidate commit | `68c1c15` (no-external skip + test timeout; production behavior unchanged) |
+| Release candidate commit | `4a41c23` (no-external skip, test timeout, hermetic TLS test temp dirs; production behavior unchanged) |
 | Docs/status commits | `49851ba`, `6ba271e` |
 | Source tag to create | `v0.1.0-rc22-r7` |
 | CI package version (tag-driven) | `0.1.0-rc22-r7-r1` (Makefile `PKG_RELEASE=1`) |
@@ -54,7 +54,8 @@ Not included / not claimed:
 | Worktree | clean | no uncommitted tracked changes; local evidence under `backups/` is ignored |
 | Code hygiene | pass | no `todo!()`/`unimplemented!()` in `crates/`; `git diff --check` clean |
 | Targeted tests | pass | converter-runtime, z2m lib, controller, frontend; details below |
-| Full `cargo test --workspace` | **pending** | first run hit a test-environment mismatch (`CONVERTER_ARTIFACT_DIR` pointed at the package artifact, which has no `index.json`); the generated-artifact run exposed `converter_bridge` failures. Fixed `prepare_external` to skip an empty external path and aligned the test job timeout; `converter_bridge` is now 9/9; full rerun with `target/converter-artifact` is in progress |
+| Test isolation | fixed for TLS tests | `https_fetcher` used pid+timestamp temp dirs; parallel tests could collide and present one cert while trusting another (`BadSignature`). Now pid+atomic counter (7/7). Other test binaries still use pid+timestamp paths; no failure observed there, follow-up note under open risks |
+| Full `cargo test --workspace` | **rerun in progress** | first hermetic run with `target/converter-artifact` exposed three test-side issues: a wrong-artifact `CONVERTER_ARTIFACT_DIR`, `converter_bridge` prepare/timeout failures and `https_fetcher` `BadSignature` flakes. The two `prepare_external`/timeout causes are fixed (`68c1c15`, `eac0ad1`); the TLS flake came from pid+timestamp temp dirs colliding between parallel tests, fixed by `4a41c23` (7/7 standalone). Final rerun is the gate |
 | Clippy | pass for changed crates | `-p z2m-rs -p converter-runtime --all-targets`: no errors, pre-existing test warnings only; full workspace re-run in gate |
 | Formatting | **pre-existing drift** | `cargo fmt --check` reports unrelated old files; do not run a global fmt in this release (avoids churn); changed files are formatted manually |
 | README sync | pass | `tools/docs/check-readmes.py 09659e3` passed; both READMEs updated together |
@@ -265,3 +266,6 @@ Memory/stability maintenance release.
   `rc22-r7`; decide the alignment restart before publishing.
 - The public feed and GitHub Release are separate actions; the workflow updates
   the feed but does not create the GitHub Release.
+- Several other integration tests still build temp paths from pid+timestamp.
+  The same nanosecond collision is possible; only `https_fetcher` failed this
+  way. Worth a follow-up sweep, not a release blocker.
