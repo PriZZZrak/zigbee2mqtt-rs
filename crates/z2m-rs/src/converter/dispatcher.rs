@@ -424,6 +424,7 @@ impl ConverterDispatcher {
         // no-external deployment (including the offline fixtures) must simply
         // fall through to the package definition.
         if self.config.runtime.external_paths.is_empty()
+            && self.config.runtime.external_roots.is_empty()
             && self.config.runtime.external_path.as_os_str().is_empty()
         {
             return Ok(None);
