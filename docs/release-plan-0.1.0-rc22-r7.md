@@ -88,6 +88,19 @@ Not included / not claimed:
 - `memory_guard` lifecycle events: **0**; no restarts; no new error logs.
 - The 3 h check remains scheduled; the release stays conditional on it.
 
+## Telemetry gate — 3 h (2026-12-10 17:20 UTC+4)
+
+**PASS** for the memory objective at 3 h; same PID/session, no guard events:
+
+- PID 30570 still running; `bridge/state=online`; 5 devices + coordinator;
+  live `last_seen` at 13:19:53Z; no new error logs.
+- VmSize 66.3 → **94.4 MB**, RSS 43.9 → **68.0 MB**, JS heap ~9.5 MB.
+- Growth **+28.1 MB / 3.1 h** = **0.15 MB/min**, below the 2 h rate
+  (0.19 MB/min) and about 40% of the old median (0.375 MB/min).
+- `memory_guard` lifecycle events: **0**; same telemetry session; no restarts.
+- At this rate the 176 MiB soft threshold is roughly 9 h away and the 192 MiB
+  hard cap roughly 11 h away; the old build restarted every 1–3 h.
+
 ## Release gates
 
 All must be green before creating the tag:
