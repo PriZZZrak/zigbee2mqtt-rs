@@ -8,7 +8,7 @@
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -16,6 +16,8 @@ use converter_artifact::{CacheConfig, Manifest, ModuleCache};
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
 use sha2::{Digest, Sha256};
 use z2m_rs::converter::http::{HttpsFetcher, HttpsFetcherConfig};
+
+static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone)]
 enum Scripted {
@@ -74,11 +76,9 @@ impl TestServer {
         let directory = std::env::temp_dir().join(format!(
             "z2m-https-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
+            NEXT_DIR.fetch_add(1, Ordering::SeqCst),
         ));
+        let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir_all(&directory).unwrap();
         let cert = directory.join("cert.pem");
         let key = directory.join("key.pem");
