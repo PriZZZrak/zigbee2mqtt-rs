@@ -1,5 +1,7 @@
 # Node.js converter performance baseline (2026-11-20)
 
+> **Historical / superseded.** Dated Node.js baseline (2026-11-20, converters 26.125.0). It is not a current performance claim.
+
 This report records the **upstream Node.js baseline** for the post-R1
 converter runtime. It does not implement or tune the Rust runtime. It was
 extended after the 2026-11-21 external audit with converter-only timing,

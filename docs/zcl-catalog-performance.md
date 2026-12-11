@@ -1,5 +1,7 @@
 # ZCL catalog runtime cost (Routerich AX3000)
 
+> **Historical / superseded.** Dated Routerich measurement (2026-11-11). Re-measure before quoting for a new release.
+
 Measured on the real R1 router:
 
 ```text

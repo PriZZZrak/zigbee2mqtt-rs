@@ -1,8 +1,14 @@
-# R1 parity matrix (initial)
+# Parity matrix
 
 Status is evidence-based. `PORTED` requires a ported upstream test **and** a
 differential fixture or transcript. This file is a starting point, not a parity
 claim.
+
+The matrix was established for R1 at herdsman 11.2.0 / z2m 2.14.3. Current pins
+are herdsman 11.3.0, z2m 2.14.4, converters 26.139.0 and Windfront 2.15.5;
+0.1.2 added or updated the rows touched by the upstream bridge changes. Rows
+still name their baseline evidence; `PARTIAL` and `HARDWARE_PENDING` gaps remain
+as stated.
 
 Full upstream `lib/` coverage table: `docs/lib-port-map.md`.
 
@@ -89,7 +95,7 @@ upstream case counts, test-symbol references, map sums and doc links).
 | Controller publish pipeline | `lib/controller.ts` | PARTIAL | `publishEntityState` (cache_state, retain/qos/retention tracking, include_device_information, last_seen, linkquality, filtered_attributes, json/attribute outputs, PublishEntityState event) and `iteratePayloadAttributeOutput`; lifecycle/extensions wiring pending; MQTT v5 message-expiry is tracked but not sent (rumqttc built without v5) |
 | Backup metadata (`toUnifiedBackup`/`fromUnifiedBackup`/`fromLegacyBackup`) | `utils/backup.ts` | PORTED | unified round-trip against the real router backup; legacy parser unit test |
 | HIL (coordinator in container) | — | PORTED | Dongle Plus `10c4:ea60`, SYS version + NV init, see `docs/hil/2026-11-09-dongle-plus.md` |
-| Upstream z2m oracle (container) | `zigbee2mqtt.14.3` | PORTED | resumed network, 3 devices, MQTT transcripts, see `docs/hil/2026-11-09-z2m-run.md` |
+| Upstream z2m oracle (container) | `zigbee2mqtt 2.14.3` | PORTED | resumed network, 3 devices, MQTT transcripts, see `docs/hil/2026-11-09-z2m-run.md` |
 | HIL (router + Dongle-P) | — | PORTED | Routerich AX3000 + Dongle-P 2026-11-16: coordinator resumed (ZStack3x0, revision 20250321), backup written, 3 devices from the live database, MQTT `bridge/{state,info,devices,groups}` + `permit_join` round-trip, Windfront served on the frontend port; devices report "Not supported" (no converter DB, R1). Evidence: `docs/hil/2026-11-16-rust-port-startup.md`, `docs/hil/2026-11-17-crash-recovery.md`, `docs/hil/2026-11-17-packaged-service.md` (packaged install + reboot) |
 
 ## Controller model layer — status and remaining gaps
@@ -174,10 +180,12 @@ OTA now has the pure-Rust SHA-512 and HTTPS path (`sha2` in
 ledger item is **live OTA HIL**: no verified OTA-capable device is paired and
 no authorized hardware window exists.
 
-## Next evidence to add
+## Remaining gaps (2026-12-11)
 
-1. `Frame`, `Buffalo`, `Zcl.Utils`, `Zdo` differential fixtures against
-   `zigbee-herdsman@11.2.0`.
-2. ZNP transcript replay (chunks → writes/received/errors).
-3. Real-broker MQTT transcript (done: `docs/mqtt-broker-differential.md`); reconnect/offline transitions still missing.
-4. HIL record for start/resume, permit join, reboot recovery.
+- Live OTA HIL: no verified OTA-capable device is paired and no authorized
+  hardware window exists; OTA stays disabled in production.
+- Full device-catalog, Home Assistant and Windfront parity is not exhaustively
+  verified; the pinned converter catalog runs through the shared host.
+- CC2531/Z-Stack 1.2 hardware acceptance and long-run HIL are not claimed.
+- One trusted external converter module is supported; arbitrary external JS
+  extensions remain unsupported.

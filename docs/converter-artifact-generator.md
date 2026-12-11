@@ -1,22 +1,23 @@
 # Converter artifact generator and definition resolver
 
-Status: phases 1–2 (generator, resolver) and the lazy loader/cache, cache
-consistency and HTTPS retrieval transport are implemented and measured.
-Implementation:
+Status: the generator, resolver, lazy loader/cache, HTTPS retrieval and
+dispatcher wiring are implemented and used by the packaged bridge. Current
+production is the `0.1.2-rc1` validation build. Implementation:
 `tools/artifact-generator/`, `crates/converter-artifact/`,
 `crates/zigbee-apiarist/tests/differential_zcl_pinned.rs`.
 Research baseline: [`converter-artifact-research.md`](converter-artifact-research.md).
 
-The dispatcher wiring is opt-in (`ConverterDispatcher::start_lazy`); the
-default bridge path is unchanged. No live coordinator/MQTT/HA operation was
-executed, and no real artifact mirror was contacted.
+`ConverterDispatcher::start_lazy` is the packaged service path. Live
+coordinator/MQTT/HA operation and the pinned GitHub Release are covered by the
+production cutover and HIL; see [HIL readiness](hil-readiness.md) and the
+[0.1.2 release plan](release-plan-0.1.2.md).
 
 ## 1. Generator
 
 `tools/artifact-generator/generate.js` is deterministic and driven by the pinned
 dist tree plus explicit revision/ABI arguments. It:
 
-- loads all 4619 definitions and the pinned `models-index.json`;
+- loads all 4739 definitions and the pinned `models-index.json`;
 - emits a fingerprint-aware `index.json` and `index.z2idx1`;
 - emits a rewritten `dist/models-index.json` whose entries point at artifact
   fragments/local indices when a module is split;
@@ -41,8 +42,8 @@ Two independent runs produced identical `manifest.json` and
 `index.z2idx1` hashes:
 
 ```text
-manifest  5cd34c12...42ced
-index     49f5186f...c2c182
+manifest  9fec6205...cf0db
+index     1c67ab93...daab2
 ```
 
 ## 2. Resolver
@@ -68,22 +69,26 @@ resolution semantics:
 ### Differential result
 
 Oracle: `tools/artifact-generator/resolver-oracle.js` calls pinned
-`findByDevice` for **11,562 profiles**:
+`findByDevice` for **12,006 profiles**:
 
-- all 5,069 index keys;
+- all 5,190 index keys;
 - every definition fingerprint;
 - every white-label fingerprint;
 - manufacturer/model/type mutation cases;
 - additional fields (manufacturerID, powerSource, versions, dateCode,
   softwareBuildID, endpoints) and the null-model key.
 
-| Format | Bytes | Parse (Routerich) | RSS | Failures |
+Byte sizes below are for the current `26.139.0` artifact; the parse and RSS
+columns are the earlier `26.125.0` Routerich measurement and should be
+re-measured if they are used for a performance claim.
+
+| Format | Bytes | Parse (Routerich, 26.125.0) | RSS | Failures |
 |---|---:|---:|---:|---:|
-| compact JSON | 1,454,324 | 86–124 ms | 7.8 MB | 0 |
-| `z2idx1` | 927,458 | 68–86 ms | 5.4–6.1 MB | 0 |
+| compact JSON | 1,501,207 | 86–124 ms | 7.8 MB | 0 |
+| `z2idx1` | 960,097 | 68–86 ms | 5.4–6.1 MB | 0 |
 
 `crates/converter-artifact/src/bin/resolver_diff.rs` compares both formats
-against the same oracle; both report **0/11,562** failures. `z2idx1` is chosen:
+against the same oracle; both report **0/12,006** failures. `z2idx1` is chosen:
 34% smaller, lower memory, equal or faster parse on the target.
 
 The earlier `models-index` path for the real `TS0601/_TZE200_locansqn` device
@@ -91,25 +96,23 @@ loaded 73 files/4.16 MB/8.17 s. The resolver returns the pinned result without
 loading a device module; with white-label overlay it returns `TH01Z` (Tuya),
 and the underlying definition is `nous.js`.
 
-## 2a. Why the candidate count is 6023, not 8469
+## 2a. Why the candidate count differs from the prototype
 
 The earlier prototype index had **8469** candidate entries because it indexed
 white-label fingerprints as lookup keys and did not deduplicate candidates.
-The production index follows the pinned upstream index exactly:
+The current production index follows the pinned upstream index exactly:
 
-- pinned `models-index.json`: **5069 keys, 6023 candidate references**;
+- pinned `models-index.json`: **5190 lookup keys, 6198 candidate references**;
 - each reference is unique per `(key, file, definition index)` in upstream
   (`addToLookup` deduplicates via `some(...)`);
-- **998** white-label fingerprint references are **not** lookup keys upstream:
-  they are stored in the definition for the post-resolution white-label
-  overlay;
-- the remaining prototype difference is **1448 duplicate references** caused
-  by multiple fingerprints/zigbeeModels for the same definition under the same
-  key.
+- white-label fingerprint references are stored in the definition for the
+  post-resolution overlay instead of becoming lookup keys;
+- the remaining prototype difference is duplicate references caused by
+  multiple fingerprints/zigbeeModels for the same definition under one key.
 
 The generator consumes the pinned `models-index.json` order directly, maps each
 `[file, index]` to one definition id and stores the resulting id array without
-reordering or adding candidates. The resolver differential (11,562 profiles,
+reordering or adding candidates. The resolver differential (12,006 profiles,
 0 failures) includes priority ties and verifies the resulting choice against
 Node `findByDevice`; candidate order is therefore the upstream order, not a
 first-candidate heuristic.
@@ -347,7 +350,7 @@ with `npm ci`. The release workflow
 generates the artifact twice with the single existing generator, and fails on
 any manifest/index difference. It then runs `manifest_verify`, the graph/split/asset gate
 (`check-manifest-gates.js`; `behavior.skipped` cannot pass), the resolver
-oracle/differential (0/11,562), the ZCL/ZDO/frame-option tests and golden
+oracle/differential (0/12,006), the ZCL/ZDO/frame-option tests and golden
 parity (36/36) before staging assets.
 
 **Release verification.** `tools/artifact-generator/verify-release.js` checks
@@ -358,11 +361,11 @@ files. The package workflow downloads the pinned release, runs this check,
 regenerates locally and requires `cmp` equality of manifest/index/graph, then
 embeds the verified manifest/index/graph and shared tree in the SDK ipk.
 `manifest.json`, `index.z2idx1`, `index.json`, `graph.json`
-and 408 flat module assets (`<id>.js`, e.g. `tuya-1.js`) = 412 assets, below
+and 421 flat module assets (`<id>.js`, e.g. `tuya-1.js`) = 426 assets, below
 GitHub's 1000-asset limit. Example:
 
 ```
-https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/download/converter-vz2hc-26.125.0-zh-11.2.0-abi1/tuya-1.js
+https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/download/converter-vz2hc-26.139.0-zh-11.3.0-abi1/tuya-1.js
 ```
 
 `modules.retrieval` in the installed manifest is exactly that base (with a
@@ -370,7 +373,7 @@ trailing `/`); `ModuleRecord.asset` gives the flat name. The loader downloads
 only the selected closure and verifies size/SHA-256 before activation; shared
 JS comes from the installed package.
 
-**Why individual assets, not bundles.** 408 assets fit the limit, allow a
+**Why individual assets, not bundles.** 421 assets fit the limit, allow a
 single-module GET without parsing a container, and keep GitHub's per-asset
 hash visible. A byte-range bundle index would save asset slots but requires
 range support and an extra index, and a non-range download would fetch the
@@ -390,11 +393,13 @@ with a signed query string. The fetcher accepts those hosts only when the
 trusted base is `github.com`, requires HTTPS/443, follows at most 3 redirects,
 rejects fragments, arbitrary hosts and downgrades, and keeps the size/time
 limits. A real public-release asset (GitHub CLI checksums, follows the CDN
-redirect) and a local TLS redirect suite both pass. Our first release is
-published and verified: Actions run 46012408128, 413 assets, manifest
-`5cd34c12…`, index `49f5186f…`, `tuya-1.js` `055da527…`; the fetcher downloaded
-the published module directly and through `ModuleCache`. The SDK package run
-46016877970 produced the published ipk with byte-identical manifest/index.
+redirect) and a local TLS redirect suite both pass. The first release
+(`26.125.0`) was published and verified: Actions run 46012408128, 413 assets,
+manifest `5cd34c12…`, index `49f5186f…`, `tuya-1.js` `055da527…`; the fetcher
+downloaded the published module directly and through `ModuleCache`. The current
+release `converter-vz2hc-26.139.0-zh-11.3.0-abi1` has 426 assets (manifest
+`9fec6205…`, index `1c67ab93…`) and was regenerated byte-identically from the
+pinned `.upstream/` trees.
 
 ## 4. Manifest and integrity
 
@@ -417,7 +422,7 @@ must be checked against this trusted manifest before caching/evaluation.
 ## 5. ZCL/ZDO differential
 
 `tools/oracle/generate-zcl-pinned.mjs` generates from pinned
-zigbee-herdsman 11.2.0:
+zigbee-herdsman 11.3.0:
 
 - **415 ZCL cases** (206 encode, 209 decode) across all 129 clusters,
   commands/commandsResponse, manufacturer-specific cluster data, global
@@ -453,6 +458,9 @@ encoding).
 
 ## 6. Measured artifact
 
+> Historical measurement (2026-11-26, `26.125.0`). The current artifact has a
+> 960,097-byte `index.z2idx1`; use the packaged manifest for current sizes.
+
 | Component | Bytes |
 |---|---:|
 | `z2m-rs` aarch64 musl | 23,597,616 raw / 8,084,194 gzip (unstripped); 16,684,808 raw / 7,015,687 gzip stripped |
@@ -468,7 +476,7 @@ installed side-by-side without the agreed Node removal/external-storage step.
 
 ## 7. Limits
 
-- Full oracle generation is a build/research step; the 11,562-case oracle is
+- Full oracle generation is a build/research step; the 12,006-case oracle is
   not committed. The small automatic fixtures plus the generator/`resolver_diff`
   commands reproduce the full gate.
 - The greenPower/telecom duplicate-ID receive cases are asserted as errors on
@@ -476,37 +484,39 @@ installed side-by-side without the agreed Node removal/external-storage step.
 - ZDO frame corpus currently covers constants plus existing wire/zdo suites; a
   full ZDO request/response payload oracle remains next-stage work.
 - The lazy loader/cache is wired into `controller.start()` through
-  `install_from_env` (env-gated) and into interview-driven pairing through
-  `Zigbee::schedule_converter_pairing`. The default remains the existing
-  package-root flow until the artifact is installed and the env switch is set.
+  `install_from_env` and into interview-driven pairing through
+  `Zigbee::schedule_converter_pairing`. It is the packaged service path in
+  production.
 - `HttpsFetcher` is covered by a local rustls TLS server (TLS, chunked,
-  redirects, truncation, timeout, size cap, 404, hash mismatch) and by a manual
-  run against public HTTPS mirrors (`example.com`, `httpbin.org` redirect and
-  chunked stream). It has not been exercised against a real artifact mirror,
-  because no artifact mirror exists yet.
-- The router overlay was 99% full (568 KB free), so the runtime/cache
-  measurements use `/tmp` (tmpfs) with same-filesystem hard links. A
-  flash-resident runtime measurement needs the package migration.
+  redirects, truncation, timeout, size cap, 404, hash mismatch) and is used
+  against the pinned GitHub Release in the packaged bridge.
+- The 2026-11-26 measurement used `/tmp` because the overlay was full; the
+  2026-12-02 migration moved production to the overlay and the package.
 - The full artifact generator/oracle commands remain explicit build/research
   steps.
-- The GitHub Release workflow has run successfully (Actions run 46012408128)
-  and the published assets were fully verified; a public GitHub asset and a
-  local TLS redirect suite cover the fetcher.
+- The GitHub Release workflow has run successfully (Actions run 46012408128
+  for `26.125.0`; the current `26.139.0` release has 426 assets) and the
+  published assets were fully verified; a public GitHub asset and a local TLS
+  redirect suite cover the fetcher.
 - The SDK package build ran successfully in CI (Actions run 46016877970) and
   the published ipk was inspected. The local container lacks host `make`/gcc,
   so the SDK compile itself was not run locally; the staged payload and ipk
   contents were verified.
-- Release assets are 412 individual files (< 1000); a single module is fetched
+- Release assets are 426 individual files (< 1000); a single module is fetched
   directly, never a full archive.
-- No OpenWrt package migration, no live coordinator/MQTT/HA run and no HIL.
+- The 2026-11-26 stage was offline; the 2026-12-02 production migration and
+  the live converter HIL followed. See [HIL readiness](hil-readiness.md).
 
 ## 8. GO / NO-GO
 
+> Historical gate at the 2026-11-26 stage. The real transport and HIL have since
+> passed and production runs on the packaged artifact.
+
 **GO** for the real converter transport & HIL readiness stage:
 
-1. `z2idx1` resolver is 0-diff on the full oracle (11,562 cases) and golden
+1. `z2idx1` resolver is 0-diff on the full oracle (12,006 cases) and golden
    parity is 36/36;
-2. ZCL/ZDO differentials match pinned zigbee-herdsman 11.2.0: 415 ZCL corpus
+2. ZCL/ZDO differentials match pinned zigbee-herdsman 11.3.0: 415 ZCL corpus
    cases, 10 option/custom-cluster cases, 28 ZDO request/response cases
    (bind/unbind addressing, descriptors, tables, status/error); no known codec
    defects remain;

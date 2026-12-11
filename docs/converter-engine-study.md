@@ -1,5 +1,7 @@
 # Converter engine feasibility and selection study
 
+> **Historical / superseded.** Historical study. The production runtime uses the embedded quickjs-oxide host; see [converter artifact generator](converter-artifact-generator.md) and [converter runtime](converter-runtime-bridge-contract.md).
+
 Date: 2026-11-21. Status: study complete; **quickjs-oxide selected**, with a
 conditional GO for the next-stage runtime prototype and a NO-GO for production
 against the current performance gate.

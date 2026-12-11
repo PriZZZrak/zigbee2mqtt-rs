@@ -1,5 +1,7 @@
 # Wire differential without hardware
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Upstream `zigbee-herdsman` and the Rust port are driven through the same
 scripted coordinator over `tcp://`; every byte the bridge writes to the
 "serial port" is captured to a file instead of a UART. The captured transcript

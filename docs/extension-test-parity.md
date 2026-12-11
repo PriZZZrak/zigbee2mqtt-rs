@@ -1,5 +1,7 @@
 # Extension test parity and differential oracle
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Upstream oracle: `.upstream/zigbee2mqtt` at `3c841fdf` (zigbee2mqtt 2.14.3),
 `test/extensions/*`. Command:
 

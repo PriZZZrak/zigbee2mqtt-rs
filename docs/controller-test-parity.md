@@ -1,7 +1,9 @@
 # `controller.test.ts` parity checklist
 
-Source: `.upstream/zigbee-herdsman/test/controller.test.ts` (v11.2.0), **325 `it` cases**;
-rows 1-311 are the original checklist, rows 312-325 were added when the count was
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
+Source: `.upstream/zigbee-herdsman/test/controller.test.ts` (v11.3.0), **326 `it` cases**;
+rows 1-311 are the original checklist, rows 312-326 were added when the count was
 re-verified (`tools/docs/check-parity-maps.mjs`).
 Status is `PORTED` when a Rust test (`crates/zigbee-apiarist/tests/controller_suite.rs` or a unit
 test under `src/controller/`) asserts the upstream behaviour; remaining rows
@@ -335,12 +337,15 @@ are explicitly `PENDING`.
 | 323 | 4777 | (duplicate of 318, nested describe) | — | PENDING (CP-08) |
 | 324 | 4816 | (duplicate of 319, nested describe) | — | PENDING (CP-08) |
 | 325 | 4849 | (duplicate of 320, nested describe) | — | PENDING (CP-08) |
+| 326 | 2873 | Send default response again to a frame retransmitted with the same sequence number after a while | — | PENDING (8 s window implemented; no clock-injected test) |
 
 ## Summary
-**320 / 325**. Rows 312-316 (default response) map to
+**320 / 326**. Rows 312-316 (default response) map to
 `send_default_response_when_requested`,
 `send_default_response_with_parsing_error_status_when_requested`,
 `default_response_failure_does_not_trigger_route_discovery` and the device
 suite's dedupe case; rows 317-325 (manufacturer/generic attribute-name
 resolution for a target device) are **PENDING** — no Rust test asserts them yet
-(CP-08).
+(CP-08). Row 326 is also **PENDING**: the 8 s duplicate-response window is
+implemented in the device path, but no clock-injected test asserts the
+retransmit-after-8 s behaviour.

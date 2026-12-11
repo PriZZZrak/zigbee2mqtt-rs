@@ -1,5 +1,7 @@
 # Home Assistant discovery audit
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Scope: `lib/extension/homeassistant.ts` at zigbee2mqtt 2.14.3
 (`3c841fdf`) vs `crates/z2m-rs/src/extension/homeassistant.rs`, plus the
 Routerich Lytko/SZ-T04 discovery output.

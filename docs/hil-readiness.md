@@ -1,10 +1,12 @@
-# HIL readiness report — real converter transport
+# HIL readiness and results — real converter transport
 
-Status: **ready for a controlled HIL**, not executed in this task. No Node.js
-service was stopped, no serial port was opened, no Zigbee command was sent and
-the overlay was not modified.
+Status: **HIL executed and production cut over.** This document started as the
+readiness report before the first hardware window; the dated sections below
+record the 2026-11-27/28/29 HIL runs, the 2026-12-02 production migration and
+the 2026-12-06 live converter acceptance. Current status is in the
+[documentation index](README.md) and the [0.1.2 release plan](release-plan-0.1.2.md).
 
-## 1. Build under test
+## 1. Build under test (readiness build, 2026-11-26)
 
 | Item | Value |
 |---|---|
@@ -62,6 +64,11 @@ RustCrypto provider; aarch64 musl static build.
   Dongle-P were not touched.
 
 ## 2b. GitHub Releases distribution
+
+> Historical section: it records the first published converter artifact
+> (`converter-vz2hc-26.125.0-zh-11.2.0-abi1`). The current pin is
+> `converter-vz2hc-26.139.0-zh-11.3.0-abi1` (426 assets, 421 modules); see
+> [converter artifact generator](converter-artifact-generator.md).
 
 - Trusted store: `https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/download/converter-vz2hc-26.125.0-zh-11.2.0-abi1/`.
 - Release assets: `manifest.json`, `index.z2idx1`, `index.json`, `graph.json` and

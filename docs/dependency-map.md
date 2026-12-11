@@ -111,7 +111,7 @@ module:
 | `zip` | `crates/z2m-rs/src/extension/bridge.rs` (backup archive) |
 | `base64` | `crates/z2m-rs/src/util/utils.rs` (icon data URLs), `crates/z2m-rs/src/extension/bridge.rs` (backup payload) |
 | `md-5` | `crates/z2m-rs/src/util/utils.rs` (`md5_hex`; migration reuses it) |
-| `rustls`, `tokio-rustls`, `rustls-rustcrypto`, `rustls-pemfile`, `rustls-native-certs` | `crates/z2m-rs/src/extension/frontend.rs` (server TLS), `crates/z2m-rs/src/mqtt.rs` (`mqtts://` client TLS), `crates/z2m-rs/src/converter/http.rs` (artifact retrieval TLS) and `crates/z2m-rs/src/util/hil_evidence.rs` (HTTPS telemetry shipping) |
+| `rustls`, `tokio-rustls`, `rustls-rustcrypto`, `rustls-pemfile`, `rustls-native-certs` | `crates/z2m-rs/src/extension/frontend.rs` (server TLS), `crates/z2m-rs/src/mqtt.rs` (`mqtts://` client TLS), `crates/z2m-rs/src/converter/http.rs` (artifact retrieval TLS) and `crates/z2m-rs/src/util/hil_evidence/telemetry.rs` (HTTPS telemetry shipping, `telemetry` feature only) |
 | `tokio-tungstenite`, `futures-util` | `crates/z2m-rs/src/extension/frontend.rs` (WebSocket) |
 | `tokio::net` (TCP client) | `crates/zigbee-apiarist/src/adapter/transport.rs`; `crates/z2m-rs/src/extension/frontend.rs` (server) |
 | `SystemTime::now`, `Date.now()` equivalent | `crates/zigbee-apiarist/src/utils/datetime.rs` |

@@ -1,5 +1,7 @@
 # Converter runtime scheduler prototype
 
+> **Historical / superseded.** Historical prototype. The current scheduler is `crates/converter-runtime`; see [converter runtime contract](converter-runtime-bridge-contract.md).
+
 Date: 2026-11-22. Status: minimal runtime prototype works; **GO** for the next
 milestone (bounded production scheduler + timers), **NO-GO for production
 integration** until the remaining gates below.

@@ -1,5 +1,7 @@
 # Release plan — 0.1.1 (2026-12-10)
 
+> **Historical / superseded.** Completed release plan. 0.1.1 was deployed on 2026-12-10; current production runs the 0.1.2-rc1 validation build. See the [0.1.2 release plan](release-plan-0.1.2.md).
+
 Status: **0.1.1 released and deployed to production on 2026-12-10**; telemetry
 watch continues after the alignment restart.
 

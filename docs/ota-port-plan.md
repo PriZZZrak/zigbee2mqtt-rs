@@ -12,6 +12,12 @@ Status (2026-12-07):
 External JS is tracked separately in
 [the external JS port plan](external-js-port-plan.md).
 
+Current production runs the `0.1.2-rc1` validation build (`0.1.1-r1` is the
+rollback baseline) and OTA remains disabled. The committed oracle fixtures were
+generated at herdsman 11.2.0 / z2m 2.14.3; current pins are 11.3.0 / 2.14.4.
+The fixtures remain the pinned differential baseline, not a claim that OTA
+behaviour was re-measured on hardware.
+
 ## 0. Decisions (2026-12-06)
 
 - Runtime gate `advanced.enable_ota`, default **false**. The gate and the
@@ -358,8 +364,8 @@ as a higher one.
 | **LIVE PASS** | A real OTA was executed and verified on a dedicated device in a separately authorized window | **No** |
 | **PRODUCTION OTA GO** | LIVE PASS succeeded, the rollback/recovery procedure is documented, and a separate production decision was made | **No** |
 
-Current production runs `0.1.1` (2026-12-10 memory-guard release); the
-plan does not authorize any production OTA change.
+Current production runs the `0.1.2-rc1` validation build; the plan does not
+authorize any production OTA change.
 
 ### 8.2 Mandatory offline verification (OFFLINE PASS gate)
 
@@ -385,10 +391,12 @@ non-blocking behavior, not a formal count of copied upstream tests.
 ### 8.3 Pinned Node oracle differential
 
 Use the repository's pinned upstream checkouts and Node toolchain; do not
-download new sources per session.
+download new sources per session. The fixtures below were generated at the
+baseline pins; see [porting and parity](porting-parity.md) for the current
+pins.
 
-- Upstream pins: `zigbee-herdsman` v11.2.0 (`c1a54e3d`) and
-  `zigbee2mqtt` 2.14.3 (`3c841fdf`) under `.upstream/`.
+- Fixture baseline: `zigbee-herdsman` v11.2.0 (`c1a54e3d`) and
+  `zigbee2mqtt` 2.14.3 (`3c841fdf`).
 - Toolchain: Node `v24.22.2` and `tsx 4.23.15` via `/config/.local/bin`.
 - Implemented `tools/oracle/packages/ota.mjs`, registered in
   `tools/oracle/run.mjs`; generators:

@@ -1,8 +1,15 @@
 # Production migration: Node.js Zigbee2MQTT → zigbee2mqtt-rs
 
+> **Executed 2026-12-02.** This is the cutover and rollback plan. Package hashes
+> and `rc4` references in the rehearsal tables describe the 2026-12-01
+> rehearsal, not the current release. Current production is the `0.1.2-rc1`
+> validation build; see [openwrt packaging](openwrt-packaging.md) and the
+> [0.1.2 release plan](release-plan-0.1.2.md).
+
 Status: **executed 2026-12-02.** Rust is the only Zigbee bridge on Routerich;
-Node packages and `/opt/zigbee2mqtt` are removed. Evidence is in
-`/config/z2m-production-cutover-evidence-20261202` on the controller. The
+Node packages and `/opt/zigbee2mqtt` are removed. Production currently runs the
+`0.1.2-rc1` validation build; `0.1.1-r1` remains the rollback baseline. Evidence
+is in `backups/production-cutover-20261202/` (with a controller copy) and the
 recovery procedure remains valid for future rollback/DR.
 
 This plan replaces the temporary Node/Rust HIL switchover with a one-way
@@ -57,9 +64,9 @@ test -f CONFIRMED
 The prepared offline bundle is `backups/production-20261130/` (gitignored)
 with `MANIFEST.md`, `SHA256SUMS`, `CONFIRMED`, the live data archive, the Node
 application archive, all five installed Node ipks, the CI Rust ipk and its
-source archive. A verified copy is on the controller host at
-`/config/z2m-migration-backup-20261130`. Do not delete or overwrite the last
-confirmed backup.
+source archive. A verified copy was kept on the controller host during the
+cutover; use the repository bundle for local recovery. Do not delete or
+overwrite the last confirmed backup.
 
 ### Log server connection
 
@@ -308,7 +315,7 @@ GO only when all are true:
 NO-GO on any checksum mismatch, missing Node ipk, unknown port owner, pending
 commissioning, insufficient overlay, or unresolved functional differential.
 
-### 8a. Prepared evidence (2026-12-01)
+### 8a. Prepared evidence at the 2026-12-01 rehearsal
 
 | Item | Status |
 |---|---|
@@ -318,7 +325,7 @@ commissioning, insufficient overlay, or unresolved functional differential.
 | Artifact manifest SHA-256 | `5cd34c1226da5ec8dda6745b9d9b88a71596b664416c622b3b96dd1d28942ced` |
 | Artifact index SHA-256 | `49f5186fcaadc9aaa85e725f98d366a3ebd168618775f85e3c823d327cc2c182` |
 | Artifact graph SHA-256 | `b66df4a0fd7230458c6e3d17675fb0f4df433a4ff0141de98f997a8b5dcff476` |
-| External backup bundle | `backups/production-20261130/` and verified copy `/config/z2m-migration-backup-20261130`; `CONFIRMED`, `SHA256SUMS` rechecked |
+| External backup bundle | `backups/production-20261130/` (verified controller copy); `CONFIRMED`, `SHA256SUMS` rechecked |
 | Node disaster-recovery ipks | `node127`, `node-zigbee2mqtt`, `node-bufferutil`, `node-serialport-bindings-cpp`, `node-utf-8-validate` with `SHA256SUMS` |
 | Node removal/install plan | commands in §4 and `z2m-migrate.sh`; not executed on Routerich |
 | Automatic rollback | implemented and rehearsed (install failure, stale state, insufficient space) |

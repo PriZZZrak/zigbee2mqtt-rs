@@ -51,7 +51,7 @@ Every ported file starts with:
 
 ```rust
 // Original: .upstream/zigbee-herdsman/src/adapter/z-stack/znp/znp.ts
-// Upstream revision: zigbee-herdsman v11.2.0 (c1a54e3d).
+// Upstream revision: zigbee-herdsman v11.3.0 (f690c77c).
 ```
 
 Every ported function, type, field and constant carries an upstream anchor:

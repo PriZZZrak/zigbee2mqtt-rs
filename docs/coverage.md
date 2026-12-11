@@ -1,5 +1,9 @@
 # Coverage and gates (CP-11)
 
+> **Historical measurement (2026-11-20, R1 `aa21502`).** The commands below
+> remain current, but the percentages are not a 0.1.2 measurement. Re-run
+> `tools/coverage.sh` before quoting them for a new release.
+
 Reproducible line/function/region coverage for the R1 **software gate**, plus a
 nightly branch-coverage run because stable LLVM source coverage has no branch
 metric. HIL is a separate acceptance step and is never implied by these numbers.

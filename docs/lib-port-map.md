@@ -1,4 +1,8 @@
-# `lib/` port map (upstream zigbee2mqtt 2.14.3, `3c841fdf`)
+# `lib/` port map
+
+Baseline: upstream zigbee2mqtt 2.14.3 (`3c841fdf`); current pin **2.14.4**
+(`11eb3b11`). The table records the mapping and its evidence. Revalidate an
+upstream anchor if that file changed between the baseline and current pin.
 
 Every runtime file under `.upstream/zigbee2mqtt/lib/` has one Rust destination
 and one or more behavioural test files. Type-only declarations have no runtime

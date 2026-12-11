@@ -1,5 +1,7 @@
 # `zcl.test.ts` parity checklist
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Source: `.upstream/zigbee-herdsman/test/zcl.test.ts` (v11.2.0).
 The file has 159 top-level `it(...)`, 32 nested `it(...)` (read/write
 passthrough) and 11 `it.each(...)` blocks; the expanded case count is 230 (191 single `it` + 39 `it.each` rows).

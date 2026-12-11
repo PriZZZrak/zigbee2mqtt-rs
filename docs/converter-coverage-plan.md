@@ -24,9 +24,9 @@ items are ordered by expected impact.
 
 ## Current baseline
 
-- Pinned catalog: `zigbee-herdsman-converters 26.125.0`.
-- Host API scanner: 41 methods, 40 implemented, 0 missing, 1 explicitly
-  unsupported (`device.interview`); 25 properties, 0 missing.
+- Pinned catalog: `zigbee-herdsman-converters 26.139.0`.
+- Host API scanner: 41 methods, 41 implemented, 0 missing, 0 explicitly
+  unsupported; 25 properties, 0 missing.
 - Differential fixture `tools/virtual-node/fixtures/host-api-families.json`
   matches Node/Rust for Bitron, Schneider, Livolo and generic ZCL commands.
 - `saveClusterAttributeKeyValue` persists on the Rust endpoint and is carried
@@ -40,14 +40,16 @@ use `reinterview()`: on `deviceAnnounce` they `await device.interview(true)`,
 then bind every endpoint that supports output `genOnOff`, then publish updated
 state. Sunricher uses `device.interview()` in configure after a model-ID change.
 
-Today the shim rejects explicitly. Yandex will not complete its announce
-workaround until this is implemented.
+The shim used to reject explicitly. The bridge-owned interview lane now
+implements it; the 2026-12-06 live P0 acceptance completed the Yandex
+`device.interview(true)` workaround without stalling reports or HTTP.
 
 Decision: **the interview is a separate bridge-owned low-priority job/branch,
 not work on the main converter worker or the bridge event loop.** This follows
 the operator decision of 2026-12-04.
 
-Prior debt: **PERF-001** (manual pairing). `prepareDefinition` on the single
+Prior debt: **PERF-001** (manual pairing; closed 2026-12-11, see
+[backlog](backlog.md)). `prepareDefinition` on the single
 shared JS worker delayed one report by up to **0.94 s** (300 samples, 40
 overlapping a 120 ms/module Tuya download; p50/p95 unchanged at
 2.90/8.35 ms baseline vs 2.81/5.60 ms during pairing; max 932 ms). The earlier
@@ -240,12 +242,12 @@ Authorized maintenance window, production Routerich.
   85,992/86,816/62,984 KiB; runtime waiting/pending 0, no host timeouts or
   backpressure, no new failed jobs, no panic.
 - Temporary converter, diagnostics control and interview env were removed.
-  Production ran `0.1.0-rc22-r6` / `0ec0e7ce` for the P0 acceptance; the
-  current deployment is `0.1.1` / `876eac3` (2026-12-10 feed package
-  `0.1.1-r1`), online, all six devices successful. Evidence:
-  `backups/20261206-p0-live/RESULTS.md`,
+  Production ran `0.1.0-rc22-r6` / `0ec0e7ce` for the P0 acceptance. The
+  current deployment is the `0.1.2-rc1` validation build (`0.1.1-r1` is the
+  rollback baseline), online with four devices after the test-button removal.
+  Evidence: `backups/20261206-p0-live/RESULTS.md`,
   `backups/20261210-deploy-guard/README.md` and
-  `docs/release-plan-0.1.1.md`.
+  `docs/release-plan-0.1.2.md`.
 - Two defects found by the live run were fixed before acceptance:
   the job budget now restarts after a host result, and the interview timeout is
   plumbed through the service with a derived host deadline.

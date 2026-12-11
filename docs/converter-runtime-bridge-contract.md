@@ -1,9 +1,11 @@
 # Converter runtime <-> Rust bridge integration contract
 
-Status: implemented offline in `crates/z2m-rs/src/converter/` and covered by
-`crates/z2m-rs/tests/converter_bridge.rs`; the real Endpoint/ZNP transport is
-the next milestone. See
-[`converter-bridge-integration.md`](converter-bridge-integration.md).
+Status: implemented in `crates/z2m-rs/src/converter/` and covered by
+`crates/z2m-rs/tests/converter_bridge.rs`. Production has used the converter
+runtime with the real Endpoint/ZNP transport since the 2026-12-02 migration.
+This document records the runtime contract; the offline integration history is
+in [`converter-bridge-integration.md`](converter-bridge-integration.md).
+
 Runtime implementation: `crates/converter-runtime`; scheduler report:
 [`converter-runtime-scheduler-prototype.md`](converter-runtime-scheduler-prototype.md).
 

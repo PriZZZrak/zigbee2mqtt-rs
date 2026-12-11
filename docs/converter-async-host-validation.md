@@ -1,9 +1,14 @@
 # Async host performance and scheduling validation
 
+> **Historical validation (2026-11-22).** This records the non-blocking host
+> prototype before the production runtime. Current scheduler and host behavior
+> are in [converter runtime contract](converter-runtime-bridge-contract.md).
+
 Date: 2026-11-22. Scope: quickjs-oxide 0.5.0, selected in
-[`converter-engine-study.md`](converter-engine-study.md). Production runtime is
-not implemented; this stage establishes the cause of the `configure-danfoss`
-slowdown and validates a minimal non-blocking host prototype.
+[`converter-engine-study.md`](converter-engine-study.md). At the time of this
+study the production runtime was not implemented; it establishes the cause of
+the `configure-danfoss` slowdown and validates a minimal non-blocking host
+prototype.
 
 ## 1. Result in one paragraph
 

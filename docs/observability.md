@@ -1,9 +1,21 @@
 # Remote observability
 
-Status: implemented in `crates/z2m-rs/src/util/hil_evidence.rs`, with hooks in
-the existing ZNP transport, MQTT client, receive/publish path and converter
-dispatcher. The collector server and export tool live in
+Status: implemented behind the opt-in `telemetry` Cargo feature in
+`crates/z2m-rs/src/util/hil_evidence/` (`mod.rs` facade, `telemetry.rs` backend),
+with hooks in the existing ZNP transport, MQTT client, receive/publish path and
+converter dispatcher. The collector server and export tool live in
 `tools/telemetry-server/`.
+
+The shipped `0.1.2` product build does **not** compile this backend: without
+`--features telemetry` the facade is a no-op and the binary contains no
+diagnostics or telemetry code. Release candidates (`*-rc*` tags) enable the
+feature for the validation window. Run the tests explicitly:
+
+```sh
+cargo test -p z2m-rs --features telemetry --test telemetry_https
+cargo test -p z2m-rs --features telemetry --test telemetry_outage
+cargo test -p z2m-rs --features telemetry --test telemetry_faults
+```
 
 The recorder extends the existing HIL evidence recorder; it does not create a
 second Zigbee frame path. `Z2M_HIL_EVIDENCE` remains a supported alias.
@@ -94,10 +106,10 @@ The collector stores `<session>/events-YYYYMMDD.ndjson`, prunes by
   Put the file on tmpfs or a host with enough flash; never leave full mode
   running indefinitely.
 
-Routerich measurement is still **pending**: run one 30-minute operational
-window and one bounded full trace with the HIL runner, record RSS/VmSize, CPU
-from `/proc`, event count/bytes and `telemetry_dropped`. Do not claim Routerich
-overhead before that evidence exists.
+Routerich overhead was measured on 2026-11-30 with offline mock traffic; the
+result is recorded in
+[`2026-11-30-diagnostics-overhead.md`](hil/2026-11-30-diagnostics-overhead.md).
+This is not a live Zigbee HIL measurement.
 
 Offline verification (2026-11-30):
 

@@ -1,5 +1,7 @@
 # `device.test.ts` parity — per-case mapping
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Source: `.upstream/zigbee-herdsman/test/device.test.ts` (v11.2.0, `c1a54e3d`),
 19 `it` cases. Rust suite: `crates/zigbee-apiarist/tests/device_suite.rs`
 (19 tests).

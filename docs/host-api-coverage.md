@@ -22,7 +22,7 @@ timeouts, ordering and side effects still need differential replay.
 
 ## Scope
 
-- Pinned package: `zigbee-herdsman-converters 26.125.0`.
+- Pinned package: `zigbee-herdsman-converters 26.139.0`.
 - Source scanned: `dist/devices/*.js` (the packaged form; no dependency on the
   TypeScript source tree being present).
 - Host receivers: `device`, `endpoint`, `coordinatorEndpoint`, `entity`,
@@ -72,19 +72,19 @@ timeouts, ordering and side effects still need differential replay.
 - Differential replay covers the touched converter families.
 - No claim of full host parity; the report states what is still missing.
 
-## Current report (pinned 26.125.0)
+## Current report (pinned 26.139.0, 2026-12-11)
 
 Generated with `tools/host-api/scan.mjs` over `dist/devices`, `dist/lib` and
 `dist/converters`:
 
 | metric | value |
 |---|---:|
-| method calls | 5302 |
+| method calls | 5495 |
 | distinct methods | 41 |
 | implemented methods | 41 |
 | missing methods | 0 |
 | explicitly unsupported | 0 |
-| property reads | 934 |
+| property reads | 1026 |
 | distinct properties | 25 |
 | missing properties | 0 |
 | dynamic calls | 0 |

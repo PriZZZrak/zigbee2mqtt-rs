@@ -1,5 +1,7 @@
 # `onboarding.test.ts` parity — per-case mapping
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Source: `.upstream/zigbee2mqtt/test/onboarding.test.ts` (zigbee2mqtt 2.14.3,
 `3c841fdf`), 29 `it` cases. Rust suite:
 `crates/z2m-rs/tests/onboarding.rs` (19 tests).

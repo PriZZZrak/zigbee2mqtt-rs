@@ -1,8 +1,10 @@
 # Z-Stack adapter test parity — per-case mapping
 
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+
 Source: `.upstream/zigbee-herdsman/test/adapter/z-stack/adapter.test.ts`
-(zigbee-herdsman v11.2.0, `c1a54e3d`): **124 `it` cases** (three of them
-`it.each` tables), ported as **130 Rust tests** in
+(zigbee-herdsman v11.3.0, `f690c77c`): **131 `it` cases** (three of them
+`it.each` tables), ported as **131 Rust tests** in
 `crates/zigbee-apiarist/tests/adapter_zstack_suite.rs` plus the ZDO response
 module `crates/zigbee-apiarist/tests/adapter_zstack_suite/zdo_response.rs`.
 
@@ -140,10 +142,21 @@ test. The mapping is machine-checked by `tools/docs/check-parity-maps.mjs`
 | 122 | 4267 | — | Node descriptor request should discover route to fix potential fails | `node_descriptor_request_should_discover_route_to_fix_potential_fails` |
 | 123 | 4287 | — | Should throw error when ZDO call fails | `should_throw_error_when_zdo_call_fails` |
 | 124 | 4300 | — | Should throw error when registerEndpoints fails | `should_throw_error_when_zdo_call_fails` |
+| 125 | — | — | should fail to start network with 3.x.0 adapter when nv request fails | — (PENDING: 11.3.0 addition; NV failure path covered by the backup suite) |
+| 126 | — | — | should create backup with 1.2 adapter without reading unsupported NV tables | — (PENDING: 11.3.0 addition; 1.2 backup covered by the suite) |
+| 127 | — | — | should create backup with 3.x.0 adapter - link keys after freed address manager and aps link key data slots | — (PENDING: 11.3.0 addition; backup suite) |
+| 128 | — | — | should create backup with 3.x.0 adapter - unaddressed address manager entries as null | — (PENDING: 11.3.0 addition; backup suite) |
+| 129 | — | — | should restore unified backup with 3.x.0 adapter - skip keyless non-child device | — (PENDING: 11.3.0 addition; backup suite) |
+| 130 | — | — | should start network with 1.2 adapter without reading key info NV items | — (PENDING: 11.3.0 addition; 1.2 start covered by the suite) |
+| 131 | — | — | Wait for same frameType resolves on proper cmd | `wait_for_resolves_on_specified_default_response` |
+
+Rows 125-130 are the 11.3.0 additions; the fixes are covered by the NV and
+backup tests, but a 1:1 per-case mapping is still pending. Row 131 is mapped to
+the frame-type waiter test.
 
 ## Rust tests beyond the 1:1 core
 
-These 25 tests cover variants/edges of the grouped upstream
+These additional tests cover variants/edges of the grouped upstream
 `it.each` tables and failure branches that upstream asserts inside a single
 case:
 

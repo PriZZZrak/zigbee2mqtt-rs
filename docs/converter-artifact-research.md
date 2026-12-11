@@ -1,5 +1,7 @@
 # Converter artifact research and implementation plan
 
+> **Historical / superseded.** Research baseline. The implemented design is in [converter artifact generator](converter-artifact-generator.md).
+
 Status: research complete; phases 1–2 are implemented in
 [`converter-artifact-generator.md`](converter-artifact-generator.md).
 Scope: OpenWrt artifact, lazy device loading, pairing, tuya split, ZCL/ZDO

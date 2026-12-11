@@ -12,9 +12,12 @@ version against [`packaging/windfront.version`](../packaging/windfront.version).
 R1 and subsequent converter tests were attended hardware sessions. The
 [HIL-2 report](hil-readiness.md#12-hil-2-result--2026-11-29) records the rollback
 to Node.js. The [production migration](migration-production.md) was executed on
-2026-12-02; current production runs `0.1.1` (2026-12-10 memory-guard
-release, feed package `0.1.1-r1`). Do not install on an existing deployment without following that
-procedure, including verified backups and exclusive coordinator access.
+2026-12-02. Production currently runs the `0.1.2-rc1` validation build (feed
+package `0.1.2~rc1-r1`) under the 24 h gate; `0.1.1-r1` remains the rollback
+baseline. The final `0.1.2-r1` package is telemetry-free and requires a separate
+authorized install window. The feed carries both the RC and `0.1.1-r1`. Do not
+install on an existing deployment without following the migration procedure,
+including verified backups and exclusive coordinator access.
 The published `0.0.1-hil1-r1` IPK lacks `graph.json` and cannot start the lazy
 converter loader. For converter testing, use a verified local SDK build
 instead of that feed package.
@@ -120,7 +123,8 @@ scripts and pinned upstream converter sources; the separate Windfront bundle
 carries its exact upstream tree, lockfile and packaging recipe.
 
 The pre-bundle packages remain byte-for-byte unchanged. These are the
-identified source revisions for the older feed packages:
+identified source revisions for the older feed packages (the current Windfront
+pin is `2.15.5`; `2.15.1` is historical):
 
 | Published IPK version | Bridge or frontend source | Packaging recipe |
 |---|---|---|

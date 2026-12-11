@@ -1,5 +1,7 @@
 # HA device trigger picker investigation
 
+> **Historical / superseded.** Investigation result; it documents an upstream/frontend limitation and does not describe current required work.
+
 Status: **investigated; HA frontend limitation confirmed for the published
 payload. No bridge contract change.** `homeassistant.legacy_action_sensor: true`
 remains the supported operational path.

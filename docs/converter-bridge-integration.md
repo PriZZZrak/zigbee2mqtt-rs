@@ -1,7 +1,15 @@
 # Converter runtime ↔ Rust bridge (offline integration)
 
-Status: implemented for the offline stage; production host transport and HIL are
-the next milestone.
+> **Historical integration stage (2026-12-03).** The real Endpoint transport,
+> artifact resolver, JS exposes/HA metadata, group converters and production
+> cutover were completed after this document. The limits in section 7 describe
+> the offline stage only. Current behavior is in
+> [converter artifact generator](converter-artifact-generator.md),
+> [converter coverage plan](converter-coverage-plan.md) and the
+> [0.1.2 release plan](release-plan-0.1.2.md).
+
+Status: offline integration complete. Production has used the converter runtime
+with the real Endpoint transport since the 2026-12-02 migration.
 Runtime: `crates/converter-runtime`; bridge adapter:
 `crates/z2m-rs/src/converter/`; tests:
 `crates/z2m-rs/tests/converter_bridge.rs`; probe:

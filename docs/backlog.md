@@ -1,6 +1,12 @@
 # Backlog
 
-## RT-001 — reuse the runtime generation when nothing changed (next release)
+## RT-001 — reuse the runtime generation when nothing changed (done in 0.1.2)
+
+**Status: implemented in 0.1.2 (WP6).** A warm start with unchanged artifact,
+host, engine, cache and module set reuses the active generation without a new
+directory or `active.json` write; changed, missing or resized inputs fall back
+to materialization. `lazy_loader` 10/10, `lazy_dispatch` 4/4 and
+`converter_bridge` 9/9 pass; see `docs/release-plan-0.1.2.md`.
 
 - **Observed (2026-12-11, Routerich `0.1.1-r1`):** every service start builds a
   new immutable runtime generation
@@ -62,7 +68,7 @@
   the key; external tampering with hardlinked files is detected only by the
   size check unless a full-hash mode is added.
 
-## PERF-001 — report delay during manual pairing (low priority)
+## PERF-001 — report delay during manual pairing (closed 2026-12-11)
 
 - **Observed:** one report can wait up to ~0.94 s while `prepareDefinition` of a
   newly paired device occupies the single JS worker. Measured on Routerich
