@@ -13,10 +13,10 @@
   called unconditionally from `converter/dispatcher.rs:166-169`; runtime base
   from `Z2M_CONVERTER_RUNTIME_DIR` (`/etc/zigbee2mqtt-rs/state/runtime`).
   Evidence: `backups/20261211-etc-zigbee2mqtt-rs/README.md`.
-- **Decision (2026-12-11):** planned for the next release. Reuse the existing
-  generation instead of writing a new one when its inputs are unchanged. This is
-  an optimization, not a correctness fix: the current design is crash-consistent
-  and bounded.
+- **Decision (2026-12-11):** planned for **0.1.2** (WP6 in
+  `docs/release-plan-0.1.2.md`). Reuse the existing generation instead of
+  writing a new one when its inputs are unchanged. This is an optimization, not
+  a correctness fix: the current design is crash-consistent and bounded.
 - **Design:**
   - Write a `runtime.json` marker inside the generation before the staging
     rename with: marker format version, package `artifactId`, host ABI, engine
@@ -87,9 +87,10 @@
   download is now materialized on a blocking thread before that job, and the
   host probe (`lazy_bridge_probe --mode impact --pair-delay-ms 120`) measured a
   0.486 ms max, but the exact manual-pairing scenario has not been re-measured
-  on Routerich since the interview-lane change. Next release: run that
-  on-router measurement; close PERF-001 with evidence if the stall is small, or
-  move prepare to a bridge-owned lane/priority if not.
+  on Routerich since the interview-lane change. **0.1.2 (WP7 in
+  `docs/release-plan-0.1.2.md`):** run that on-router measurement with the spare
+  thermostat/button; close PERF-001 with evidence if the stall is small, or move
+  prepare to a bridge-owned lane/priority if not.
 
 ## ZCL-001 — handled parse failures are recorded as panics (low priority)
 
