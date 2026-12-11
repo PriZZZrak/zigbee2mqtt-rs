@@ -15,7 +15,10 @@ explicitly authorized.
   and published to the signed feed and as a GitHub prerelease. It runs on
   Routerich for a 24 h gate: no guard events, no restarts, online throughout,
   devices and live `last_seen`, no errors/panics/OOM, telemetry/diagnostics
-  drops 0, and memory growth no worse than the 0.1.1 curve.
+  drops 0, and memory growth no worse than the 0.1.1 curve. The RC stays below
+  the retained 0.1.1 envelope; the shared native growth is tracked as
+  [MEM-002](backlog.md#mem-002--native-vmsizerss-growth-pre-existing-open) and
+  is not a 0.1.2 regression.
 - If the 24 h gate passes, publish the final `0.1.2` without telemetry and
   install it on Routerich. The final product runs without any telemetry.
 - `-r1` is the OpenWrt package release (`PKG_RELEASE=1`). The RC **tag** is
@@ -109,8 +112,11 @@ explicitly authorized.
   <https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/tag/v0.1.2-rc1> carries
   the ipk, `.meta`, source archive, Windfront package and `SHA256SUMS`. Tag
   builds now create the GitHub Release directly; `docs/releases/<tag>.md`
-  supplies the body. The final telemetry-free tag follows only after the gate
-  passes.
+  supplies the body. Memory at 2 h was 84.7 MiB VmSize / 61.1 MiB RSS and at
+  6 h 109.6/80.9 MiB with a flat 8.8 MiB JS heap; the retained 0.1.1 session
+  shows the same native pattern (heap ~9.1 MiB, VmSize 142–154 MiB, guard at
+  ~156 MiB), so it is recorded as inherited MEM-002, not a 0.1.2 regression.
+  The final telemetry-free tag follows only after the gate passes.
 - Next: complete the 24 h RC gate, then tag `v0.1.2`, verify the telemetry-free
   ipk, publish the final package/Release and install it in the separately
   authorized window.

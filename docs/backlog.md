@@ -122,3 +122,29 @@ to materialization. `lazy_loader` 10/10, `lazy_dispatch` 4/4 and
 - **Revisit if:** panic telemetry starts hiding real crashes, or the codec is
   refactored for another reason. Then return a typed error instead of a panic
   and record it as `error` with the upstream status code.
+
+## MEM-002 — native VmSize/RSS growth (pre-existing, open)
+
+- **Observed on 0.1.1** (session `z2m-7518-1796929767109`, retained samples
+  08:26–12:44Z): JS heap flat at ~9.1 MB while VmSize rose from 142.2 MB to a
+  154.2 MB peak; `memory_guard` restarted the worker at 156.1/158.0 MB VmSize
+  (122.9/123.1 MB RSS). Evidence: `backups/20261210-deploy-guard/` and the
+  retained diagnostics.
+- **Observed on 0.1.2-rc1** (session `z2m-14547-1796993135516`): start
+  63.2 MB VmSize / 40.9 MB RSS, 2 h 84.7/61.1, 6 h **109.6/80.9 MB**; heap
+  flat at 8.8 MB; ~+6.2 MB VmSize/h and +5.0 MB RSS/h between 2 h and 6 h.
+  No `memory_guard` event through 6 h. Evidence:
+  `backups/20261211-rc1-deploy/RESULTS.md`.
+- **Assessment:** the same native growth pattern as 0.1.1 (flat JS heap,
+  rising native VmSize/RSS), not a new 0.1.2 regression; the RC is lower in
+  absolute terms at the same age. The final telemetry-free build still needs
+  its own memory check because diagnostics/telemetry are not compiled in.
+- **Decision (2026-12-12):** record as inherited debt. Do not roll back
+  `0.1.2-rc1` for this leak alone; continue the 12 h/24 h gate. Roll back only
+  if the bridge is not online, telemetry fails/drops, errors/panics appear, or
+  the RC materially exceeds the 0.1.1 envelope.
+- **Investigation (after 0.1.2):** separate native allocator/QuickJS/MQTT
+  retention from diagnostics buffering; compare the telemetry-free build and
+  add a bounded native-growth watchdog only if the final build reproduces it.
+- **Related:** [MEM-001 replay characterization](evidence/mem-001.md) covers a
+  different replay workload; it is not the production leak measurement.
