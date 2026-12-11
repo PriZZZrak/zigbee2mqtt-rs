@@ -735,15 +735,44 @@
       "device_class": "power",
       "state_class": "measurement"
     },
+    "power_apparent": {
+      "device_class": "apparent_power",
+      "state_class": "measurement"
+    },
+    "power_apparent_phase_b": {
+      "device_class": "apparent_power",
+      "state_class": "measurement"
+    },
+    "power_apparent_phase_c": {
+      "device_class": "apparent_power",
+      "state_class": "measurement"
+    },
     "power_factor": {
       "device_class": "power_factor",
       "enabled_by_default": false,
       "entity_category": "diagnostic",
       "state_class": "measurement"
     },
+    "power_factor_phase_b": {
+      "device_class": "power_factor",
+      "state_class": "measurement"
+    },
+    "power_factor_phase_c": {
+      "device_class": "power_factor",
+      "state_class": "measurement"
+    },
     "power_outage_count": {
       "icon": "mdi:counter",
       "enabled_by_default": false,
+      "state_class": "measurement"
+    },
+    "power_reactive": {
+      "state_class": "measurement"
+    },
+    "power_reactive_phase_b": {
+      "state_class": "measurement"
+    },
+    "power_reactive_phase_c": {
       "state_class": "measurement"
     },
     "precipitation": {
@@ -1097,7 +1126,7 @@
     },
     "volume": {
       "entity_category": "config",
-      "icon": "mdi: volume-high"
+      "icon": "mdi:volume-high"
     },
     "weather_condition": {
       "icon": "mdi:weather-partly-cloudy"

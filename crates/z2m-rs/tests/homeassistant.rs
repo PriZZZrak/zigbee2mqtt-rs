@@ -3060,9 +3060,19 @@ async fn upstream_golden_payloads_match() {
                     panic!("missing Rust discovery topic {topic}; attempted: {topics:?}")
                 }
             };
-            if actual != entry["payload"] {
+            // The oracle pins the bridge version it ran with; the discovery
+            // payload carries the current package version instead.
+            let mut expected = entry["payload"].clone();
+            if expected.get("device").is_some() {
+                expected["device"]["sw_version"] =
+                    json!(format!("Zigbee2MQTT {}", env!("CARGO_PKG_VERSION")));
+            }
+            if expected.get("origin").is_some() {
+                expected["origin"]["sw"] = json!(env!("CARGO_PKG_VERSION"));
+            }
+            if actual != expected {
                 let a = serde_json::to_string(&actual).unwrap();
-                let b = serde_json::to_string(&entry["payload"]).unwrap();
+                let b = serde_json::to_string(&expected).unwrap();
                 panic!("payload mismatch for {topic}\nrust: {a}\nnode: {b}");
             }
         }

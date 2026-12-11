@@ -660,10 +660,13 @@ impl HomeAssistant {
 
                     let has_temperature_sensor = all_exposes.iter().any(|e| {
                         e.r#type == "numeric"
-                            && e.name
-                                .as_deref()
-                                .is_some_and(|n| n == "temperature" || n == "local_temperature")
                             && e.access & access::STATE != 0
+                            && e.name.as_deref().is_some_and(|name| {
+                                name == "local_temperature"
+                                    || (name == "temperature"
+                                        && (e.endpoint.is_none()
+                                            || e.endpoint.as_deref() == endpoint.as_deref()))
+                            })
                     });
                     if !has_temperature_sensor {
                         if let Some(local) = find("local_temperature") {
@@ -804,7 +807,9 @@ impl HomeAssistant {
                     payload.insert("brightness".into(), Value::Bool(has_brightness));
                     payload.insert("schema".into(), json!("json"));
                     payload.insert("command_topic".into(), Value::Bool(true));
-                    payload.insert("brightness_scale".into(), json!(254));
+                    if has_brightness {
+                        payload.insert("brightness_scale".into(), json!(254));
+                    }
                     let mut modes: Vec<Value> = Vec::new();
                     if has_color_xy && !prefer_hs {
                         modes.push(json!("xy"));
@@ -816,7 +821,7 @@ impl HomeAssistant {
                         modes.push(json!("color_temp"));
                     }
                     if modes.is_empty() {
-                        modes.push(json!("brightness"));
+                        modes.push(json!(if has_brightness { "brightness" } else { "onoff" }));
                     }
                     payload.insert("supported_color_modes".into(), Value::Array(modes));
 
