@@ -184,7 +184,7 @@ jobs:
           python3 - <<'PY'
           import json
           d=json.load(open("target/resolver-diff.json"))
-          assert d["cases"] == 11562, d
+          assert d["cases"] == 12006, d
           assert d["jsonFailures"] == 0 and d["binaryFailures"] == 0, d
           PY
 

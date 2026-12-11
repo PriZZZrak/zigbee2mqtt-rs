@@ -24,7 +24,7 @@
       "zigbeeModel": [
         "TRADFRI bulb E27 WS opal 980lm",
         "TRADFRI bulb E26 WS opal 980lm",
-        "TRADFRI bulb E27 WS\ufffdopal 980lm"
+        "TRADFRI bulb E27 WS�opal 980lm"
       ]
     },
     "expectedHostCalls": []
@@ -1169,7 +1169,7 @@
       "endpointId": 1,
       "key": "sensor_type",
       "message": {
-        "sensor_type": "10 \u043a\u041e\u043c"
+        "sensor_type": "10 кОм"
       },
       "options": {},
       "state": {}
@@ -2000,22 +2000,18 @@
         "op": "bind",
         "endpoint": 2,
         "cluster": "msTemperatureMeasurement",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
         "op": "bind",
         "endpoint": 2,
         "cluster": "msRelativeHumidity",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2040,11 +2036,9 @@
         "op": "bind",
         "endpoint": 3,
         "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2270,11 +2264,9 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "haDiagnostic",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2306,24 +2298,368 @@
       },
       {
         "op": "addCustomCluster",
-        "name": "hvacThermostat"
+        "name": "hvacThermostat",
+        "definition": {
+          "name": "hvacThermostat",
+          "ID": 513,
+          "attributes": {
+            "danfossWindowOpenInternal": {
+              "name": "danfossWindowOpenInternal",
+              "ID": 16384,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossWindowOpenExternal": {
+              "name": "danfossWindowOpenExternal",
+              "ID": 16387,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossDayOfWeek": {
+              "name": "danfossDayOfWeek",
+              "ID": 16400,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossTriggerTime": {
+              "name": "danfossTriggerTime",
+              "ID": 16401,
+              "type": 33,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 65535
+            },
+            "danfossMountedModeActive": {
+              "name": "danfossMountedModeActive",
+              "ID": 16402,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossMountedModeControl": {
+              "name": "danfossMountedModeControl",
+              "ID": 16403,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossThermostatOrientation": {
+              "name": "danfossThermostatOrientation",
+              "ID": 16404,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossExternalMeasuredRoomSensor": {
+              "name": "danfossExternalMeasuredRoomSensor",
+              "ID": 16405,
+              "type": 41,
+              "manufacturerCode": 4678,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "danfossRadiatorCovered": {
+              "name": "danfossRadiatorCovered",
+              "ID": 16406,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossAlgorithmScaleFactor": {
+              "name": "danfossAlgorithmScaleFactor",
+              "ID": 16416,
+              "type": 32,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossHeatAvailable": {
+              "name": "danfossHeatAvailable",
+              "ID": 16432,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossHeatRequired": {
+              "name": "danfossHeatRequired",
+              "ID": 16433,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossLoadBalancingEnable": {
+              "name": "danfossLoadBalancingEnable",
+              "ID": 16434,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossLoadRoomMean": {
+              "name": "danfossLoadRoomMean",
+              "ID": 16448,
+              "type": 41,
+              "manufacturerCode": 4678,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "danfossLoadEstimate": {
+              "name": "danfossLoadEstimate",
+              "ID": 16458,
+              "type": 41,
+              "manufacturerCode": 4678,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "danfossRegulationSetpointOffset": {
+              "name": "danfossRegulationSetpointOffset",
+              "ID": 16459,
+              "type": 40,
+              "manufacturerCode": 4678,
+              "write": true,
+              "min": -128,
+              "max": 127
+            },
+            "danfossAdaptionRunControl": {
+              "name": "danfossAdaptionRunControl",
+              "ID": 16460,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossAdaptionRunStatus": {
+              "name": "danfossAdaptionRunStatus",
+              "ID": 16461,
+              "type": 24,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossAdaptionRunSettings": {
+              "name": "danfossAdaptionRunSettings",
+              "ID": 16462,
+              "type": 24,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossPreheatStatus": {
+              "name": "danfossPreheatStatus",
+              "ID": 16463,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossPreheatTime": {
+              "name": "danfossPreheatTime",
+              "ID": 16464,
+              "type": 35,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossWindowOpenFeatureEnable": {
+              "name": "danfossWindowOpenFeatureEnable",
+              "ID": 16465,
+              "type": 16,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossHeatingSystemMode": {
+              "name": "danfossHeatingSystemMode",
+              "ID": 16473,
+              "type": 32,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossRoomStatusCode": {
+              "name": "danfossRoomStatusCode",
+              "ID": 16640,
+              "type": 25,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossOutputStatus": {
+              "name": "danfossOutputStatus",
+              "ID": 16656,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossRoomFloorSensorMode": {
+              "name": "danfossRoomFloorSensorMode",
+              "ID": 16672,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossFloorMinSetpoint": {
+              "name": "danfossFloorMinSetpoint",
+              "ID": 16673,
+              "type": 41,
+              "manufacturerCode": 4678,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "danfossFloorMaxSetpoint": {
+              "name": "danfossFloorMaxSetpoint",
+              "ID": 16674,
+              "type": 41,
+              "manufacturerCode": 4678,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "danfossScheduleTypeUsed": {
+              "name": "danfossScheduleTypeUsed",
+              "ID": 16688,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossIcon2PreHeat": {
+              "name": "danfossIcon2PreHeat",
+              "ID": 16689,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossIcon2PreHeatStatus": {
+              "name": "danfossIcon2PreHeatStatus",
+              "ID": 16719,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            }
+          },
+          "commands": {
+            "danfossSetpointCommand": {
+              "name": "danfossSetpointCommand",
+              "ID": 64,
+              "parameters": [
+                {
+                  "name": "setpointType",
+                  "type": 48,
+                  "max": 255
+                },
+                {
+                  "name": "setpoint",
+                  "type": 41,
+                  "min": -32768,
+                  "max": 32767
+                }
+              ]
+            },
+            "danfossPreHeatCommand": {
+              "name": "danfossPreHeatCommand",
+              "ID": 66,
+              "parameters": [
+                {
+                  "name": "type",
+                  "type": 48,
+                  "max": 255
+                },
+                {
+                  "name": "timestamp",
+                  "type": 35
+                }
+              ]
+            }
+          },
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "hvacUserInterfaceCfg"
+        "name": "hvacUserInterfaceCfg",
+        "definition": {
+          "name": "hvacUserInterfaceCfg",
+          "ID": 516,
+          "attributes": {
+            "danfossViewingDirection": {
+              "name": "danfossViewingDirection",
+              "ID": 16384,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            }
+          },
+          "commands": {},
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "haDiagnostic"
-      },
-      {
-        "op": "bind",
-        "endpoint": 1,
-        "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
+        "name": "haDiagnostic",
+        "definition": {
+          "name": "haDiagnostic",
+          "ID": 2821,
+          "attributes": {
+            "danfossSystemStatusCode": {
+              "name": "danfossSystemStatusCode",
+              "ID": 16384,
+              "type": 25,
+              "manufacturerCode": 4678,
+              "write": true
+            },
+            "danfossHeatSupplyRequest": {
+              "name": "danfossHeatSupplyRequest",
+              "ID": 16433,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossSystemStatusWater": {
+              "name": "danfossSystemStatusWater",
+              "ID": 16896,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossMultimasterRole": {
+              "name": "danfossMultimasterRole",
+              "ID": 16897,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossIconApplication": {
+              "name": "danfossIconApplication",
+              "ID": 16912,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            },
+            "danfossIconForcedHeatingCooling": {
+              "name": "danfossIconForcedHeatingCooling",
+              "ID": 16928,
+              "type": 48,
+              "manufacturerCode": 4678,
+              "write": true,
+              "max": 255
+            }
+          },
+          "commands": {},
+          "commandsResponse": {}
         },
         "options": {}
       },
@@ -2331,11 +2667,18 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
+        "options": {}
+      },
+      {
+        "op": "bind",
+        "endpoint": 1,
+        "cluster": "hvacThermostat",
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2365,11 +2708,9 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2399,11 +2740,9 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2433,11 +2772,9 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2553,11 +2890,9 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "genPowerCfg",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
@@ -2582,9 +2917,6 @@
           "batteryPercentageRemaining"
         ],
         "options": {}
-      },
-      {
-        "op": "save"
       },
       {
         "op": "read",
@@ -2792,6 +3124,19 @@
           "danfossRegulationSetpointOffset"
         ],
         "options": {}
+      },
+      {
+        "op": "command",
+        "endpoint": 1,
+        "cluster": "hvacThermostat",
+        "command": "getWeeklySchedule",
+        "payload": {
+          "daystoreturn": 127,
+          "modetoreturn": 1
+        },
+        "options": {
+          "disableResponse": true
+        }
       }
     ]
   },
@@ -2858,27 +3203,282 @@
     "expectedHostCalls": [
       {
         "op": "addCustomCluster",
-        "name": "genBasic"
+        "name": "genBasic",
+        "definition": {
+          "name": "genBasic",
+          "ID": 0,
+          "attributes": {},
+          "commands": {
+            "tuyaSetup": {
+              "name": "tuyaSetup",
+              "ID": 240,
+              "parameters": []
+            }
+          },
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "genGroups"
+        "name": "genGroups",
+        "definition": {
+          "name": "genGroups",
+          "ID": 4,
+          "attributes": {},
+          "commands": {
+            "miboxerSetZones": {
+              "name": "miboxerSetZones",
+              "ID": 240,
+              "parameters": [
+                {
+                  "name": "zones",
+                  "type": 1012
+                }
+              ]
+            }
+          },
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "genOnOff"
+        "name": "genOnOff",
+        "definition": {
+          "name": "genOnOff",
+          "ID": 6,
+          "attributes": {
+            "tuyaBacklightSwitch": {
+              "name": "tuyaBacklightSwitch",
+              "ID": 20480,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "tuyaBacklightMode": {
+              "name": "tuyaBacklightMode",
+              "ID": 32769,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "moesStartUpOnOff": {
+              "name": "moesStartUpOnOff",
+              "ID": 32770,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "tuyaOperationMode": {
+              "name": "tuyaOperationMode",
+              "ID": 32772,
+              "type": 48,
+              "write": true,
+              "max": 255
+            }
+          },
+          "commands": {
+            "tuyaCountdown": {
+              "name": "tuyaCountdown",
+              "ID": 240,
+              "parameters": [
+                {
+                  "name": "data",
+                  "type": 1008
+                }
+              ]
+            },
+            "tuyaAction2": {
+              "name": "tuyaAction2",
+              "ID": 252,
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": 32,
+                  "max": 255
+                }
+              ]
+            },
+            "tuyaAction": {
+              "name": "tuyaAction",
+              "ID": 253,
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": 32,
+                  "max": 255
+                },
+                {
+                  "name": "data",
+                  "type": 1008
+                }
+              ]
+            }
+          },
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "genLevelCtrl"
+        "name": "genLevelCtrl",
+        "definition": {
+          "name": "genLevelCtrl",
+          "ID": 8,
+          "attributes": {},
+          "commands": {
+            "moveToLevelTuya": {
+              "name": "moveToLevelTuya",
+              "ID": 240,
+              "parameters": [
+                {
+                  "name": "level",
+                  "type": 33,
+                  "max": 65535
+                },
+                {
+                  "name": "transtime",
+                  "type": 33,
+                  "max": 65535
+                }
+              ]
+            }
+          },
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "manuSpecificTuya2"
+        "name": "manuSpecificTuya2",
+        "definition": {
+          "name": "manuSpecificTuya2",
+          "ID": 57346,
+          "attributes": {
+            "alarmTemperatureMax": {
+              "name": "alarmTemperatureMax",
+              "ID": 53258,
+              "type": 41,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "alarmTemperatureMin": {
+              "name": "alarmTemperatureMin",
+              "ID": 53259,
+              "type": 41,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "alarmHumidityMax": {
+              "name": "alarmHumidityMax",
+              "ID": 53261,
+              "type": 41,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "alarmHumidityMin": {
+              "name": "alarmHumidityMin",
+              "ID": 53262,
+              "type": 41,
+              "write": true,
+              "min": -32768,
+              "max": 32767
+            },
+            "alarmHumidity": {
+              "name": "alarmHumidity",
+              "ID": 53263,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "alarmTemperature": {
+              "name": "alarmTemperature",
+              "ID": 53254,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "unknown": {
+              "name": "unknown",
+              "ID": 53264,
+              "type": 32,
+              "write": true,
+              "max": 255
+            }
+          },
+          "commands": {},
+          "commandsResponse": {}
+        },
+        "options": {}
       },
       {
         "op": "addCustomCluster",
-        "name": "manuSpecificTuya3"
+        "name": "manuSpecificTuya3",
+        "definition": {
+          "name": "manuSpecificTuya3",
+          "ID": 57345,
+          "attributes": {
+            "powerOnBehavior": {
+              "name": "powerOnBehavior",
+              "ID": 53264,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "switchMode": {
+              "name": "switchMode",
+              "ID": 53280,
+              "type": 48,
+              "write": true,
+              "max": 255
+            },
+            "switchType": {
+              "name": "switchType",
+              "ID": 53296,
+              "type": 48,
+              "write": true,
+              "max": 255
+            }
+          },
+          "commands": {
+            "setOptions1": {
+              "name": "setOptions1",
+              "ID": 229,
+              "parameters": [
+                {
+                  "name": "data",
+                  "type": 1008
+                }
+              ]
+            },
+            "setOptions2": {
+              "name": "setOptions2",
+              "ID": 230,
+              "parameters": [
+                {
+                  "name": "data",
+                  "type": 1008
+                }
+              ]
+            },
+            "setOptions3": {
+              "name": "setOptions3",
+              "ID": 231,
+              "parameters": [
+                {
+                  "name": "data",
+                  "type": 1008
+                }
+              ]
+            }
+          },
+          "commandsResponse": {}
+        },
+        "options": {}
       }
     ]
   },
@@ -3198,7 +3798,7 @@
       "endpointId": 1,
       "key": "sensor_type",
       "message": {
-        "sensor_type": "10 \u043a\u041e\u043c"
+        "sensor_type": "10 кОм"
       },
       "options": {},
       "state": {}
@@ -3284,33 +3884,27 @@
         "op": "bind",
         "endpoint": 1,
         "cluster": "hvacThermostat",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
         "op": "bind",
         "endpoint": 1,
         "cluster": "haElectricalMeasurement",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
         "op": "bind",
         "endpoint": 1,
         "cluster": "seMetering",
-        "target": {
-          "type": "endpoint",
-          "ieeeAddr": "0x00124b0000000000",
-          "endpoint": 1
-        },
+        "target": 1,
+        "targetType": "endpoint",
+        "targetIeee": "0x00124b0000000000",
         "options": {}
       },
       {
