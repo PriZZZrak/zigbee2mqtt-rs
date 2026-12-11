@@ -1,0 +1,13 @@
+Package: zigbee2mqtt-windfront
+Version: 2.15.5
+Architecture: all
+Installed-Size: 11676
+Section: net
+Priority: optional
+Maintainer: zigbee2mqtt-rs <noreply@github.com>
+Source: https://github.com/PriZZZrak/zigbee2mqtt-rs
+Description: Windfront static UI for Zigbee2MQTT
+Filename: zigbee2mqtt-windfront_2.15.5_all.ipk
+Size: 3077492
+SHA256sum: 99748301adad5387d1afb9f7715dc136172e1e9082c6be5981f5c35f94c250b7
+
