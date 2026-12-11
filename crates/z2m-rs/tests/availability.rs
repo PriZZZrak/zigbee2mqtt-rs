@@ -636,6 +636,33 @@ async fn last_seen_resets_the_active_ping_timer() {
     availability.stop().await.unwrap();
 }
 
+/// The coordinator is not tracked for availability when its last seen changes.
+#[tokio::test(start_paused = true)]
+async fn coordinator_last_seen_does_not_publish_availability() {
+    let _guard = serial();
+    let harness = harness(true, json!({}));
+    let availability = Availability::new(harness.context.clone());
+    availability.clone().start().await.unwrap();
+    settle().await;
+
+    emit_last_seen(&harness, "0x00124b0024c16b95", "Coordinator");
+    settle().await;
+    tokio::time::advance(Duration::from_secs(26 * 60 * 60)).await;
+    settle().await;
+
+    assert!(
+        !harness
+            .mqtt
+            .lock()
+            .await
+            .attempted
+            .iter()
+            .any(|(topic, _, _)| topic == "zigbee2mqtt/Coordinator/availability"),
+        "coordinator availability must not be tracked"
+    );
+    availability.stop().await.unwrap();
+}
+
 /// Case 14: leaving stops the ping timer.
 #[tokio::test(start_paused = true)]
 async fn device_leave_stops_the_ping_timer() {

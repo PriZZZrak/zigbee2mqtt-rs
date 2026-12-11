@@ -885,6 +885,33 @@ async fn keeps_discovery_topics_when_rename_is_not_a_homeassistant_rename() {
 }
 
 #[tokio::test]
+async fn on_off_only_light_uses_onoff_color_mode() {
+    let _guard = serial();
+    let mut definition = Definition::new("TEST", "Acme", "Test device").with_zigbee_model("TEST");
+    definition.exposes = zigbee_converters::Exposes::Static(vec![Expose {
+        r#type: "light".to_string(),
+        name: Some("light".to_string()),
+        access: access::ALL,
+        features: vec![Expose::binary("state", access::ALL)],
+        ..Default::default()
+    }]);
+    let harness = harness_for(IEEE, "lamp", definition);
+    let ha = HomeAssistant::new(harness.context.clone());
+    ha.clone().start().await.unwrap();
+
+    let light = config(
+        &harness,
+        &format!("homeassistant/light/{IEEE}/light/config"),
+    )
+    .await
+    .expect("light");
+    assert_eq!(light["brightness"], false);
+    assert_eq!(light["supported_color_modes"], json!(["onoff"]));
+    assert!(light.get("brightness_scale").is_none(), "{light}");
+    ha.stop().await.unwrap();
+}
+
+#[tokio::test]
 async fn discovers_endpoint_entities_with_suffixed_topics() {
     let _guard = serial();
     let harness = harness_with(|definition| {
