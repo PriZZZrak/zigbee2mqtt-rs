@@ -222,6 +222,70 @@ impl LazyLoader {
         Ok(report)
     }
 
+    /// Identity of the runtime inputs that a materialized generation was built
+    /// from. A matching marker lets a warm restart reuse the generation.
+    fn runtime_key(&self, report: &StartupReport) -> crate::Result<Value> {
+        let manifest = self.cache.manifest();
+        let mut modules = Vec::new();
+        for id in &report.modules_loaded {
+            let module = self.cache.module(id)?;
+            modules.push(serde_json::json!({
+                "id": module.id,
+                "bytes": module.bytes,
+                "sha256": module.sha256,
+            }));
+        }
+        modules.sort_by(|left, right| {
+            left["id"].as_str().cmp(&right["id"].as_str())
+        });
+        Ok(serde_json::json!({
+            "formatVersion": 1,
+            "artifactId": manifest.artifact_id,
+            "hostAbi": manifest.host.abi,
+            "engine": manifest.host.engine,
+            "engineVersion": manifest.host.engine_version,
+            "zclCatalogSha256": manifest.host.zcl_catalog_sha256,
+            "indexSha256": manifest.index.sha256,
+            "sharedSha256": manifest.shared.sha256,
+            "modules": modules,
+        }))
+    }
+
+    /// Reuse the active runtime generation when its marker matches the current
+    /// artifact, host and module set. Returns `None` when anything changed or
+    /// a referenced file is missing/resized.
+    pub fn reuse_runtime_package(
+        &self,
+        base: &Path,
+        report: &StartupReport,
+    ) -> crate::Result<Option<PathBuf>> {
+        let Some(generation) = read_runtime_pointer(base) else {
+            return Ok(None);
+        };
+        let root = base.join("generations").join(&generation);
+        let marker = std::fs::read(root.join("runtime.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        if marker.as_ref() != Some(&self.runtime_key(report)?) {
+            return Ok(None);
+        }
+        for file in ["dist/index.js", "dist/models-index.json"] {
+            if !root.join(file).is_file() {
+                return Ok(None);
+            }
+        }
+        for id in &report.modules_loaded {
+            let module = self.cache.module(id)?;
+            let relative = module.file.trim_start_matches("dist/");
+            let path = root.join("dist").join(relative);
+            match std::fs::metadata(&path) {
+                Ok(metadata) if metadata.len() == module.bytes => {}
+                _ => return Ok(None),
+            }
+        }
+        Ok(Some(root))
+    }
+
     /// Materialize the modules reported by startup into an immutable runtime
     /// generation under `base/generations/` and atomically move the
     /// `base/active.json` pointer. The previous generation (if any) is kept so
@@ -288,6 +352,19 @@ impl LazyLoader {
                     )));
                 }
             }
+            let marker = self.runtime_key(report)?;
+            let marker_path = staging.join("runtime.json");
+            let mut marker_file = std::fs::File::create(&marker_path)
+                .map_err(|error| crate::ArtifactError(format!("runtime marker: {error}")))?;
+            std::io::Write::write_all(
+                &mut marker_file,
+                &serde_json::to_vec(&marker).unwrap(),
+            )
+            .map_err(|error| crate::ArtifactError(format!("runtime marker: {error}")))?;
+            marker_file
+                .sync_all()
+                .map_err(|error| crate::ArtifactError(format!("runtime marker fsync: {error}")))?;
+            drop(marker_file);
             sync_tree_dirs(&staging)?;
             Ok::<_, crate::ArtifactError>(())
         })();

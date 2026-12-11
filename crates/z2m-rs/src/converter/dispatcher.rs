@@ -166,7 +166,10 @@ impl ConverterDispatcher {
         let prepared = tokio::task::spawn_blocking(move || {
             let lazy = LazyLoader::open(lazy_config)?;
             let report = lazy.startup(&database, fetcher_for_task.as_ref(), allow_network)?;
-            let root = lazy.materialize_runtime_package(&artifact_dir, &report, &runtime_base)?;
+            let root = match lazy.reuse_runtime_package(&runtime_base, &report)? {
+                Some(root) => root,
+                None => lazy.materialize_runtime_package(&artifact_dir, &report, &runtime_base)?,
+            };
             Ok::<_, converter_artifact::ArtifactError>((Arc::new(lazy), report, root))
         })
         .await

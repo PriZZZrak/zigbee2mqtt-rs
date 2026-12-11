@@ -402,6 +402,62 @@ fn runtime_materialization_keeps_previous_generation_and_switches_pointer() {
     assert_eq!(generations, 2, "active and previous only");
 }
 
+#[test]
+fn runtime_reuse_skips_materialization_when_inputs_match() {
+    let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
+        return;
+    };
+    let artifact = PathBuf::from(artifact);
+    let (loader, report) = runtime_loader(&artifact, &temp("runtime-reuse-cache"));
+    let base = temp("runtime-reuse-base");
+    let first = loader
+        .materialize_runtime_package(&artifact, &report, &base)
+        .unwrap();
+    let active_before = active_generation(&base);
+
+    let reused = loader.reuse_runtime_package(&base, &report).unwrap();
+    assert_eq!(reused.as_deref(), Some(first.as_path()));
+    assert_eq!(active_generation(&base), active_before);
+    assert_eq!(
+        std::fs::read_dir(base.join("generations")).unwrap().count(),
+        1,
+        "reuse must not create a generation"
+    );
+
+    // A second loader sees the same marker, like a warm restart.
+    let (loader, report) = runtime_loader(&artifact, &temp("runtime-reuse-cache-2"));
+    assert_eq!(
+        loader.reuse_runtime_package(&base, &report).unwrap(),
+        Some(first.clone())
+    );
+}
+
+#[test]
+fn runtime_reuse_rejects_changed_or_damaged_generation() {
+    let Ok(artifact) = std::env::var("CONVERTER_ARTIFACT_DIR") else {
+        return;
+    };
+    let artifact = PathBuf::from(artifact);
+    let (loader, report) = runtime_loader(&artifact, &temp("runtime-reject-cache"));
+    let base = temp("runtime-reject-base");
+    let first = loader
+        .materialize_runtime_package(&artifact, &report, &base)
+        .unwrap();
+
+    let marker_path = first.join("runtime.json");
+    let marker = std::fs::read(&marker_path).unwrap();
+    std::fs::write(&marker_path, b"{\"formatVersion\":1}").unwrap();
+    assert_eq!(loader.reuse_runtime_package(&base, &report).unwrap(), None);
+
+    std::fs::write(&marker_path, marker).unwrap();
+    std::fs::remove_file(first.join("dist/devices/nous.js")).unwrap();
+    assert_eq!(loader.reuse_runtime_package(&base, &report).unwrap(), None);
+
+    // A missing active generation is not reused either.
+    std::fs::remove_dir_all(&first).unwrap();
+    assert_eq!(loader.reuse_runtime_package(&base, &report).unwrap(), None);
+}
+
 #[cfg(unix)]
 #[test]
 fn runtime_materialization_io_error_preserves_active_generation() {
