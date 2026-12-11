@@ -122,6 +122,7 @@ pub struct Device {
     skip_default_response: AtomicBool,
     custom_read_response: Mutex<Option<CustomReadResponse>>,
     last_default_response_sequence_number: Mutex<Option<u8>>,
+    last_default_response_time: Mutex<u64>,
     checkin_interval: Mutex<Option<u64>>,
     pending_request_timeout: Mutex<u64>,
     custom_clusters: Mutex<CustomClusters>,
@@ -205,6 +206,7 @@ impl Device {
             skip_default_response: AtomicBool::new(false),
             custom_read_response: Mutex::new(None),
             last_default_response_sequence_number: Mutex::new(None),
+            last_default_response_time: Mutex::new(0),
             checkin_interval: Mutex::new(checkin_interval),
             pending_request_timeout: Mutex::new(pending_request_timeout),
             custom_clusters: Mutex::new(CustomClusters::empty()),
@@ -497,6 +499,7 @@ impl Device {
 
     pub fn reset_transient(&self, cache: bool) {
         *self.last_default_response_sequence_number.lock().unwrap() = None;
+        *self.last_default_response_time.lock().unwrap() = 0;
         if cache {
             *self.checkin_interval.lock().unwrap() = None;
             *self.pending_request_timeout.lock().unwrap() = 0;
@@ -963,8 +966,13 @@ impl Device {
             .manufacturer_name()
             .is_some_and(|name| name.starts_with("_TZ"))
             && std::env::var("DISABLE_TUYA_DEFAULT_RESPONSE").is_ok();
+        // Time-limited: a device that does not increment its transaction
+        // sequence number on retransmit would otherwise be answered once and
+        // keep retransmitting forever (upstream `DEFAULT_RESPONSE_DUPLICATE_WINDOW`).
+        let now = crate::utils::datetime::now_ms();
         let already_responded = *self.last_default_response_sequence_number.lock().unwrap()
-            == Some(header.transaction_sequence_number);
+            == Some(header.transaction_sequence_number)
+            && now.saturating_sub(*self.last_default_response_time.lock().unwrap()) < 8000;
 
         if !self.skip_default_response()
             && (!header.frame_control.disable_default_response || status != Status::SUCCESS as u8)
@@ -997,6 +1005,7 @@ impl Device {
             } else {
                 *self.last_default_response_sequence_number.lock().unwrap() =
                     Some(header.transaction_sequence_number);
+                *self.last_default_response_time.lock().unwrap() = now;
             }
         }
     }
@@ -1519,6 +1528,7 @@ impl Device {
             "SNZB-01",
             "3011",
             "Smart Siren",
+            "^ZHOT[12]01",
         ] {
             if model_matches(&model_id, key) {
                 matched = Some(key);

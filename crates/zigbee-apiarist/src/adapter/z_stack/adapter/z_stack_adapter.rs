@@ -279,10 +279,14 @@ impl ZStackAdapter {
                         && matcher
                             .transaction_sequence_number
                             .is_none_or(|tsn| tsn == header.transaction_sequence_number)
-                        && (matcher.command_id == Some(header.command_identifier)
-                            || (header.frame_control.frame_type
-                                == crate::zspec::zcl::zcl_header::FrameType::GLOBAL
-                                && header.command_identifier == 0x0b))
+                        && (matcher.command_id.is_none_or(|command| {
+                            command == header.command_identifier
+                                && matcher.frame_type.is_none_or(|frame_type| {
+                                    frame_type == header.frame_control.frame_type
+                                })
+                        }) || (header.frame_control.frame_type
+                            == crate::zspec::zcl::zcl_header::FrameType::GLOBAL
+                            && header.command_identifier == 0x0b))
                 },
                 |matcher: &ClusterWaitressMatcher, timeout: u64| {
                     // Upstream `adapter.ts:124` formats raw JS values
@@ -660,6 +664,7 @@ pub struct ClusterWaitressMatcher {
     pub address: Option<Value>,
     pub cluster_id: u16,
     pub endpoint: Option<u8>,
+    pub frame_type: Option<crate::zspec::zcl::zcl_header::FrameType>,
     pub command_id: Option<u8>,
     pub default_rsp_command_id: Option<u8>,
     pub transaction_sequence_number: Option<u8>,
@@ -1151,6 +1156,7 @@ mod tests {
                     address: None,
                     cluster_id: 6,
                     endpoint: Some(1),
+                    frame_type: None,
                     command_id: Some(0),
                     default_rsp_command_id: None,
                     transaction_sequence_number: None,
@@ -1801,6 +1807,7 @@ impl ZStackAdapter {
                     endpoint,
                     Some(zcl_frame.header.transaction_sequence_number),
                     zcl_frame.cluster.ID as u16,
+                    zcl_frame.header.frame_control.frame_type,
                     command.response.unwrap(),
                     None,
                     timeout,
@@ -1814,6 +1821,7 @@ impl ZStackAdapter {
                     endpoint,
                     Some(zcl_frame.header.transaction_sequence_number),
                     zcl_frame.cluster.ID as u16,
+                    crate::zspec::zcl::zcl_header::FrameType::GLOBAL,
                     0x0b,
                     Some(command.ID),
                     timeout,
@@ -2099,6 +2107,7 @@ impl ZStackAdapter {
         endpoint: u8,
         transaction_sequence_number: Option<u8>,
         cluster_id: u16,
+        frame_type: crate::zspec::zcl::zcl_header::FrameType,
         command_id: u8,
         default_rsp_command_id: Option<u8>,
         timeout: u64,
@@ -2112,6 +2121,7 @@ impl ZStackAdapter {
                     address: network_address.map(|address| json!(address)),
                     cluster_id,
                     endpoint: Some(endpoint),
+                    frame_type: Some(frame_type),
                     command_id: Some(command_id),
                     default_rsp_command_id,
                     transaction_sequence_number,
@@ -2320,7 +2330,14 @@ impl ZStackAdapter {
                         let response = command.response.expect("response");
                         Some(
                             self.wait_for_internal(
-                                None, 0xfe, None, cluster_id, response, None, timeout,
+                                None,
+                                0xfe,
+                                None,
+                                cluster_id,
+                                crate::zspec::zcl::zcl_header::FrameType::SPECIFIC,
+                                response,
+                                None,
+                                timeout,
                             )
                             .await,
                         )
@@ -2403,7 +2420,7 @@ impl ZStackAdapter {
         &self,
         network_address: u16,
         endpoint: u8,
-        _frame_type: crate::zspec::zcl::zcl_header::FrameType,
+        frame_type: crate::zspec::zcl::zcl_header::FrameType,
         _direction: crate::zspec::zcl::zcl_header::Direction,
         transaction_sequence_number: Option<u8>,
         cluster_id: u16,
@@ -2419,6 +2436,7 @@ impl ZStackAdapter {
             endpoint,
             transaction_sequence_number,
             cluster_id,
+            frame_type,
             command_id,
             default_rsp_command_id,
             timeout,
