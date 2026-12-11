@@ -1,0 +1,7 @@
+run: https://github.com/PriZZZrak/zigbee2mqtt-rs/actions/runs/48775613453
+ref: refs/tags/v0.1.2-rc1
+sha: b7ebaa442b1c62d1f70d32d6390b7a9e9affe7a2
+
+run=48775613453 ref=refs/tags/v0.1.2-rc1
+{"ok":true,"tag":"converter-vz2hc-26.139.0-zh-11.3.0-abi1","artifactId":"z2hc-26.139.0-zh-11.3.0-abi1","abi":1,"modules":421,"assets":426,"manifestSha256":"9fec6205bc33304a649418c398bf95d822f41077720d23945d3f9772c78cf0db","indexSha256":"1c67ab93b61de1c0998eafb9ff4e65bdea51d4493f20e02877a7014859edaab2"}
+{"ok":true,"modules":421,"assets":425,"retrieval":"https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/download/converter-vz2hc-26.139.0-zh-11.3.0-abi1/"}
