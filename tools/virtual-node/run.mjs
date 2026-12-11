@@ -292,9 +292,9 @@ const output = {
   generatedAt: new Date().toISOString(),
   fixture: fixturePath,
   upstream: {
-    zigbee2mqtt: "2.14.3",
-    zigbee2mqttCommit: "3c841fdfd66c92239921ef84fde8f039c64e1662",
-    zigbeeHerdsman: "11.2.0",
+    zigbee2mqtt: "2.14.4",
+    zigbee2mqttCommit: "11eb3b11ecf942e1668ffefa250dc039734e30c6",
+    zigbeeHerdsman: "11.3.0",
     converters: upstream.packageJson.version,
     external: externalPath,
   },
