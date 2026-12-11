@@ -19,8 +19,12 @@ explicitly authorized.
   the retained 0.1.1 envelope; the shared native growth is tracked as
   [MEM-002](backlog.md#mem-002--native-vmsizerss-growth-pre-existing-open) and
   is not a 0.1.2 regression.
-- If the 24 h gate passes, publish the final `0.1.2` without telemetry and
-  install it on Routerich. The final product runs without any telemetry.
+- After the RC 24 h gate, archive all local diagnostics/telemetry under
+  `backups/`, build `0.1.2-r1` **locally without publishing**, and install it
+  on Routerich for a second 24 h telemetry-free test. This isolates whether the
+  inherited MEM-002 native growth is related to the telemetry backend.
+  Publication of the final package/Release remains a separate decision after
+  that test. The final product runs without any telemetry.
 - `-r1` is the OpenWrt package release (`PKG_RELEASE=1`). The RC **tag** is
   `v0.1.2-rc1`, but the package version uses the Debian `~` separator
   (`0.1.2~rc1-r1`): opkg sorts `0.1.2-rc1` *above* `0.1.2`, so the final
@@ -117,9 +121,14 @@ explicitly authorized.
   shows the same native pattern (heap ~9.1 MiB, VmSize 142–154 MiB, guard at
   ~156 MiB), so it is recorded as inherited MEM-002, not a 0.1.2 regression.
   The final telemetry-free tag follows only after the gate passes.
-- Next: complete the 24 h RC gate, then tag `v0.1.2`, verify the telemetry-free
-  ipk, publish the final package/Release and install it in the separately
-  authorized window.
+- **Operator decision (2026-12-12):** after the RC 24 h gate, save all
+  telemetry to a backup folder, build `0.1.2-r1` locally (not in GitHub), and
+  install it for an identical 24 h telemetry-free test. Do not tag/publish the
+  final release until that test is reviewed.
+- Next: complete the 24 h RC gate; archive telemetry; build and verify the
+  local telemetry-free ipk; install it with RC/0.1.1 rollback; run the 24 h
+  external-memory test. Publishing the final package/Release is the following
+  step.
 
 ## Work packages
 
@@ -290,11 +299,15 @@ The pairing window requires explicit operator authorization at execution time.
 7. README/README.ru sync, AGENTS/status and release notes updated.
 8. Tag workflow publishes `0.1.2-r1` and the signed feed; GitHub Release
    created with ipk, `.meta`, source and checksums.
-9. Production install in a separate authorized window; verify
-   `bridge/state=online`, version/commit, devices, live reports, external
-   Lytko, guard and telemetry; rollback to `0.1.1-r1` if not online within
-   5 minutes.
-10. 2–3 h telemetry watch after deployment.
+9. After the RC 24 h gate: archive diagnostics/telemetry, build `0.1.2-r1`
+   locally without publishing, install it in the authorized window, and keep
+   the RC/0.1.1 packages for rollback. Verify `bridge/state=online`,
+   version/commit, devices, live reports and no errors; roll back if not online
+   within 5 minutes.
+10. Run a second 24 h test on the telemetry-free package with external
+    `/proc` VmSize/RSS, `bridge/health` and `logread` guard checks; compare the
+    slope with the RC. Publish the final package/Release only after this test
+    is reviewed.
 
 ## Release notes draft (0.1.2)
 

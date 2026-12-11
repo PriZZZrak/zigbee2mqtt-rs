@@ -143,6 +143,12 @@ to materialization. `lazy_loader` 10/10, `lazy_dispatch` 4/4 and
   `0.1.2-rc1` for this leak alone; continue the 12 h/24 h gate. Roll back only
   if the bridge is not online, telemetry fails/drops, errors/panics appear, or
   the RC materially exceeds the 0.1.1 envelope.
+- **Next test (operator decision 2026-12-12):** after the RC 24 h gate,
+  archive all diagnostics/telemetry, build `0.1.2-r1` locally without
+  publishing, install it and run a second 24 h test sampling `/proc`
+  VmSize/RSS and `bridge/health` externally. The same slope means the leak is
+  outside telemetry/diagnostics; a flat or lower curve means the diagnostics
+  backend contributed.
 - **Investigation (after 0.1.2):** separate native allocator/QuickJS/MQTT
   retention from diagnostics buffering; compare the telemetry-free build and
   add a bounded native-growth watchdog only if the final build reproduces it.
