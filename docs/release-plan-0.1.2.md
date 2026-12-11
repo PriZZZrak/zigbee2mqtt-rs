@@ -43,6 +43,12 @@ change is part of this plan until the deployment gate is explicitly authorized.
   `9fec6205…`, `index.z2idx1` `1c67ab93…`, `index.json` `7646cbd5…`,
   `graph.json` `a7c8bb4a…`; upstream metadata is z2m 2.14.4 /
   `11eb3b11`, herdsman 11.3.0, converters 26.139.0.
+- Local upstream trees were updated to the target pins and the artifact was
+  regenerated from the canonical `.upstream/` paths (z2m 2.14.4, herdsman
+  11.3.0, converters 26.139.0, windfront 2.15.5; `pnpm install
+  --frozen-lockfile`); the regeneration matches the published hashes exactly.
+  The `/tmp` scratch copies used during the first CI investigation were
+  removed.
 - CI gate fixes required by the new pin: link the locked herdsman tree for
   integration tests, case-insensitive artifact resolver, heartbeat-safe split
   behaviour probe (a slow original `tuya.js` was cancelled by the 5 s worker
