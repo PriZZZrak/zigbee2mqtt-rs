@@ -1,0 +1,9 @@
+run: https://github.com/PriZZZrak/zigbee2mqtt-rs/actions/runs/48776606465
+ref: refs/tags/v0.1.2-rc1
+sha: 3d29179e29ef6a6f519dd7edbb09439702339555
+
+run=48776606465 ref=refs/tags/v0.1.2-rc1
+{"ok":true,"tag":"converter-vz2hc-26.139.0-zh-11.3.0-abi1","artifactId":"z2hc-26.139.0-zh-11.3.0-abi1","abi":1,"modules":421,"assets":426,"manifestSha256":"9fec6205bc33304a649418c398bf95d822f41077720d23945d3f9772c78cf0db","indexSha256":"1c67ab93b61de1c0998eafb9ff4e65bdea51d4493f20e02877a7014859edaab2"}
+{"ok":true,"modules":421,"assets":425,"retrieval":"https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/download/converter-vz2hc-26.139.0-zh-11.3.0-abi1/"}
+build features: --features telemetry
+target/aarch64-unknown-linux-musl/release/z2m-rs: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, stripped
