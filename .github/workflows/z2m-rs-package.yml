@@ -172,6 +172,7 @@ jobs:
       - name: Build the ipk through the OpenWrt SDK
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          ZH_VERSION: ${{ steps.pin.outputs.zh }}
           HERDSMAN_DIR: ${{ runner.temp }}/upstream/node_modules/zigbee-herdsman
         run: |
           set -euo pipefail

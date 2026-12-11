@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the zigbee2mqtt-rs ipk through the existing OpenWrt SDK.
 # Usage: packaging/openwrt-pkg/build.sh <sdk-dir> <binary> <artifact-dir> <out-dir> [--with-devices] [version]
-# Env: HERDSMAN_DIR (required), ZH_VERSION (default 11.2.0),
+# Env: HERDSMAN_DIR (required), ZH_VERSION (default 11.3.0),
 #      Z2M_SOURCE_NOTICE (path to SOURCE.txt for a public package)
 # The SDK package is the primary packaging path; deploy/build.sh stages the
 # same payload for inspection. Nothing is copied to a router.
@@ -13,7 +13,7 @@ OUT=${4:?output dir}
 WITH_DEVICES=${5:-}
 VERSION=${6:-0.1.0}
 HERDSMAN_DIR=${HERDSMAN_DIR:?HERDSMAN_DIR must point at the pinned zigbee-herdsman package}
-ZH_VERSION=${ZH_VERSION:-11.2.0}
+ZH_VERSION=${ZH_VERSION:-11.3.0}
 [ -f "$HERDSMAN_DIR/dist/index.js" ] || { echo "HERDSMAN_DIR has no dist/index.js: $HERDSMAN_DIR" >&2; exit 1; }
 ACTUAL_ZH=$(node -p "require(process.argv[1] + '/package.json').version" "$HERDSMAN_DIR")
 [ "$ACTUAL_ZH" = "$ZH_VERSION" ] || { echo "herdsman version $ACTUAL_ZH != $ZH_VERSION" >&2; exit 1; }
