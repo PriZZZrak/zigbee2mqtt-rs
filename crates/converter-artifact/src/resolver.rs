@@ -11,10 +11,11 @@ use crate::model::{
     Fingerprint, Resolution,
 };
 
-/// Upstream `normalizeModelID`: strip from the first NUL and trim.
+/// Upstream `normalizeModelID`: strip from the first NUL, trim, lower-case.
+/// Upstream lower-cases the device model before comparing candidates.
 pub fn normalize_model_id(model_id: &str) -> String {
     let stripped = model_id.split('\0').next().unwrap_or(model_id);
-    stripped.trim().to_owned()
+    stripped.trim().to_lowercase()
 }
 
 fn normalized_key(model_id: Option<&str>) -> String {
@@ -278,7 +279,7 @@ pub(crate) fn resolve(index: &ArtifactIndex, device: &DeviceProfile) -> Option<R
         if definition
             .zigbee_model
             .iter()
-            .any(|model| model == model_id || model == &normalized)
+            .any(|model| normalize_model_id(model) == normalized)
         {
             return resolution(index, definition, *id, device);
         }

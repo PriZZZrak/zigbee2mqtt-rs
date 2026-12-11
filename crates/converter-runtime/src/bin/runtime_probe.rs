@@ -83,6 +83,9 @@ fn main() {
     let timeout_ms: u64 = arg("--timeout-ms", "15000").parse().expect("timeout");
     let warmup = arg("--warmup", "1") == "1";
     let host_mode = arg("--host-mode", "ok");
+    let heartbeat_ms: u64 = arg("--heartbeat-ms", "5000")
+        .parse()
+        .expect("heartbeat");
     let host_timeout_ms: u64 = arg("--host-timeout-ms", "5000")
         .parse()
         .expect("host timeout");
@@ -106,6 +109,7 @@ fn main() {
     config.max_concurrent_jobs = max_concurrent;
     config.max_per_device_queue = queue_cap;
     config.max_total_queue = total_cap;
+    config.worker_heartbeat_timeout = Duration::from_millis(heartbeat_ms);
     config.host_timeout = Duration::from_millis(host_timeout_ms);
     config.heap_limit_bytes = heap_mb << 20;
     config.job_timeout = Duration::from_millis(job_timeout_ms);

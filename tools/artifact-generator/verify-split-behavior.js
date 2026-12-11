@@ -57,7 +57,7 @@ const origFile = path.join(work, "original.json"), splitFile = path.join(work, "
 fs.writeFileSync(origFile, JSON.stringify(original)); fs.writeFileSync(splitFile, JSON.stringify(split));
 function run(packageRoot, scenariosFile) {
   const herdman = path.join(path.dirname(input), "zigbee-herdsman");
-  const result = cp.spawnSync(probe, ["--mode", "all", "--warmup", "0", "--jobs", "1", "--max-concurrent", "1", "--timeout-ms", "30000", "--job-timeout-ms", "60000", "--host-timeout-ms", "30000", "--package", packageRoot, "--herdsman", herdman, "--scenarios", scenariosFile], { encoding: "utf8", timeout: 300000 });
+  const result = cp.spawnSync(probe, ["--mode", "all", "--warmup", "0", "--jobs", "1", "--max-concurrent", "1", "--timeout-ms", "30000", "--heartbeat-ms", "120000", "--job-timeout-ms", "60000", "--host-timeout-ms", "30000", "--package", packageRoot, "--herdsman", herdman, "--scenarios", scenariosFile], { encoding: "utf8", timeout: 300000 });
   if (result.status !== 0) throw new Error(`probe failed: ${result.status} ${(result.stderr || "").slice(0, 500)}`);
   try { return JSON.parse(result.stdout.slice(result.stdout.indexOf("\n{") + 1)); }
   catch (error) { throw new Error(`probe JSON: ${result.stdout.slice(0, 300)}`); }

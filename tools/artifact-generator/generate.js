@@ -450,13 +450,14 @@ for (const definition of definitions) {
 // Candidate order is exactly the pinned models-index order.
 const keys = {};
 for (const key of Object.keys(modelsIndex).sort()) {
-  const ids = [];
+  // Lookup keys are case-insensitive: upstream compares model ids lowercased.
+  const lookup = key.toLowerCase();
+  const ids = keys[lookup] || (keys[lookup] = []);
   for (const [fileName, index] of modelsIndex[key]) {
     const id = definitionIdByOriginal.get(`${fileName}:${index}`);
     if (id === undefined) throw new Error(`models-index entry missing: ${key} ${fileName}:${index}`);
     if (!ids.includes(id)) ids.push(id);
   }
-  keys[key] = ids;
 }
 
 // ---- JSON index ----------------------------------------------------------
