@@ -287,6 +287,12 @@ jobs:
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
           out="$RUNNER_TEMP/out"
+          # GitHub replaces `~` in release asset names; keep the names and the
+          # checksums file consistent by renaming before hashing.
+          for f in "$out"/*~*; do
+            [ -e "$f" ] || continue
+            mv "$f" "${f//\~/-}"
+          done
           (cd "$out" && sha256sum *.ipk *.ipk.meta *.source.tar.gz > SHA256SUMS)
           prerelease=""
           case "$tag" in *-rc*) prerelease="--prerelease" ;; esac

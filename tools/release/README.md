@@ -1,8 +1,15 @@
 # GitHub release publishing
 
-`publish-github-release.sh` creates a GitHub Release for an existing tag and
-uploads the verified package assets. The signed opkg feed is updated by the
-package workflow; this script covers the GitHub Release page only.
+The `zigbee2mqtt-rs package` workflow now creates the GitHub Release for every
+`v*` tag (the workflow already has `contents: write`), using curated notes from
+`docs/releases/<tag>.md` when present and `--generate-notes` otherwise. It
+uploads the ipk, `.meta`, source archive and `SHA256SUMS` after the signed feed
+update.
+
+`publish-github-release.sh` is the manual escape hatch: it creates or updates a
+release for an existing tag, for example when the tag build ran before the
+release step existed. The signed opkg feed is still updated by the package
+workflow.
 
 ## One-time token setup
 
@@ -60,6 +67,12 @@ tools/release/publish-github-release.sh \
 The script is idempotent: re-running updates the release body and replaces an
 asset only when its size or sha256 digest differs. Release assets are expected
 to be immutable once published; use a new tag for a behavior change.
+
+GitHub rewrites `~` in asset names (it becomes `.`), so prerelease packages
+named `0.1.2~rc1-r1` must be renamed to `0.1.2-rc1-r1` before upload. The tag
+workflow does this automatically before generating `SHA256SUMS`; the manual
+script refuses a `~` in an asset name. The package metadata and the signed feed
+keep the `~` version.
 
 ## Validation
 

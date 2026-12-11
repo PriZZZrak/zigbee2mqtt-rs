@@ -105,8 +105,12 @@ explicitly authorized.
   Routerich on 2026-12-11 16:45 (UTC+4) for the 24 h gate. Baseline after
   restart: VmSize 64.6 MiB / RSS 41.6 MiB, `bridge/state=online`, four
   devices, `permit_join=false`, telemetry failures 0. Evidence and rollback
-  packages: `backups/20261211-rc1-deploy/`. The final telemetry-free tag
-  follows only after the gate passes.
+  packages: `backups/20261211-rc1-deploy/`. The prerelease
+  <https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/tag/v0.1.2-rc1> carries
+  the ipk, `.meta`, source archive, Windfront package and `SHA256SUMS`. Tag
+  builds now create the GitHub Release directly; `docs/releases/<tag>.md`
+  supplies the body. The final telemetry-free tag follows only after the gate
+  passes.
 - Next: complete the 24 h RC gate, then tag `v0.1.2`, verify the telemetry-free
   ipk, publish the final package/Release and install it in the separately
   authorized window.

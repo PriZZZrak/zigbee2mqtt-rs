@@ -78,6 +78,9 @@ done
 [ -f "$notes" ] || die "notes file not found: $notes"
 for asset in "${assets[@]}"; do
   [ -f "$asset" ] || die "asset not found: $asset"
+  case "$(basename "$asset")" in
+    *~*) die "GitHub replaces '~' in asset names; rename $(basename "$asset") before uploading" ;;
+  esac
 done
 
 auth=(-H "Authorization: Bearer $token" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
