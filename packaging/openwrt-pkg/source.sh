@@ -23,8 +23,8 @@ git rev-parse HEAD > "$stage/GIT_COMMIT"
 
 for project in zigbee-herdsman zigbee-herdsman-converters; do
 	case "$project" in
-		zigbee-herdsman) ref=c1a54e3d52858fa0055aeaf1cf74c3dac65e9811; key=zigbeeHerdsman ;;
-		zigbee-herdsman-converters) ref=c18c32d94c77f683fa768618d1fd32b348fdd7b9; key=zigbeeHerdsmanConverters ;;
+		zigbee-herdsman) ref=f690c77ca8f91ef8b42bbcee2624170a1ca23417; key=zigbeeHerdsman ;;
+		zigbee-herdsman-converters) ref=1bd479101c885596a92fd93f813dc59cbccf8585; key=zigbeeHerdsmanConverters ;;
 	esac
 	archive="$stage/upstream/$project-$ref.tar.gz"
 	curl -fsSL "https://codeload.github.com/Koenkk/$project/tar.gz/$ref" -o "$archive"
