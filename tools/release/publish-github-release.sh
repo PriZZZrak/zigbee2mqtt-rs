@@ -18,8 +18,8 @@
 # sha256 digest match are left untouched.
 set -euo pipefail
 
-API=https://api.github.com
-UPLOAD=https://uploads.github.com
+API=${GITHUB_API_URL:-https://api.github.com}
+UPLOAD=${GITHUB_UPLOAD_URL:-https://uploads.github.com}
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 info() { printf '%s\n' "$*" >&2; }
