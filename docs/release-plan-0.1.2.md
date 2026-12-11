@@ -1,6 +1,6 @@
 # Release plan — 0.1.2 (upstream 2.14.4 parity)
 
-Status: **WP8 in progress** (2026-12-11). Target release: **0.1.2**.
+Status: **RC validation in progress** (2026-12-11). Target release: **0.1.2**.
 No production change is part of this plan until the deployment gate is
 explicitly authorized.
 
@@ -99,7 +99,17 @@ explicitly authorized.
   The test button and the two previously connected buttons were removed; the
   bridge is back to four devices, `online`, `permit_join=false`. Evidence:
   `backups/20261211-wp7-pairing/`.
-- Next: WP8 (version 0.1.2, windfront 2.15.5 pins, docs and release gates).
+- **WP8 in progress:** version 0.1.2 and the telemetry feature split are done.
+  RC `0.1.2~rc1-r1` was built from tag `v0.1.2-rc1` (commit `1be9084`) with
+  `--features telemetry`, published in the signed feed and installed on
+  Routerich on 2026-12-11 16:45 (UTC+4) for the 24 h gate. Baseline after
+  restart: VmSize 64.6 MiB / RSS 41.6 MiB, `bridge/state=online`, four
+  devices, `permit_join=false`, telemetry failures 0. Evidence and rollback
+  packages: `backups/20261211-rc1-deploy/`. The final telemetry-free tag
+  follows only after the gate passes.
+- Next: complete the 24 h RC gate, then tag `v0.1.2`, verify the telemetry-free
+  ipk, publish the final package/Release and install it in the separately
+  authorized window.
 
 ## Work packages
 
