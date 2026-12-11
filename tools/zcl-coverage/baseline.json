@@ -1,7 +1,29 @@
 {
   "format": "z2m-zcl-coverage-baseline/1",
   "missing": {
-    "clusters": {},
+    "clusters": {
+      "aqaraFp400Radar": {
+        "reason": "recorded 2026-12-11; Aqara FP400 custom clusters are registered at runtime via modernExtend.deviceAddCustomCluster with an identifier object, which the static scanner cannot resolve; the Rust host applies the definition through addCustomCluster (custom_cluster.rs) and the member is not part of the static catalog",
+        "examples": [
+          "node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:2099",
+          "node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:2764"
+        ]
+      },
+      "aqaraFp400Location": {
+        "reason": "recorded 2026-12-11; Aqara FP400 custom clusters are registered at runtime via modernExtend.deviceAddCustomCluster with an identifier object, which the static scanner cannot resolve; the Rust host applies the definition through addCustomCluster (custom_cluster.rs) and the member is not part of the static catalog",
+        "examples": [
+          "node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:2472"
+        ]
+      },
+      "aqaraFp400Config": {
+        "reason": "recorded 2026-12-11; Aqara FP400 custom clusters are registered at runtime via modernExtend.deviceAddCustomCluster with an identifier object, which the static scanner cannot resolve; the Rust host applies the definition through addCustomCluster (custom_cluster.rs) and the member is not part of the static catalog",
+        "examples": [
+          "node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:2539",
+          "node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:2545",
+          "node_modules/zigbee-herdsman-converters/dist/lib/lumi.js:2564"
+        ]
+      }
+    },
     "attributes": {
       "msSoilMoisture.514": {
         "reason": "recorded 2026-12-06; manufacturer-specific or custom-registered member not present in the static catalog",
