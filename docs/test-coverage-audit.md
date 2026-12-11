@@ -92,7 +92,7 @@ CP-12: повторный HIL (interview 29.4 с при health ~1.05 с, две 
 - [lib-port-map.md](lib-port-map.md): сопоставление runtime-модулей.
 
 Пины исходной оценки: zigbee-herdsman **11.2.0 / `c1a54e3d`**,
-zigbee2mqtt **2.14.3 / `3c841fdf`**, Windfront **2.15.1**.
+zigbee2mqtt **2.14.4 / `11eb3b11`**, Windfront **2.15.5**.
 
 ## 2. Исходные показатели
 

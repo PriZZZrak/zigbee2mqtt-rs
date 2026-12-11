@@ -100,6 +100,11 @@ required. For optional
   The [Release descriptor](../packaging/converter-release.json) pins the
   versioned tag, module source versions and ABI; the workflow rejects
   attempts to overwrite that Release.
+- Product packages are built without the `telemetry` Cargo feature, so no
+  diagnostics/telemetry code is compiled into the shipped binary. Release
+  candidates (`*-rc*` tags) are built with `--features telemetry` for the
+  validation window and are published as GitHub prereleases; the final release
+  is telemetry-free.
 - The feed uses `USIGN_PRIVATE_KEY` and `USIGN_PUBLIC_KEY` repository secrets.
   Set both to the full respective `usign` key files. Never commit the private
   key. The feed update workflows share the `opkg-feed` concurrency group.
@@ -124,6 +129,7 @@ identified source revisions for the older feed packages:
 | `0.0.1-dev.4` | [v0.0.1-dev.4](https://github.com/PriZZZrak/zigbee2mqtt-rs/tree/v0.0.1-dev.4) | [Build workflow](https://github.com/PriZZZrak/zigbee2mqtt-rs/blob/v0.0.1-dev.4/.github/workflows/z2m-rs-package.yml) |
 | `0.0.1-hil1-r1` | [v0.0.1-hil1](https://github.com/PriZZZrak/zigbee2mqtt-rs/tree/v0.0.1-hil1) | [Build workflow](https://github.com/PriZZZrak/zigbee2mqtt-rs/blob/v0.0.1-hil1/.github/workflows/z2m-rs-package.yml), [pinned converter Release](https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/tag/converter-vz2hc-26.125.0-zh-11.2.0-abi1) |
 | Windfront `2.15.1` | [Upstream source at fbe6e2d](https://github.com/Nerivec/zigbee2mqtt-windfront/tree/fbe6e2d7d508e23869efef86c71b2f3669c0022d) | [Build workflow](https://github.com/PriZZZrak/zigbee2mqtt-rs/blob/windfront-v2.15.1/.github/workflows/windfront-package.yml) |
+| Windfront `2.15.5` | [Upstream source at v2.15.5](https://github.com/Nerivec/zigbee2mqtt-windfront/tree/v2.15.5) | [Build workflow](https://github.com/PriZZZrak/zigbee2mqtt-rs/blob/windfront-v2.15.5/.github/workflows/windfront-package.yml) |
 
 See [third-party notices](../THIRD_PARTY_NOTICES.md) for provenance and the
 remaining issues with historical distributions.

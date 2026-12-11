@@ -17,10 +17,10 @@ Current pins (must match `.upstream/*/package.json`):
 
 | Package | Version | Used for |
 |---|---|---|
-| `zigbee-herdsman` | 11.2.0 | ZNP, ZDO, ZCL, controller core |
-| `zigbee2mqtt` | 2.14.3 | MQTT, HA, frontend, config, storage |
-| `zigbee-herdsman-converters` | 26.125.0 | reference only; never executed in R1 |
-| `zigbee2mqtt-windfront` | 2.15.1 | frontend protocol |
+| `zigbee-herdsman` | 11.3.0 | ZNP, ZDO, ZCL, controller core |
+| `zigbee2mqtt` | 2.14.4 | MQTT, HA, frontend, config, storage |
+| `zigbee-herdsman-converters` | 26.139.0 | pinned artifact catalog (executed through the verified host) |
+| `zigbee2mqtt-windfront` | 2.15.5 | frontend protocol |
 
 Rules:
 
