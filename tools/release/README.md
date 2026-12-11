@@ -12,7 +12,15 @@ Create a fine-grained personal access token for `PriZZZrak/zigbee2mqtt-rs`:
 - Permissions: **Contents: Read and write** (Metadata is read-only and
   implicit). A classic token with the `repo` scope also works.
 
-Store it outside the repository, readable only by the current user:
+Run the interactive setup once (the token is not echoed):
+
+```sh
+tools/release/setup-github-token.sh
+```
+
+It stores the token outside the repository at
+`~/.config/zigbee2mqtt-rs/github.env` with mode 600 and validates access to
+the repository. To write the file by hand instead:
 
 ```sh
 install -d -m 700 "$HOME/.config/zigbee2mqtt-rs"
