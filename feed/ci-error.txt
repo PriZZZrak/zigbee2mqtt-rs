@@ -1,8 +1,8 @@
-run: https://github.com/PriZZZrak/zigbee2mqtt-rs/actions/runs/48776947776
+run: https://github.com/PriZZZrak/zigbee2mqtt-rs/actions/runs/48780342836
 ref: refs/tags/v0.1.2-rc1
-sha: 68f3f12c63ba70b7a93aedf8d87a89d94b834965
+sha: db2b0d49f61c3e9ef3dc29f2d8d74338bc4ef6c5
 
-run=48776947776 ref=refs/tags/v0.1.2-rc1
+run=48780342836 ref=refs/tags/v0.1.2-rc1
 {"ok":true,"tag":"converter-vz2hc-26.139.0-zh-11.3.0-abi1","artifactId":"z2hc-26.139.0-zh-11.3.0-abi1","abi":1,"modules":421,"assets":426,"manifestSha256":"9fec6205bc33304a649418c398bf95d822f41077720d23945d3f9772c78cf0db","indexSha256":"1c67ab93b61de1c0998eafb9ff4e65bdea51d4493f20e02877a7014859edaab2"}
 {"ok":true,"modules":421,"assets":425,"retrieval":"https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/download/converter-vz2hc-26.139.0-zh-11.3.0-abi1/"}
 build features: --features telemetry
