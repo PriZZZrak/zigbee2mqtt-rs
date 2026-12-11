@@ -111,6 +111,14 @@ impl Table {
         self.entries.get_mut(index)
     }
 
+    /// Whether the entry at the physical table index is occupied.
+    pub fn is_used_at(&self, index: usize) -> bool {
+        let function = self
+            .entry_occupancy_function
+            .expect("Table usage cannot be determined without occupancy function when header is not present.");
+        self.entries.get(index).is_some_and(|entry| function(entry))
+    }
+
     /// Upstream `used`.
     pub fn used(&self) -> Vec<&Struct> {
         let function = self

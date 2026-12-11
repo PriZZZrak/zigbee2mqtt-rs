@@ -123,7 +123,7 @@ impl AdapterBackup {
 
         let preconfigured_key_enabled = self.nv.read_item(NvItemsIds::PRECFGKEYS_ENABLE, 0).await?;
         let address_manager_table = self.get_address_manager_table(version).await?;
-        let security_manager_table = self.get_security_manager_table().await?;
+        let security_manager_table = self.get_security_manager_table(version).await?;
         let aps_link_key_data_table = self.get_aps_link_key_data_table(version).await?;
         let tclk_seed = if version == ZnpVersion::ZStack12 {
             None
@@ -168,7 +168,7 @@ impl AdapterBackup {
         });
 
         let mut devices = Vec::new();
-        for (ami, ame) in address_manager_table.used().iter().enumerate() {
+        for (ami, ame) in address_manager_table.entries().iter().enumerate() {
             if !crate::adapter::z_stack::structs::entries::address_manager_entry::is_set(ame) {
                 continue;
             }
@@ -189,7 +189,10 @@ impl AdapterBackup {
                 } else {
                     key_nv_id
                 } as usize;
-                if let Some(aps_key_data) = aps_link_key_data_table.used().get(aps_key_data_index) {
+                if aps_link_key_data_table.is_used_at(aps_key_data_index) {
+                    let Some(aps_key_data) = aps_link_key_data_table.entry(aps_key_data_index) else {
+                        return Err("APS link key data entry missing".to_string());
+                    };
                     link_key_info = Some(LinkKey {
                         key: aps_key_data.get_bytes("key").unwrap_or_default(),
                         rx_counter: aps_key_data.get_u32("rxFrmCntr").unwrap_or(0),
@@ -231,7 +234,9 @@ impl AdapterBackup {
             }
 
             devices.push(BackupDevice {
-                network_address: ame.get_u16("nwkAddr"),
+                network_address: ame
+                    .get_u16("nwkAddr")
+                    .filter(|address| *address != 0xffff && *address != 0xfffe),
                 ieee_address: ame.get_bytes("extAddr").unwrap_or_default(),
                 is_direct_child: user & AddressManagerUser::Assoc as u8 > 0,
                 link_key: link_key_info,
@@ -322,7 +327,7 @@ impl AdapterBackup {
         key_descriptor.set_bytes("key", &backup.network_options.network_key);
 
         let current_address_manager_table = self.get_address_manager_table(version).await?;
-        let current_security_manager_table = self.get_security_manager_table().await?;
+        let current_security_manager_table = self.get_security_manager_table(version).await?;
         let current_aps_link_key_data_table = self.get_aps_link_key_data_table(version).await?;
         let current_tclk_table = self.get_tclk_table(version).await?;
         let current_nwk_sec_material_table =
@@ -364,6 +369,9 @@ impl AdapterBackup {
         }
 
         for device in &backup.devices {
+            if !device.is_direct_child && device.link_key.is_none() {
+                continue;
+            }
             let ame_index = address_manager_table.next_free_index().ok_or_else(|| {
                 "target adapter address manager table size insufficient".to_string()
             })?;
@@ -634,7 +642,13 @@ impl AdapterBackup {
             .unwrap_or_else(|| address_manager_table(TableData::Capacity(0), alignment)))
     }
 
-    async fn get_security_manager_table(&mut self) -> Result<Table, String> {
+    async fn get_security_manager_table(&mut self, version: ZnpVersion) -> Result<Table, String> {
+        if version == ZnpVersion::ZStack12 {
+            return Ok(security_manager_table(
+                TableData::Capacity(0),
+                crate::adapter::z_stack::structs::r#struct::Alignment::Unaligned,
+            ));
+        }
         self.nv
             .read_item_table(NvItemsIds::APS_LINK_KEY_TABLE, 0, security_manager_table)
             .await?
@@ -642,6 +656,12 @@ impl AdapterBackup {
     }
 
     async fn get_aps_link_key_data_table(&mut self, version: ZnpVersion) -> Result<Table, String> {
+        if version == ZnpVersion::ZStack12 {
+            return Ok(aps_link_key_data_table(
+                TableData::Capacity(0),
+                crate::adapter::z_stack::structs::r#struct::Alignment::Unaligned,
+            ));
+        }
         if version == ZnpVersion::ZStack3x0 {
             return self
                 .nv
@@ -667,6 +687,12 @@ impl AdapterBackup {
     }
 
     async fn get_tclk_table(&mut self, version: ZnpVersion) -> Result<Table, String> {
+        if version == ZnpVersion::ZStack12 {
+            return Ok(aps_tc_link_key_table(
+                TableData::Capacity(0),
+                crate::adapter::z_stack::structs::r#struct::Alignment::Unaligned,
+            ));
+        }
         if version == ZnpVersion::ZStack3x0 {
             return self
                 .nv
@@ -695,6 +721,12 @@ impl AdapterBackup {
         &mut self,
         version: ZnpVersion,
     ) -> Result<Table, String> {
+        if version == ZnpVersion::ZStack12 {
+            return Ok(nwk_sec_material_descriptor_table(
+                TableData::Capacity(0),
+                crate::adapter::z_stack::structs::r#struct::Alignment::Unaligned,
+            ));
+        }
         if version == ZnpVersion::ZStack3x0 {
             return self
                 .nv

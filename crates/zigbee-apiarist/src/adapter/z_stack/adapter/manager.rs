@@ -252,26 +252,27 @@ impl<A: ZdoAdapter> ZnpAdapterManager<A> {
                 .ok_or_else(|| "Cannot read preconfigured key".to_string())?
         };
 
-        let mut active_key_info = self
-            .backup
-            .nv
-            .read_item_struct(NvItemsIds::NWK_ACTIVE_KEY_INFO, 0, nwk_key_descriptor)
-            .await?;
-        let mut alternate_key_info = self
-            .backup
-            .nv
-            .read_item_struct(NvItemsIds::NWK_ALTERN_KEY_INFO, 0, nwk_key_descriptor)
-            .await?;
-
-        if version == ZnpVersion::ZStack12 {
+        let (mut active_key_info, mut alternate_key_info) = if version == ZnpVersion::ZStack12
+        {
+            // Z-Stack 1.2 does not expose the key-info NV items.
             let key = preconfigured_key.get_bytes("key").unwrap_or_default();
             let mut active = nwk_key_descriptor(None);
             active.set_bytes("key", &key);
             let mut alternate = nwk_key_descriptor(None);
             alternate.set_bytes("key", &key);
-            active_key_info = Some(active);
-            alternate_key_info = Some(alternate);
-        }
+            (Some(active), Some(alternate))
+        } else {
+            (
+                self.backup
+                    .nv
+                    .read_item_struct(NvItemsIds::NWK_ACTIVE_KEY_INFO, 0, nwk_key_descriptor)
+                    .await?,
+                self.backup
+                    .nv
+                    .read_item_struct(NvItemsIds::NWK_ALTERN_KEY_INFO, 0, nwk_key_descriptor)
+                    .await?,
+            )
+        };
 
         let backup = self.backup.get_stored_backup()?;
         let nib_value = nib_value;
