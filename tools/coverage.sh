@@ -6,7 +6,7 @@
 #   target/coverage/summary.txt   llvm-cov report (library code only)
 #   target/coverage/lcov.info     llvm-cov export (for other consumers)
 #
-# HIL is not part of this gate; see docs/coverage.md for the split.
+# HIL is not part of this gate; see docs/evidence/coverage.md for the split.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

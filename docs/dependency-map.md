@@ -174,7 +174,7 @@ Remaining gaps (tracked, do not hide):
 
 - mDNS discovery is still injected rather than live (`mdns-sd` not added yet).
 - `mqtts://` has been validated against a local aedes TLS broker
-  (`docs/mqtt-broker-differential.md`); a public MQTT endpoint and browser
+  (`docs/evidence/mqtt-broker-differential.md`); a public MQTT endpoint and browser
   `wss://` interoperability with Chrome/Safari/Firefox are still unverified.
   `rustls-rustcrypto` remains a pre-release provider.
 - gzip: pre-compressed `.gz` assets are served; on-the-fly compression is

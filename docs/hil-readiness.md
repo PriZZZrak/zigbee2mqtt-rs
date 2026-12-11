@@ -341,7 +341,7 @@ responses for every key; `configureReporting` is not used by these two
 definitions; onEvent is present for SZ-T04 but only its recorded execution
 path was checked, not compared byte-for-byte with Node.
 
-Memory observation (MEM-001, `docs/mem-001.md`): the earlier +54 MB over 30k
+Memory observation (MEM-001, `docs/evidence/mem-001.md`): the earlier +54 MB over 30k
 was traced to QuickJS retaining per-job compiled eval code for the runtime
 lifetime. `EvalOptions::transient()` was applied to the per-job source; the
 100k + warm 100k replay now plateaus at 52–56 MiB RSS, 29–37 MiB Rust-live and
@@ -385,7 +385,7 @@ Allowed in HIL-2 after approval:
 
 - **GO for a passive, attended first HIL-2**: offline differential, MEM-001
   plateau and runner tests pass; backup/checksum, hook check and low-space
-  guards are in place. Follow `docs/hil-2-checklist.md`.
+  guards are in place. Follow `docs/archive/hil-2-checklist.md`.
 - **NO-GO for unattended/long HIL** until: the boot hook is installed and
   verified on the router and a raw ZCL capture is confirmed for SZ-T04. The
   observed memory growth is explained and bounded. PERF-001 remains deferred.

@@ -1,6 +1,6 @@
 # Release plan — 0.1.1 (2026-12-10)
 
-> **Historical / superseded.** Completed release plan. 0.1.1 was deployed on 2026-12-10; current production runs the 0.1.2-rc1 validation build. See the [0.1.2 release plan](release-plan-0.1.2.md).
+> **Historical / superseded.** Completed release plan. 0.1.1 was deployed on 2026-12-10; current production runs the 0.1.2-rc1 validation build. See the [0.1.2 release plan](../release-plan-0.1.2.md).
 
 Status: **0.1.1 released and deployed to production on 2026-12-10**; telemetry
 watch continues after the alignment restart.
@@ -285,7 +285,7 @@ Stop if telemetry gate fails or any test/CI gate fails.
 
 ```sh
 # add release notes/plan/docs only; no code changes
-git add docs/release-plan-0.1.1.md packaging/opkg/feed-prune.txt Cargo.lock \
+git add docs/archive/release-plan-0.1.1.md packaging/opkg/feed-prune.txt Cargo.lock \
   crates/z2m-rs/Cargo.toml packaging/openwrt-pkg/zigbee2mqtt-rs/Makefile
 git commit -m "release: 0.1.1"
 git tag -a v0.1.1 -m "zigbee2mqtt-rs 0.1.1"

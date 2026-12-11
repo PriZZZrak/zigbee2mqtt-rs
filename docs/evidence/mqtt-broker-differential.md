@@ -1,6 +1,6 @@
 # MQTT real-broker differential
 
-> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](../porting-parity.md); re-run the differential after an upstream bump.
 
 Upstream: `.upstream/zigbee2mqtt/lib/mqtt.ts` (zigbee2mqtt 2.14.3, `3c841fdf`).
 

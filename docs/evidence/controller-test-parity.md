@@ -1,6 +1,6 @@
 # `controller.test.ts` parity checklist
 
-> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](../porting-parity.md); re-run the differential after an upstream bump.
 
 Source: `.upstream/zigbee-herdsman/test/controller.test.ts` (v11.3.0), **326 `it` cases**;
 rows 1-311 are the original checklist, rows 312-326 were added when the count was

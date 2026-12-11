@@ -2,7 +2,7 @@
 //!
 //! Anchor: `.upstream/zigbee-herdsman/test/adapter/adapter.test.ts`
 //! (zigbee-herdsman v11.2.0, `c1a54e3d`). Per-case mapping:
-//! `docs/adapter-test-parity.md`.
+//! `docs/evidence/adapter-test-parity.md`.
 //!
 //! Upstream mocks `SerialPort.list()` and the mDNS browser; the Rust port takes
 //! the same inputs through `DiscoveryContext` (`serial_ports`, `mdns_services`,

@@ -2,7 +2,7 @@
 //!
 //! Anchor: `.upstream/zigbee2mqtt/test/controller.test.ts` (zigbee2mqtt 2.14.3,
 //! `3c841fdf`), 90 `it` cases. Per-case mapping:
-//! `docs/z2m-controller-test-parity.md`.
+//! `docs/evidence/z2m-controller-test-parity.md`.
 //!
 //! Upstream mocks `Zigbee`/`Mqtt`/`Controller` with vitest spies; the cases
 //! that need a running coordinator or an MQTT broker cannot run here and are

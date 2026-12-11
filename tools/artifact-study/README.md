@@ -1,7 +1,7 @@
 # Converter artifact research scripts
 
 Ad-hoc, offline measurement tooling used by
-[`docs/converter-artifact-research.md`](../../docs/converter-artifact-research.md).
+[`docs/archive/converter-artifact-research.md`](../../docs/archive/converter-artifact-research.md).
 They never touch the coordinator, MQTT or Home Assistant.
 
 - `measure-node-load.js` — cold Node load of the package root/shared modules/

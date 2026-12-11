@@ -1,6 +1,6 @@
 # Z-Stack adapter test parity — per-case mapping
 
-> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](../porting-parity.md); re-run the differential after an upstream bump.
 
 Source: `.upstream/zigbee-herdsman/test/adapter/z-stack/adapter.test.ts`
 (zigbee-herdsman v11.3.0, `f690c77c`): **131 `it` cases** (three of them
@@ -193,6 +193,6 @@ case:
 - Rows without an explicit "covered by" note assert on the same level as
   upstream; the serial mock accepts real UNPI frames, so a test cannot pass
   while the adapter sends a different frame.
-- `docs/adapter-test-parity.md` remains the mapping for
+- `docs/evidence/adapter-test-parity.md` remains the mapping for
   `test/adapter/adapter.test.ts` (discovery); this document is the mapping for
   `test/adapter/z-stack/adapter.test.ts` referenced by CP-01.

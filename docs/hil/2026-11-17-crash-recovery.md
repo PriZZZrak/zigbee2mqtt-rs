@@ -1,6 +1,6 @@
 # HIL: crash / kill -9 / respawn recovery (2026-11-17)
 
-Audited item: CP-04 in `docs/test-coverage-audit.md`.
+Audited item: CP-04 in `docs/evidence/test-coverage-audit.md`.
 
 ## Environment
 

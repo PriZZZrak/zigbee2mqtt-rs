@@ -2,8 +2,8 @@
 
 Дата исходной оценки: **2026-11-16**. Документ описывает R1-срез
 (`aa21502`) и остаётся историческим аудитом; актуальные доказательства
-релиза 0.1.2 — в [плане релиза](release-plan-0.1.2.md) и
-[бэклоге](backlog.md).
+релиза 0.1.2 — в [плане релиза](../release-plan-0.1.2.md) и
+[бэклоге](../backlog.md).
 
 ## 1. Вывод и границы оценки
 
@@ -42,20 +42,20 @@ upstream-сценариев нельзя использовать как про�
 
 ### Задачи после повторной проверки `9229287`
 
-1. **CP-02 · P0 — доставить `offline` при штатной остановке.** В [транскрипте брокера](fixtures/mqtt-transcript.json)
+1. **CP-02 · P0 — доставить `offline` при штатной остановке.** В [транскрипте брокера](../fixtures/mqtt-transcript.json)
    Rust отправил 5 публикаций, Node — 6: нет retained `bridge/state = {"state":"offline"}` с QoS 0.
    Критерий: остановка завершается за ограниченное время; брокер получает публикацию, новый подписчик
    видит `offline`. `node tools/oracle/mqtt-transcript.mjs` сравнивает порядок и число публикаций, а также подписки,
    завершается с кодом 0; сохранён новый транскрипт.
-2. **CP-03 · P0 — вернуть ошибку записи блоклиста через bridge API.** В [обработчике удаления](../crates/z2m-rs/src/extension/bridge.rs#L726)
+2. **CP-03 · P0 — вернуть ошибку записи блоклиста через bridge API.** В [обработчике удаления](../../crates/z2m-rs/src/extension/bridge.rs#L726)
    теряется результат `block_device()`. Критерий: при ошибке записи запрос `device/remove`
    с `block: true, force: true, keep_config: true` возвращает MQTT-ответ с ошибкой и исходной
    транзакцией; удаление из БД не выполнено. Проверить через обработчик, включая успешный контрольный случай.
-3. **CP-04 · P0 — установить причину сброса `state.json`.** В [финальном HIL](hil/2026-11-18-final-r1-acceptance.md#L80)
+3. **CP-04 · P0 — установить причину сброса `state.json`.** В [финальном HIL](../hil/2026-11-18-final-r1-acceptance.md#L80)
    после прогона и возврата к Node зафиксирован `{}`. На копии данных с непустым сохранённым состоянием
    сравнить ключи и значения до старта Rust, после остановки и после старта Node. Зафиксировать регрессионный
    тест; проверить сохранность подтверждённых значений после restart, `kill -9`/respawn и reboot.
-4. **CP-05 · P0 — проверить отмену после захвата ресурсов.** [Имеющийся тест](../crates/z2m-rs/tests/controller_startup.rs#L79)
+4. **CP-05 · P0 — проверить отмену после захвата ресурсов.** [Имеющийся тест](../../crates/z2m-rs/tests/controller_startup.rs#L79)
    останавливается до подключения MQTT. Для каждой из [11 строк отмены](z2m-controller-test-parity.md#L37)
    сопоставить фазу и проверяемый эффект либо обосновать неприменимость. Прервать запуск при активном MQTT
    и частично запущенных расширениях; проверить закрытие соединения, остановку задач и таймеров,
@@ -89,15 +89,15 @@ CP-12: повторный HIL (interview 29.4 с при health ~1.05 с, две 
 
 Нормативные документы:
 
-- [AGENTS.md](../AGENTS.md): границы R1, ограничения и аппаратная приёмка;
-- [porting-parity.md](porting-parity.md): обязательные слои доказательств;
-- [parity-matrix.md](parity-matrix.md): состояние портирования;
-- [lib-port-map.md](lib-port-map.md): сопоставление runtime-модулей.
+- [AGENTS.md](../../AGENTS.md): границы R1, ограничения и аппаратная приёмка;
+- [porting-parity.md](../porting-parity.md): обязательные слои доказательств;
+- [parity-matrix.md](../parity-matrix.md): состояние портирования;
+- [lib-port-map.md](../lib-port-map.md): сопоставление runtime-модулей.
 
 Пины исходной оценки: zigbee-herdsman **11.2.0 / `c1a54e3d`**,
 zigbee2mqtt **2.14.3 / `3c841fdf`**, Windfront **2.15.1**. Текущие пины
 (2026-12-11): herdsman **11.3.0**, z2m **2.14.4 / `11eb3b11`**, converters
-**26.139.0**, Windfront **2.15.5**; см. [porting-parity.md](porting-parity.md).
+**26.139.0**, Windfront **2.15.5**; см. [porting-parity.md](../porting-parity.md).
 
 ## 2. Исходные показатели
 
@@ -173,7 +173,7 @@ zigbee2mqtt **2.14.3 / `3c841fdf`**, Windfront **2.15.1**. Текущие пин
 - [MQTT broker](mqtt-broker-differential.md): реальный broker, online/offline,
   QoS1 delivery, TLS handshake; приведённый результат показывает `queued=0`.
   Документ не содержит полного Node-vs-Rust broker transcript.
-- [HIL 2026-11-16](hil/2026-11-16-rust-port-startup.md): resume, bridge API,
+- [HIL 2026-11-16](../hil/2026-11-16-rust-port-startup.md): resume, bridge API,
   сохранение настроек, обычный restart, WebSocket replay, HA discovery topics,
   HTTP при networkmap. Это существенное подтверждение интеграции, но не вся
   матрица отказов, crash recovery и reboot recovery.
@@ -236,7 +236,7 @@ zigbee2mqtt **2.14.3 / `3c841fdf`**, Windfront **2.15.1**. Текущие пин
 - [x] Исправить ссылку на 130-row Z-Stack checklist: сейчас она ведёт на
   52-case документ обнаружения адаптеров. Предоставить отдельное полное
   сопоставление Z-Stack upstream cases.
-  → `docs/zstack-adapter-test-parity.md`: 124 upstream `it` → 130 Rust-тестов,
+  → `docs/evidence/zstack-adapter-test-parity.md`: на R1 124 upstream `it` → 130 Rust-тестов (текущая карта 11.3.0: 131/131),
   все имена проверены скриптом.
 - [x] Исправить утверждение в конце `z2m-controller-test-parity.md`, что HIL
   закрывает всю startup/abort/retained-republish матрицу.
@@ -264,7 +264,7 @@ abort/reconnect; несовпадения устранены без механи
 Статус: CLOSED
 Сценарии: zigbee-herdsman 11.2.0/c1a54e3d, zigbee2mqtt 2.14.3/3c841fdf;
   controller.test.ts 325 it (311 + 14 добавленных строк), adapter.test.ts 124 it
-  / 130 Rust, extension-test-cases.md 598 случаев в 15 файлах
+  / 130 Rust на пине R1 (текущая карта 11.3.0: 326/131), extension-test-cases.md 598 случаев в 15 файлах
 Проверки: parity-matrix status vocabulary; zstack-adapter-test-parity.md
   (124 строки, все Rust-имена существуют); z2m-controller-test-parity.md
   (90 it: 24 named tests, 49 covered by a named suite, 17 coordinator-only/N/A
@@ -404,7 +404,7 @@ HIL-протокол на Routerich AX3000 + Dongle-P с before/after артеф
 ### CP-05 — Lifecycle контроллера и отмена startup · P0
 
 - [x] Разобрать все **30 `not ported`** строк z2m Controller: тест, действительное
-  аппаратное ограничение или согласованное исключение. → 6 строк закрыты новыми тестами (`controller_startup`, `mqtt_reconnect`), остальные разобраны в `docs/z2m-controller-test-parity.md`: startup/abort/reconnect требуют координатора или broker-таймингов; помечены конкретные ограничения.
+  аппаратное ограничение или согласованное исключение. → 6 строк закрыты новыми тестами (`controller_startup`, `mqtt_reconnect`), остальные разобраны в `docs/evidence/z2m-controller-test-parity.md`: startup/abort/reconnect требуют координатора или broker-таймингов; помечены конкретные ограничения.
 - [x] Закрыть **11 startup-abort** сценариев (rows 21-31 карты lifecycle):
   каждая строка сопоставлена фазе и проверяемому эффекту.
   `aborting_start_during_the_coordinator_phase_skips_extensions` покрывает
@@ -502,7 +502,7 @@ HIL-протокол на Routerich AX3000 + Dongle-P с before/after артеф
 
 ```text
 Статус: CLOSED
-Карта: docs/extension-test-cases.md — 598 строк: asserted 416, adapter 0,
+Карта: docs/evidence/extension-test-cases.md — 598 строк: asserted 416, adapter 0,
   converter-db 91, omitted 91; code 0, slice 0 (построчно пересчитано
   tools/docs/check-parity-maps.mjs; Configure #5 -> asserted,
   Publish #55/#61 -> converter-db/Q4)
@@ -593,8 +593,8 @@ HIL-протокол на Routerich AX3000 + Dongle-P с before/after артеф
   обрезается, позиция сдвигается). ZpiObject negative case остаётся
   (см. «Остаток»).
 - [x] Сохранить полный per-case map для 130 заявленных Z-Stack тестов. →
-  `docs/zstack-adapter-test-parity.md` (130 строк) + `docs/znp-test-parity.md`
-  и `docs/adapter-test-parity.md`; `tools/docs/check-parity-maps.mjs`
+  `docs/evidence/zstack-adapter-test-parity.md` (130 строк) + `docs/evidence/znp-test-parity.md`
+  и `docs/evidence/adapter-test-parity.md`; `tools/docs/check-parity-maps.mjs`
   проверяет суммы и upstream-счётчики.
 
 **Закрытие:** каждый R1 gap имеет тест и необходимый oracle; каждый
@@ -613,7 +613,7 @@ Buffalo: BUFFER16/18/32/42/100 width + short-buffer negative fixtures (31)
 ### CP-09 — Frontend и пять `static`-строк · P1
 
 - [x] Сопоставить пять отложенных строк с уже описанными packaging/static tests
-  и HIL-раздачей Windfront. → таблица в `docs/extension-test-parity.md`:
+  и HIL-раздачей Windfront. → таблица в `docs/evidence/extension-test-parity.md`:
   `serves_assets_under_a_custom_base_url`,
   `serves_windfront_assets_with_cache_and_spa_fallback` (SPA + caching),
   `rejects_a_mismatched_windfront_version` + `accepts_windfront_package_json_from_the_package_root`,
@@ -646,7 +646,7 @@ Package: base_url, SPA fallback, hashed caching, version gate, single
 ### CP-10 — Fuzz/property, malformed input и границы · P1
 
 - [x] Найти property/fuzz проверки и зафиксировать результаты; добавить покрытие
-  buffers/codecs/parsers. → `docs/fuzz.md`, `tests/fuzz_boundaries.rs`,
+  buffers/codecs/parsers. → `docs/evidence/fuzz.md`, `tests/fuzz_boundaries.rs`,
   `tools/oracle/fuzz-corpus.mjs`.
 - [x] Проверить truncated/empty/oversized buffers, длины, FCS, неизвестные
   команды/типы, chunk boundaries и восстановление. → 120-case UNPI corpus
@@ -680,7 +680,7 @@ Parity: UNPI accept/reject + parsed fields vs pinned Node; Rust-only
 ### CP-11 — Измерение покрытия и воспроизводимые gates · P1
 
 - [x] Получить отчёт покрытия строк/функций/ветвей с перечнем crates и
-  исключений. → `docs/coverage.md`; stable `tools/coverage.sh` →
+  исключений. → `docs/evidence/coverage.md`; stable `tools/coverage.sh` →
   `target/coverage/summary.txt` + `lcov.info`: regions 73.33%, functions
   75.06% (2609/3476), lines 73.11% (26007/35573); crates `zigbee-apiarist`,
   `zigbee-converters`, `z2m-rs`; tests/examples/registry/HIL excluded.
@@ -692,13 +692,13 @@ Parity: UNPI accept/reject + parsed fields vs pinned Node; Rust-only
   nightly `rustc 1.102.0-nightly (59cbdee2e)` для ветвей; 14 ignored
   (11 HIL ZNP + 1 real broker + 2 real database; ещё 7 маркеров в
   stub-модулях cargo не собирает).
-- [x] Список непокрытых критических ветвей. → таблица в `docs/coverage.md`
+- [x] Список непокрытых критических ветвей. → таблица в `docs/evidence/coverage.md`
   (transport, runtime_adapter, controller/model, mqtt reconnect, touchlink/GP)
   с указанием, где они покрыты HIL/сценарными тестами.
 - [x] Фактическое наличие gates из `porting-parity.md`. → workspace tests,
   `check-parity-maps`, Node `generate.mjs`, model/MQTT transcripts,
   `mqtt_reconnect` (+ broker test), fuzz offline/live — команды и статусы в
-  `docs/coverage.md`.
+  `docs/evidence/coverage.md`.
 - [x] Разделить software gate и HIL-приёмку. → раздел «Software vs HIL split».
 - [x] Проверить dependency policy и pure-Rust ограничения. → `cargo tree`:
   нет `ring`, `openssl-sys` или других `-sys`/C crates; zlib — `zlib-rs`,
@@ -786,7 +786,7 @@ Storage: non-empty state.json preserved through save/kill -9/respawn/stop;
   config semantics unchanged (YAML indentation normalized by the writer);
   database semantically intact
 Software gate: workspace tests + maps + Node transcripts + fuzz + stable
-  line/function coverage + nightly branch coverage (docs/coverage.md)
+  line/function coverage + nightly branch coverage (docs/evidence/coverage.md)
 Ограничения: R1 core only; no converter DB/per-device HA discovery/OTA/CC2531
 ```
 

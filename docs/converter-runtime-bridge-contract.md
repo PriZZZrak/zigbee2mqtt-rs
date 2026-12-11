@@ -4,10 +4,10 @@ Status: implemented in `crates/z2m-rs/src/converter/` and covered by
 `crates/z2m-rs/tests/converter_bridge.rs`. Production has used the converter
 runtime with the real Endpoint/ZNP transport since the 2026-12-02 migration.
 This document records the runtime contract; the offline integration history is
-in [`converter-bridge-integration.md`](converter-bridge-integration.md).
+in [`converter-bridge-integration.md`](archive/converter-bridge-integration.md).
 
 Runtime implementation: `crates/converter-runtime`; scheduler report:
-[`converter-runtime-scheduler-prototype.md`](converter-runtime-scheduler-prototype.md).
+[`converter-runtime-scheduler-prototype.md`](archive/converter-runtime-scheduler-prototype.md).
 
 This contract does not wire Zigbee, MQTT or HA. It defines how the bridge will
 use the autonomous runtime without blocking its Tokio event loop.

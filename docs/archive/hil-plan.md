@@ -1,6 +1,6 @@
 # HIL plan — real Endpoint transport acceptance
 
-> **Historical / superseded.** Superseded plan. The HIL sessions were executed on 2026-11-27/28/29; see [HIL readiness and results](hil-readiness.md) and the [dated HIL reports](hil/README.md).
+> **Historical / superseded.** Superseded plan. The HIL sessions were executed on 2026-11-27/28/29; see [HIL readiness and results](../hil-readiness.md) and the [dated HIL reports](../hil/README.md).
 
 Status at the time of writing: **plan only, not executed.** Hardware-in-the-loop work needs explicit
 user approval and a coordinated redeploy. The test router currently runs the

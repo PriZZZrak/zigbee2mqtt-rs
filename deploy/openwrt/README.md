@@ -67,5 +67,5 @@ and last-known-good pointers, so rollback does not require regenerating.
 
 There is exactly one Dongle-P serial device. `procd` and the Node.js init script
 must not be started together: stop one service, wait for the serial port to be
-released, then start the other. The [HIL plan](../../docs/hil-plan.md) records
+released, then start the other. The [HIL plan](../../docs/archive/hil-plan.md) records
 the exact order and rollback.

@@ -7,7 +7,7 @@
 //     --testTimeout=60000 --reporter=json --outputFile=/tmp/opencode/upstream_ext.json \
 //     test/extensions
 //
-// Output: `docs/extension-test-cases.md` (one line per upstream case).
+// Output: `docs/evidence/extension-test-cases.md` (one line per upstream case).
 //
 // Coverage classes:
 //   asserted     - a named Rust test asserts the same observable behaviour
@@ -20,12 +20,12 @@
 //
 // Usage:
 //   node tools/oracle/map-extension-cases.mjs /tmp/opencode/upstream_ext.json \
-//     docs/extension-test-cases.md
+//     docs/evidence/extension-test-cases.md
 
 import fs from "node:fs";
 
 const reportPath = process.argv[2];
-const outPath = process.argv[3] ?? "docs/extension-test-cases.md";
+const outPath = process.argv[3] ?? "docs/evidence/extension-test-cases.md";
 if (!reportPath) {
     console.error("usage: map-extension-cases.mjs <vitest-json> [out.md]");
     process.exit(1);
@@ -437,7 +437,7 @@ const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 // back to the class configured above.
 const curated = new Map();
 const curatedSummary = new Map();
-const curatedPath = fs.existsSync(outPath) ? outPath : "docs/extension-test-cases.md";
+const curatedPath = fs.existsSync(outPath) ? outPath : "docs/evidence/extension-test-cases.md";
 if (fs.existsSync(curatedPath)) {
     const previous = fs.readFileSync(curatedPath, "utf8");
     let section = null;
@@ -509,7 +509,7 @@ lines.push("  --testTimeout=60000 --reporter=json --outputFile=/tmp/upstream_ext
 lines.push("  test/extensions");
 lines.push("cd ../..");
 lines.push(
-    "node tools/oracle/map-extension-cases.mjs /tmp/upstream_ext.json docs/extension-test-cases.md",
+    "node tools/oracle/map-extension-cases.mjs /tmp/upstream_ext.json docs/evidence/extension-test-cases.md",
 );
 lines.push("```");
 lines.push("");

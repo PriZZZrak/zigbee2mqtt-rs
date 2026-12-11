@@ -207,9 +207,9 @@ existing measurements and record them in the evidence directory:
    prepared (PERF-001 shape). Baseline envelope: p50/p95 ~2.90/8.35 ms, max
    932 ms during a 120 ms/module pairing spike.
 2. `converter_bridge_probe` report mode — dispatch overhead vs
-   [converter benchmark baseline](converter-benchmark-baseline.md).
+   [converter benchmark baseline](evidence/converter-benchmark-baseline.md).
 3. `mem_replay --iterations 100000 --passes 2` — RSS/VmSize/Rust-live/JS-heap
-   plateau and zero pending jobs/timers vs [MEM-001](mem-001.md).
+   plateau and zero pending jobs/timers vs [MEM-001](evidence/mem-001.md).
 4. `cargo test -p converter-runtime --test memory -- --ignored` — the ignored
    memory plateau regression.
 5. Golden parity: `runtime_probe` over the 37-case corpus and
@@ -325,7 +325,7 @@ production deployment.
 - **P3:** startup keeps the single trusted external module and returns
   `multiple external converters are not supported by the lazy runtime: …`
   (test in `converter/startup.rs`). HA trigger investigation:
-  [ha-trigger-picker.md](ha-trigger-picker.md).
+  [ha-trigger-picker.md](evidence/ha-trigger-picker.md).
 
 ### Post-plan benchmark gate (2026-12-06)
 

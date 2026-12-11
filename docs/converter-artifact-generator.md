@@ -5,7 +5,7 @@ dispatcher wiring are implemented and used by the packaged bridge. Current
 production is the `0.1.2-rc1` validation build. Implementation:
 `tools/artifact-generator/`, `crates/converter-artifact/`,
 `crates/zigbee-apiarist/tests/differential_zcl_pinned.rs`.
-Research baseline: [`converter-artifact-research.md`](converter-artifact-research.md).
+Research baseline: [`converter-artifact-research.md`](archive/converter-artifact-research.md).
 
 `ConverterDispatcher::start_lazy` is the packaged service path. Live
 coordinator/MQTT/HA operation and the pinned GitHub Release are covered by the
@@ -548,7 +548,7 @@ installed side-by-side without the agreed Node removal/external-storage step.
     file/cache); Routerich VmPeak 46–53 MB / VmRSS 27–33 MB with a 128 MB
     address-space limit.
 
-**GO for the controlled HIL** under `docs/hil-plan.md`: Variant A (dedicated
+**GO for the controlled HIL** under `docs/archive/hil-plan.md`: Variant A (dedicated
 test coordinator) preferred, Variant B (agreed switchover of the existing
 Dongle-P) only with the approved window, verified backups, exclusive serial-port
 ownership and the documented rollback.
@@ -563,4 +563,4 @@ ownership and the documented rollback.
    router;
 4. the overlay/package migration and procd service are exercised on the router;
 5. the ZDO corpus is extended if HIL reveals adapter-specific framing;
-6. HIL evidence is captured for the operations in `docs/hil-plan.md`.
+6. HIL evidence is captured for the operations in `docs/archive/hil-plan.md`.

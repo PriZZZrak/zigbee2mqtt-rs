@@ -36,7 +36,7 @@ counterpart.
 | `extension/frontend.ts` | `crates/z2m-rs/src/extension/frontend.rs` | PORTED | `tests/frontend.rs` (WS, auth, replay, TLS, unix socket, static Windfront serving with base_url/SPA fallback/cache headers, assets version check); OpenWrt packaging in `docs/openwrt-packaging.md` |
 | `extension/groups.ts` | `crates/z2m-rs/src/extension/groups.rs` | PORTED | `tests/groups.rs` |
 | `extension/health.ts` | `crates/z2m-rs/src/extension/health.rs` | PORTED | `tests/health.rs` |
-| `extension/homeassistant.ts` | `crates/z2m-rs/src/extension/homeassistant.rs` | PORTED | `tests/homeassistant.rs` (29 tests); per-case map in `docs/extension-test-cases.md` |
+| `extension/homeassistant.ts` | `crates/z2m-rs/src/extension/homeassistant.rs` | PORTED | `tests/homeassistant.rs` (29 tests); per-case map in `docs/evidence/extension-test-cases.md` |
 | `extension/networkMap.ts` | `crates/z2m-rs/src/extension/network_map.rs` | PORTED | `tests/network_map.rs` |
 | `extension/onEvent.ts` | `crates/z2m-rs/src/extension/on_event.rs` | PORTED | `tests/on_event.rs` |
 | `extension/publish.ts` | `crates/z2m-rs/src/extension/publish.rs` | PORTED | `tests/publish.rs`; converter-database cases tracked in the per-case map |

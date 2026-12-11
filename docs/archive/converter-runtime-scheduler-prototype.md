@@ -1,13 +1,13 @@
 # Converter runtime scheduler prototype
 
-> **Historical / superseded.** Historical prototype. The current scheduler is `crates/converter-runtime`; see [converter runtime contract](converter-runtime-bridge-contract.md).
+> **Historical / superseded.** Historical prototype. The current scheduler is `crates/converter-runtime`; see [converter runtime contract](../converter-runtime-bridge-contract.md).
 
 Date: 2026-11-22. Status: minimal runtime prototype works; **GO** for the next
 milestone (bounded production scheduler + timers), **NO-GO for production
 integration** until the remaining gates below.
 
 This stage implements a real Rust crate, not another study script:
-[`crates/converter-runtime`](../crates/converter-runtime). It is not wired to
+[`crates/converter-runtime`](../../crates/converter-runtime). It is not wired to
 Zigbee, MQTT, Home Assistant or the bridge. It executes the pinned upstream
 package through quickjs-oxide and validates the scheduler against the Node
 golden corpus and comparable concurrent Node workloads.
@@ -376,8 +376,8 @@ the production device lifecycle contract are implemented.
 - Node scheduler workloads: `tools/bench/stress.mjs`.
 - Raw results: `tools/bench/results/scheduler/` (Node x86/router, runtime
   x86/router, all-scenario parity, GC/tail).
-- Engine study: `docs/converter-engine-study.md`; async profiling:
-  `docs/converter-async-host-validation.md`.
+- Engine study: `docs/archive/converter-engine-study.md`; async profiling:
+  `docs/archive/converter-async-host-validation.md`.
 
 Reproduction (from the repository root, with the package paths above):
 

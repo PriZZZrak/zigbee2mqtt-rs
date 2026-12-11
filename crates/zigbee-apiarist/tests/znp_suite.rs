@@ -2,7 +2,7 @@
 //!
 //! Anchor: `.upstream/zigbee-herdsman/test/adapter/z-stack/znp.test.ts`
 //! (zigbee-herdsman v11.2.0, `c1a54e3d`). Per-case mapping:
-//! `docs/znp-test-parity.md`.
+//! `docs/evidence/znp-test-parity.md`.
 //!
 //! Upstream uses `@serialport/binding-mock` and vitest spies; the Rust port has
 //! no serial mock, so the wire cases run against a PTY peer (`serial2` pair)

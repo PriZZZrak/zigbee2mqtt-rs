@@ -2,7 +2,7 @@
 
 > **Historical validation (2026-11-22).** This records the non-blocking host
 > prototype before the production runtime. Current scheduler and host behavior
-> are in [converter runtime contract](converter-runtime-bridge-contract.md).
+> are in [converter runtime contract](../converter-runtime-bridge-contract.md).
 
 Date: 2026-11-22. Scope: quickjs-oxide 0.5.0, selected in
 [`converter-engine-study.md`](converter-engine-study.md). At the time of this
@@ -27,7 +27,7 @@ its minimal scheduler is not yet production-grade for high concurrency.
 
 ## 2. Profiling: where the time went
 
-Profile hooks in [`fixtures/bootstrap.js`](../tools/engine-study/fixtures/bootstrap.js)
+Profile hooks in [`fixtures/bootstrap.js`](../../tools/engine-study/fixtures/bootstrap.js)
 measure, per call:
 
 - `serializeMs` — `JSON.stringify` of the host operation;
@@ -35,7 +35,7 @@ measure, per call:
 - `resumeMs` — from host return to the `.then` continuation (profile mode only);
 - host calls and Zcl/mock lookup counts.
 
-Profiles: [`results/profiles/`](../tools/engine-study/results/profiles/).
+Profiles: [`results/profiles/`](../../tools/engine-study/results/profiles).
 
 ### Before cache (x86, 20 iterations)
 
@@ -81,7 +81,7 @@ and the 50-call p95 is 1.8×. The acceptance criterion is unchanged.
 
 ## 3. True async host prototype
 
-Source: [`src/bin/async_probe.rs`](../tools/engine-study/src/bin/async_probe.rs).
+Source: [`src/bin/async_probe.rs`](../../tools/engine-study/src/bin/async_probe.rs).
 
 Unlike the immediate `__hostOp` in the main probe, this host returns **pending**
 Promises and stores their `PromiseCapability` in Rust. A Rust scheduler settles

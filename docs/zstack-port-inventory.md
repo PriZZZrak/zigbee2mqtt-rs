@@ -1,6 +1,6 @@
 # `adapter/z-stack` port inventory
 
-Upstream: `zigbee-herdsman` v11.2.0 (`.upstream/zigbee-herdsman/src/adapter/z-stack`).
+Upstream: `zigbee-herdsman` v11.3.0 (`f690c77c`, `.upstream/zigbee-herdsman/src/adapter/z-stack`).
 Rust: `crates/zigbee-apiarist/src/adapter/z_stack` (+ `models/startup_options.rs`).
 
 All 52 upstream `.ts` files have a Rust counterpart. Barrel files

@@ -4,9 +4,9 @@
 > artifact resolver, JS exposes/HA metadata, group converters and production
 > cutover were completed after this document. The limits in section 7 describe
 > the offline stage only. Current behavior is in
-> [converter artifact generator](converter-artifact-generator.md),
-> [converter coverage plan](converter-coverage-plan.md) and the
-> [0.1.2 release plan](release-plan-0.1.2.md).
+> [converter artifact generator](../converter-artifact-generator.md),
+> [converter coverage plan](../converter-coverage-plan.md) and the
+> [0.1.2 release plan](../release-plan-0.1.2.md).
 
 Status: offline integration complete. Production has used the converter runtime
 with the real Endpoint transport since the 2026-12-02 migration.

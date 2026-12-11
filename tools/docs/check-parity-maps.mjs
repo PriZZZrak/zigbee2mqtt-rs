@@ -2,13 +2,13 @@
 // Consistency checks for the parity/test maps in docs/.
 //
 // Checks:
-//   1. every `docs/*-parity.md` that names an upstream test file also states its
+//   1. every `docs/evidence/*-parity.md` that names an upstream test file also states its
 //      `it` case count, and that count matches the file on disk;
 //   2. every backticked snake_case identifier in those maps exists as a Rust
 //      test function (or is a known non-test symbol);
 //   3. every `docs/...`, `tests/...`, `crates/...` path mentioned in the maps
 //      exists;
-//   4. `docs/extension-test-cases.md` summary rows match the classes counted on
+//   4. `docs/evidence/extension-test-cases.md` summary rows match the classes counted on
 //      the per-file case rows (cases, asserted, slice, code, converter-db,
 //      adapter, static, omitted);
 //   5. the docs referenced from `docs/parity-matrix.md` exist.
@@ -51,9 +51,11 @@ function rustSymbolExists(name) {
 }
 
 const docsDir = join(root, "docs");
-const maps = readdirSync(docsDir)
-  .filter((name) => name.endsWith("-parity.md") || name === "extension-test-cases.md")
-  .map((name) => join(docsDir, name));
+const maps = [docsDir, join(docsDir, "evidence")].flatMap((dir) =>
+  readdirSync(dir)
+    .filter((name) => name.endsWith("-parity.md") || name === "extension-test-cases.md")
+    .map((name) => join(dir, name)),
+);
 
 // 1 + 2 + 3: upstream counts, test names, paths.
 for (const doc of maps) {
@@ -110,7 +112,7 @@ for (const doc of maps) {
 
 // 4: extension-test-cases summary rows must equal the per-file case rows.
 {
-  const file = join(docsDir, "extension-test-cases.md");
+  const file = join(docsDir, "evidence", "extension-test-cases.md");
   const text = readFileSync(file, "utf8");
   const classes = ["asserted", "slice", "code", "converter-db", "adapter", "static", "omitted"];
   const rows = [...text.matchAll(

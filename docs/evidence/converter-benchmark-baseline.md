@@ -7,9 +7,9 @@ converter runtime. It does not implement or tune the Rust runtime. It was
 extended after the 2026-11-21 external audit with converter-only timing,
 explicit golden generation/verification, scope clarification and a separate
 concurrency/stress benchmark; the original corpus and results are preserved. The
-benchmark harness and golden corpus are in [`tools/bench/`](../tools/bench/);
+benchmark harness and golden corpus are in [`tools/bench/`](../../tools/bench);
 methodology and scenario rationale are in
-[`tools/bench/README.md`](../tools/bench/README.md).
+[`tools/bench/README.md`](../../tools/bench/README.md).
 
 ## Scope: converter level, not integration
 
@@ -83,7 +83,7 @@ The 37 scenarios cover simple on/off, brightness/color, Tuya datapoints,
 thermostat schedule, multi-endpoint, complex fromZigbee, configure with
 sequential I/O, onEvent/timers, modernExtend preparation, the real external
 `L101Ze_z2m.js`, and an explicit host-delay case. The full list and rationale
-are in [`tools/bench/README.md`](../tools/bench/README.md).
+are in [`tools/bench/README.md`](../../tools/bench/README.md).
 
 `tools/bench/heavy-scan.mjs` ranked all 4,619 definitions in 401 device files
 by static complexity (fromZigbee/toZigbee/extend/exposes/Tuya datapoints/configure/
@@ -147,8 +147,8 @@ transaction ids across scenarios would cause false duplicate suppression.
 ## Scenario results
 
 Full machine-readable data:
-[`tools/bench/results/routerich-openwrt/measurements.json`](../tools/bench/results/routerich-openwrt/measurements.json)
-and [`tools/bench/corpus/measurements.json`](../tools/bench/corpus/measurements.json).
+[`tools/bench/results/routerich-openwrt/measurements.json`](../../tools/bench/results/routerich-openwrt/measurements.json)
+and [`tools/bench/corpus/measurements.json`](../../tools/bench/corpus/measurements.json).
 
 | Сценарий | x86 p50 | x86 p95 | Router p50 | Router p95 | Router p99 max |
 |---|---:|---:|---:|---:|---:|
@@ -218,7 +218,7 @@ sub-millisecond table is dominated by mocks/cloning/normalization, while
 `converterStats` is the correct input for the Rust runtime comparison.
 `prepare*` scenarios measure `prepareDefinition` itself, so converter-only and
 total are identical by construction. Full per-scenario data:
-[`results/routerich-openwrt/converter-metrics/`](../tools/bench/results/routerich-openwrt/converter-metrics/).
+[`results/routerich-openwrt/converter-metrics/`](../../tools/bench/results/routerich-openwrt/converter-metrics).
 
 ## Heavy operations and profiles
 
@@ -236,8 +236,8 @@ Router CPU profiles (500 configure calls, 1,000 Tuya calls):
   harness must report its own overhead separately.
 
 Profiles and summaries:
-[`tools/bench/results/routerich-openwrt/profiles/`](../tools/bench/results/routerich-openwrt/profiles/),
-[`tools/bench/results/linux-x64/profiles/`](../tools/bench/results/linux-x64/profiles/).
+[`tools/bench/results/routerich-openwrt/profiles/`](../../tools/bench/results/routerich-openwrt/profiles),
+[`tools/bench/results/linux-x64/profiles/`](../../tools/bench/results/linux-x64/profiles).
 
 ## Concurrency and stress results
 

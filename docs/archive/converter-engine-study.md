@@ -1,6 +1,6 @@
 # Converter engine feasibility and selection study
 
-> **Historical / superseded.** Historical study. The production runtime uses the embedded quickjs-oxide host; see [converter artifact generator](converter-artifact-generator.md) and [converter runtime](converter-runtime-bridge-contract.md).
+> **Historical / superseded.** Historical study. The production runtime uses the embedded quickjs-oxide host; see [converter artifact generator](../converter-artifact-generator.md) and [converter runtime](../converter-runtime-bridge-contract.md).
 
 Date: 2026-11-21. Status: study complete; **quickjs-oxide selected**, with a
 conditional GO for the next-stage runtime prototype and a NO-GO for production
@@ -9,8 +9,8 @@ against the current performance gate.
 This document records an empirical comparison of pure-Rust JavaScript engines
 against the pinned upstream converter package. It is not a runtime
 implementation. Prototype sources live in
-[`tools/engine-study/`](../tools/engine-study/); raw measurements live in
-[`tools/engine-study/results/`](../tools/engine-study/results/).
+[`tools/engine-study/`](../../tools/engine-study); raw measurements live in
+[`tools/engine-study/results/`](../../tools/engine-study/results).
 
 ## 1. Scope and question
 
@@ -23,7 +23,7 @@ rewriting converter logic. This study answers:
 2. Do they support the language/async/host surface the converters need?
 3. Can a host bound runaway scripts, cap memory and recover?
 4. What do they cost on the Routerich AX3000 compared with the Node.js
-   baseline from [`converter-benchmark-baseline.md`](converter-benchmark-baseline.md)?
+   baseline from [`converter-benchmark-baseline.md`](../evidence/converter-benchmark-baseline.md)?
 5. Is the next stage a GO or NO-GO, and with which engine?
 
 Out of scope: a production runtime, MQTT/ZNP integration, the full device
@@ -77,7 +77,7 @@ results were compared with the Node golden corpus for `result`, `published` and
 the host-call sequence. A run is only “compatible” if the real upstream code
 produced the same observable output.
 
-Commands and build notes: [`tools/engine-study/README.md`](../tools/engine-study/README.md).
+Commands and build notes: [`tools/engine-study/README.md`](../../tools/engine-study/README.md).
 
 ## 4. Functional compatibility with real upstream code
 
@@ -129,8 +129,8 @@ Confirmed necessary for the real package:
 
 ## 5. Runaway, memory and recovery
 
-Probe: [`guard_probe.rs`](../tools/engine-study/src/bin/guard_probe.rs),
-results in [`results/guard/`](../tools/engine-study/results/guard/).
+Probe: [`guard_probe.rs`](../../tools/engine-study/src/bin/guard_probe.rs),
+results in [`results/guard/`](../../tools/engine-study/results/guard).
 
 | Property | Boa 0.22 | Kataan 0.0.10 | quickjs-oxide 0.5.0 |
 |---|---|---|---|
@@ -152,8 +152,8 @@ the embedding API.
 Environment: x86_64 (Node v24 diagnostic) and Routerich AX3000, OpenWrt
 24.10.8, aarch64, Node service left running. Engines are static aarch64-musl
 builds; router runs used `nice -n 19`. Raw data:
-[`results/x86/`](../tools/engine-study/results/x86/),
-[`results/routerich/`](../tools/engine-study/results/routerich/).
+[`results/x86/`](../../tools/engine-study/results/x86),
+[`results/routerich/`](../../tools/engine-study/results/routerich).
 
 ### Cold start and memory
 
@@ -270,7 +270,7 @@ Rejected:
 
 ## 8. Reproduction
 
-See [`tools/engine-study/README.md`](../tools/engine-study/README.md). Short
+See [`tools/engine-study/README.md`](../../tools/engine-study/README.md). Short
 version (host build; static aarch64-musl is produced with the Rust `rust-lld`
 and Zig as the C compiler/linker):
 

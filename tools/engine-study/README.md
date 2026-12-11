@@ -3,7 +3,7 @@
 This directory contains the **feasibility prototypes** for the post-R1
 converter engine study. It is not a runtime and must not be shipped as one.
 
-See [`../../docs/converter-engine-study.md`](../../docs/converter-engine-study.md)
+See [`../../docs/archive/converter-engine-study.md`](../../docs/archive/converter-engine-study.md)
 for the comparison, measurements and GO/NO-GO decision.
 
 ## What is here

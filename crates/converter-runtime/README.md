@@ -13,7 +13,7 @@ wired to Zigbee, MQTT, Home Assistant or the bridge.
 - per-job metrics: queue wait, eval, JS execution, Promise scheduling, host
   wait, total, GC.
 
-See [`docs/converter-runtime-scheduler-prototype.md`](../../docs/converter-runtime-scheduler-prototype.md)
+See [`docs/archive/converter-runtime-scheduler-prototype.md`](../../docs/archive/converter-runtime-scheduler-prototype.md)
 for measurements, golden parity, Routerich results and limits.
 
 ## Probe

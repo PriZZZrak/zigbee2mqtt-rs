@@ -1,6 +1,6 @@
 # Wire differential without hardware
 
-> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](../porting-parity.md); re-run the differential after an upstream bump.
 
 Upstream `zigbee-herdsman` and the Rust port are driven through the same
 scripted coordinator over `tcp://`; every byte the bridge writes to the
@@ -129,7 +129,7 @@ legacy backups, config-adapter mismatch diagnostics, LED/transmit-power,
 permit join, ZCL send/retry/route-discovery/timeout, group/all/inter-PAN,
 incoming messages (including chunked `dataRetrieve`), device events, `waitFor`
 and the ZDO payload table. Every upstream `it`/`it.each` case has a named Rust test; see
-`docs/adapter-test-parity.md` for the 130-row checklist.
+`docs/evidence/adapter-test-parity.md` for the 130-row checklist.
 
 The suite exposed six port bugs fixed here: APS encryption used cluster
 `0x003b` instead of `zigbeeDirectConfiguration` (61), `writeIeeeAddr` emitted

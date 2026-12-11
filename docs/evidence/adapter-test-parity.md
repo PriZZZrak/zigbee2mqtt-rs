@@ -1,6 +1,6 @@
 # `adapter/adapter.test.ts` parity — per-case mapping
 
-> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](porting-parity.md); re-run the differential after an upstream bump.
+> **Evidence baseline.** This document records the upstream pin in its header. Current pins are in [porting and parity](../porting-parity.md); re-run the differential after an upstream bump.
 
 Source: `.upstream/zigbee-herdsman/test/adapter/adapter.test.ts`
 (zigbee-herdsman v11.2.0, `c1a54e3d`), 52 `it` cases.

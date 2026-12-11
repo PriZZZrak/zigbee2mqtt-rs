@@ -21,7 +21,7 @@ See the [R1 acceptance report](docs/hil/2026-11-18-final-r1-acceptance.md), [con
 - The trusted converter source is the project's [pinned GitHub Release](https://github.com/PriZZZrak/zigbee2mqtt-rs/releases/tag/converter-vz2hc-26.139.0-zh-11.3.0-abi1). The packaged manifest pins module sizes and SHA-256 hashes; downloads are verified before activation. Offline mode disables fetching and uses a pre-seeded verified cache or a local package built with the device catalog.
 - One trusted external JavaScript converter module (`.js`, `.cjs` or `.mjs`) can be loaded from `external_converters/` under the data directory when `advanced.enable_external_js` is true. External definitions take precedence. Only load code you trust; support is limited to the embedded host APIs.
 
-See the [converter artifact and resolver documentation](docs/converter-artifact-generator.md) and the [bridge integration notes](docs/converter-bridge-integration.md).
+See the [converter artifact and resolver documentation](docs/converter-artifact-generator.md) and the [bridge integration notes](docs/archive/converter-bridge-integration.md).
 
 ## Parity coverage (estimate, 2026-12-06)
 
@@ -49,7 +49,7 @@ These are evidence-based estimates, not a claim of complete parity:
   96.8k TypeScript lines in the upstream bridge and herdsman core.
 
 The matrix counts are documentation, not a coverage metric; see
-[test coverage audit](docs/test-coverage-audit.md).
+[test coverage audit](docs/evidence/test-coverage-audit.md).
 
 ## Install on OpenWrt
 
