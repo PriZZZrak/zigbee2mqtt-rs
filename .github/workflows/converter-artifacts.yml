@@ -155,9 +155,14 @@ jobs:
       - name: External converter integration
         env:
           CONVERTER_ARTIFACT_DIR: ${{ github.workspace }}/target/artifact-a
+          UPSTREAM: ${{ runner.temp }}/upstream/node_modules
         run: |
           set -euo pipefail
           test -d "$CONVERTER_ARTIFACT_DIR"
+          # The integration tests resolve the pinned herdsman tree from the
+          # repository's local .upstream layout; link the locked CI tree there.
+          mkdir -p .upstream/zigbee2mqtt/node_modules
+          ln -sfn "$UPSTREAM/zigbee-herdsman" .upstream/zigbee2mqtt/node_modules/zigbee-herdsman
           cargo test -q -p z2m-rs --test external_converters
           cargo test -q -p z2m-rs --test external_mqtt
           cargo test -q -p z2m-rs --test external_precedence
