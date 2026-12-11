@@ -147,6 +147,13 @@ for ZNP serial and TCP transports.
    limits. Never rewrite published history or force-push `main` without
    explicit approval.
 
+### One task, one commit
+
+Each task MUST end in exactly one commit. Do not mix unrelated tasks in a
+commit and do not spread one task across several commits. If a task genuinely
+requires a split (for example, a mechanical rename followed by behavior
+changes), explain why and get approval before committing.
+
 ### Bilingual README synchronization
 
 `README.md` and `README.ru.md` are equally maintained project documentation.
