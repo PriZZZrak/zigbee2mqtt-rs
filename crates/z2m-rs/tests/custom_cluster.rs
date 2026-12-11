@@ -61,7 +61,7 @@ async fn tuya_action_custom_cluster_is_applied_and_decoded() {
             &zh,
             z2m_rs::converter::DefinitionLocator {
                 file: Some("moes.js".to_owned()),
-                index: Some(40),
+                index: Some(41),
             },
         )
         .await
