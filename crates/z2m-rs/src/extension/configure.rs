@@ -51,7 +51,10 @@ impl Configure {
         };
 
         let mut error = None;
-        if id.is_none() || id == Some(Value::Null) {
+        if id.is_none()
+            || id == Some(Value::Null)
+            || id.as_ref().is_some_and(|id| id.is_object() || id.is_array())
+        {
             error = Some("Invalid payload".to_string());
         } else if let Some(id) = &id {
             let key = id

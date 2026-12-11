@@ -90,8 +90,9 @@ impl Publish {
         let captures = regex.captures(topic)?;
 
         let raw_entity = captures.get(1)?.as_str();
-        // Upstream negative lookahead `(?!bridge)`.
-        if raw_entity.starts_with("bridge") {
+        // Upstream negative lookahead `(?!bridge/)`: only the bridge namespace
+        // itself is excluded, device names may start with "bridge".
+        if raw_entity == "bridge" || raw_entity.starts_with("bridge/") {
             return None;
         }
 

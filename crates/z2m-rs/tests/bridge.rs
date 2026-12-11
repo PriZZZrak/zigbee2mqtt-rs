@@ -1525,6 +1525,33 @@ async fn group_add_rejects_an_invalid_payload() {
     bridge.stop().await.unwrap();
 }
 
+/// A non-numeric group id is rejected before it is persisted.
+#[tokio::test]
+async fn group_add_rejects_a_non_numeric_id() {
+    let _guard = serial();
+    let harness = harness();
+    let bridge = Bridge::new(harness.context.clone());
+    bridge.clone().start().await.unwrap();
+
+    send(
+        &harness,
+        "group/add",
+        json!({"friendly_name": "group_bad_id", "id": "abc"}),
+    )
+    .await;
+    let payload = response(&harness, "group/add").await;
+    assert_eq!(payload["status"], "error", "{payload}");
+    assert_eq!(payload["error"], "Invalid payload");
+    assert!(harness
+        .context
+        .settings
+        .lock()
+        .unwrap()
+        .get_group("abc")
+        .is_none());
+    bridge.stop().await.unwrap();
+}
+
 /// Case 95: changing `advanced.log_level` applies immediately.
 #[tokio::test]
 async fn options_apply_log_level() {
@@ -1819,6 +1846,20 @@ async fn permit_join_all_variants() {
     let payload = response(&harness, "permit_join").await;
     assert_eq!(payload["status"], "error", "{payload}");
     assert_eq!(payload["error"], "Invalid payload");
+
+    // A raw non-numeric payload must not be reported as `ok` with time 0.
+    send(&harness, "permit_join", json!("invalid")).await;
+    let payload = response(&harness, "permit_join").await;
+    assert_eq!(payload["status"], "error", "{payload}");
+    assert_eq!(payload["error"], "Invalid payload");
+
+    send(&harness, "permit_join", json!("254")).await;
+    let payload = response(&harness, "permit_join").await;
+    assert_eq!(payload["status"], "ok", "{payload}");
+    assert_eq!(
+        adapter.permit_joins.lock().unwrap().last(),
+        Some(&(254, None))
+    );
     bridge.stop().await.unwrap();
 }
 

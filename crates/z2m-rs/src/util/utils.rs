@@ -297,21 +297,27 @@ pub fn is_availability_enabled_for_entity(
     entity: &dyn crate::model::entity::Entity,
     settings: &Value,
 ) -> bool {
+    let is_coordinator = entity
+        .zh_device()
+        .is_some_and(|zh| zh.r#type() == zigbee_apiarist::controller::database::DeviceType::Coordinator);
     if entity.is_device()
-        && entity
-            .options()
-            .get("disabled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
+        && (is_coordinator
+            || entity
+                .options()
+                .get("disabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(false))
     {
         return false;
     }
 
     if entity.is_group() {
-        return entity
-            .members_devices()
-            .iter()
-            .all(|member| is_availability_enabled_for_entity(member.as_ref(), settings));
+        return entity.members_devices().iter().all(|member| {
+            let coordinator = member
+                .zh_device()
+                .is_some_and(|zh| zh.r#type() == zigbee_apiarist::controller::database::DeviceType::Coordinator);
+            coordinator || is_availability_enabled_for_entity(member.as_ref(), settings)
+        });
     }
 
     if let Some(availability) = entity.options().get("availability") {
@@ -439,10 +445,13 @@ pub fn sanitize_image_parameter(parameter: &str) -> String {
 pub fn match_base64_file(value: &str) -> Option<(String, String)> {
     let rest = value.strip_prefix("data:image/")?;
     let (extension, data) = rest.split_once(";base64,")?;
-    if extension.is_empty() || data.is_empty() {
+    let extension = extension.to_ascii_lowercase();
+    if !matches!(extension.as_str(), "gif" | "jpg" | "jpeg" | "png" | "svg+xml" | "webp")
+        || data.is_empty()
+    {
         return None;
     }
-    Some((extension.to_string(), data.to_string()))
+    Some((extension, data.to_string()))
 }
 
 /// MD5 hex digest (upstream `crypto.createHash("md5")`).
@@ -556,6 +565,26 @@ pub fn format_last_seen(time: i64, kind: &str) -> serde_json::Value {
 
 pub fn format_date_relative(time: i64) -> String {
     format_date(time, "relative")
+}
+
+#[cfg(test)]
+mod image_tests {
+    use super::match_base64_file;
+
+    #[test]
+    fn base64_images_use_an_allowlisted_lowercase_extension() {
+        assert_eq!(
+            match_base64_file("data:image/PNG;base64,aGVsbG8="),
+            Some(("png".to_string(), "aGVsbG8=".to_string()))
+        );
+        assert_eq!(
+            match_base64_file("data:image/svg+xml;base64,aGVsbG8="),
+            Some(("svg+xml".to_string(), "aGVsbG8=".to_string()))
+        );
+        assert!(match_base64_file("data:image/../../evil;base64,aGVsbG8=").is_none());
+        assert!(match_base64_file("data:image/html;base64,aGVsbG8=").is_none());
+        assert!(match_base64_file("data:image/png;base64,").is_none());
+    }
 }
 
 #[cfg(test)]

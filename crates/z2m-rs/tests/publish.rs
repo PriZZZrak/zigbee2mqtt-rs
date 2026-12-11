@@ -271,6 +271,15 @@ async fn parse_topic_resolves_entity_and_endpoint() {
         .publish
         .parse_topic("zigbee2mqtt/bridge/request/options")
         .is_none());
+    // Only the bridge namespace is excluded; device names may start with bridge.
+    assert!(harness
+        .publish
+        .parse_topic("zigbee2mqtt/bridge-sensor/set")
+        .is_some());
+    assert!(harness
+        .publish
+        .parse_topic("zigbee2mqtt/bridge/sensor/set")
+        .is_none());
     assert!(harness.publish.parse_topic("other/topic/set").is_none());
 }
 

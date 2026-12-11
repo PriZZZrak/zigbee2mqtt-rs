@@ -899,3 +899,23 @@ async fn mqtt_request_invalid_payload_returns_error() {
     assert_eq!(response["error"], "Invalid payload");
     configure.stop().await.unwrap();
 }
+
+/// A null payload and an object id are invalid payloads, not lookups.
+#[tokio::test]
+async fn mqtt_request_null_and_object_id_return_invalid_payload() {
+    let _guard = serial();
+    let harness = harness();
+    let configure = Configure::new(harness.context.clone());
+    configure.clone().start().await.unwrap();
+
+    for message in ["null", r#"{"id":{}}"#] {
+        harness.event_bus.lock().unwrap().emit_mqtt_message(json!({
+            "topic": "zigbee2mqtt/bridge/request/device/configure",
+            "message": message,
+        }));
+        let response = wait_for_publish(&harness.mqtt).await;
+        assert_eq!(response["status"], "error", "{message}: {response}");
+        assert_eq!(response["error"], "Invalid payload", "{message}");
+    }
+    configure.stop().await.unwrap();
+}

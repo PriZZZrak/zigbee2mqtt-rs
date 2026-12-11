@@ -193,6 +193,13 @@ impl Availability {
         }
     }
 
+    /// Upstream `clearDevice`: also cancels a pending reconnect read so a
+    /// replaced device with the same IEEE address is not bound to the old one.
+    fn clear_device(&self, id: &str) {
+        self.clear_timer(id);
+        self.retrieve_state_debouncers.lock().unwrap().remove(id);
+    }
+
     /// Test hook: ping queue length (doc-hidden).
     #[doc(hidden)]
     pub fn test_ping_queue_len(&self) -> usize {
@@ -703,7 +710,7 @@ impl Extension for Availability {
                         .and_then(|entity| entity.get("ieeeAddr"))
                         .and_then(Value::as_str)
                     {
-                        this.clear_timer(ieee);
+                        this.clear_device(ieee);
                     }
                 }),
             );
@@ -714,7 +721,7 @@ impl Extension for Availability {
                 self.context.key,
                 Arc::new(move |data| {
                     if let Some(ieee) = data.get("ieeeAddr").and_then(Value::as_str) {
-                        this.clear_timer(ieee);
+                        this.clear_device(ieee);
                     }
                 }),
             );
@@ -797,6 +804,7 @@ impl Extension for Availability {
             for (_, timer) in self.timers.lock().unwrap().drain() {
                 timer.abort();
             }
+            self.retrieve_state_debouncers.lock().unwrap().clear();
             self.context
                 .event_bus
                 .lock()

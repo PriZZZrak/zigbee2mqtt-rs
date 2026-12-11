@@ -548,6 +548,11 @@ impl Bridge {
         } else {
             None
         };
+        if let Some(id) = id.as_deref() {
+            if id.parse::<u64>().is_err() {
+                return Err("Invalid payload".to_string());
+            }
+        }
         let group_id = {
             let mut settings = self.context.settings.lock().unwrap();
             settings.add_group(&friendly_name, id.as_deref())?
@@ -882,10 +887,14 @@ impl Bridge {
             };
             (time, device)
         } else {
-            let time = message
-                .as_str()
-                .and_then(|text| text.parse::<u64>().ok())
-                .unwrap_or(0);
+            // Upstream rejects a non-numeric `permit_join` payload instead of
+            // reporting `ok` with a zero time.
+            let time = match message {
+                Value::Number(number) => number.as_u64(),
+                Value::String(text) => text.trim().parse::<u64>().ok(),
+                _ => None,
+            }
+            .ok_or_else(|| "Invalid payload".to_string())?;
             (time, None)
         };
 
