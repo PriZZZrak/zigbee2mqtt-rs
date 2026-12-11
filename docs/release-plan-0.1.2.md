@@ -71,8 +71,14 @@ change is part of this plan until the deployment gate is explicitly authorized.
   start reuses the active generation without a new directory or pointer write;
   changed/absent/resized inputs fall back to materialization. `lazy_loader`
   10/10, `lazy_dispatch` 4/4, `converter_bridge` 9/9.
-- Next: WP7 (pairing measurement window), WP8 (version 0.1.2, windfront
-  2.15.5 pins, docs and release gates).
+- **WP7 done (PASS, PERF-001 closed):** ZT-B-EU1 re-pairing on Routerich
+  with `0.1.1-r1`; unrelated-device latency baseline 7/13/20 ms
+  (p50/p95/max, n=43) versus 6/19/29 ms during pairing (n=28). The p95 is
+  below 2× baseline and the max is far below 200 ms; no prepare lane needed.
+  The test button and the two previously connected buttons were removed; the
+  bridge is back to four devices, `online`, `permit_join=false`. Evidence:
+  `backups/20261211-wp7-pairing/`.
+- Next: WP8 (version 0.1.2, windfront 2.15.5 pins, docs and release gates).
 
 ## Work packages
 

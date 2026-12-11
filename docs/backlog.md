@@ -87,10 +87,13 @@
   download is now materialized on a blocking thread before that job, and the
   host probe (`lazy_bridge_probe --mode impact --pair-delay-ms 120`) measured a
   0.486 ms max, but the exact manual-pairing scenario has not been re-measured
-  on Routerich since the interview-lane change. **0.1.2 (WP7 in
-  `docs/release-plan-0.1.2.md`):** run that on-router measurement with the spare
-  thermostat/button; close PERF-001 with evidence if the stall is small, or move
-  prepare to a bridge-owned lane/priority if not.
+  on Routerich since the interview-lane change.
+- **Closed 2026-12-11 (WP7, `0.1.2`):** measured during a real ZT-B-EU1
+  re-pairing on Routerich with `0.1.1-r1`. Unrelated-device report latency:
+  baseline p50/p95/max **7/13/20 ms** (n=43), during pairing
+  **6/19/29 ms** (n=28). The p95 is below 2× baseline and the max is far below
+  200 ms, so no prepare lane is needed. Evidence:
+  `backups/20261211-wp7-pairing/RESULTS.md` and `latency.json`.
 
 ## ZCL-001 — handled parse failures are recorded as panics (low priority)
 
