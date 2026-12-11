@@ -12,6 +12,7 @@ operational guidance.
 
 ## Using the bridge
 
+- [Current status, parity estimates and limitations](STATUS.md)
 - [OpenWrt packages, signed feed and service setup](openwrt-packaging.md)
 - [Building an OpenWrt package with the SDK](../packaging/openwrt-pkg/README.md)
 - [Production migration and rollback plan](migration-production.md) — executed 2026-12-02
