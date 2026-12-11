@@ -36,6 +36,26 @@ change is part of this plan until the deployment gate is explicitly authorized.
   aligned only in a separate authorized window.
 - README/README.ru, AGENTS status and parity docs updated for one version.
 
+## Progress (2026-12-11)
+
+- **WP1 complete:** converter artifact `converter-vz2hc-26.139.0-zh-11.3.0-abi1`
+  published (426 assets, 421 modules, ABI 1). `manifest.json`
+  `9fec6205…`, `index.z2idx1` `1c67ab93…`, `index.json` `7646cbd5…`,
+  `graph.json` `a7c8bb4a…`; upstream metadata is z2m 2.14.4 /
+  `11eb3b11`, herdsman 11.3.0, converters 26.139.0.
+- CI gate fixes required by the new pin: link the locked herdsman tree for
+  integration tests, case-insensitive artifact resolver, heartbeat-safe split
+  behaviour probe (a slow original `tuya.js` was cancelled by the 5 s worker
+  heartbeat), updated resolver case count, refreshed golden corpus for
+  26.139.0 (Danfoss weekly schedule and bind/save bookkeeping) and updated
+  virtual-node fixture indices/metadata.
+- **WP2 done for the bridge payload/availability/icon fixes** with ported
+  tests; the external-converter device refresh was already present.
+- **WP4 done for HA lookups/light/local-temperature** with a new on/off-light
+  test and the version-normalized golden comparison.
+- Next: WP3 (frontend ping), WP5 (herdsman 11.3.0 parity), WP6 (RT-001) and
+  WP7 (pairing measurement window).
+
 ## Work packages
 
 ### WP1 — converter artifact 26.139.0 / herdsman 11.3.0
