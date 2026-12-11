@@ -2,7 +2,7 @@
 // Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -231,6 +231,122 @@ async fn broadcasts_published_messages_and_skips_entity_states() {
     let frame = next_json(&mut socket).await;
     assert_eq!(frame["topic"], "lamp");
     assert_eq!(frame["payload"], json!({"state": "OFF"}));
+}
+
+
+async fn connect_client(frontend: &Frontend) -> tokio_tungstenite::WebSocketStream<TcpStream> {
+    let addr = frontend.bound_addr().unwrap();
+    let stream = TcpStream::connect(addr).await.unwrap();
+    tokio_tungstenite::client_async(format!("ws://{addr}/api"), stream)
+        .await
+        .unwrap()
+        .0
+}
+
+#[tokio::test]
+async fn websocket_ping_interval_zero_disables_pings() {
+    let _guard = zigbee_apiarist::controller::model::test_support::serial();
+    let harness = harness_with_frontend(
+        json!({"enabled": true, "port": 0, "host": "127.0.0.1", "websocket_ping_interval": 0}),
+        None,
+    );
+    let frontend = Frontend::new(harness.context.clone());
+    frontend.clone().start().await.unwrap();
+    let mut socket = connect_client(&frontend).await;
+
+    let deadline = Instant::now() + Duration::from_millis(1500);
+    while Instant::now() < deadline {
+        if let Ok(Some(Ok(Message::Ping(_)))) =
+            tokio::time::timeout(Duration::from_millis(100), socket.next()).await
+        {
+            panic!("ping sent with websocket_ping_interval=0");
+        }
+    }
+    frontend.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn websocket_ping_interval_pings_connected_clients() {
+    let _guard = zigbee_apiarist::controller::model::test_support::serial();
+    let harness = harness_with_frontend(
+        json!({"enabled": true, "port": 0, "host": "127.0.0.1", "websocket_ping_interval": 1}),
+        None,
+    );
+    let frontend = Frontend::new(harness.context.clone());
+    frontend.clone().start().await.unwrap();
+    let mut socket = connect_client(&frontend).await;
+
+    let deadline = Instant::now() + Duration::from_millis(2500);
+    let mut pinged = false;
+    while Instant::now() < deadline {
+        if let Ok(Some(Ok(Message::Ping(_)))) =
+            tokio::time::timeout(Duration::from_millis(200), socket.next()).await
+        {
+            pinged = true;
+            break;
+        }
+    }
+    assert!(pinged, "client was not pinged");
+    frontend.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn websocket_ping_terminates_unresponsive_clients() {
+    let _guard = zigbee_apiarist::controller::model::test_support::serial();
+    let harness = harness_with_frontend(
+        json!({"enabled": true, "port": 0, "host": "127.0.0.1", "websocket_ping_interval": 1}),
+        None,
+    );
+    let frontend = Frontend::new(harness.context.clone());
+    frontend.clone().start().await.unwrap();
+    let mut socket = connect_client(&frontend).await;
+
+    // Do not read or answer pings: the second tick must terminate the socket.
+    tokio::time::sleep(Duration::from_millis(2400)).await;
+    let deadline = Instant::now() + Duration::from_millis(2000);
+    let mut closed = false;
+    while Instant::now() < deadline {
+        match tokio::time::timeout(Duration::from_millis(200), socket.next()).await {
+            Ok(None) | Ok(Some(Err(_))) => {
+                closed = true;
+                break;
+            }
+            _ => continue,
+        }
+    }
+    assert!(closed, "unresponsive client was not terminated");
+    frontend.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn websocket_ping_stops_on_extension_stop() {
+    let _guard = zigbee_apiarist::controller::model::test_support::serial();
+    let harness = harness_with_frontend(
+        json!({"enabled": true, "port": 0, "host": "127.0.0.1", "websocket_ping_interval": 1}),
+        None,
+    );
+    let frontend = Frontend::new(harness.context.clone());
+    frontend.clone().start().await.unwrap();
+    let mut socket = connect_client(&frontend).await;
+
+    let deadline = Instant::now() + Duration::from_millis(2500);
+    while Instant::now() < deadline {
+        if let Ok(Some(Ok(Message::Ping(_)))) =
+            tokio::time::timeout(Duration::from_millis(200), socket.next()).await
+        {
+            break;
+        }
+    }
+    frontend.stop().await.unwrap();
+
+    let deadline = Instant::now() + Duration::from_millis(1500);
+    while Instant::now() < deadline {
+        if let Ok(Some(Ok(Message::Ping(_)))) =
+            tokio::time::timeout(Duration::from_millis(100), socket.next()).await
+        {
+            panic!("ping continued after stop");
+        }
+    }
 }
 
 #[tokio::test]

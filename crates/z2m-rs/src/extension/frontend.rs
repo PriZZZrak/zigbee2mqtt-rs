@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee2mqtt/lib/extension/frontend.ts
-// Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
+// Upstream revision: zigbee2mqtt 2.14.4 (11eb3b11).
 //
 // WebSocket protocol + auth + retained/state replay, static Windfront serving
 // (env/package assets path, base_url, SPA fallback, pre-compressed assets) and
@@ -7,13 +7,14 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, Notify};
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tokio_tungstenite::tungstenite::http::StatusCode;
 use tokio_tungstenite::tungstenite::Message;
@@ -31,12 +32,21 @@ use crate::util::utils;
 /// reconnect and receive a fresh replay.
 const CLIENT_QUEUE_CAPACITY: usize = 512;
 
-type Clients = Arc<Mutex<HashMap<u64, mpsc::Sender<Message>>>>;
+#[derive(Clone)]
+struct ClientEntry {
+    sender: mpsc::Sender<Message>,
+    alive: Arc<AtomicBool>,
+    terminate: Arc<Notify>,
+    disconnected: Arc<Notify>,
+}
+
+type Clients = Arc<Mutex<HashMap<u64, ClientEntry>>>;
 
 pub struct Frontend {
     context: ExtensionContext,
     base_url: String,
     mqtt_base_topic: String,
+    websocket_ping_interval_ms: u64,
     clients: Clients,
     next_id: AtomicU64,
     shutdown: Mutex<Option<oneshot::Sender<()>>>,
@@ -57,6 +67,10 @@ impl Frontend {
                 .as_str()
                 .unwrap_or("zigbee2mqtt")
                 .to_string(),
+            websocket_ping_interval_ms: settings["frontend"]["websocket_ping_interval"]
+                .as_u64()
+                .unwrap_or(30)
+                .saturating_mul(1000),
             clients: Arc::new(Mutex::new(HashMap::new())),
             next_id: AtomicU64::new(1),
             shutdown: Mutex::new(None),
@@ -79,8 +93,9 @@ impl Frontend {
 
     fn broadcast(&self, value: &Value) {
         let text = stringify(value);
-        self.clients.lock().unwrap().retain(|_, sender| {
-            sender
+        self.clients.lock().unwrap().retain(|_, client| {
+            client
+                .sender
                 .try_send(Message::Text(text.clone().into()))
                 .is_ok()
         });
@@ -185,6 +200,7 @@ impl Frontend {
         socket: WebSocketStream<S>,
         id: u64,
         mut receiver: mpsc::Receiver<Message>,
+        entry: ClientEntry,
     ) where
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static
     {
@@ -197,34 +213,64 @@ impl Frontend {
             }
         });
 
-        while let Some(incoming) = stream.next().await {
-            match incoming {
-                Ok(Message::Text(text)) => match serde_json::from_str::<Value>(&text) {
-                    Ok(value) => {
-                        let topic = value.get("topic").and_then(Value::as_str).unwrap_or("");
-                        let payload = value.get("payload").cloned().unwrap_or(Value::Null);
-                        self.context
-                            .mqtt
-                            .lock()
-                            .await
-                            .on_message(
-                                &format!("{}/{topic}", self.mqtt_base_topic),
-                                Value::String(stringify(&payload)),
-                            )
-                            .await;
-                    }
-                    Err(_) => self.context.logger.lock().unwrap().error(
-                        &format!("Received invalid message from WebSocket: {text}"),
-                        "z2m",
-                    ),
+        loop {
+            tokio::select! {
+                _ = entry.terminate.notified() => break,
+                incoming = stream.next() => match incoming {
+                    Some(Ok(Message::Text(text))) => match serde_json::from_str::<Value>(&text) {
+                        Ok(value) => {
+                            let topic = value.get("topic").and_then(Value::as_str).unwrap_or("");
+                            let payload = value.get("payload").cloned().unwrap_or(Value::Null);
+                            self.context
+                                .mqtt
+                                .lock()
+                                .await
+                                .on_message(
+                                    &format!("{}/{topic}", self.mqtt_base_topic),
+                                    Value::String(stringify(&payload)),
+                                )
+                                .await;
+                        }
+                        Err(_) => self.context.logger.lock().unwrap().error(
+                            &format!("Received invalid message from WebSocket: {text}"),
+                            "z2m",
+                        ),
+                    },
+                    Some(Ok(Message::Pong(_))) => entry.alive.store(true, Ordering::SeqCst),
+                    Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                    Some(Ok(_)) => {}
                 },
-                Ok(Message::Close(_)) | Err(_) => break,
-                Ok(_) => {}
             }
         }
 
         writer.abort();
         self.clients.lock().unwrap().remove(&id);
+        entry.disconnected.notify_one();
+    }
+
+    fn spawn_websocket_ping(&self, entry: ClientEntry) {
+        let interval_ms = self.websocket_ping_interval_ms;
+        if interval_ms == 0 {
+            return;
+        }
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(Duration::from_millis(interval_ms));
+            ticker.tick().await; // the first tick completes immediately
+            loop {
+                tokio::select! {
+                    _ = entry.disconnected.notified() => break,
+                    _ = ticker.tick() => {
+                        if !entry.alive.swap(false, Ordering::SeqCst) {
+                            entry.terminate.notify_one();
+                            break;
+                        }
+                        if entry.sender.try_send(Message::Ping(Vec::new().into())).is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+        });
     }
 
     async fn serve<S>(
@@ -276,12 +322,20 @@ impl Frontend {
                 .map_err(|error| error.to_string())?;
             let id = this.next_id.fetch_add(1, Ordering::SeqCst);
             let (sender, receiver) = mpsc::channel::<Message>(CLIENT_QUEUE_CAPACITY);
-            clients.lock().unwrap().insert(id, sender.clone());
-            if !this.replay(&sender).await {
+            let entry = ClientEntry {
+                sender: sender.clone(),
+                alive: Arc::new(AtomicBool::new(true)),
+                terminate: Arc::new(Notify::new()),
+                disconnected: Arc::new(Notify::new()),
+            };
+            clients.lock().unwrap().insert(id, entry.clone());
+            if !this.replay(&entry.sender).await {
                 clients.lock().unwrap().remove(&id);
+                entry.disconnected.notify_one();
                 return Ok(());
             }
-            Self::handle_socket(&this, socket, id, receiver).await;
+            this.spawn_websocket_ping(entry.clone());
+            Self::handle_socket(&this, socket, id, receiver, entry).await;
             return Ok(());
         }
 
@@ -748,7 +802,10 @@ impl Extension for Frontend {
     fn stop(self: Arc<Self>) -> ExtensionFuture {
         Box::pin(async move {
             self.broadcast(&json!({"topic": "bridge/state", "payload": {"state": "offline"}}));
-            self.clients.lock().unwrap().clear();
+            for (_, entry) in self.clients.lock().unwrap().drain() {
+                entry.terminate.notify_one();
+                entry.disconnected.notify_one();
+            }
             self.context
                 .event_bus
                 .lock()

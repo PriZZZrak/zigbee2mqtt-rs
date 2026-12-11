@@ -71,7 +71,7 @@ impl Settings {
                 "enable_external_js": false,
                 "enable_ota": false,
             },
-            "frontend": {"enabled": false, "port": 8080},
+            "frontend": {"enabled": false, "port": 8080, "websocket_ping_interval": 30},
             "homeassistant": {"enabled": false},
         })
     }
