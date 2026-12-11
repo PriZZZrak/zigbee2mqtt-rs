@@ -1,6 +1,6 @@
 [package]
 name = "z2m-rs"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license.workspace = true
 
@@ -30,6 +30,7 @@ libc = "0.2"
 
 [features]
 converter-probe = []
+telemetry = []
 
 [[bin]]
 name = "converter_bridge_probe"
@@ -37,9 +38,29 @@ path = "src/bin/converter_bridge_probe.rs"
 required-features = ["converter-probe"]
 
 [[bin]]
+name = "diagnostics_bench"
+path = "src/bin/diagnostics_bench.rs"
+required-features = ["telemetry"]
+
+[[bin]]
 name = "lazy_bridge_probe"
 path = "src/bin/lazy_bridge_probe.rs"
 required-features = ["converter-probe"]
+
+[[test]]
+name = "telemetry_faults"
+path = "tests/telemetry_faults.rs"
+required-features = ["telemetry"]
+
+[[test]]
+name = "telemetry_https"
+path = "tests/telemetry_https.rs"
+required-features = ["telemetry"]
+
+[[test]]
+name = "telemetry_outage"
+path = "tests/telemetry_outage.rs"
+required-features = ["telemetry"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "macros", "test-util"] }

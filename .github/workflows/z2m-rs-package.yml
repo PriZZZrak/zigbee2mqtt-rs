@@ -139,7 +139,12 @@ jobs:
       - name: Build the static aarch64 binary
         run: |
           set -euo pipefail
-          cargo zigbuild --release -p z2m-rs --target aarch64-unknown-linux-musl
+          features=""
+          case "$GITHUB_REF_NAME" in
+            *-rc*) features="--features telemetry" ;;
+          esac
+          echo "build features: ${features:-none}" | tee -a "$CI_LOG"
+          cargo zigbuild --release -p z2m-rs --target aarch64-unknown-linux-musl $features
           bin="target/aarch64-unknown-linux-musl/release/z2m-rs"
           test -x "$bin"
           file "$bin" | tee -a "$CI_LOG"

@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee-herdsman/src/controller/model/device.ts
-// Upstream revision: zigbee-herdsman v11.2.0 (c1a54e3d).
+// Upstream revision: zigbee-herdsman v11.3.0 (f690c77c).
 //
 // The OTA members (`checkOta` :1592, `updateOta` :1656, `abortOta` :1874,
 // `scheduleOta` :1878, `unscheduleOta` :1893, `findMatchingOtaImage` :1530,

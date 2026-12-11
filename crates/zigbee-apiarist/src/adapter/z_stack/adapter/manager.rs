@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee-herdsman/src/adapter/z-stack/adapter/manager.ts
-// Upstream revision: zigbee-herdsman v11.2.0 (c1a54e3d).
+// Upstream revision: zigbee-herdsman v11.3.0 (f690c77c).
 
 use std::future::Future;
 use std::pin::Pin;
@@ -18,7 +18,6 @@ use crate::adapter::z_stack::structs::entries::nib::nib;
 use crate::adapter::z_stack::structs::entries::nwk_key::nwk_key;
 use crate::adapter::z_stack::structs::entries::nwk_key_descriptor::nwk_key_descriptor;
 use crate::adapter::z_stack::structs::entries::nwk_pan_id::nwk_pan_id;
-use crate::adapter::z_stack::structs::r#struct::Struct;
 use crate::adapter::z_stack::structs::serializable_memory_object::SerializableMemoryObject;
 use crate::adapter::z_stack::unpi::constants::{Subsystem, Type};
 use crate::adapter::z_stack::utils::channel_list::{compare_channel_lists, pack_channel_list};
@@ -252,7 +251,7 @@ impl<A: ZdoAdapter> ZnpAdapterManager<A> {
                 .ok_or_else(|| "Cannot read preconfigured key".to_string())?
         };
 
-        let (mut active_key_info, mut alternate_key_info) = if version == ZnpVersion::ZStack12
+        let (active_key_info, alternate_key_info) = if version == ZnpVersion::ZStack12
         {
             // Z-Stack 1.2 does not expose the key-info NV items.
             let key = preconfigured_key.get_bytes("key").unwrap_or_default();

@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee2mqtt/test/extensions/homeassistant.test.ts
-// Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
+// Upstream revision: zigbee2mqtt 2.14.4 (11eb3b11).
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

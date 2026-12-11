@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee-herdsman/src/adapter/z-stack/adapter/zStackAdapter.ts
-// Upstream revision: zigbee-herdsman v11.2.0 (c1a54e3d).
+// Upstream revision: zigbee-herdsman v11.3.0 (f690c77c).
 //
 // ZDO send path (`sendZdo` / `sendZdoInternal`). This is the part of
 // `ZStackAdapter` used by the adapter manager and by the controller for
@@ -210,7 +210,6 @@ use crate::adapter::z_stack::adapter::manager::{StartResult, ZnpAdapterManager};
 use crate::adapter::z_stack::adapter::tstype::ZnpVersion;
 use crate::adapter::z_stack::constants::common::ZnpCommandStatus;
 use crate::adapter::z_stack::constants::sys;
-use crate::adapter::z_stack::structs::entries::nib::nib;
 use crate::models::startup_options::{AdapterOptions, ConfigNetworkOptions, StartupOptions};
 use crate::utils::queue::Queue;
 use crate::zspec::zdo::buffalo_zdo::BuffaloZdo;

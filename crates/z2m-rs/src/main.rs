@@ -257,7 +257,9 @@ async fn main() {
     spawn_memory_guard(controller.clone(), zigbee.clone());
 
     // Operational diagnostics: one bounded background task, no per-frame
-    // allocation when diagnostics are disabled.
+    // allocation when diagnostics are disabled. The task and its counters are
+    // not part of the normal product build.
+    #[cfg(feature = "telemetry")]
     {
         let zigbee = zigbee.clone();
         tokio::spawn(async move {

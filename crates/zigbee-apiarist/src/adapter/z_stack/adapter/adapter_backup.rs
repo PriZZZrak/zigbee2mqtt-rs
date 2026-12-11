@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee-herdsman/src/adapter/z-stack/adapter/adapter-backup.ts
-// Upstream revision: zigbee-herdsman v11.2.0 (c1a54e3d).
+// Upstream revision: zigbee-herdsman v11.3.0 (f690c77c).
 
 use serde_json::Value;
 
@@ -18,7 +18,6 @@ use crate::adapter::z_stack::structs::entries::nwk_sec_material_descriptor_entry
 use crate::adapter::z_stack::structs::entries::nwk_sec_material_descriptor_table::nwk_sec_material_descriptor_table;
 use crate::adapter::z_stack::structs::entries::security_manager_entry::SecurityManagerAuthenticationOption;
 use crate::adapter::z_stack::structs::entries::security_manager_table::security_manager_table;
-use crate::adapter::z_stack::structs::r#struct::Struct;
 use crate::adapter::z_stack::structs::serializable_memory_object::SerializableMemoryObject;
 use crate::adapter::z_stack::structs::table::{Table, TableData};
 use crate::adapter::z_stack::unpi::constants::Subsystem;

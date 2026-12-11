@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee2mqtt/lib/extension/homeassistant.ts
-// Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
+// Upstream revision: zigbee2mqtt 2.14.4 (11eb3b11).
 //
 // First slice: discovery infrastructure, bridge entities (connection state /
 // restart required / version), and numeric/binary/enum/switch expose mapping.

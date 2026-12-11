@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee2mqtt/lib/extension/publish.ts
-// Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
+// Upstream revision: zigbee2mqtt 2.14.4 (11eb3b11).
 //
 // Group `membersState` in converter meta is not populated yet (groups land
 // with the groups extension); everything else follows the upstream flow.

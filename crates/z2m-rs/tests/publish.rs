@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee2mqtt/test/extensions/publish.test.ts
-// Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
+// Upstream revision: zigbee2mqtt 2.14.4 (11eb3b11).
 //
 // R1 fallback: definition-less devices log `Cannot publish to unsupported
 // device`. Registered toZigbee converters cover set/get dispatch.

@@ -1,5 +1,5 @@
 // Original: .upstream/zigbee2mqtt/lib/extension/bridge.ts
-// Upstream revision: zigbee2mqtt 2.14.3 (3c841fdf).
+// Upstream revision: zigbee2mqtt 2.14.4 (11eb3b11).
 //
 // OMITTED request handlers (AGENTS §5 Q5): touchlink/scan, touchlink/identify,
 // touchlink/factory_reset, device/generate_external_definition and action.
