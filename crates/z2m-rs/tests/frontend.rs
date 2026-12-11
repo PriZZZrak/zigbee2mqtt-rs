@@ -532,7 +532,14 @@ fn assets_dir() -> std::path::PathBuf {
     std::fs::create_dir_all(dir.join("assets")).unwrap();
     std::fs::write(dir.join("index.html"), "<html>windfront</html>").unwrap();
     std::fs::write(dir.join("assets/app.js"), "console.log(1)").unwrap();
-    std::fs::write(dir.join("package.json"), r#"{"version":"2.15.1"}"#).unwrap();
+    std::fs::write(
+        dir.join("package.json"),
+        format!(
+            r#"{{"version":"{}"}}"#,
+            include_str!("../../../packaging/windfront.version").trim()
+        ),
+    )
+    .unwrap();
     dir
 }
 
@@ -615,7 +622,14 @@ async fn accepts_windfront_package_json_from_the_package_root() {
     std::fs::create_dir_all(&dist).unwrap();
     std::fs::write(dist.join("index.html"), "<html>pkg</html>").unwrap();
     // Development layout: package.json lives in the package root, assets in dist/.
-    std::fs::write(root.join("package.json"), r#"{"version":"2.15.1"}"#).unwrap();
+    std::fs::write(
+        root.join("package.json"),
+        format!(
+            r#"{{"version":"{}"}}"#,
+            include_str!("../../../packaging/windfront.version").trim()
+        ),
+    )
+    .unwrap();
 
     std::env::set_var("ZIGBEE2MQTT_FRONTEND_ASSETS", &dist);
     let harness = harness(None);
