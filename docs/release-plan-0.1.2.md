@@ -59,8 +59,20 @@ change is part of this plan until the deployment gate is explicitly authorized.
   tests; the external-converter device refresh was already present.
 - **WP4 done for HA lookups/light/local-temperature** with a new on/off-light
   test and the version-normalized golden comparison.
-- Next: WP3 (frontend ping), WP5 (herdsman 11.3.0 parity), WP6 (RT-001) and
-  WP7 (pairing measurement window).
+- **WP3 done:** `frontend.websocket_ping_interval` (default 30 s, 0 disables)
+  with per-client keepalive, non-pong termination and stop cleanup; four new
+  tests plus the existing twelve frontend tests pass.
+- **WP5 core done:** 8 s default-response window, waitress frame-type
+  deconfliction, Develco `^ZHOT[12]01` quirk, Z-Stack NV backup fixes
+  (physical slots, keyless non-child, 1.2 tables/key info, null AddrMgr
+  addresses); adapter/device/controller suites 131/219/19 pass. Port the
+  remaining backup-specific upstream cases with the release evidence.
+- **WP6 done:** runtime generations carry a `runtime.json` marker and a warm
+  start reuses the active generation without a new directory or pointer write;
+  changed/absent/resized inputs fall back to materialization. `lazy_loader`
+  10/10, `lazy_dispatch` 4/4, `converter_bridge` 9/9.
+- Next: WP7 (pairing measurement window), WP8 (version 0.1.2, windfront
+  2.15.5 pins, docs and release gates).
 
 ## Work packages
 
