@@ -1,7 +1,25 @@
 # Release plan — 0.1.2 (upstream 2.14.4 parity)
 
-Status: **planned** (2026-12-11). Target release: **0.1.2**. No production
-change is part of this plan until the deployment gate is explicitly authorized.
+Status: **WP8 in progress** (2026-12-11). Target release: **0.1.2**.
+No production change is part of this plan until the deployment gate is
+explicitly authorized.
+
+## Release shape (operator decision 2026-12-11)
+
+- The product build (`0.1.2`) is **telemetry-free**: the `telemetry` Cargo
+  feature is off, so no diagnostics/telemetry backend, env handling, NDJSON
+  writer, spool or HTTPS shipper is compiled in. Normal logs only; raise the
+  log level for troubleshooting, or roll back to the RC build when evidence is
+  needed.
+- The release candidate `0.1.2-rc1` is built **with** `--features telemetry`
+  and published to the signed feed and as a GitHub prerelease. It runs on
+  Routerich for a 24 h gate: no guard events, no restarts, online throughout,
+  devices and live `last_seen`, no errors/panics/OOM, telemetry/diagnostics
+  drops 0, and memory growth no worse than the 0.1.1 curve.
+- If the 24 h gate passes, publish the final `0.1.2` without telemetry and
+  install it on Routerich. The final product runs without any telemetry.
+- `-r1` is the OpenWrt package release (`PKG_RELEASE=1`); the RC package is
+  therefore `0.1.2-rc1-r1`. Only `aarch64_cortex-a53` is built.
 
 ## Decisions (operator, 2026-12-11)
 
@@ -254,6 +272,26 @@ The pairing window requires explicit operator authorization at execution time.
    Lytko, guard and telemetry; rollback to `0.1.1-r1` if not online within
    5 minutes.
 10. 2–3 h telemetry watch after deployment.
+
+## Release notes draft (0.1.2)
+
+- Upstream 2.14.4 bridge parity: device names starting with `bridge`, payload
+  validation for bind/groups/configure/group-add/permit-join, icon extension
+  allowlist, coordinator availability, reconnect debouncing, external
+  converter device refresh, HA power state classes, on/off-only lights,
+  local-temperature endpoint selection and volume icon.
+- Converter pin 26.139.0 / herdsman 11.3.0 / windfront 2.15.5.
+- Frontend WebSocket keepalive (`frontend.websocket_ping_interval`, default
+  30 s; 0 disables) with dead-client termination.
+- Z-Stack herdman fixes: 8 s default-response window, frame-type request
+  matching, Develco interview quirk, NV backup/1.2 table handling.
+- Runtime generation reuse on warm restarts when artifact, host and modules are
+  unchanged.
+- The **product build is telemetry-free**: diagnostics/telemetry code is not
+  compiled in. The `0.1.2-rc1` prerelease carries telemetry for the 24 h
+  validation window; the final `0.1.2` does not.
+- PERF-001 closed: pairing measured on Routerich at 19 ms p95 / 29 ms max
+  versus 13 ms baseline p95.
 
 ## Non-goals and limits
 
