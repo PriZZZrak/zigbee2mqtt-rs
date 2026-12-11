@@ -162,6 +162,9 @@ jobs:
           if [ -z "$version" ] || [ "$GITHUB_REF_TYPE" != "tag" ]; then
             version="0.0.0-g$(git rev-parse --short HEAD)"
           fi
+          # opkg sorts `1.2.3-rc1` above `1.2.3`; use the Debian `~` separator
+          # so the final package upgrades the release candidate.
+          case "$version" in *-rc*) version="${version/-rc/~rc}" ;; esac
           windfront=$(tr -d '[:space:]' < packaging/windfront.version)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "windfront=$windfront" >> "$GITHUB_OUTPUT"

@@ -24,11 +24,11 @@ jobs:
       - name: Recorder unit tests
         run: cargo test -p z2m-rs --lib util::hil_evidence
       - name: HTTPS collector integration
-        run: cargo test -p z2m-rs --test telemetry_https -- --nocapture
+        run: cargo test -p z2m-rs --features telemetry --test telemetry_https -- --nocapture
       - name: Collector outage isolation
-        run: cargo test -p z2m-rs --test telemetry_outage -- --nocapture
+        run: cargo test -p z2m-rs --features telemetry --test telemetry_outage -- --nocapture
       - name: Slow and error collector isolation
-        run: cargo test -p z2m-rs --test telemetry_faults -- --nocapture
+        run: cargo test -p z2m-rs --features telemetry --test telemetry_faults -- --nocapture
 
   virtual-node:
     runs-on: ubuntu-latest

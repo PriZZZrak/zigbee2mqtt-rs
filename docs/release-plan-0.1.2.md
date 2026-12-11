@@ -18,8 +18,11 @@ explicitly authorized.
   drops 0, and memory growth no worse than the 0.1.1 curve.
 - If the 24 h gate passes, publish the final `0.1.2` without telemetry and
   install it on Routerich. The final product runs without any telemetry.
-- `-r1` is the OpenWrt package release (`PKG_RELEASE=1`); the RC package is
-  therefore `0.1.2-rc1-r1`. Only `aarch64_cortex-a53` is built.
+- `-r1` is the OpenWrt package release (`PKG_RELEASE=1`). The RC **tag** is
+  `v0.1.2-rc1`, but the package version uses the Debian `~` separator
+  (`0.1.2~rc1-r1`): opkg sorts `0.1.2-rc1` *above* `0.1.2`, so the final
+  `0.1.2-r1` could not upgrade it otherwise. Only `aarch64_cortex-a53` is
+  built.
 
 ## Decisions (operator, 2026-12-11)
 
