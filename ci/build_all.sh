@@ -43,7 +43,8 @@ rust_target() {
 }
 
 # A target directory of its own, so cross's containers don't share build scripts with the
-# host's builds in ./target. bin/<arch>/zigbee2mqtt-rs is the Dockerfile's `bin` build context.
+# host's builds in ./target. bin/<arch>/{zigbee2mqtt-rs,validate-converters} is the Dockerfile's
+# `bin` build context.
 target_dir=target/cross
 bin_dir="${target_dir}/bin"
 
@@ -52,17 +53,20 @@ for arch in ${ARCHES}; do
     echo "Compiling ${target}"
     # the release settings of the Dockerfile's `build` stage
     cross build --release --locked --target "${target}" --target-dir "${target_dir}" \
+        --bin zigbee2mqtt-rs --bin validate-converters \
         --config profile.release.lto=true \
         --config profile.release.codegen-units=1 \
         --config profile.release.strip=true
-    binary="${target_dir}/${target}/release/zigbee2mqtt-rs"
-    # musl links statically; fail on any shared library dependency (scratch has none)
-    if readelf -d "${binary}" | grep -q '(NEEDED)'; then
-        echo "error: ${binary} is not static" >&2
-        exit 1
-    fi
     mkdir -p "${bin_dir}/${arch}"
-    cp "${binary}" "${bin_dir}/${arch}/zigbee2mqtt-rs"
+    for bin in zigbee2mqtt-rs validate-converters; do
+        binary="${target_dir}/${target}/release/${bin}"
+        # musl links statically; fail on any shared library dependency (scratch has none)
+        if readelf -d "${binary}" | grep -q '(NEEDED)'; then
+            echo "error: ${binary} is not static" >&2
+            exit 1
+        fi
+        cp "${binary}" "${bin_dir}/${arch}/${bin}"
+    done
 done
 
 for arch in ${ARCHES}; do

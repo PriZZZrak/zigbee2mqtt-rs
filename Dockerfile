@@ -2,7 +2,8 @@
 ARG RUST_VERSION=1.96
 # where the binary comes from: `build` compiles it here (for the platform being built),
 # `prebuilt` takes the static binaries ci/build_all.sh cross-compiled, from the build context
-# `bin` (`bin/<arch>/zigbee2mqtt-rs`, e.g. `bin/arm64/zigbee2mqtt-rs`)
+# `bin` (`bin/<arch>/zigbee2mqtt-rs` and `bin/<arch>/validate-converters`, e.g.
+# `bin/arm64/zigbee2mqtt-rs`)
 ARG BINARY=build
 
 # --- build: static binary --------------------------------------------------------------------
@@ -29,14 +30,17 @@ COPY src src
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     --mount=type=cache,target=/src/target,id=z2m-rs-target-${RUST_VERSION},sharing=locked \
-    cargo build --release --locked \
-    && ! readelf -d target/release/zigbee2mqtt-rs | grep -q '(NEEDED)' \
-    && cp target/release/zigbee2mqtt-rs /zigbee2mqtt-rs
+    cargo build --release --locked --bin zigbee2mqtt-rs --bin validate-converters \
+    && for bin in zigbee2mqtt-rs validate-converters; do \
+        ! readelf -d target/release/$bin | grep -q '(NEEDED)' \
+        && cp target/release/$bin /$bin || exit 1; \
+    done
 
 # --- prebuilt: a binary compiled outside (only built with BINARY=prebuilt) ------------------
 FROM scratch AS prebuilt
 ARG TARGETARCH
 COPY --from=bin ${TARGETARCH}/zigbee2mqtt-rs /zigbee2mqtt-rs
+COPY --from=bin ${TARGETARCH}/validate-converters /validate-converters
 
 FROM ${BINARY} AS binary
 
@@ -56,6 +60,9 @@ FROM scratch
 COPY --from=assets /usr/share/zoneinfo /usr/share/zoneinfo
 WORKDIR /app
 COPY --from=binary /zigbee2mqtt-rs /app/zigbee2mqtt-rs
+# checks own definitions without starting the server:
+# docker exec <container> /app/validate-converters /app/data/external_converters
+COPY --from=binary /validate-converters /app/validate-converters
 COPY --from=assets /src/assets /app/assets
 
 # configuration.yaml, database.db, state.json, coordinator_backup.json; own definitions in

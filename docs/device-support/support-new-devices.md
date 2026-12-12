@@ -366,8 +366,14 @@ More converters are in section 4 of `rhai-api.md`.
 
 ## 5. Check it
 
-From a source checkout, the `validate-converters` tool compiles and checks scripts without
-starting the server:
+The `validate-converters` tool compiles and checks scripts without starting the server. The
+Docker image includes it as `/app/validate-converters`:
+
+```sh
+docker exec zigbee2mqtt-rs /app/validate-converters /app/data/external_converters
+```
+
+From a source checkout:
 
 ```sh
 cargo run --release --bin validate-converters -- data/external_converters
@@ -379,8 +385,8 @@ ok   data/external_converters/my_plug.rhai [SP-120]
 1 file(s), 1 definition(s), 0 failed
 ```
 
-Without it (the Docker image, for example), save the script from the frontend or with
-`converter/save`: a script that doesn't load is refused with the error. A file you put into the
+Saving the script from the frontend or with `converter/save` checks it too: a script that
+doesn't load is refused with the error. A file you put into the
 directory yourself is checked at the next start; when it doesn't load, it is renamed to
 `.invalid` and the error is logged ([see above](#external-definitions-directory)).
 
