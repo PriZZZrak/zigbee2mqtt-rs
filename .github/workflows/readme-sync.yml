@@ -1,9 +1,26 @@
 name: bilingual README
 
+# Only README edits (and the checker itself) can fail this workflow, so the
+# path filter skips it for every unrelated commit. A PR that touches just one
+# README still triggers and fails in check-readmes.py.
+#
+# Note: path filters suppress the workflow entirely. If this check is marked
+# "required" in branch protection, unrelated PRs will wait for a status that
+# never arrives — keep it optional or drop the filter.
 on:
   pull_request:
+    paths:
+      - "README.md"
+      - "README.ru.md"
+      - "tools/docs/check-readmes.py"
+      - ".github/workflows/readme-sync.yml"
   push:
     branches: [main]
+    paths:
+      - "README.md"
+      - "README.ru.md"
+      - "tools/docs/check-readmes.py"
+      - ".github/workflows/readme-sync.yml"
 
 permissions:
   contents: read
