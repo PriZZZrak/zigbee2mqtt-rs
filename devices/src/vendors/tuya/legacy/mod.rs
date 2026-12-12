@@ -5,6 +5,7 @@ mod cover;
 mod light;
 mod sensors;
 mod switch;
+pub(super) mod thermostat;
 
 pub use cover::{fz_legacy_cover, legacy_cover, tz_legacy_cover_control, tz_legacy_cover_options};
 pub use light::{

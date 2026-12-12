@@ -34,6 +34,7 @@ mod light;
 mod local;
 mod lookups;
 mod metering;
+mod schedule_values;
 mod siren;
 mod switch;
 mod text;
@@ -62,6 +63,7 @@ pub use dp_extends::{
     dp_enum_lookup, dp_light, dp_numeric,
 };
 pub use led::{fz_led_controller, tz_led_control, tz_led_controller};
+pub use legacy::thermostat::*;
 pub use legacy::{
     fz_air_quality, fz_dinrail_switch, fz_legacy_cover, fz_legacy_switch, fz_moes_switch,
     fz_ts0222, fz_tuya_dimmer, fz_tuya_light_wz5, fz_water_leak, fz_zb006x_settings, legacy_cover,

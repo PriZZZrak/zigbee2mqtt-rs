@@ -61,10 +61,14 @@ def device_for(d: Definition) -> Device | None:
     for src, names in _script_manufacturers():
         if not own_model.search(src):
             other |= names
+    # a modelID with a NUL (old Tuya devices, "daqwrsj\0") can't be a process argument
     own = [
         f
         for f in d["fingerprint"]
-        if f.get("modelID") and not f.get("endpoints") and f.get("manufacturerName") not in wl
+        if f.get("modelID")
+        and "\0" not in f["modelID"]
+        and not f.get("endpoints")
+        and f.get("manufacturerName") not in wl
     ]
     # a manufacturer other scripts also name (with other modelIDs) is still fine as a last resort
     candidates = [f for f in own if f.get("manufacturerName") not in other] or own

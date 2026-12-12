@@ -10,6 +10,7 @@ use crate::{Action, Extend};
 
 mod buttons;
 mod dp_extends;
+mod thermostat;
 mod weather;
 
 pub(in crate::script) fn tuya_module() -> Module {
@@ -17,6 +18,7 @@ pub(in crate::script) fn tuya_module() -> Module {
     weather::register(&mut m);
     dp_extends::register(&mut m);
     buttons::register(&mut m);
+    thermostat::register(&mut m);
     FuncRegistration::new("base").set_into_module(&mut m, || {
         vendors::tuya::base(&vendors::tuya::BaseOptions {
             time_start: "off".into(),
@@ -496,6 +498,14 @@ fn value_converter(c: &Dynamic) -> RhaiResult<vendors::tuya::ValueConverter> {
             transitions: usize::try_from(n(map.get("transitions"), 4))
                 .map_err(|_| "transitions must be positive")?,
         });
+    }
+    if let Some(day) = map.get("trv602z_schedule_day") {
+        let day = day
+            .as_int()
+            .ok()
+            .and_then(|d| u8::try_from(d).ok())
+            .ok_or("trv602z_schedule_day must be 0..255")?;
+        return Ok(ValueConverter::Trv602zSchedule { day: Some(day) });
     }
     if let Some(k) = map.get("system_mode_and_preset") {
         return Ok(ValueConverter::SystemModeAndPreset {

@@ -5,27 +5,9 @@ use serde_json::{Value as Json, json};
 
 use super::*;
 
-fn bool_dp(dp: u8, value: bool) -> Json {
-    json!({"dp": dp, "datatype": 1, "data": [u8::from(value)]})
-}
-
-fn enum_dp(dp: u8, value: u8) -> Json {
-    json!({"dp": dp, "datatype": 4, "data": [value]})
-}
-
-fn raw_dp(dp: u8, bytes: &[u8]) -> Json {
-    json!({"dp": dp, "datatype": 0, "data": bytes})
-}
-
 /// A `commandDataReport` with its own transaction number.
 fn dp_report(tsn: u8, data: Json) -> ZclMessage {
     cmd("manuSpecificTuya", "commandDataReport", 1, tsn, data)
-}
-
-fn tuya(reg: &Registry, model_id: &str, manufacturer: &str) -> (Arc<Definition>, DeviceRecord) {
-    let dev = tuya_device(model_id, manufacturer);
-    let def = reg.find_device(&dev).expect(manufacturer);
-    (def, dev)
 }
 
 /// `convertSet` of `key` addressed to `endpoint`.

@@ -1,6 +1,7 @@
 """A definition's `meta`: validated, as the definition keys and converter / extend options it
 becomes (`DefinitionMeta.parse`)."""
 
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -28,6 +29,23 @@ KNOWN = {
     "supportsEnhancedHue",
     "pinCodeCount",
     "separateWhite",
+    "tuyaThermostatPreset",
+    "tuyaThermostatSystemMode",
+    "tuyaThermostatPresetToSystemMode",
+    "timeout",
+}
+# meta.thermostat keys the legacy weekly schedule converters read (`{WEEKLY_SCHEDULE_META}`)
+WEEKLY = {
+    "weeklyScheduleMaxTransitions": "max_transitions",
+    "weeklyScheduleSupportedModes": "supported_modes",
+    "weeklyScheduleFirstDayDpId": "first_day_dp",
+    "weeklyScheduleConversion": "conversion",
+}
+# the legacy Tuya thermostat meta (`{TUYA_THERMOSTAT_META:<keys>}`)
+TUYA_THERMOSTAT = {
+    "presets": "tuyaThermostatPreset",
+    "system_modes": "tuyaThermostatSystemMode",
+    "preset_to_system_mode": "tuyaThermostatPresetToSystemMode",
 }
 # sinopeAlternateBacklightAutoDim: devices/sinop/base/local.rhai picks the lookup by model
 LIGHT_KEYS = ("applyRedFix", "moveToLevelWithOnOffDisable", "noOffTransitionWhenOff", "turnsOffAtBrightness1")
@@ -55,6 +73,15 @@ def _bool_or_condition(meta: dict, key: str) -> bool | str | None:
     return v
 
 
+def rhai_map(v: Any) -> str:
+    """A JSON value as a Rhai literal (object keys quoted)."""
+    if isinstance(v, dict):
+        return "#{ " + ", ".join(f"{json.dumps(str(k))}: {rhai_map(x)}" for k, x in v.items()) + " }"
+    if isinstance(v, list):
+        return "[" + ", ".join(rhai_map(x) for x in v) + "]"
+    return json.dumps(v)
+
+
 def _bool(meta: dict, key: str) -> bool | None:
     v = meta.get(key)
     if v is not None and not isinstance(v, bool):
@@ -76,6 +103,7 @@ class DefinitionMeta:
     omit_optional: bool | None = None
     enhanced_hue: bool | str | None = None
     pin_code_count: int | None = None
+    weekly: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def parse(cls, d: Definition) -> "DefinitionMeta":
@@ -90,8 +118,12 @@ class DefinitionMeta:
         m.cover = {k: meta[k] for k in COVER_KEYS if k in meta}
         m.parse_battery(meta.get("battery"))
         thermostat = meta.get("thermostat")
-        if thermostat is not None and set(thermostat) - {"dontMapPIHeatingDemand"}:
+        if thermostat is not None and set(thermostat) - {"dontMapPIHeatingDemand", *WEEKLY}:
             raise Unsupported(f"meta thermostat {sorted(thermostat)}")
+        m.weekly = {WEEKLY[k]: v for k, v in (thermostat or {}).items() if k in WEEKLY}
+        # meta.timeout is read by utils.getOptions, which no legacy converter calls
+        if "timeout" in meta and not all(t.startswith("legacy.") for t in d["to_zigbee"]):
+            raise Unsupported("meta timeout")
         m.dont_map_pi_heating_demand = bool((thermostat or {}).get("dontMapPIHeatingDemand"))
         if any(not isinstance(v, bool) for v in m.cover.values()):
             raise Unsupported(f"meta function {sorted(m.cover)}")
@@ -183,7 +215,14 @@ class DefinitionMeta:
         }
         for slot, value in slots.items():
             rhai = rhai.replace(slot, value)
-        return rhai
+        rhai = rhai.replace("{WEEKLY_SCHEDULE_META}", rhai_map(self.weekly))
+        return re.sub(
+            r"\{TUYA_THERMOSTAT_META:([\w,]+)\}",
+            lambda mt: rhai_map(
+                {k: self.raw[TUYA_THERMOSTAT[k]] for k in mt.group(1).split(",") if TUYA_THERMOSTAT[k] in self.raw}
+            ),
+            rhai,
+        )
 
     def apply_to_extends(self, exts: list[Fragment]) -> list[Fragment]:
         """The extends that read the definition's meta: m.battery (meta.battery), m.windowCovering

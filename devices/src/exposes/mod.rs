@@ -126,10 +126,20 @@ impl Expose {
         }
     }
 
-    /// `List.withLengthMin(n)` / `withLengthMax(n)`
-    pub fn with_length(mut self, min: i64, max: i64) -> Self {
-        self.length_min = Some(min);
-        self.length_max = Some(max);
+    /// `List.withLengthMin(min).withLengthMax(max)`
+    pub fn with_length(self, min: i64, max: i64) -> Self {
+        self.with_length_min(min).with_length_max(max)
+    }
+
+    /// `List.withLengthMin(n)`
+    pub fn with_length_min(mut self, n: i64) -> Self {
+        self.length_min = Some(n);
+        self
+    }
+
+    /// `List.withLengthMax(n)`
+    pub fn with_length_max(mut self, n: i64) -> Self {
+        self.length_max = Some(n);
         self
     }
 

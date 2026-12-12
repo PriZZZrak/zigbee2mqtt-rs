@@ -438,12 +438,35 @@ fn switch_with_state(label: &str, property: &str, toggle: bool, description: &st
     if toggle {
         state = state.with_value_toggle(json!("TOGGLE"));
     }
+    switch_of(label, state)
+}
+
+/// `new Switch().withLabel(label)` with the `state` feature.
+fn switch_of(label: &str, state: Expose) -> Expose {
     Expose {
         kind: "switch".into(),
         features: Some(vec![state]),
         ..Default::default()
     }
     .with_label(label)
+}
+
+/// `presets.valve_detection()`
+pub fn valve_detection() -> Expose {
+    switch_with_state(
+        "Valve detection",
+        "valve_detection",
+        true,
+        "Valve detection",
+    )
+}
+
+/// `presets.auto_lock()`: `AUTO` / `MANUAL`
+pub fn auto_lock() -> Expose {
+    let state = Expose::binary("state", access::STATE_SET, json!("AUTO"), json!("MANUAL"))
+        .with_property("auto_lock")
+        .with_description("Enable/disable auto lock");
+    switch_of("Auto lock", state)
 }
 
 /// `presets.away_mode()`

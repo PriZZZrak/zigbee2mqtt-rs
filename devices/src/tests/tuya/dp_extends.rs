@@ -5,14 +5,6 @@ use serde_json::json;
 
 use super::*;
 
-fn bool_dp(dp: u8, value: bool) -> Json {
-    json!({"dp": dp, "datatype": 1, "data": [u8::from(value)]})
-}
-
-fn enum_dp(dp: u8, value: u8) -> Json {
-    json!({"dp": dp, "datatype": 4, "data": [value]})
-}
-
 /// `sendDataPoint*` with sequence 1 (uint16, little endian on the wire), as `getHandlersForDP`
 /// sends (`useGlobalSequence` unset).
 fn assert_seq_1(actions: &[Action]) {

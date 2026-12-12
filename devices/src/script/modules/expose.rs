@@ -51,6 +51,12 @@ pub(in crate::script) fn register_expose_builders(engine: &mut Engine) {
         .register_fn("with_value_max", |e: &mut Expose, v: f64| {
             e.clone().with_value_max(v.into())
         })
+        .register_fn("with_length_min", |e: &mut Expose, n: i64| {
+            e.clone().with_length_min(n)
+        })
+        .register_fn("with_length_max", |e: &mut Expose, n: i64| {
+            e.clone().with_length_max(n)
+        })
         .register_fn("with_value_step", |e: &mut Expose, v: i64| {
             e.clone().with_value_step(v.into())
         })
@@ -309,6 +315,8 @@ pub(in crate::script) fn expose_module() -> Module {
         "child_lock" => presets::child_lock,
         "away_mode" => presets::away_mode,
         "window_detection" => presets::window_detection,
+        "valve_detection" => presets::valve_detection,
+        "auto_lock" => presets::auto_lock,
         "co2" => presets::co2,
         "power_factor" => presets::power_factor,
         "power_apparent" => presets::power_apparent,

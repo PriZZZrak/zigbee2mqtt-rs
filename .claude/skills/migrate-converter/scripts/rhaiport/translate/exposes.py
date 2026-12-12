@@ -281,7 +281,8 @@ def expose(e):
     elif t == "text":
         out = f"e::text({q(name)}, {a})"
     elif t == "composite":
-        out = f"e::composite({q(name)}, {q(e['property'])}, {a})"
+        # a list's item has no property (`new List()` deletes it): the name stands in
+        out = f"e::composite({q(name)}, {q(e.get('property', name))}, {a})"
         if e.get("label") and e["label"] != name.replace("_", " ").capitalize():
             out += f".with_label({q(e['label'])})"
         if "description" in e:
@@ -292,9 +293,10 @@ def expose(e):
             out += f".with_feature({expose(f)})"
         return out
     elif t == "list":
-        if "length_min" in e or "length_max" in e:
-            raise ValueError(f"list length limits ({name})")
         out = f"e::list({q(name)}, {a}, {expose(e['item_type'])})"
+        for k in ("length_min", "length_max"):
+            if k in e:
+                out += f".with_{k}({e[k]})"
     else:
         raise ValueError(f"unsupported expose type {t} ({name})")
     auto = name.replace("_", " ").capitalize()

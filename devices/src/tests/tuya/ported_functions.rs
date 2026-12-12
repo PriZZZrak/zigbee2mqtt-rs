@@ -11,10 +11,6 @@ fn report_tsn(tsn: u8, dps: Json) -> ZclMessage {
     ZclMessage { tsn, ..report(dps) }
 }
 
-fn enum_dp(dp: u8, value: u8) -> Json {
-    json!({"dp": dp, "datatype": 4, "data": [value]})
-}
-
 fn set(
     reg: &Registry,
     def: &Definition,

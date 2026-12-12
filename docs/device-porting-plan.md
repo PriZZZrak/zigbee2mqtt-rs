@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.125.0). **4,213 of 4,619** definitions are
-ported (91.2 %); **406** are left, in 124 of herdsman's vendor files (2026-12-12; the batches below
+Status: plan (December 2026, herdsman-converters 26.125.0). **4,231 of 4,619** definitions are
+ported (91.6 %); **388** are left, in 124 of herdsman's vendor files (2026-12-12; the batches below
 were sized when 788 were left). This plan sorts them into batches by what each needs, with an
 approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
@@ -82,7 +82,7 @@ it agreed before writing them.
 | **B8** | Custom cluster commands | 0 (unblocks 62) | L, design first | | done |
 | **B9** | `onEvent` handlers | 4 | S | | partly: 3 done, PSBZS A1 moved to C4 |
 | **C1** | Tuya datapoint extends and converters | 41 | M | A1 | done: 28 ported, 6 moved to C2a, C3, C4 (see its outcome) |
-| **C2a** | Legacy Tuya thermostats | 14 | L | | todo |
+| **C2a** | Legacy Tuya thermostats | 14 | L | | done |
 | **C2b** | Legacy Tuya dimmers and lights | 8 | M | | done |
 | **C2c** | Other legacy Tuya converters | 34 | L | | todo |
 | **C3** | Zosung IR blasters | 4 | M | B8 | todo |
@@ -343,7 +343,17 @@ converters these definitions use, many of them for a single device. Split by kin
 
 * **C2a. Thermostats** (14 + 4 from C1, L): the `tuya_thermostat*` family (setpoint, child lock, weekly
   schedule, presets, boost, valve detection, window detection), `etop_thermostat` and
-  `siterwell`. Native in `vendors/tuya/legacy/`, next to the legacy cover already ported.
+  `siterwell`. Native in `vendors/tuya/legacy/`, next to the legacy cover already ported. Done
+  (2026-12-12): the 18 definitions with exposes identical to zigbee2mqtt's. The shared family,
+  ETOP, the weekly schedule and the seven single-device families (Saswell, Evanell, Lidl `zs`,
+  Moes `moesS`, Woox, X5H, HY) are native in `vendors/tuya/legacy/thermostat/`; herdsman's
+  definition meta (`tuyaThermostatPreset`, `tuyaThermostatSystemMode`,
+  `tuyaThermostatPresetToSystemMode`, `thermostat.weeklySchedule*`) becomes the converters'
+  arguments, a Rhai map. The four from C1 got their value converters (`vendors/tuya/schedule_values.rs`:
+  TV02, TRV602Z, TRV603-WZ, the base64 `schedules`, holiday Unix timestamps) and lists with
+  length limits. Saswell's white label Nous H1Z replaces the partial hand port `nous/h1z.rhai`.
+  Tests: `devices/src/tests/tuya/legacy_thermostats.rs`, `legacy_thermostat_families.rs`,
+  `schedule_values.rs`.
 * **C2b. Dimmers and lights** (8, M): `tuya_dimmer`, `tuya_dimmer_state` and `tuya_light_wz5`. Done
   (2026-12-12): the 8 definitions (Skydance WZ5 ×5, Fantem ZB006-X, Somgoms ZSTY-SM-1DMZG-US-W,
   Tuya gq8b1uv) with exposes identical to zigbee2mqtt's. The converters are native in

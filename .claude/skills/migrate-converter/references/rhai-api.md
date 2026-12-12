@@ -95,13 +95,14 @@ With endpoint names:
 | `e.enum(name, ea.STATE_SET, ["a", "b"])` | `e::enum_(name, access::STATE_SET, ["a", "b"])` |
 | `e.text(name, ea.STATE)` | `e::text(name, access::STATE)` |
 | `e.composite(name, property, ea.ALL).withFeature(f)` | `e::composite(name, property, access::ALL).with_feature(f)` |
-| `e.list(name, ea.STATE, itemExpose)` | `e::list(name, access::STATE, item)` |
+| `e.list(name, ea.STATE, itemExpose).withLengthMin(a).withLengthMax(b)` | `e::list(name, access::STATE, item).with_length_min(a).with_length_max(b)` (`.with_length(a, b)` sets both) |
 | `.setAccess("state", ea.STATE_SET)` (e.g. Tuya's `te.switch()`) | `.set_access("state", access::STATE_SET)` |
 | `.withPreset(name, value, description)` | `.with_preset(name, value, description)` |
 | `e.light().withBrightness().withMinBrightness().withMaxBrightness().withColorTemp([150, 500]).withColorTempStartup([150, 500]).withColor(["xy"])` | `e::light().with_brightness().with_min_brightness().with_max_brightness().with_color_temp([150, 500]).with_color_temp_startup([150, 500]).with_color(["xy"])` (feature access: `.set_access("state", access::STATE_SET)`) |
 | `e.cover_position()`, `e.cover_position_tilt()`, `e.cover_tilt()`, `e.cover().withPosition().withTilt()`, `e.cover_mode()` | same names under `e::` (`e::cover().with_position().with_tilt()`) |
 | `e.climate().withSetpoint(p, min, max, step, access).withLocalTemperature(access, description).withLocalTemperatureCalibration(min, max, step, access).withSystemMode(modes, access, description).withRunningState(modes, access).withRunningMode(..).withFanMode(..).withSwingMode(..).withPreset(modes, description).withPiHeatingDemand(access).withPiCoolingDemand(access).withControlSequenceOfOperation(modes, access).withSetpointChangeSource().withAcLouverPosition(..)` | `e::climate()` with the same builders in snake case (`with_setpoint`, `with_local_temperature`, ...; trailing arguments optional as in herdsman). `withWeeklySchedule` isn't available |
 | `e.away_mode()`, `e.window_detection()` | `e::away_mode()`, `e::window_detection()` |
+| `e.valve_detection()`, `e.auto_lock()` (switches; `auto_lock` is `AUTO` / `MANUAL`) | `e::valve_detection()`, `e::auto_lock()` |
 | `e.fan().withState(property, access).withModes(modes, access).withSpeed(min, max, access)` | `e::fan().with_state().with_modes([..]).with_speed(1, 5)` (trailing arguments optional; `withModes` and `withSpeed` exclude each other with herdsman's error) |
 | `e.action(["single", ...])` | `e::action(["single", ...])` (the static `action` exposes are merged into one, appended last, like herdsman; one in `device_exposes` stays in place) |
 | `.withUnit/.withDescription/.withLabel/.withCategory/.withAccess/.withProperty/.withEndpoint/.withValueMin/.withValueMax/.withValueStep` | `.with_unit(...)` etc. (snake_case) |
@@ -353,7 +354,25 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `legacy.tz.tuya_dimmer_level` → `tuya::fz_tuya_dimmer()` / `tuya::tz_tuya_dimmer_state()` /
   `tuya::tz_tuya_dimmer_level()`, `legacy.fz/tz.tuya_light_wz5` → `tuya::fz_tuya_light_wz5()` /
   `tuya::tz_tuya_light_wz5()`, `legacy.fz/tz.ZB006X_settings` → `tuya::fz_zb006x_settings()` /
-  `tuya::tz_zb006x_settings()`. Local converters of `devices/tuya.ts` used by several definitions
+  `tuya::tz_zb006x_settings()`. Legacy thermostats (`vendors/tuya/legacy/thermostat/`): herdsman's
+  definition meta becomes the converters' argument, a map rhaiport fills in.
+  `legacy.fz.tuya_thermostat` → `tuya::fz_tuya_thermostat(#{ presets: #{ 0: "away", .. },
+  system_modes: #{ .. }, preset_to_system_mode: #{ .. } })` (`tuyaThermostatPreset`,
+  `tuyaThermostatSystemMode`, `tuyaThermostatPresetToSystemMode`); the same map goes to
+  `tuya::tz_tuya_thermostat_system_mode` / `_force_to_mode` / `_preset` / `_away_mode`. The other
+  `legacy.tz.tuya_thermostat_*` are `tuya::tz_tuya_thermostat_*()` with the same name
+  (`siterwell_thermostat_window_detection` too). `legacy.fz.tuya_thermostat_weekly_schedule_2` /
+  `legacy.tz.tuya_thermostat_weekly_schedule` → `tuya::fz_weekly_schedule(m)` /
+  `tuya::tz_weekly_schedule(m)` with `m = #{ max_transitions, supported_modes: [..], first_day_dp,
+  conversion: "saswell" }` (`thermostat.weeklySchedule*`). The families of one device each keep
+  herdsman's names, `legacy.fz.X` → `tuya::fz_X()`, `legacy.tz.X` → `tuya::tz_X()`: `etop_thermostat*`,
+  `saswell_thermostat*`, `evanell_thermostat*`, `zs_thermostat*`, `woox_*` (the day schedules are
+  `tuya::tz_woox_schedule("monday_schedule")`, which only log), `x5h_thermostat` (its
+  `fz_x5h_thermostat()` carries the factory reset timer, like `fz_legacy_cover()`), `hy_thermostat`;
+  `moesS_thermostat*` → `tuya::fz/tz_moes_s_thermostat*()` in snake case
+  (`moesS_thermostat_boostHeatingCountdownTimeSet` → `tz_moes_s_thermostat_boost_heating_countdown_time_set`,
+  `moesS_thermostat_moesSecoMode` → `tz_moes_s_thermostat_eco_mode`). The definition meta key
+  `timeout` is allowed only when every `toZigbee` is a legacy one. Local converters of `devices/tuya.ts` used by several definitions
   are in the base module `devices/tuya/base/local.rhai` (section 5, "Shared code"; rhaiport maps
   them and adds `import "local";`): `fzLocal.TS0201_battery` → `local::fz_ts0201_battery()`,
   `fzLocal.ZM35HQ_attr` / `tzLocal.ZM35HQ_attr` → `local::fz_zm35hq_attr()` /
@@ -362,7 +381,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   → `local::fz_ts0726_action()` / `local::tz_ts0726_switch_mode()`. Datapoint covers / thermostats use
   the named converters (`coverPosition`, `coverPositionInverted`, `setLimit`,
   `tubularMotorDirection`, `localTemperatureCalibration`, `localTemperatureCalibration_256`,
-  `thermostatScheduleDayMultiDP`, `ZWT198_schedule` (sends datapoint 109 whatever its entry's,
+  `thermostatScheduleDayMultiDP`, `thermostatScheduleDaySingleDP` (TV02, reads `working_day` from the
+  state), `thermostatScheduleDayMultiDP_TRV602Z` (`#{ trv602z_schedule_day: n }` for
+  `..._WithDayNumber(n)`), `thermostatScheduleDayMultiDP_TRV603WZ`, `thermostatSchedule` (base64
+  in a string datapoint), `thermostatHolidayStartStopUnixTS`, `ZWT198_schedule` (sends datapoint 109 whatever its entry's,
   as herdsman's `to`), `waterConsumption`, `errorOrBatteryLow`) and `#{ schedule_day: n,
   transitions: 4 }` (also `thermostatScheduleDayMultiDPWithTransitionCount(n)` with day 0), `#{ system_mode_and_preset:
   "preset" | "system_mode" }`, `#{ tv02_preset: true }`. Light definition meta goes into the light's arguments:

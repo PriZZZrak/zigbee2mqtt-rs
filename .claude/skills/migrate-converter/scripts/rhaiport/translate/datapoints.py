@@ -122,6 +122,8 @@ def value_converter(c):
         if name == "thermostatScheduleDayMultiDPWithDayNumber" and 1 <= len(args) <= 2:
             n = args[1] if len(args) > 1 else 4
             return f"#{{ schedule_day: {args[0]}, transitions: {n} }}"
+        if name == "thermostatScheduleDayMultiDP_TRV602Z_WithDayNumber" and len(args) == 1:
+            return f"#{{ trv602z_schedule_day: {args[0]} }}"
         if name == "thermostatSystemModeAndPreset" and len(args) == 1 and args[0] in ("preset", "system_mode", None):
             return f"#{{ system_mode_and_preset: {q(args[0] or 'system_mode')} }}"
         if name == "tv02Preset" and not args:

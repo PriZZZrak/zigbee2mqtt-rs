@@ -6,60 +6,6 @@ use serde_json::{Value as Json, json};
 
 use super::*;
 
-fn bool_dp(dp: u8, value: bool) -> Json {
-    json!({"dp": dp, "datatype": 1, "data": [u8::from(value)]})
-}
-
-fn enum_dp(dp: u8, value: u8) -> Json {
-    json!({"dp": dp, "datatype": 4, "data": [value]})
-}
-
-/// A string (type 3) datapoint.
-fn string_dp(dp: u8, text: &str) -> Json {
-    json!({"dp": dp, "datatype": 3, "data": text.as_bytes()})
-}
-
-fn tuya(reg: &Registry, model_id: &str, manufacturer: &str) -> (Arc<Definition>, DeviceRecord) {
-    let dev = tuya_device(model_id, manufacturer);
-    let def = reg.find_device(&dev).expect(manufacturer);
-    (def, dev)
-}
-
-/// `convertSet` of `key` with the device's cached `state`.
-fn set_with(
-    reg: &Registry,
-    (def, dev): (&Definition, &DeviceRecord),
-    key: &str,
-    value: Json,
-    state: Json,
-) -> anyhow::Result<SetResult> {
-    let message = data(json!({ key: value.clone() }));
-    let (state, options) = (data(state), Payload::new());
-    let dev = &Arc::new(dev.test_copy());
-    let meta = Meta::new(def, dev, reg.store(), &options, &state).for_set(&message);
-    let index = reg.find_converter(def, key).expect("converter");
-    Ok(reg.run_set(def, index, key, &value, &meta)?)
-}
-
-fn set(
-    reg: &Registry,
-    def: (&Definition, &DeviceRecord),
-    key: &str,
-    value: Json,
-) -> anyhow::Result<SetResult> {
-    set_with(reg, def, key, value, json!({}))
-}
-
-/// The sequence number (uint16, little endian) and the datapoints of a `dataRequest`.
-fn request(r: &SetResult) -> (Vec<u8>, Vec<u8>) {
-    let [action] = r.actions.as_slice() else {
-        panic!("one command: {:?}", r.actions)
-    };
-    let (cluster, id, payload) = command_of(action);
-    assert_eq!((cluster, id), ("manuSpecificTuya", 0x00));
-    (payload[..2].to_vec(), payload[2..].to_vec())
-}
-
 /// `tuya_dimmer` of a dimmer on datapoint 3, levels 10..1000; state and level are sent with
 /// transaction 1.
 #[test]
@@ -171,7 +117,7 @@ fn legacy_light_wz5_separate_white() {
 
     // color mode, then "hhhhssssbbbb" as characters; the brightness from the state
     let color = json!({"hue": 120, "saturation": 50});
-    let r = set_with(&reg, def, "color", color.clone(), json!({"brightness": 51})).unwrap();
+    let r = set_with_state(&reg, def, "color", color.clone(), json!({"brightness": 51})).unwrap();
     let mut expected = vec![2, 4, 0, 1, 1, 5, 3, 0, 12];
     expected.extend(b"007801f400c8");
     assert_eq!(request(&r).1, expected);
@@ -182,7 +128,7 @@ fn legacy_light_wz5_separate_white() {
 
     // brightness: the hue from the state, saturation 0 is falsy (1000 then)
     let state = json!({"color": {"hue": 10, "saturation": 0}});
-    let r = set_with(&reg, def, "brightness", json!(255), state).unwrap();
+    let r = set_with_state(&reg, def, "brightness", json!(255), state).unwrap();
     assert_eq!(&request(&r).1[9..], b"000a03e803e8");
     assert_eq!(Json::Object(r.state), json!({"brightness": 255}));
 

@@ -1579,7 +1579,6 @@
 "GZCGQ01LM": {date: 2026-12-04}
 "GZCGQ11LM": {date: 2026-11-29}
 "H1-EU": {date: 2026-11-30}
-"H1Z": {date: 2026-11-30, state: "🟡"}
 "HA-ZGMW2-E": {date: 2026-11-30}
 "HA-ZM12/24-1K": {date: 2026-11-30}
 "HA-ZM12/24-4K": {date: 2026-11-30}
@@ -4235,3 +4234,21 @@
 "ZB006-X": {date: 2026-12-12}
 "ZSTY-SM-1DMZG-US-W": {date: 2026-12-12}
 "gq8b1uv": {date: 2026-12-12}
+"TS0601_thermostat": {date: 2026-12-12}
+"GS361A-H04": {date: 2026-12-12}
+"SMART-HEAT10": {date: 2026-12-12}
+"D3-DPWK-TY": {date: 2026-12-12}
+"HT-08": {date: 2026-12-12}
+"HT-10": {date: 2026-12-12}
+"07703L": {date: 2026-12-12}
+"TV02-Zigbee": {date: 2026-12-12}
+"TRV602Z": {date: 2026-12-12}
+"TRV603-WZ": {date: 2026-12-12}
+"TS0601_smart_temperature_switch": {date: 2026-12-12}
+"SEA801-Zigbee/SEA802-Zigbee": {date: 2026-12-12}
+"EZ200": {date: 2026-12-12}
+"368308_2010": {date: 2026-12-12}
+"BRT-100-TRV": {date: 2026-12-12}
+"R7067": {date: 2026-12-12}
+"X5H-GB-B": {date: 2026-12-12}
+"HY08WE": {date: 2026-12-12}

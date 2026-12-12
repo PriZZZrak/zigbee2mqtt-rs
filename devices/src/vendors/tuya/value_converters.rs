@@ -9,6 +9,7 @@ use super::decoders::{
     phase_variant2, phase_variant4, phase_variant5,
 };
 use super::lookups::ConditionalLookup;
+use super::schedule_values;
 use super::text;
 use super::thermostat_values::{
     ModeMap, ZWT198_SCHEDULE_DP, holiday_start_stop_from, holiday_start_stop_to, schedule_from,
@@ -23,6 +24,7 @@ use crate::number::number_json;
 use crate::utils::get_from_lookup;
 use crate::{Fields, Meta, ScriptClosure, SetMeta};
 use protocol::js;
+use protocol::js::buffer::base64_decode;
 use protocol::types::{OnOff, OpenClose};
 
 /// A converted state value, as the type decides how `tuya.tz.datapoints` sends it.
@@ -239,6 +241,19 @@ pub enum ValueConverter {
         day: u8,
         transitions: usize,
     },
+    /// `thermostatScheduleDaySingleDP` (TV02): "HH:MM/T" periods of a day, sent for the days
+    /// the state's `working_day` groups
+    ScheduleDaySingleDp,
+    /// `thermostatScheduleDayMultiDP_TRV602Z` and `..._WithDayNumber(day)`: "HH:MM/T.T/P" x 6
+    Trv602zSchedule {
+        day: Option<u8>,
+    },
+    /// `thermostatScheduleDayMultiDP_TRV603WZ`: "HH:MM/T.T" pairs
+    Trv603wzSchedule,
+    /// `thermostatSchedule`: a list of schedules, sent as base64 text
+    Schedules,
+    /// `thermostatHolidayStartStopUnixTS`: "YYYY/MM/DD HH:MM | YYYY/MM/DD HH:MM" as two Unix times
+    HolidayUnixTs,
     /// `ZWT198_schedule`: `schedule_weekday` and `schedule_holiday` in one raw datapoint, which
     /// it sends to datapoint 109 ([`ValueConverter::datapoint`])
     Zwt198Schedule,
@@ -385,6 +400,11 @@ impl ValueConverter {
             "waterConsumption" => Self::WaterConsumption,
             "errorOrBatteryLow" => Self::ErrorOrBatteryLow,
             "ZWT198_schedule" => Self::Zwt198Schedule,
+            "thermostatScheduleDaySingleDP" => Self::ScheduleDaySingleDp,
+            "thermostatScheduleDayMultiDP_TRV602Z" => Self::Trv602zSchedule { day: None },
+            "thermostatScheduleDayMultiDP_TRV603WZ" => Self::Trv603wzSchedule,
+            "thermostatSchedule" => Self::Schedules,
+            "thermostatHolidayStartStopUnixTS" => Self::HolidayUnixTs,
             "thermostatScheduleDayMultiDP" => Self::ScheduleDay {
                 day: 0,
                 transitions: 4,
@@ -558,6 +578,15 @@ impl ValueConverter {
                 json!(schedule_from(&bytes(v), *transitions)).into()
             }
             Self::Zwt198Schedule => zwt198_schedule_from(&bytes(v))?.into(),
+            Self::ScheduleDaySingleDp => json!(schedule_values::single_dp_from(&bytes(v))).into(),
+            Self::Trv602zSchedule { .. } => json!(schedule_values::trv602z_from(&bytes(v))).into(),
+            Self::Trv603wzSchedule => json!(schedule_values::trv603wz_from(&bytes(v))).into(),
+            Self::HolidayUnixTs => json!(schedule_values::holiday_unix_from(&bytes(v))).into(),
+            // `Buffer.from(value, "base64")`: text is decoded, a buffer copied
+            Self::Schedules => match v.as_str() {
+                Some(text) => schedule_values::schedules_from(&base64_decode(text))?.into(),
+                None => schedule_values::schedules_from(&bytes(v))?.into(),
+            },
             Self::SystemModeAndPreset { .. } => system_mode_and_preset_from(v)?.into(),
             Self::SystemModeAndPresetMap(map) => map.from(v)?.into(),
             Self::ErrorOrBatteryLow => Converted {
@@ -656,6 +685,13 @@ impl ValueConverter {
                 DpValue::Raw(data)
             }
             Self::Zwt198Schedule => DpValue::Raw(zwt198_schedule_to(v, set.message, meta.state)?),
+            Self::ScheduleDaySingleDp => {
+                DpValue::Raw(schedule_values::single_dp_to(v, meta.state)?)
+            }
+            Self::Trv602zSchedule { day } => DpValue::Raw(schedule_values::trv602z_to(v, *day)?),
+            Self::Trv603wzSchedule => DpValue::Raw(schedule_values::trv603wz_to(v)?),
+            Self::Schedules => DpValue::Str(schedule_values::schedules_to(v)?),
+            Self::HolidayUnixTs => DpValue::Raw(schedule_values::holiday_unix_to(v)?),
             Self::SystemModeAndPreset { to_preset } => {
                 let table: &[(&str, u8)] = if *to_preset {
                     &[("auto", 0), ("manual", 1), ("off", 2), ("on", 3)]
