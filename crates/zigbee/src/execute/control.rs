@@ -271,7 +271,7 @@ mod tests {
                     .rev()
                     .find_map(|(_, state)| state.get("action_brightness_delta").cloned())
             };
-            let store = c.registry.store();
+            let store = c.registry().shared_store();
             let step = BrightnessMove {
                 endpoint: 1,
                 delta: 100.0,

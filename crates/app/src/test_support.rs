@@ -28,6 +28,16 @@ pub fn controller_with(name: &str, yaml: &str, records: &[Json]) -> Arc<App> {
 /// An application without an adapter in `dir`, holding `configuration.yaml` = `yaml` and a
 /// database with the device `records` (`database.db` lines).
 pub fn controller_in(dir: &Path, yaml: &str, records: &[Json]) -> Arc<App> {
+    controller_in_with(dir, yaml, records, Registry::bundled_for_tests())
+}
+
+/// [`controller_in`] with the definitions of `registry`.
+pub fn controller_in_with(
+    dir: &Path,
+    yaml: &str,
+    records: &[Json],
+    registry: Registry,
+) -> Arc<App> {
     std::fs::write(dir.join("configuration.yaml"), yaml).expect("configuration.yaml written");
     let lines: Vec<String> = records.iter().map(Json::to_string).collect();
     std::fs::write(dir.join("database.db"), lines.join("\n")).expect("database.db written");
@@ -39,7 +49,6 @@ pub fn controller_in(dir: &Path, yaml: &str, records: &[Json]) -> Arc<App> {
         firmware: "test".into(),
         coordinator_type: "zStack3x0",
     };
-    let registry = Registry::bundled_for_tests();
     let config =
         Config::load(&dir.join("configuration.yaml")).expect("the test configuration loads");
     let db = Database::load(&dir.join("database.db")).expect("the test database loads");

@@ -33,7 +33,8 @@ pub struct Options {
     pub data: PathBuf,
     /// Use the device definitions of this directory instead of the bundled ones.
     pub devices: Option<PathBuf>,
-    /// Own device definitions, taking precedence over the built-in ones.
+    /// Own device definitions, taking precedence over the built-in ones (default: see
+    /// [`Options::external_dir`]).
     pub external_devices: Option<PathBuf>,
     /// Run without a coordinator (API / frontend only).
     pub no_adapter: bool,
@@ -213,7 +214,7 @@ impl Built {
             anyhow::bail!("Home Assistant integration requires 'output: json' under 'advanced'");
         }
 
-        let registry = load_registry(&options)?;
+        let registry = load_registry(&options, config.settings().advanced.enable_external_js)?;
         let mut db = Database::load(&options.data.join("database.db"))?;
         let backup_file = adapter::backup_path(&options.data);
         let network = open_network(&options, &mut config, &mut db, &backup_file).await?;
@@ -451,10 +452,32 @@ fn init_logging(config: &Config, bus: &Arc<Bus>) -> log_layer::LogLevelControl {
     control
 }
 
-fn load_registry(options: &Options) -> Result<Registry> {
+/// The folder of the data directory with the user's own definitions when `--external-devices`
+/// isn't given (zigbee2mqtt's `external_converters`).
+pub const EXTERNAL_CONVERTERS: &str = "external_converters";
+
+impl Options {
+    /// The directory of the user's own definitions: `--external-devices`, else the data
+    /// directory's `external_converters` (where zigbee2mqtt reads its external converters).
+    pub fn external_dir(&self) -> PathBuf {
+        self.external_devices
+            .clone()
+            .unwrap_or_else(|| self.data.join(EXTERNAL_CONVERTERS))
+    }
+}
+
+/// The bundled (or `--devices`) definitions, after the user's own ones when `external` (zigbee2mqtt
+/// loads its external converters only with `advanced.enable_external_js`).
+fn load_registry(options: &Options, external: bool) -> Result<Registry> {
+    let external_dir = options.external_dir();
     let mut dirs = vec![];
-    if let Some(external) = &options.external_devices {
-        dirs.push((devices::Location::Dir(external), devices::Source::External));
+    if external {
+        dirs.push((
+            devices::Location::Dir(&external_dir),
+            devices::Source::External,
+        ));
+    } else {
+        tracing::info!("External JS (converters/extensions) is disabled");
     }
     let native = options
         .devices

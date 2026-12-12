@@ -1,10 +1,12 @@
 //! The definition registry: finds the definition of a device and runs its converters.
 
 mod error;
+mod external;
 mod index;
 mod loader;
 
 pub use error::{ConvertError, Verb};
+pub use external::{ExternalError, ExternalFile};
 pub(crate) use index::file_stamp;
 pub use index::{EntryDetails, IndexEntry, ScriptRef};
 pub use loader::bundled;
@@ -45,8 +47,10 @@ pub struct Registry {
     engine: Arc<rhai::Engine>,
     store: Arc<DeviceStore>,
     collector: script::Collector,
-    /// The definition directories (where their scripts' imports are looked up)
-    dirs: Vec<std::path::PathBuf>,
+    /// The definition sets, in order (a directory is where its scripts' imports are looked up)
+    sets: Vec<(loader::LocationBuf, crate::Source)>,
+    /// The index cache, written when the sets are indexed
+    cache: Option<std::path::PathBuf>,
     index: Vec<IndexEntry>,
     /// Vendor and description per index entry, when loaded with details
     details: Option<Vec<EntryDetails>>,

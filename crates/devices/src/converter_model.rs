@@ -128,7 +128,7 @@ impl ZclMessage {
         if self.msg_type == MessageType::Raw {
             serde_json::json!({"data": self.raw, "type": "Buffer"}).to_string()
         } else {
-            format!("{:?}", self.data)
+            protocol::js::stable_stringify(&Json::Object(self.data.clone()))
         }
     }
 }
@@ -937,6 +937,10 @@ mod tests {
         assert_eq!(msg.logged_data(), r#"{"data":[9,7,36,0],"type":"Buffer"}"#);
         msg.msg_type = MessageType::AttributeReport;
         assert_eq!(msg.logged_data(), "{}");
+        msg.data.insert("onOff".into(), 1.into());
+        msg.data.insert("currentLevel".into(), 254.into());
+        // zigbee2mqtt's `stringify`: keys sorted, no spaces
+        assert_eq!(msg.logged_data(), r#"{"currentLevel":254,"onOff":1}"#);
     }
 
     #[test]

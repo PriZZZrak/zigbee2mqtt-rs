@@ -383,6 +383,7 @@ TZ = {
     "legacy.tz.tuya_light_wz5": "tuya::tz_tuya_light_wz5()",
     "legacy.tz.ZB006X_settings": "tuya::tz_zb006x_settings()",
     "legacy.tz.tuya_cover_control": "tuya::tz_legacy_cover_control()",
+    "legacy.tz.tuya_data_point_test": "tuya::tz_data_point_test()",
     "legacy.tz.tuya_cover_options": "tuya::tz_legacy_cover_options()",
     "tuya.tz.TS110E_onoff_brightness": "tuya::tz_ts110e_onoff_brightness()",
     "tuya.tz.TS110E_options": "tuya::tz_ts110e_options()",

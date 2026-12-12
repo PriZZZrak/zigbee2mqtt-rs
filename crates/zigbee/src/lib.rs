@@ -15,6 +15,7 @@ mod configure;
 mod error;
 mod events;
 mod execute;
+mod external;
 mod green_power;
 mod groups;
 mod host;
@@ -80,7 +81,8 @@ pub struct Zigbee {
     /// The coordinator behind the request queue (none in tests without an adapter)
     link: Option<Link>,
     network: NetworkInfo,
-    registry: Registry,
+    /// The device definitions, swapped when the user's own change ([`external`])
+    definitions: external::Definitions,
     inner: Mutex<Inner>,
     requests: Requests,
     /// Shared with the application: subscribers get both in one stream.
@@ -121,7 +123,7 @@ impl Zigbee {
         Self {
             link,
             network,
-            registry,
+            definitions: external::Definitions::new(registry),
             inner: Mutex::new(Inner {
                 pending: PendingRequests::load(db.devices().map(AsRef::as_ref)),
                 db,
@@ -220,8 +222,10 @@ impl Zigbee {
         &self.network
     }
 
-    pub fn registry(&self) -> &Registry {
-        &self.registry
+    /// The current device definitions (a later save or remove of an external definition
+    /// replaces them; what is taken here stays as it is).
+    pub fn registry(&self) -> Arc<Registry> {
+        self.definitions.current()
     }
 
     /// A snapshot of a device's record: later changes don't reach it.
@@ -251,7 +255,7 @@ impl Zigbee {
         if dev.is_coordinator() || !dev.has_definition() {
             return None;
         }
-        self.registry.find_or_generate(dev)
+        self.registry().find_or_generate(dev)
     }
 
     pub fn device_snapshot(&self, ieee: Ieee) -> CoreResult<Arc<DeviceRecord>> {
@@ -311,7 +315,7 @@ impl Zigbee {
             in_groups
         };
         self.timers.clear(EntityId::Device(ieee));
-        self.registry.forget_generated(ieee);
+        self.registry().forget_generated(ieee);
         if in_groups {
             self.changed(Changed::Groups);
         }

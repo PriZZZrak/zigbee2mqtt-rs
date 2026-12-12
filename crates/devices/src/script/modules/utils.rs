@@ -95,6 +95,10 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("json_stringify", |value: Dynamic| {
         to_json(&value).to_string()
     });
+    // herdsman's `logger.debug(text, NS)`: shown with `advanced.log_level: debug`
+    engine.register_fn("log_debug", |text: &str| tracing::debug!("{text}"));
+    // herdsman's `logger.info(text, NS)`
+    engine.register_fn("log_info", |text: &str| tracing::info!("{text}"));
     // herdsman's `logger.warning(text, NS)`
     engine.register_fn("log_warning", |text: &str| tracing::warn!("{text}"));
     // herdsman's `logger.error(text, NS)`

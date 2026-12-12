@@ -52,6 +52,29 @@ pub enum Location<'a> {
     Bundled,
 }
 
+/// An owned [`Location`]: a registry keeps its sets to index them again ([`Registry::reload`]).
+#[derive(Clone, Debug)]
+pub(super) enum LocationBuf {
+    Dir(PathBuf),
+    Bundled,
+}
+
+impl LocationBuf {
+    fn of(location: Location) -> Self {
+        match location {
+            Location::Dir(d) => Self::Dir(d.to_path_buf()),
+            Location::Bundled => Self::Bundled,
+        }
+    }
+
+    pub(super) fn as_location(&self) -> Location<'_> {
+        match self {
+            Self::Dir(d) => Location::Dir(d),
+            Self::Bundled => Location::Bundled,
+        }
+    }
+}
+
 /// Evaluates the script of an index entry; a script file's imports are looked up in its
 /// definition directory `root` (its own folder without one).
 fn load_script(
@@ -82,6 +105,44 @@ fn load_script(
     }
 }
 
+/// zigbee2mqtt's handling of an external converter that doesn't load: logged, renamed to
+/// `<file>.invalid` so it is not tried again, and the others load.
+fn set_aside_invalid(script: &ScriptRef, error: &anyhow::Error) {
+    let ScriptRef::File(path) = script else {
+        return;
+    };
+    let invalid = format!("{path}.invalid");
+    match std::fs::rename(path.as_ref(), &invalid) {
+        Ok(()) => tracing::error!(
+            "Invalid external device definition '{path}' was ignored and renamed to '{invalid}' \
+             ({error:#})"
+        ),
+        Err(e) => tracing::error!(
+            "Invalid external device definition '{path}' was ignored ({error:#}); renaming it \
+             failed: {e}"
+        ),
+    }
+}
+
+/// zigbee2mqtt's external converters are JavaScript: say why they are not loaded.
+fn warn_javascript(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for path in entries.filter_map(|e| e.ok().map(|e| e.path())) {
+        if path
+            .extension()
+            .is_some_and(|e| e == "js" || e == "mjs" || e == "cjs")
+        {
+            tracing::warn!(
+                "Ignoring '{}': zigbee2mqtt-rs device definitions are Rhai scripts (*.rhai), see \
+                 docs/support-new-devices.md",
+                path.display()
+            );
+        }
+    }
+}
+
 impl Registry {
     /// Indexes every `*.rhai` file below `dir` without keeping the compiled scripts.
     #[cfg(test)]
@@ -95,7 +156,7 @@ impl Registry {
     /// since they were written to `cache` are not evaluated at all. Vendors and descriptions are
     /// not kept (see [`Self::load_dirs_with_details`]).
     pub fn load_dirs(dirs: &[(Location, Source)], cache: Option<&Path>) -> Result<Self> {
-        Self::load(dirs, cache, false)
+        Self::load(dirs, cache, false, Arc::default())
     }
 
     /// [`Self::load_dirs`] keeping the vendor and description of every definition
@@ -104,11 +165,17 @@ impl Registry {
         dirs: &[(Location, Source)],
         cache: Option<&Path>,
     ) -> Result<Self> {
-        Self::load(dirs, cache, true)
+        Self::load(dirs, cache, true, Arc::default())
     }
 
-    fn load(dirs: &[(Location, Source)], cache: Option<&Path>, keep_details: bool) -> Result<Self> {
-        let store = Arc::new(DeviceStore::default());
+    /// Indexes `dirs`; the converters' `store` is a new one, or the one of the registry this one
+    /// replaces.
+    pub(super) fn load(
+        dirs: &[(Location, Source)],
+        cache: Option<&Path>,
+        keep_details: bool,
+        store: Arc<DeviceStore>,
+    ) -> Result<Self> {
         let (engine, collector, import_cache) = script::engine_with_imports(store.clone());
         let engine = Arc::new(engine);
         let build = build_id();
@@ -135,6 +202,9 @@ impl Registry {
                             dir.display()
                         );
                         continue;
+                    }
+                    if *source == Source::External {
+                        warn_javascript(dir);
                     }
                     for path in rhai_files(dir)? {
                         let (size, modified_ns) = file_stamp(&path)?;
@@ -171,7 +241,14 @@ impl Registry {
                             Location::Dir(dir) => Some(*dir),
                             Location::Bundled => None,
                         };
-                        let loaded = load_script(&engine, &collector, &script, root)?;
+                        let loaded = match load_script(&engine, &collector, &script, root) {
+                            Ok(loaded) => loaded,
+                            Err(e) if *source == Source::External => {
+                                set_aside_invalid(&script, &e);
+                                continue;
+                            }
+                            Err(e) => return Err(e),
+                        };
                         CachedFile {
                             definitions: loaded
                                 .definitions
@@ -237,18 +314,16 @@ impl Registry {
         by_model.sort_unstable();
         by_model.dedup();
         by_model.shrink_to_fit();
-        let dirs = dirs
+        let sets = dirs
             .iter()
-            .filter_map(|(location, _)| match location {
-                Location::Dir(d) => Some(d.to_path_buf()),
-                Location::Bundled => None,
-            })
+            .map(|(location, source)| (LocationBuf::of(*location), *source))
             .collect();
         Ok(Self {
             engine,
             store,
             collector,
-            dirs,
+            sets,
+            cache: cache.map(Path::to_path_buf),
             index,
             details: keep_details.then_some(details),
             by_model,
@@ -273,15 +348,10 @@ impl Registry {
                 ScriptRef::Bundled(_) => None,
                 ScriptRef::File(path) => {
                     let path = Path::new(path.as_ref());
-                    self.dirs.iter().find(|d| path.starts_with(d))
+                    self.dirs().find(|d| path.starts_with(d))
                 }
             };
-            let loaded = load_script(
-                &self.engine,
-                &self.collector,
-                &entry.script,
-                root.map(PathBuf::as_path),
-            );
+            let loaded = load_script(&self.engine, &self.collector, &entry.script, root);
             match loaded.map(|l| l.definitions) {
                 Ok(defs) => {
                     tracing::info!(

@@ -25,6 +25,9 @@ pub enum CoreError {
     /// The keys of a `set` / `get` that failed. The other keys were sent.
     #[error("{}", .0.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))]
     Keys(Vec<KeyError>),
+    /// An external definition that can't be saved or removed.
+    #[error(transparent)]
+    External(devices::ExternalError),
     #[error(transparent)]
     Other(#[from] anyhow::Error),
 }

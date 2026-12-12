@@ -40,7 +40,7 @@ async fn forget_leaves_nothing_behind() {
         ieee,
         Payload::from_iter([("battery".to_string(), json!(90))]),
     );
-    let store = zigbee.registry().store();
+    let store = zigbee.registry().shared_store();
     store.with(ieee, "test", |v: &mut u32| *v = 7);
     let timer = Action::Timer {
         key: "t".into(),

@@ -45,7 +45,7 @@ pub use converter_model::{
     SetMeta, SetResult, TimeResponse, ToZigbee, ZclMessage, command_types,
 };
 pub use number::{number_json, precision_round};
-pub use registry::{ConvertError, Location, Registry, Verb};
+pub use registry::{ConvertError, ExternalError, ExternalFile, Location, Registry, Verb};
 #[cfg(test)]
 pub use registry::{bundled, rhai_files};
 pub use store::{DeviceStore, PanelStatus, TransactionKey};

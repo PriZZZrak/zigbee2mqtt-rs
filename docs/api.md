@@ -47,7 +47,7 @@ Unsupported requests get an error response (`Request '<name>' is not supported b
 | `action`                                  | ✔  | 🟡     | `raw` ZCL frames (herdsman `sendRaw`) to an endpoint or a group, global commands `read`, `write`, `writeUndiv`, `writeNoRsp`, `configReport`, `readReportConfig`; the response is herdsman's `ZclPayload`. Not supported: raw ZDO requests, broadcasts, inter-PAN frames, custom `timeout`, and `philips_hue_factory_reset` (needs Touchlink). |
 | `install_code/add`                        | ✔  | ✅     | EmberZNet and Z-Stack (zigbee-sim only accepts hashed Z-Stack keys, so the Z-Stack path is not simulator tested).                                                                      |
 | `extension/save`, `extension/remove`      | ✔  | ➖     | JavaScript extensions; `bridge/extensions` is always `[]`.                                                                                                                             |
-| `converter/save`, `converter/remove`      | ✔  | ➖     | JavaScript converters; `bridge/converters` is always `[]`. Own Rhai definitions go into `--external-devices`.                                                                         |
+| `converter/save`, `converter/remove`      | ✔  | ✅     | Rhai device definitions in the external definitions directory ([support-new-devices.md](support-new-devices.md)): checked before they are written (zigbee2mqtt writes an invalid converter too), then every device gets its definition again and `bridge/devices` / `bridge/definitions` are published. A `.js` / `.mjs` / `.cjs` name (the frontend's editor) is saved as `.rhai`. Not with `advanced.enable_external_js: false`. |
 
 ## Device topics
 
@@ -79,7 +79,7 @@ before `bridge/state` goes offline at shutdown.
 | `bridge/groups` | ✔ | ✅ | Configured groups with their members and scenes. |
 | `bridge/definitions` | ✔ | ✅ | herdsman's cluster table and `ACTIONS` names, plus the custom clusters of the devices. |
 | `bridge/extensions`  | ✔  | ➖     | Always `[]`.                                                                                                                |
-| `bridge/converters`  | ✔  | ➖     | Always `[]`.                                                                                                                |
+| `bridge/converters`  | ✔  | ✅     | The `*.rhai` scripts of the external definitions directory, `[{name, code}]` (a name may include a subfolder). |
 | `bridge/logging`     | ✔  | ✅     | Info and above, `<namespace>: <message>` like zigbee2mqtt (`z2m`, or the record's `ns`, e.g. `zhc:tz`). |
 | `bridge/event`       | ✔  | ✅     |                                                                                                                             |
 | `bridge/health`      | ✔  | 🟡     | Every `health.interval` minutes, retained with QoS 1. Process and OS figures are read from `/proc` (Linux only); MQTT `queued` is always `0`.     |

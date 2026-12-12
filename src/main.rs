@@ -17,8 +17,9 @@ Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--a
                   (default: data; $ZIGBEE2MQTT_DATA overrides both)
   --devices DIR   use the *.rhai device definitions below DIR instead of the ones built into the binary
   --external-devices DIR
-                  optional directory with your own *.rhai definitions (may be missing); they take precedence
-                  over the built-in ones and show up as \"external\" in the frontend
+                  directory with your own *.rhai definitions (may be missing; default: the data
+                  directory's external_converters); they take precedence over the built-in ones and
+                  show up as \"external\" in the frontend (docs/support-new-devices.md)
   --assets DIR    the web UI (DIR/frontend) and settings schema fetched by scripts/fetch-assets.sh
                   (default: assets next to the executable, else assets in the working directory)
   --no-adapter    run without a coordinator (API / frontend only)";
@@ -113,5 +114,25 @@ mod tests {
             Path::new("/app/data")
         );
         assert_eq!(data(&["--data", "/app/data"], None), Path::new("/app/data"));
+    }
+
+    /// Own definitions: `--external-devices`, else zigbee2mqtt's `<data>/external_converters`.
+    #[test]
+    fn external_definitions_directory() {
+        let external = |args: &[&str], env: Option<&str>| {
+            let args = args.iter().map(ToString::to_string);
+            parse_args(args, env.map(Into::into))
+                .unwrap()
+                .external_dir()
+        };
+        assert_eq!(external(&[], None), Path::new("data/external_converters"));
+        assert_eq!(
+            external(&[], Some("/var/z2m")),
+            Path::new("/var/z2m/external_converters")
+        );
+        assert_eq!(
+            external(&["--external-devices", "/app/data/external"], None),
+            Path::new("/app/data/external")
+        );
     }
 }

@@ -156,8 +156,7 @@ impl Default for FrontendSettings {
     "log_file",
     "log_syslog",
     "adapter_delay",
-    "timestamp_format",
-    "enable_external_js"
+    "timestamp_format"
 ))]
 pub struct AdvancedSettings {
     #[restart]
@@ -192,6 +191,10 @@ pub struct AdvancedSettings {
     /// adds `elapsed` (ms since the device's previous message) to its messages
     pub elapsed: bool,
     pub output: Output,
+    /// loads the user's own device definitions (`<data>/external_converters`) and takes
+    /// `bridge/request/converter/*` (zigbee2mqtt's external JS); read at start
+    #[restart]
+    pub enable_external_js: bool,
 }
 
 impl Default for AdvancedSettings {
@@ -213,6 +216,7 @@ impl Default for AdvancedSettings {
             cache_state_send_on_startup: true,
             elapsed: false,
             output: Output::Json,
+            enable_external_js: true,
         }
     }
 }

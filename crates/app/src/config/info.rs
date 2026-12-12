@@ -68,6 +68,7 @@ fn defaults(s: &Settings) -> Json {
             "cache_state_send_on_startup": a.cache_state_send_on_startup, "output": a.output,
             "timestamp_format": "YYYY-MM-DD HH:mm:ss",
             "log_debug_to_mqtt_frontend": a.log_debug_to_mqtt_frontend,
+            "enable_external_js": a.enable_external_js,
         },
         "ota": s.ota,
         "health": s.health,

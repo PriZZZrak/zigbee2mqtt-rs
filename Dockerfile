@@ -59,10 +59,10 @@ COPY --from=binary /zigbee2mqtt-rs /app/zigbee2mqtt-rs
 COPY --from=assets /src/assets /app/assets
 
 # configuration.yaml, database.db, state.json, coordinator_backup.json; own definitions in
-# /app/data/external (optional, ignored when missing)
+# /app/data/external_converters (optional, ignored when missing)
 VOLUME /app/data
 EXPOSE 8080
 ENV TZ=UTC
 ENTRYPOINT ["/app/zigbee2mqtt-rs"]
 
-CMD ["--data", "/app/data", "--external-devices", "/app/data/external"]
+CMD ["--data", "/app/data"]

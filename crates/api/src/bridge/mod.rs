@@ -94,6 +94,9 @@ impl Bridge {
     /// requests arriving on `inbound` (MQTT / WebSocket).
     pub fn start(self: &Arc<Self>, events: Events, mut inbound: mpsc::Receiver<Inbound>) {
         self.publish_all();
+        let this = self.clone();
+        // the scripts are read off the runtime's thread
+        (self.tasks).spawn(async move { this.publish_converters().await });
         self.publish_cached_states();
         self.spawn_health();
         self.spawn_publisher(events);
@@ -270,7 +273,14 @@ impl Bridge {
 
     fn publish_extensions(&self) {
         self.bus.publish("bridge/extensions", "[]".into(), true);
-        self.bus.publish("bridge/converters", "[]".into(), true);
+    }
+
+    /// `bridge/converters` (zigbee2mqtt `publishExternalJS`): the external definition scripts,
+    /// `[{name, code}]`.
+    pub(crate) async fn publish_converters(&self) {
+        let files = self.app.zigbee().external_definitions().await;
+        let payload = serde_json::to_string(&files).expect("the scripts serialize");
+        self.bus.publish("bridge/converters", payload, true);
     }
 
     fn publish_all(&self) {

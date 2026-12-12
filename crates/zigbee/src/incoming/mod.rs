@@ -306,9 +306,9 @@ impl Zigbee {
             return;
         };
         let meta = cx.meta(&def, &dev);
-        let mut payload = self.registry.convert_from_zigbee(&def, &msg, &meta);
-        let (before, responses): (Vec<Action>, Vec<Action>) = self
-            .registry
+        let registry = self.registry();
+        let mut payload = registry.convert_from_zigbee(&def, &msg, &meta);
+        let (before, responses): (Vec<Action>, Vec<Action>) = registry
             .respond(&def, &msg, &meta)
             .into_iter()
             .partition(|a| matches!(a, Action::PublishBefore(_)));
@@ -329,11 +329,11 @@ impl Zigbee {
             });
         }
         tracing::debug!(
-            "{ieee}: {} {} {} -> {:?}",
+            "{ieee}: {} {} {} -> {}",
             msg.cluster,
             msg.msg_type,
             msg.logged_data(),
-            payload
+            protocol::js::stable_stringify(&serde_json::Value::Object(payload.clone()))
         );
         const IGNORED_CLUSTERS: [&str; 4] = ["genOta", "genTime", "genBasic", "genPollCtrl"];
         let handled = def.converters_of(&msg).next().is_some()

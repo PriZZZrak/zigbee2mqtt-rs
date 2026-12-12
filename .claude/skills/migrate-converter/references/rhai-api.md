@@ -354,7 +354,9 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `legacy.tz.tuya_dimmer_level` → `tuya::fz_tuya_dimmer()` / `tuya::tz_tuya_dimmer_state()` /
   `tuya::tz_tuya_dimmer_level()`, `legacy.fz/tz.tuya_light_wz5` → `tuya::fz_tuya_light_wz5()` /
   `tuya::tz_tuya_light_wz5()`, `legacy.fz/tz.ZB006X_settings` → `tuya::fz_zb006x_settings()` /
-  `tuya::tz_zb006x_settings()`. Legacy thermostats (`vendors/tuya/legacy/thermostat/`): herdsman's
+  `tuya::tz_zb006x_settings()`, `legacy.tz.tuya_data_point_test` → `tuya::tz_data_point_test()` (key
+  `tuya_data_point_test`, value `"<type>,<dp>,<data>"`; also the datapoint discovery of
+  docs/support-new-devices.md). Legacy thermostats (`vendors/tuya/legacy/thermostat/`): herdsman's
   definition meta becomes the converters' argument, a map rhaiport fills in.
   `legacy.fz.tuya_thermostat` → `tuya::fz_tuya_thermostat(#{ presets: #{ 0: "away", .. },
   system_modes: #{ .. }, preset_to_system_mode: #{ .. } })` (`tuyaThermostatPreset`,
@@ -669,7 +671,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   (any truthiness test) → `js_truthy(v)`.
 * `v.toFixed(n)` → `to_fixed(v, n)` (a string, rounded like JavaScript); `JSON.stringify(v)` →
   `json_stringify(v)` (a Rhai map's keys come out sorted); `logger.warning(text, NS)` →
-  `log_warning(text)`.
+  `log_warning(text)`, `logger.info` / `logger.debug` → `log_info(text)` / `log_debug(text)`.
 * `msg.endpoint.getClusterAttributeValue(cluster, attribute)` →
   `cluster_attribute_value(msg, cluster, attribute)` (`()` when not cached); `device.dateCode` →
   `meta.device.date_code`.

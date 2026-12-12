@@ -84,7 +84,9 @@ Start read-only:
    * the bindings and configured reportings (from configure). Missing ones explain values that
      never update;
    * `definition.source`: `native` is a definition bundled from `crates/devices/definitions/`, `external` one
-     loaded from the data directory, `generated` means no definition matched;
+     loaded from the data directory, `generated` means no definition matched. A device that
+     zigbee2mqtt doesn't support either gets an external definition: the user's flow (and its
+     Tuya datapoint discovery with `tuya::tz_data_point_test()`) is `docs/support-new-devices.md`;
    * the state. A value stuck since pairing hints at a wrong mapping or a dead reporting.
 3. The zigbee2mqtt definition. Use the migrate-converter skill's scripts:
    ```bash

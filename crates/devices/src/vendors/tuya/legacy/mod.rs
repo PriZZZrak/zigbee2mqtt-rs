@@ -2,12 +2,14 @@
 //! dimmers and lights.
 
 mod cover;
+mod data_point_test;
 mod light;
 mod sensors;
 mod switch;
 pub(super) mod thermostat;
 
 pub use cover::{fz_legacy_cover, legacy_cover, tz_legacy_cover_control, tz_legacy_cover_options};
+pub use data_point_test::tz_data_point_test;
 pub use light::{
     fz_tuya_dimmer, fz_tuya_light_wz5, fz_zb006x_settings, tz_tuya_dimmer_level,
     tz_tuya_dimmer_state, tz_tuya_light_wz5, tz_zb006x_settings,

@@ -9,6 +9,7 @@
 mod action;
 mod bind;
 mod bridge;
+mod converter;
 mod device;
 mod group;
 mod ota;
@@ -29,6 +30,7 @@ use super::error::ApiError;
 use crate::bus::Inbound;
 use app::EntityOptions;
 use bridge::BRIDGE_REQUESTS;
+use converter::CONVERTER_REQUESTS;
 use device::DEVICE_REQUESTS;
 use devices::Verb;
 use group::GROUP_REQUESTS;
@@ -189,7 +191,12 @@ impl Bridge {
         if let Some(kind) = name.strip_prefix("device/ota_update/") {
             return self.ota_update_request(kind, p).await;
         }
-        let tables = [BRIDGE_REQUESTS, DEVICE_REQUESTS, GROUP_REQUESTS];
+        let tables = [
+            BRIDGE_REQUESTS,
+            DEVICE_REQUESTS,
+            GROUP_REQUESTS,
+            CONVERTER_REQUESTS,
+        ];
         match router::find(&tables, &name) {
             Some(handler) => handler(self, p).await,
             None => Err(unsupported(&name)),
@@ -254,7 +261,14 @@ mod tests {
     #[test]
     fn request_tables_have_unique_lower_case_names() {
         let mut seen = std::collections::HashSet::new();
-        for (name, _) in [BRIDGE_REQUESTS, DEVICE_REQUESTS, GROUP_REQUESTS].concat() {
+        for (name, _) in [
+            BRIDGE_REQUESTS,
+            DEVICE_REQUESTS,
+            GROUP_REQUESTS,
+            CONVERTER_REQUESTS,
+        ]
+        .concat()
+        {
             assert_eq!(name, name.to_lowercase());
             assert!(seen.insert(name), "{name} routed twice");
         }

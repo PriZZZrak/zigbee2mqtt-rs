@@ -59,6 +59,15 @@ pub(super) enum ApiError {
     #[error("{}", ota_text(name, error))]
     Ota { name: String, error: OtaError },
 
+    // --- extension/externalJS.ts (`converter/save`, `converter/remove`)
+    #[error("{name} contains invalid code: {error:#}")]
+    InvalidCode { name: String, error: anyhow::Error },
+    #[error("{name} ({}) doesn't exists", path.display())]
+    ScriptNotFound {
+        name: String,
+        path: std::path::PathBuf,
+    },
+
     // --- extension/publish.ts: logged, `set` / `get` topics have no response
     #[error("Entity '{0}' is unknown")]
     EntityUnknown(String),
@@ -99,6 +108,11 @@ pub(super) enum ApiError {
     InvalidGroupId,
     #[error("Action '{0}' is not supported (needs Touchlink)")]
     NeedsTouchlink(&'static str),
+    /// zigbee2mqtt: `JavaScript file must have '.mjs', '.js' or '.cjs' extension`
+    #[error("Device definition file must have '.rhai' extension")]
+    NotRhai,
+    #[error("'{0}' is not a file name in the external definitions directory")]
+    InvalidScriptName(String),
     /// Errors worded where they happen: herdsman's (`Timeout - ...`), a Rhai `throw` (kept as it
     /// is, CLAUDE.md section 6.3), parsing.
     #[error(transparent)]
@@ -230,6 +244,21 @@ mod tests {
                  clear cache: false) (Error: Device didn't respond)",
             ),
             (ApiError::InvalidAction, "Invalid action"),
+            // extension/externalJS.ts
+            (
+                ApiError::InvalidCode {
+                    name: "plug.rhai".into(),
+                    error: anyhow!("plug.rhai: Unknown function: nope ()"),
+                },
+                "plug.rhai contains invalid code: plug.rhai: Unknown function: nope ()",
+            ),
+            (
+                ApiError::ScriptNotFound {
+                    name: "plug.rhai".into(),
+                    path: "data/external_converters/plug.rhai".into(),
+                },
+                "plug.rhai (data/external_converters/plug.rhai) doesn't exists",
+            ),
             // extension/configure.ts
             (
                 ApiError::CannotConfigure(plug()),

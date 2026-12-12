@@ -79,6 +79,9 @@ Basic building block define natively in rust and exposed into Rhai script via fu
 
 Layout: one folder per brand, one file per device: `crates/devices/definitions/<brand>/<device>.rhai` (e.g. `crates/devices/definitions/sonoff/snzb_02ld.rhai`). Porting a definition from zigbee-herdsman-converters is described by the Claude Code skill in `.claude/skills/migrate-converter/`.
 
+Adding a device that isn't supported yet (generate a definition, find what it sends, write it as an external
+definition, check it): [docs/support-new-devices.md](docs/support-new-devices.md).
+
 ---
 
 ## Documentation
@@ -101,9 +104,14 @@ cargo run --release -- --data data
 * `--assets DIR` holds the web UI (`DIR/frontend`, served when `frontend.package_dir` isn't set) and the settings schema
   that `scripts/fetch-assets.sh` downloads; by default `assets` next to the executable, else `assets` in the working
   directory.
-* `--external-devices DIR` (optional, the directory may be missing): your own `*.rhai` definitions (directly or in subfolders, e.g. one per brand), same API as `crates/devices/definitions/`. They take precedence over
-  the built-in definitions for the same device (like zigbee2mqtt's external converters) and are published with
-  `"source": "external"` in `bridge/devices`, so the frontend shows them as external.
+* `--external-devices DIR` (default `<data>/external_converters`, like zigbee2mqtt's; the directory may be
+  missing): your own `*.rhai` definitions (directly or in subfolders, e.g. one per brand), same API as
+  `crates/devices/definitions/`. They take precedence over the built-in definitions for the same device (like
+  zigbee2mqtt's external converters) and are published with `"source": "external"` in `bridge/devices`, so the
+  frontend shows them as external. A script that doesn't load is renamed to `<name>.rhai.invalid` and logged.
+  The frontend's converter editor (Dev console) and `bridge/request/converter/save` / `remove` change them
+  without a restart.
+  How to write one: [docs/support-new-devices.md](docs/support-new-devices.md).
 * Logging: `advanced.log_level` or `RUST_LOG=zigbee2mqtt_rs=debug`. `bridge/logging` (MQTT and the web UI) carries
   the lines at `advanced.log_level` and above, debug lines only with `advanced.log_debug_to_mqtt_frontend: true`
   (read at start, like zigbee2mqtt).
@@ -136,15 +144,14 @@ docker run -d --name zigbee2mqtt-rs --restart unless-stopped \
 * `./data` must contain `configuration.yaml` (`serial.port` = the device path passed with `--device`); database,
   state, coordinator backup and the definition index are written there.
 * The web UI is served from `/app/assets/frontend` without setting `frontend.package_dir`.
-* Own definitions: put `*.rhai` files into `./data/external` (`--external-devices /app/data/external` is the default; the
-  directory is optional).
+* Own definitions: put `*.rhai` files into `./data/external_converters` (the directory is optional). See [docs/support-new-devices.md](docs/support-new-devices.md).
 * The process runs as root (like the zigbee2mqtt image); with `--user` add `--group-add` for the serial device's
   group. `docker stop` (SIGTERM) shuts down cleanly (coordinator backup, state saved, `bridge/state` offline).
   A restart from the frontend (`bridge/request/restart`) shuts down the same way and starts the program again in
   the same process.
 * Devices without a definition get one generated from their clusters (like zigbee2mqtt: shown as not supported, with
   `source: generated`). "Generate external definition" in the frontend returns that definition as a `*.rhai` script
-  to save in `./data/external` and adjust.
+  to save in `./data/external_converters` and adjust.
 
 ### OTA updates
 
@@ -282,7 +289,8 @@ device(#{
   `<data>/device_definitions_index.json` (per script, refreshed when its size / mtime changes). A script is compiled
   when a paired or joining device needs it, and only its functions are kept (needed by Rhai converters). White labels
   share the body of their definition. Measured: 550 definitions cost ~1 MB (was ~28 MB when all were compiled), indexing
-  takes ~70 ms without and ~5 ms with the cache. A changed script needs a restart.
+  takes ~70 ms without and ~5 ms with the cache. A changed script needs a restart, except an external one saved
+  through the frontend's converter editor or `bridge/request/converter/save` (indexed again right away).
 * Script converters are pure: `from_zigbee` returns a state map, `to_zigbee` returns actions
   (`zcl::read/write/command/bind/report`), Rust executes them.
 * Rhai keywords get a trailing underscore: `e::switch_()`, `e::enum_()`.
@@ -367,8 +375,9 @@ device(#{
   herdsman: a request keeps its place until its response, and requests to one device run one at a time, in order;
   without it herdsman's defaults: 16, 2 on Z-Stack older than 3.x.0) are supported. `adapter_delay` is not (herdsman's EmberZNet and Z-Stack adapters
   ignore it). `log_level` and `log_debug_to_mqtt_frontend` are supported, other logging options are not
-  (`log_namespaced_levels`, `log_debug_namespace_ignore`, log files, `timestamp_format`; reported only), nor are
-  `serial.disable_led` and `enable_external_js`.
+  (`log_namespaced_levels`, `log_debug_namespace_ignore`, log files, `timestamp_format`; reported only), nor is
+  `serial.disable_led`. `enable_external_js` (default `true`) turns the external definitions and the frontend's
+  converter editor on or off.
 * MQTT / WebSocket API coverage (requests, `bridge/*` topics, groups, ...): [docs/api.md](docs/api.md).
 * `bridge/info.version` reports `2.14.3` (the emulated zigbee2mqtt API version).
 

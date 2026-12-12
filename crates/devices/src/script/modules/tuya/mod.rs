@@ -152,6 +152,7 @@ pub(in crate::script) fn tuya_module() -> Module {
         ("tz_tuya_dimmer_level", vendors::tuya::tz_tuya_dimmer_level),
         ("tz_tuya_light_wz5", vendors::tuya::tz_tuya_light_wz5),
         ("tz_zb006x_settings", vendors::tuya::tz_zb006x_settings),
+        ("tz_data_point_test", vendors::tuya::tz_data_point_test),
         (
             "tz_ts110e_onoff_brightness",
             vendors::tuya::tz_ts110e_onoff_brightness,

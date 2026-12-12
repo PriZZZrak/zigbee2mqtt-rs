@@ -67,8 +67,9 @@ pub use legacy::thermostat::*;
 pub use legacy::{
     fz_air_quality, fz_dinrail_switch, fz_legacy_cover, fz_legacy_switch, fz_moes_switch,
     fz_ts0222, fz_tuya_dimmer, fz_tuya_light_wz5, fz_water_leak, fz_zb006x_settings, legacy_cover,
-    tz_legacy_cover_control, tz_legacy_cover_options, tz_legacy_switch_state, tz_moes_switch,
-    tz_tuya_dimmer_level, tz_tuya_dimmer_state, tz_tuya_light_wz5, tz_zb006x_settings,
+    tz_data_point_test, tz_legacy_cover_control, tz_legacy_cover_options, tz_legacy_switch_state,
+    tz_moes_switch, tz_tuya_dimmer_level, tz_tuya_dimmer_state, tz_tuya_light_wz5,
+    tz_zb006x_settings,
 };
 pub use light::{MinBrightness, TuyaLightArgs, tuya_light, tz_do_not_disturb};
 pub use local::tz_ts0504b_color;

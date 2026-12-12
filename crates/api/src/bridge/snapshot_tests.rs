@@ -30,12 +30,6 @@ const KNOWN_DIFFERENCES: &[(&str, &str, Option<&str>, &str)] = &[
     ),
     (
         "info",
-        "config.advanced.enable_external_js",
-        None,
-        "no external JavaScript",
-    ),
-    (
-        "info",
         "config.advanced.log_debug_namespace_ignore",
         None,
         LOG,

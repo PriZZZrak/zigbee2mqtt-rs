@@ -288,9 +288,11 @@ fn from_datapoints(table: &[Datapoint], msg: &ZclMessage, meta: &Meta) -> Option
             .and_then(|e| e.converter.as_ref().map(|c| (e, c)))
             .filter(|(_, c)| c.can_get())
         else {
+            // herdsman's template string: `undefined` without a manufacturer name
             tracing::debug!(
-                "Datapoint {dp} not defined for '{:?}' with value {value}",
-                meta.device.manuf_name
+                "Datapoint {dp} not defined for '{}' with value {}",
+                meta.device.manuf_name.as_deref().unwrap_or("undefined"),
+                js::string(&value)
             );
             continue;
         };
