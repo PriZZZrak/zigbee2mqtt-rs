@@ -2289,7 +2289,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "anyhow",
  "futures",
@@ -2310,7 +2310,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-adapter"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2335,7 +2335,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-api"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2363,7 +2363,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "futures",
@@ -2394,7 +2394,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-derive"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2403,7 +2403,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-devices"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2421,7 +2421,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-ezsp"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "thiserror",
  "tokio",
@@ -2432,7 +2432,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-model"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2448,7 +2448,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-protocol"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aes",
  "anyhow",
@@ -2461,7 +2461,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-transport"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "axum",
@@ -2483,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-zigbee"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
