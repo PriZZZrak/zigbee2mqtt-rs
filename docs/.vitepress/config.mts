@@ -42,6 +42,12 @@ export default defineConfig({
   title: 'zigbee2mqtt-rs',
   description: 'zigbee2mqtt in Rust: the same MQTT and WebSocket API in a single small binary',
   base: '/zigbee2mqtt-rs/',
+  // VitePress doesn't prefix `head` links with `base`
+  head: [
+    ['link', { rel: 'icon', href: '/zigbee2mqtt-rs/favicon.ico', sizes: '16x16 32x32 48x48' }],
+    ['link', { rel: 'icon', type: 'image/png', href: '/zigbee2mqtt-rs/icon-192.png', sizes: '192x192' }],
+    ['link', { rel: 'apple-touch-icon', href: '/zigbee2mqtt-rs/apple-touch-icon.png' }],
+  ],
   cleanUrls: true,
   // the hash map of every page (4000+ device pages) in one cached file, not inlined in each page
   metaChunk: true,

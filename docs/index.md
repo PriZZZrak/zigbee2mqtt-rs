@@ -5,6 +5,9 @@ hero:
   name: zigbee2mqtt-rs
   text: zigbee2mqtt in Rust
   tagline: The same MQTT and WebSocket API as zigbee2mqtt, in a single binary using a few MB of memory.
+  image:
+    src: /logo.webp
+    alt: zigbee2mqtt-rs logo, a crab dressed as a bee
   actions:
     - theme: brand
       text: Get started
