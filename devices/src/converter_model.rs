@@ -764,6 +764,9 @@ pub struct DefinitionFlags {
     pub disable_default_response: bool,
     /// `meta.pinCodeCount`: the number of pincode users of a lock (`tz.pincode_lock`, ..)
     pub pin_code_count: Option<u16>,
+    /// `meta.separateWhite`: `tuya_light_wz5` keeps the white channel's brightness apart
+    /// (`white_brightness`)
+    pub separate_white: bool,
 }
 
 /// A [`DefinitionFlags`] flag that a definition sets for the devices matching a condition
@@ -790,6 +793,7 @@ impl DefinitionFlags {
                 || other.disable_default_response,
             // the first extend's value wins (`{...ext.meta, ...meta}`)
             pin_code_count: self.pin_code_count.or(other.pin_code_count),
+            separate_white: self.separate_white || other.separate_white,
         }
     }
 

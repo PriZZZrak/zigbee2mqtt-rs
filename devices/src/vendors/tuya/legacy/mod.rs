@@ -1,10 +1,16 @@
-//! herdsman's legacy Tuya datapoint converters (lib/legacy.ts): covers, switches and sensors.
+//! herdsman's legacy Tuya datapoint converters (lib/legacy.ts): covers, switches, sensors,
+//! dimmers and lights.
 
 mod cover;
+mod light;
 mod sensors;
 mod switch;
 
 pub use cover::{fz_legacy_cover, legacy_cover, tz_legacy_cover_control, tz_legacy_cover_options};
+pub use light::{
+    fz_tuya_dimmer, fz_tuya_light_wz5, fz_zb006x_settings, tz_tuya_dimmer_level,
+    tz_tuya_dimmer_state, tz_tuya_light_wz5, tz_zb006x_settings,
+};
 pub use sensors::{fz_air_quality, fz_dinrail_switch, fz_ts0222, fz_water_leak};
 pub use switch::{fz_legacy_switch, fz_moes_switch, tz_legacy_switch_state, tz_moes_switch};
 

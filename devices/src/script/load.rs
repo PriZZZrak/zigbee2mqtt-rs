@@ -358,6 +358,7 @@ fn definition_flags(m: &Map) -> crate::DefinitionFlags {
         publish_duplicate_transaction: flag(m, "publish_duplicate_transaction", false),
         disable_action_group: flag(m, "disable_action_group", false),
         pin_code_count: opt_u16(m, "pin_code_count"),
+        separate_white: flag(m, "separate_white", false),
     }
 }
 

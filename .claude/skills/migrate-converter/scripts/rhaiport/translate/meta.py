@@ -27,6 +27,7 @@ KNOWN = {
     "publishDuplicateTransaction",
     "supportsEnhancedHue",
     "pinCodeCount",
+    "separateWhite",
 }
 # sinopeAlternateBacklightAutoDim: devices/sinop/base/local.rhai picks the lookup by model
 LIGHT_KEYS = ("applyRedFix", "moveToLevelWithOnOffDisable", "noOffTransitionWhenOff", "turnsOffAtBrightness1")

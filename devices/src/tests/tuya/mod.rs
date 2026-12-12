@@ -7,6 +7,7 @@ mod converters;
 mod covers;
 mod dp_extends;
 mod legacy;
+mod legacy_lights;
 mod lights;
 mod local;
 mod local_batch;

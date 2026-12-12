@@ -321,7 +321,9 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `meta: {publishDuplicateTransaction: true}` → `publish_duplicate_transaction: true` (converters and
   `already_processed(msg, meta)` never drop a repeated transaction number).
   `meta: {pinCodeCount: 30}` → `pin_code_count: 30` (the users `tz::pincode_lock()` /
-  `tz::lock_userstatus()` accept, and how many a get without a user asks for). These meta keys also
+  `tz::lock_userstatus()` accept, and how many a get without a user asks for).
+  `meta: {separateWhite: true}` → `separate_white: true` (`tuya::fz/tz_tuya_light_wz5()`: the
+  white channel's level is `white_brightness`, `brightness` goes with the color). These meta keys also
   work in a local `extend(#{..})`; the first extend setting one wins, the definition's own value
   over all.
   `tuya::light(#{ color_temp: #{ range }, color: true, do_not_disturb: true, color_power_on_behavior: true,
@@ -347,7 +349,11 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `legacy.fz/tz.moes_switch` → `tuya::fz_moes_switch()` / `tuya::tz_moes_switch()`,
   `legacy.fz.tuya_water_leak` → `tuya::fz_water_leak()`, `legacy.fz.TS0222` → `tuya::fz_ts0222()`,
   `legacy.fz.tuya_air_quality` → `tuya::fz_air_quality()`, `legacy.fz.tuya_dinrail_switch` →
-  `tuya::fz_dinrail_switch()`. Local converters of `devices/tuya.ts` used by several definitions
+  `tuya::fz_dinrail_switch()`, `legacy.fz.tuya_dimmer` / `legacy.tz.tuya_dimmer_state` /
+  `legacy.tz.tuya_dimmer_level` → `tuya::fz_tuya_dimmer()` / `tuya::tz_tuya_dimmer_state()` /
+  `tuya::tz_tuya_dimmer_level()`, `legacy.fz/tz.tuya_light_wz5` → `tuya::fz_tuya_light_wz5()` /
+  `tuya::tz_tuya_light_wz5()`, `legacy.fz/tz.ZB006X_settings` → `tuya::fz_zb006x_settings()` /
+  `tuya::tz_zb006x_settings()`. Local converters of `devices/tuya.ts` used by several definitions
   are in the base module `devices/tuya/base/local.rhai` (section 5, "Shared code"; rhaiport maps
   them and adds `import "local";`): `fzLocal.TS0201_battery` → `local::fz_ts0201_battery()`,
   `fzLocal.ZM35HQ_attr` / `tzLocal.ZM35HQ_attr` → `local::fz_zm35hq_attr()` /

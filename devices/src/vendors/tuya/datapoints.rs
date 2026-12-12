@@ -102,17 +102,46 @@ impl std::str::FromStr for SendCommand {
 }
 
 impl SendCommand {
-    /// `sendDataPoints(entity, [dpValue], cmd, seq)` (`disableDefaultResponse`).
+    /// `sendDataPoints(entity, dpValues, cmd, seq)` (`disableDefaultResponse`).
+    fn send_values(self, dp_values: Vec<TuyaDatapointValue>, seq: u16) -> Action {
+        match self {
+            Self::DataRequest => tuya_command(DataRequest { seq, dp_values }, true),
+            Self::SendData => tuya_command(SendData { seq, dp_values }, true),
+        }
+    }
+
+    /// `sendDataPoints(entity, [dpValue], cmd, seq)`
     fn send(self, dp: u8, datatype: u8, data: &[u8], seq: u16) -> Action {
         let dp_values = vec![TuyaDatapointValue {
             dp,
             datatype,
             data: data.to_vec(),
         }];
-        match self {
-            Self::DataRequest => tuya_command(DataRequest { seq, dp_values }, true),
-            Self::SendData => tuya_command(SendData { seq, dp_values }, true),
-        }
+        self.send_values(dp_values, seq)
+    }
+}
+
+/// `sendDataPoints(entity, dpValues, cmd)`: several datapoints in one command, with the next
+/// transaction number.
+pub fn send_datapoints(dp_values: Vec<TuyaDatapointValue>, cmd: SendCommand) -> Action {
+    cmd.send_values(dp_values, next_seq())
+}
+
+/// `dpValueFromIntValue(dp, value)`
+pub fn dp_value_int(dp: u8, value: f64) -> TuyaDatapointValue {
+    TuyaDatapointValue {
+        dp,
+        datatype: dp_type::VALUE,
+        data: value_bytes(value).to_vec(),
+    }
+}
+
+/// `dpValueFromEnum(dp, value)`
+pub fn dp_value_enum(dp: u8, value: u8) -> TuyaDatapointValue {
+    TuyaDatapointValue {
+        dp,
+        datatype: dp_type::ENUM,
+        data: vec![value],
     }
 }
 

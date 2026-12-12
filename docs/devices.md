@@ -786,6 +786,7 @@ hardware verification per model): edit that file and run
 | eZEX [ECW-100-A03](https://www.zigbee2mqtt.io/devices/ECW-100-A03.html) — Zigbee switch 3 gang | ✅ | no | 2026-11-30 |
 | EZVIZ [CS-T10C](https://www.zigbee2mqtt.io/devices/CS-T10C.html) — Water leak sensor | ✅ | no | 2026-11-30 |
 | EZVIZ [CS-T2C](https://www.zigbee2mqtt.io/devices/CS-T2C.html) — Open/close sensor | ✅ | no | 2026-11-30 |
+| Fantem [ZB006-X](https://www.zigbee2mqtt.io/devices/ZB006-X.html) — Smart dimmer module | ✅ | no | 2026-12-12 |
 | Feibit [FB56-DOS06HM1.1](https://www.zigbee2mqtt.io/devices/FB56-DOS06HM1.1.html) — 3A / Nue Zigbee door sensor | ✅ | no | 2026-12-06 |
 | Feibit [FMRC209W](https://www.zigbee2mqtt.io/devices/FMRC209W.html) — 2-Button Dimmer Switch | ✅ | no | 2026-11-30 |
 | Feibit [FZCWD2HW-YH](https://www.zigbee2mqtt.io/devices/FZCWD2HW-YH.html) — Smart LED Recessed Light | ✅ | no | 2026-11-30 |
@@ -3255,6 +3256,11 @@ hardware verification per model): edit that file and run
 | Sinopé [WL4200](https://www.zigbee2mqtt.io/devices/WL4200.html) — Zigbee smart water leak detector | ✅ | no | 2026-12-06 |
 | Sinopé [WL4200S](https://www.zigbee2mqtt.io/devices/WL4200S.html) — Zigbee smart water leak detector with external sensor | ✅ | no | 2026-12-06 |
 | Sinopé [WL4210](https://www.zigbee2mqtt.io/devices/WL4210.html) — Zigbee smart water leak detector with external sensor | ✅ | no | 2026-12-06 |
+| Skydance [WZ5_cct](https://www.zigbee2mqtt.io/devices/WZ5_cct.html) — Zigbee & RF 5 in 1 LED controller (CCT mode) | ✅ | no | 2026-12-12 |
+| Skydance [WZ5_dim_1](https://www.zigbee2mqtt.io/devices/WZ5_dim_1.html) — Zigbee & RF 5 in 1 LED controller (DIM mode) | ✅ | no | 2026-12-12 |
+| Skydance [WZ5_rgb](https://www.zigbee2mqtt.io/devices/WZ5_rgb.html) — Zigbee & RF 5 in 1 LED controller (RGB mode) | ✅ | no | 2026-12-12 |
+| Skydance [WZ5_rgbcct](https://www.zigbee2mqtt.io/devices/WZ5_rgbcct.html) — Zigbee & RF 5 in 1 LED controller (RGB+CCT mode) | ✅ | no | 2026-12-12 |
+| Skydance [WZ5_rgbw](https://www.zigbee2mqtt.io/devices/WZ5_rgbw.html) — Zigbee & RF 5 in 1 LED controller (RGBW mode) | ✅ | no | 2026-12-12 |
 | Slacky-DIY [AirQ_Monitor_S01](https://www.zigbee2mqtt.io/devices/AirQ_Monitor_S01.html) — Air quality monitor | ✅ | no | 2026-12-07 |
 | Slacky-DIY [Electricity Meter TLSR8258](https://www.zigbee2mqtt.io/devices/Electricity_Meter_TLSR8258.html) — Electricity Meter via optical port | ✅ | no | 2026-12-07 |
 | Slacky-DIY [ElectricityMeter-ABC-DIY](https://www.zigbee2mqtt.io/devices/ElectricityMeter-ABC-DIY.html) — Three phase Electricity Meter via optical port | ✅ | no | 2026-12-07 |
@@ -3371,6 +3377,7 @@ hardware verification per model): edit that file and run
 | Somgoms [SM-1CTW-EU](https://www.zigbee2mqtt.io/devices/SM-1CTW-EU.html) — Curtain switch | ✅ | no | 2026-12-06 |
 | Somgoms [ZSTY-SM-11ZG-US-W](https://www.zigbee2mqtt.io/devices/ZSTY-SM-11ZG-US-W.html) — 1 gang switch | ✅ | no | 2026-12-06 |
 | Somgoms [ZSTY-SM-1CTZG-US-W](https://www.zigbee2mqtt.io/devices/ZSTY-SM-1CTZG-US-W.html) — Curtain switch | ✅ | no | 2026-12-06 |
+| Somgoms [ZSTY-SM-1DMZG-US-W](https://www.zigbee2mqtt.io/devices/ZSTY-SM-1DMZG-US-W.html) — Dimmer switch | ✅ | no | 2026-12-12 |
 | SONOFF [BASIC-ZB1GSP](https://www.zigbee2mqtt.io/devices/BASIC-ZB1GSP.html) — Zigbee smart plug with power monitoring | ✅ | no | 2026-11-29 |
 | SONOFF [BASICZBR3](https://www.zigbee2mqtt.io/devices/BASICZBR3.html) — Zigbee smart switch | ✅ | no | 2026-11-29 |
 | SONOFF [Dongle-LMG21](https://www.zigbee2mqtt.io/devices/Dongle-LMG21.html) — Dongle Lite Zigbee MG21 (EFR32MG21) with router firmware | ✅ | no | 2026-11-29 |
@@ -3690,6 +3697,7 @@ hardware verification per model): edit that file and run
 | Tuya [EA4161C-BI](https://www.zigbee2mqtt.io/devices/EA4161C-BI.html) — Single-phase multifunction energy meter (DIN Module) | ✅ | no | 2026-12-07 |
 | Tuya [ERS-10TZBVK-AA](https://www.zigbee2mqtt.io/devices/ERS-10TZBVK-AA.html) — Smart knob | ✅ | no | 2026-12-11 |
 | Tuya [F3-Pro](https://www.zigbee2mqtt.io/devices/F3-Pro.html) — Smart panel, 4-gang switch with scene, dimmer, and curtain control | ✅ | no | 2026-12-11 |
+| Tuya [gq8b1uv](https://www.zigbee2mqtt.io/devices/gq8b1uv.html) — Zigbee smart dimmer | ✅ | no | 2026-12-12 |
 | Tuya [HY607W-3A](https://www.zigbee2mqtt.io/devices/HY607W-3A.html) — Thermostat for gas boiler | ✅ | no | 2026-12-07 |
 | Tuya [IH-K009](https://www.zigbee2mqtt.io/devices/IH-K009.html) — Temperature & humidity sensor | ✅ | no | 2026-12-07 |
 | Tuya [IH-K663](https://www.zigbee2mqtt.io/devices/IH-K663.html) — Smart button | ✅ | no | 2026-12-04 |
