@@ -50,6 +50,27 @@ fn local_path(data_dir: &Path, s: &str) -> PathBuf {
     }
 }
 
+/// The HTTP client of OTA downloads: rustls with the `ring` provider (the only crypto library
+/// linked, see `ureq` in Cargo.toml) and webpki's root certificates.
+#[expect(
+    deprecated,
+    reason = "ring keeps aws-lc-rs (cmake, a C toolchain) out of the musl build; no post-quantum key exchange"
+)]
+fn agent() -> &'static ureq::Agent {
+    static AGENT: std::sync::LazyLock<ureq::Agent> = std::sync::LazyLock::new(|| {
+        let tls = ureq::tls::TlsConfig::builder()
+            .unversioned_rustls_crypto_provider(std::sync::Arc::new(
+                rustls::crypto::ring::default_provider(),
+            ))
+            .build();
+        ureq::Agent::config_builder()
+            .tls_config(tls)
+            .build()
+            .new_agent()
+    });
+    &AGENT
+}
+
 /// Reads a URL (HTTPS, rustls) or a local file.
 pub(super) async fn fetch(data_dir: &Path, location: &str) -> Result<Vec<u8>> {
     if !is_url(location) {
@@ -61,7 +82,8 @@ pub(super) async fn fetch(data_dir: &Path, location: &str) -> Result<Vec<u8>> {
     let url = location.to_string();
     tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
         tracing::debug!("Downloading {url}");
-        let mut rsp = ureq::get(&url)
+        let mut rsp = agent()
+            .get(&url)
             .call()
             .with_context(|| format!("GET {url}"))?;
         rsp.body_mut()

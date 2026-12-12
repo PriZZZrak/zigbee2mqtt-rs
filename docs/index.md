@@ -45,4 +45,7 @@ only the scripts of paired devices are compiled at startup, mostly into native R
 | ------------ | ----------- | -------------- | ------------ |
 | Memory usage | 130 MB      | 5 MB           | 26x less     |
 | Files        | 7 361       | 1              | 7 361x fewer |
-| Size         | 80 MB       | 35 MB          | 2x smaller   |
+| Size         | 146 MB      | 28 MB          | 5x smaller   |
+
+Size is the size of the Docker image (`linux/amd64`, unpacked): `koenkk/zigbee2mqtt` 2.14.4 and
+`founek2/zigbee2mqtt-rs`.

@@ -11,10 +11,12 @@ ARG RUST_VERSION
 RUN apk add --no-cache musl-dev binutils
 WORKDIR /src
 
-# the musl target links statically by default (verified below); smaller / faster release
-# binary without touching Cargo.toml
+# the musl target links statically by default (verified below); a smaller release binary
+# without touching Cargo.toml: opt-level "s" is ~6.5 MB (a quarter) smaller than 3 and ~10%
+# slower in script-heavy work (loading definitions), which the program never waits on
 ENV CARGO_PROFILE_RELEASE_LTO=true \
     CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+    CARGO_PROFILE_RELEASE_OPT_LEVEL=s \
     CARGO_PROFILE_RELEASE_STRIP=true
 
 # cargo registry and target/ live in BuildKit cache mounts that survive between builds: a

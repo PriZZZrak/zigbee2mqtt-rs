@@ -55,6 +55,7 @@ for arch in ${ARCHES}; do
         --bin zigbee2mqtt-rs \
         --config profile.release.lto=true \
         --config profile.release.codegen-units=1 \
+        --config 'profile.release.opt-level="s"' \
         --config profile.release.strip=true
     binary="${target_dir}/${target}/release/zigbee2mqtt-rs"
     # musl links statically; fail on any shared library dependency (scratch has none)

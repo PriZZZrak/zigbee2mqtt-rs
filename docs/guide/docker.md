@@ -1,6 +1,6 @@
 # Docker
 
-Statically linked (musl, static-pie) binary with the bundled device definitions in a `scratch` image (~35 MB:
+Statically linked (musl, static-pie) binary with the bundled device definitions in a `scratch` image (~28 MB:
 binary, web UI, time zones).
 
 ## Published image
