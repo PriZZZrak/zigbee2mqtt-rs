@@ -317,9 +317,10 @@ fn with_known_differences(name: &str, fixture: &mut Json) {
     }
 }
 
-/// `commit` of `bridge/info` is ours (the fixture holds the version it was generated with): the
-/// fixture's must be `zigbee2mqtt-rs <major>.<minor>.<patch>`, and the payload must name the
-/// version being built.
+/// `commit` and `os.node_version` of `bridge/info` are ours (the fixture holds the versions it
+/// was generated with): the fixture's commit must be `zigbee2mqtt-rs <major>.<minor>.<patch>`
+/// and its node version `rustc <version>`, and the payload must name the version being built and
+/// the compiler building it.
 fn with_current_version(fixture: &mut Json) {
     let commit = fixture["commit"].as_str().expect("info: commit");
     let version = commit
@@ -331,6 +332,13 @@ fn with_current_version(fixture: &mut Json) {
         "info: commit {commit:?} is not a semver version"
     );
     fixture["commit"] = Json::from(format!("zigbee2mqtt-rs {}", model::VERSION));
+    let node = &mut fixture["os"]["node_version"];
+    let rustc = node.as_str().expect("info: os.node_version");
+    assert!(
+        rustc.starts_with("rustc "),
+        "info: os.node_version {rustc:?}"
+    );
+    *node = Json::from(env!("RUSTC_VERSION"));
 }
 
 /// A payload pretty printed in its key order, for a readable failure.

@@ -96,10 +96,7 @@ pub(super) fn single_dp_to(v: &Json, state: &Payload) -> Result<Vec<u8>> {
             .next()
             .map_or(f64::NAN, |t| js::parse_float(&json!(t)));
         // NaN passes the comparisons but not the `!== 0` remainders
-        #[expect(
-            clippy::manual_range_contains,
-            reason = "NaN passes the comparisons, as in herdsman"
-        )]
+        // not a range `contains`: NaN passes the comparisons, as in herdsman
         if h < 0.0
             || h > 24.0
             || m < 0.0
@@ -174,10 +171,7 @@ pub(super) fn trv602z_to(v: &Json, day: Option<u8>) -> Result<Vec<u8>> {
         let (hour, min) = (int(hm.next()), int(hm.next()));
         let temperature = (js::parse_float(&json!(temperature)) * 10.0).floor();
         let preset = int(Some(preset));
-        #[expect(
-            clippy::manual_range_contains,
-            reason = "NaN passes the comparisons, as in herdsman"
-        )]
+        // not a range `contains`: NaN passes the comparisons, as in herdsman
         if hour < 0.0
             || hour > 24.0
             || min < 0.0

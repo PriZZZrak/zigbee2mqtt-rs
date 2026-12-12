@@ -180,10 +180,7 @@ fn programming(text: &str, sep: &str, count: usize, scale: f64) -> Result<Vec<u8
         let mut hm = parts.next().unwrap_or_default().split(':');
         let (hour, minute) = (int(hm.next()), int(hm.next()));
         let temperature = int(parts.next());
-        #[expect(
-            clippy::manual_range_contains,
-            reason = "NaN passes the comparisons, as in herdsman"
-        )]
+        // not a range `contains`: NaN passes the comparisons, as in herdsman
         if hour < 0.0
             || hour >= 24.0
             || minute < 0.0

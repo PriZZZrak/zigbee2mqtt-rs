@@ -2314,7 +2314,6 @@ version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
- "futures",
  "hex",
  "parking_lot",
  "rand 0.10.5",

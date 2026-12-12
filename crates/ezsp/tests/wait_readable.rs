@@ -25,12 +25,12 @@ struct ChannelTransport {
 }
 
 impl Transport for ChannelTransport {
-    async fn write(&mut self, data: &[u8]) -> Result<(), TransportError> {
+    fn write(&mut self, data: &[u8]) -> impl Future<Output = Result<(), TransportError>> + Send {
         self.written
             .lock()
             .expect("not poisoned")
             .extend_from_slice(data);
-        Ok(())
+        std::future::ready(Ok(()))
     }
 
     async fn read(&mut self) -> Result<Vec<u8>, TransportError> {
@@ -204,5 +204,5 @@ async fn poll_zero_with_nothing_read_returns_empty() {
         .await
         .expect("does not wait")
         .expect("polls");
-    assert!(callbacks.is_empty());
+    assert_eq!(callbacks, [] as [Callback; 0]);
 }

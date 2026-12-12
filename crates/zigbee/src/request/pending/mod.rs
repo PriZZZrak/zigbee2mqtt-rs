@@ -410,8 +410,8 @@ fn attribute_records(req: &ZclRequest) -> Option<Vec<(u16, &[u8])>> {
     }
     match req.command {
         cmd::READ => Some(
-            (req.payload.chunks_exact(2))
-                .map(|c| (u16::from_le_bytes([c[0], c[1]]), c))
+            (req.payload.as_chunks::<2>().0.iter())
+                .map(|c| (u16::from_le_bytes(*c), c.as_slice()))
                 .collect(),
         ),
         cmd::WRITE | cmd::WRITE_UNDIVIDED | cmd::WRITE_NO_RSP => {

@@ -240,7 +240,9 @@ pub fn decode(data: &[u8]) -> Option<Philips2Data> {
 /// `Buffer.from(hex, "hex")`: pairs of hex digits up to the first invalid one.
 pub fn hex_bytes(hex: &str) -> Vec<u8> {
     hex.as_bytes()
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map_while(|p| u8::from_str_radix(std::str::from_utf8(p).ok()?, 16).ok())
         .collect()
 }

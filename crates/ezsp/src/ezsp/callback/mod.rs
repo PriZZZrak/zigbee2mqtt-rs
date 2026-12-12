@@ -396,7 +396,7 @@ mod tests {
             panic!("expected a message-sent report, got {decoded:?}");
         };
         assert_eq!((message_tag, status), (1, SlStatus::OK));
-        assert!(payload.is_empty());
+        assert_eq!(payload, [] as [u8; 0]);
     }
 
     #[test]

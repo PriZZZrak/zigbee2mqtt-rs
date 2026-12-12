@@ -140,15 +140,14 @@ pub fn fz_curtain_options() -> FromZigbee {
                 p.set("hand_open", is(v, 0));
             } else if let Some(v) = msg.data.get("curtainReverse") {
                 p.set("reverse_direction", is(v, 1));
-            } else if let Some(v) = msg.data.get("curtainCalibrated") {
+            } else {
+                let v = msg.data.get("curtainCalibrated")?;
                 let calibrated = if is(v, 1) {
                     "calibrated"
                 } else {
                     "recalibrate"
                 };
                 p.set("limits_calibration", calibrated);
-            } else {
-                return None;
             }
             Some(p)
         }),

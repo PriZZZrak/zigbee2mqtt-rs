@@ -182,11 +182,10 @@ pub fn crc16_x25(data: &[u8]) -> u16 {
 /// (Zigbee document 13-0402-13, 10.1).
 pub fn aes128_mmo_hash(data: &[u8]) -> [u8; BLOCK] {
     let mut hash = [0u8; BLOCK];
-    let mut chunks = data.chunks_exact(BLOCK);
-    for block in chunks.by_ref() {
+    let (blocks, rest) = data.as_chunks::<BLOCK>();
+    for block in blocks {
         mmo_update(&mut hash, block);
     }
-    let rest = chunks.remainder();
     let mut temp = [0u8; BLOCK];
     temp[..rest.len()].copy_from_slice(rest);
     // a 1 bit, then zeros

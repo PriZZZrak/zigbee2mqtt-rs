@@ -525,7 +525,7 @@ mod tests {
     fn a_header_with_no_parameters_yields_an_empty_body_not_an_error() {
         // getEui64 and friends take none, so this is the normal case.
         let frame = parse(&[0x01, 0x00, 0x01, 0x26, 0x00], HeaderFormat::Extended).expect("parses");
-        assert!(frame.parameters.is_empty());
+        assert_eq!(frame.parameters, []);
         assert_eq!(frame.frame_id, FrameId::GET_EUI64);
     }
 

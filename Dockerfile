@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG RUST_VERSION=1.96
+ARG RUST_VERSION=1.100
 # where the binary comes from: `build` compiles it here (for the platform being built),
 # `prebuilt` takes the static binaries ci/build_all.sh cross-compiled, from the build context
 # `bin` (`bin/<arch>/zigbee2mqtt-rs`, e.g. `bin/arm64/zigbee2mqtt-rs`)

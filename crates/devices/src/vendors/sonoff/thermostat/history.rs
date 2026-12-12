@@ -132,7 +132,9 @@ fn on_response(panel: Panel, reads: &mut HistoryReads, payload: &[u8]) -> Option
     }
     read.updated = now;
     let values = payload[VALUE_OFFSET..]
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|b| match i16::from_le_bytes([b[0], b[1]]) {
             -1 => f64::NAN,
             raw => f64::from(raw) / 10.0,

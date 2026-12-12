@@ -329,7 +329,9 @@ pub fn base64_decode(s: &str) -> Vec<u8> {
 pub fn hex_decode(s: &str) -> Vec<u8> {
     let digit = |c: u8| char::from(c).to_digit(16);
     s.as_bytes()
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map_while(|pair| Some(digit(pair[0])? << 4 | digit(pair[1])?))
         .map(|b| u8::try_from(b).expect("two hex digits"))
         .collect()

@@ -452,8 +452,8 @@ mod tests {
         // The NCP cancels partial output when it resets, which is normal and
         // must not be reported as corruption.
         let mut decoder = Decoder::new();
-        assert!(decoder.feed(&[0x25, 0xaa, 0xbb]).is_empty());
-        assert!(decoder.feed(&[CANCEL]).is_empty());
+        assert_eq!(decoder.feed(&[0x25, 0xaa, 0xbb]), [] as [Decoded; 0]);
+        assert_eq!(decoder.feed(&[CANCEL]), [] as [Decoded; 0]);
 
         let frame = AshFrame::Rst;
         let bytes = encode(&frame).expect("encodes");
@@ -466,7 +466,7 @@ mod tests {
         // be read as the head of the next frame.
         let mut decoder = Decoder::new();
         decoder.feed(&[0x25, 0xaa]);
-        assert!(decoder.feed(&[SUBSTITUTE, 0xbb, 0xcc]).is_empty());
+        assert_eq!(decoder.feed(&[SUBSTITUTE, 0xbb, 0xcc]), [] as [Decoded; 0]);
         let frames = decoder.feed(&[FLAG]);
         assert_eq!(frames, vec![Decoded::Rejected(AshError::Substituted)]);
 
@@ -505,7 +505,7 @@ mod tests {
     fn repeated_delimiters_produce_nothing_rather_than_errors() {
         // The NCP delimits with flags; a gap between two is not a frame.
         let mut decoder = Decoder::new();
-        assert!(decoder.feed(&[FLAG, FLAG, FLAG]).is_empty());
+        assert_eq!(decoder.feed(&[FLAG, FLAG, FLAG]), [] as [Decoded; 0]);
     }
 
     #[test]
@@ -555,7 +555,7 @@ mod tests {
 
         let mut decoder = Decoder::new();
         let (head, tail) = bytes.split_at(escape_at + 1);
-        assert!(decoder.feed(head).is_empty());
+        assert_eq!(decoder.feed(head), [] as [Decoded; 0]);
         assert_eq!(decoder.feed(tail), vec![Decoded::Frame(frame)]);
     }
 }

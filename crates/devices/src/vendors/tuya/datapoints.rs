@@ -75,7 +75,7 @@ static SEQ: AtomicU16 = AtomicU16::new(0);
 
 /// herdsman's sequence number of datapoint commands sent without one.
 fn next_seq() -> u16 {
-    SEQ.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |s| {
+    SEQ.try_update(Ordering::Relaxed, Ordering::Relaxed, |s| {
         Some((s + 1) % 0xffff)
     })
     .unwrap_or_default()

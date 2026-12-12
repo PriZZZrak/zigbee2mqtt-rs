@@ -294,10 +294,7 @@ fn schedule_to_raw(key: &str, input: Option<&Json>, number: usize) -> Result<Vec
         };
         let (hour, minute) = (int(), int());
         let temperature = js::parse_float(&json!(temperature));
-        #[expect(
-            clippy::manual_range_contains,
-            reason = "NaN passes these comparisons, as in herdsman; `contains` would reject it"
-        )]
+        // not a range `contains`: NaN passes these comparisons, as in herdsman; `contains` would reject it
         let invalid = hour < 0.0
             || hour >= 24.0
             || minute < 0.0

@@ -237,10 +237,7 @@ fn schedule_payload(value: &Json) -> Result<Vec<u8>> {
         let temp = parts
             .next()
             .map_or(f64::NAN, |s| js::parse_float(&json!(s)));
-        #[expect(
-            clippy::manual_range_contains,
-            reason = "NaN passes the comparisons, as in herdsman"
-        )]
+        // not a range `contains`: NaN passes the comparisons, as in herdsman
         if h < 0.0 || h >= 24.0 || m < 0.0 || m >= 60.0 || temp < 5.0 || temp > 60.0 {
             bail!("Invalid hour, minute or temperature of: {period}");
         }

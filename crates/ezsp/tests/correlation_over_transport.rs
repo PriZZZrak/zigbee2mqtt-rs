@@ -190,7 +190,7 @@ async fn poll_returns_empty_at_the_deadline_rather_than_failing() {
     ncp.command(GetEui64).await.expect("getEui64");
 
     let callbacks = ncp.poll(Duration::from_millis(50)).await.expect("polls");
-    assert!(callbacks.is_empty());
+    assert_eq!(callbacks, [] as [Callback; 0]);
 }
 
 #[tokio::test]
