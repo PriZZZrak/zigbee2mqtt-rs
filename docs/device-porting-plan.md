@@ -490,7 +490,7 @@ building block from phase B wait for it.
    * Every port ends with `rhaiport compare` printing `identical`. If something is left out, mark the
      device 🟡 with a note in `docs/devices.md`; never drop a feature silently.
 5. Finish:
-   * Run `validate-converters` on `devices`, then `cargo test --workspace`, `cargo fmt --check`
+   * Run `zigbee2mqtt-rs --validate` on `crates/devices/definitions`, then `cargo test --workspace`, `cargo fmt --check`
      and `cargo clippy --workspace --all-targets`.
    * Add the new models to `docs/verified.yaml`, regenerate the device table, and update
      README.md's device count.

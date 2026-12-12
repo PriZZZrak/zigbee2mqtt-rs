@@ -3,7 +3,7 @@
 Each model goes through the same steps as a hand port:
 
 1. emit translates it into OUT/<brand>/ (skipped with the reason when something isn't translatable);
-2. validate-converters loads every emitted script (failures are reported and dropped);
+2. `zigbee2mqtt-rs --validate` loads every emitted script (failures are reported and dropped);
 3. cmp diffs it against herdsman-converters.
 
 --apply copies the scripts that compare identical to crates/devices/definitions/<brand>/ (never overwriting a
@@ -42,9 +42,9 @@ def scratch(out: Path) -> None:
 
 
 def validate(out: Path) -> dict[str, list[str]]:
-    """validate-converters over `out`: {failed script: errors}."""
+    """`zigbee2mqtt-rs --validate` over `out`: {failed script: errors}."""
     r = subprocess.run(
-        ["cargo", "run", "-q", "--bin", "validate-converters", "--", str(out)], cwd=ROOT, capture_output=True, text=True
+        ["cargo", "run", "-q", "--bin", "zigbee2mqtt-rs", "--", "--validate", str(out)], cwd=ROOT, capture_output=True, text=True
     )
     invalid: dict[str, list[str]] = {}
     current = None

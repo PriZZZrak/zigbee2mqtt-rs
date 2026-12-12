@@ -24,7 +24,7 @@
 pub mod failure;
 pub mod runtime;
 
-/// Validating device definition scripts (the `validate-converters` binary).
+/// Validating device definition scripts (`zigbee2mqtt-rs --validate`).
 pub use devices::validate;
 
 /// The definition payload of devices (the `print-definition` binary).

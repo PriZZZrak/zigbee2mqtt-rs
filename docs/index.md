@@ -45,4 +45,4 @@ only the scripts of paired devices are compiled at startup, mostly into native R
 | ------------ | ----------- | -------------- | ------------ |
 | Memory usage | 130 MB      | 5 MB           | 26x less     |
 | Files        | 7 361       | 1              | 7 361x fewer |
-| Size         | 80 MB       | 15 MB          | 5x smaller   |
+| Size         | 80 MB       | 35 MB          | 2x smaller   |

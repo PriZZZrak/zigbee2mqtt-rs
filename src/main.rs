@@ -1,5 +1,7 @@
 //! zigbee2mqtt-rs binary: command line parsing, then [`zigbee2mqtt_rs::runtime::run`].
 
+use std::path::PathBuf;
+
 use anyhow::{Context, Result, bail};
 use app::config::ConfigError;
 use zigbee2mqtt_rs::runtime::{self, Options};
@@ -12,6 +14,7 @@ fn print_help() {
 const HELP: &str = "\
 Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--assets DIR]
                       [--no-adapter]
+       zigbee2mqtt-rs --validate [PATH] [--data DIR] [--external-devices DIR]
 
   --data DIR      directory with configuration.yaml, database.db, state-v2.json
                   (default: data; $ZIGBEE2MQTT_DATA overrides both)
@@ -23,17 +26,32 @@ Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--a
                   https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices
   --assets DIR    the web UI (DIR/frontend) and settings schema fetched by scripts/fetch-assets.sh
                   (default: assets next to the executable, else assets in the working directory)
-  --no-adapter    run without a coordinator (API / frontend only)";
+  --no-adapter    run without a coordinator (API / frontend only)
+  --validate [PATH]
+                  check *.rhai definitions without starting the server and exit (1 when one
+                  fails); PATH is a script or a directory checked recursively (default: the
+                  directory of your own definitions, see --external-devices)";
 
-/// The options of the command line `args` (without the program name). The data directory is
+/// What the command line asks for.
+#[derive(Debug)]
+enum Command {
+    /// Start the server.
+    Run(Options),
+    /// `--validate`: check the definitions at this path, then exit.
+    Validate(PathBuf),
+}
+
+/// The command line `args` (without the program name). The data directory is
 /// `data_env` (zigbee2mqtt's `ZIGBEE2MQTT_DATA`, ignored when empty), else `--data`, else `data`:
 /// the variable overrides the flag, so it also works with the Docker image's `--data /app/data`.
 fn parse_args(
     args: impl IntoIterator<Item = String>,
     data_env: Option<std::ffi::OsString>,
-) -> Result<Options> {
+) -> Result<Command> {
     let mut options = Options::default();
-    let mut it = args.into_iter();
+    // `--validate` and its optional path (the next argument unless it is an option)
+    let mut validate: Option<Option<PathBuf>> = None;
+    let mut it = args.into_iter().peekable();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--data" => options.data = it.next().context("--data needs a directory")?.into(),
@@ -49,6 +67,9 @@ fn parse_args(
             }
             "--assets" => options.assets = it.next().context("--assets needs a directory")?.into(),
             "--no-adapter" => options.no_adapter = true,
+            "--validate" => {
+                validate = Some(it.next_if(|a| !a.starts_with('-')).map(Into::into));
+            }
             "-h" | "--help" => {
                 print_help();
                 std::process::exit(0);
@@ -59,17 +80,23 @@ fn parse_args(
     if let Some(dir) = data_env.filter(|d| !d.is_empty()) {
         options.data = dir.into();
     }
-    Ok(options)
+    Ok(match validate {
+        Some(path) => Command::Validate(path.unwrap_or_else(|| options.external_dir())),
+        None => Command::Run(options),
+    })
 }
 
 // single threaded: no thread switches or wakeups between workers, and musl's global malloc
 // lock stays uncontended (blocking file writes go to the blocking pool)
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
-    let options = parse_args(
+    let options = match parse_args(
         std::env::args().skip(1),
         std::env::var_os("ZIGBEE2MQTT_DATA"),
-    )?;
+    )? {
+        Command::Run(options) => options,
+        Command::Validate(path) => validate(&path),
+    };
     let result = runtime::run(options).await;
     if let Err(e) = &result
         && let Some(ConfigError::Invalid(errors)) = e.downcast_ref::<ConfigError>()
@@ -78,6 +105,24 @@ async fn main() -> Result<()> {
         std::process::exit(1);
     }
     result
+}
+
+/// `--validate`: a line per script on stdout, then exits with 0 when all load, 1 when one
+/// fails, 2 when the path can't be read. Nothing else runs yet, so the blocking work is fine.
+#[expect(
+    clippy::print_stderr,
+    reason = "a command line tool's error, before any logger runs"
+)]
+fn validate(path: &std::path::Path) -> ! {
+    let code = match zigbee2mqtt_rs::validate::run(path, &mut std::io::stdout().lock()) {
+        Ok(true) => 0,
+        Ok(false) => 1,
+        Err(e) => {
+            eprintln!("error: {e:#}");
+            2
+        }
+    };
+    std::process::exit(code)
 }
 
 /// zigbee2mqtt lists invalid settings on stderr (`console.error`), its logger may not run yet.
@@ -95,9 +140,20 @@ mod tests {
 
     use super::*;
 
-    fn data(args: &[&str], env: Option<&str>) -> std::path::PathBuf {
+    fn parse(args: &[&str], env: Option<&str>) -> Command {
         let args = args.iter().map(ToString::to_string);
-        parse_args(args, env.map(Into::into)).unwrap().data
+        parse_args(args, env.map(Into::into)).unwrap()
+    }
+
+    fn options(args: &[&str], env: Option<&str>) -> Options {
+        match parse(args, env) {
+            Command::Run(options) => options,
+            other => panic!("not a run: {other:?}"),
+        }
+    }
+
+    fn data(args: &[&str], env: Option<&str>) -> PathBuf {
+        options(args, env).data
     }
 
     /// `ZIGBEE2MQTT_DATA` when set (and not empty, zigbee2mqtt `data.ts`), even over `--data`.
@@ -120,12 +176,7 @@ mod tests {
     /// Own definitions: `--external-devices`, else zigbee2mqtt's `<data>/external_converters`.
     #[test]
     fn external_definitions_directory() {
-        let external = |args: &[&str], env: Option<&str>| {
-            let args = args.iter().map(ToString::to_string);
-            parse_args(args, env.map(Into::into))
-                .unwrap()
-                .external_dir()
-        };
+        let external = |args: &[&str], env: Option<&str>| options(args, env).external_dir();
         assert_eq!(external(&[], None), Path::new("data/external_converters"));
         assert_eq!(
             external(&[], Some("/var/z2m")),
@@ -134,6 +185,35 @@ mod tests {
         assert_eq!(
             external(&["--external-devices", "/app/data/external"], None),
             Path::new("/app/data/external")
+        );
+    }
+
+    /// `--validate` checks PATH, else the directory the server loads own definitions from.
+    #[test]
+    fn validate_path() {
+        let validate = |args: &[&str], env: Option<&str>| match parse(args, env) {
+            Command::Validate(path) => path,
+            other => panic!("not a validation: {other:?}"),
+        };
+        assert_eq!(
+            validate(&["--validate"], None),
+            Path::new("data/external_converters")
+        );
+        assert_eq!(
+            validate(&["--validate", "my.rhai"], None),
+            Path::new("my.rhai")
+        );
+        assert_eq!(
+            validate(&["--validate", "--data", "/app/data"], None),
+            Path::new("/app/data/external_converters")
+        );
+        assert_eq!(
+            validate(&["--data", "/app/data", "--validate"], Some("/var/z2m")),
+            Path::new("/var/z2m/external_converters")
+        );
+        assert_eq!(
+            validate(&["--validate", "--external-devices", "/x"], None),
+            Path::new("/x")
         );
     }
 }

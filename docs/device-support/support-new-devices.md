@@ -366,21 +366,23 @@ More converters are in section 4 of `rhai-api.md`.
 
 ## 5. Check it
 
-The `validate-converters` tool compiles and checks scripts without starting the server. The
-Docker image includes it as `/app/validate-converters`:
+`zigbee2mqtt-rs --validate` compiles and checks your scripts without starting the server, then
+exits (with 1 when one fails). It reads the same directory the server loads them from, or the
+script or directory you name after it (`--validate my_plug.rhai`). In Docker, run it in the
+running container:
 
 ```sh
-docker exec zigbee2mqtt-rs /app/validate-converters /app/data/external_converters
+docker exec zigbee2mqtt-rs /app/zigbee2mqtt-rs --validate
 ```
 
 From a source checkout:
 
 ```sh
-cargo run --release --bin validate-converters -- data/external_converters
+cargo run --release -- --validate --data data
 ```
 
 ```
-ok   data/external_converters/my_plug.rhai [SP-120]
+ok   /app/data/external_converters/my_plug.rhai [SP-120]
 
 1 file(s), 1 definition(s), 0 failed
 ```

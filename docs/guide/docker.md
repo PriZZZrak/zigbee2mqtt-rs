@@ -1,7 +1,7 @@
 # Docker
 
-Statically linked (musl, static-pie) binary with the bundled device definitions in a `scratch` image (~15 MB:
-binary, web UI, time zones), plus the `validate-converters` tool.
+Statically linked (musl, static-pie) binary with the bundled device definitions in a `scratch` image (~35 MB:
+binary, web UI, time zones).
 
 ## Published image
 
@@ -49,7 +49,7 @@ Then run it as above, with `zigbee2mqtt-rs` as the image.
   state, coordinator backup and the definition index are written there.
 * The web UI is served from `/app/assets/frontend` without setting `frontend.package_dir`.
 * Own definitions: put `*.rhai` files into `./data/external_converters` (the directory is optional). See [Support new devices](../device-support/support-new-devices.md).
-  Check them without restarting: `docker exec zigbee2mqtt-rs /app/validate-converters /app/data/external_converters`.
+  Check them without restarting: `docker exec zigbee2mqtt-rs /app/zigbee2mqtt-rs --validate`.
 * The process runs as root (like the zigbee2mqtt image); with `--user` add `--group-add` for the serial device's
   group. `docker stop` (SIGTERM) shuts down cleanly (coordinator backup, state saved, `bridge/state` offline).
   A restart from the frontend (`bridge/request/restart`) shuts down the same way and starts the program again in

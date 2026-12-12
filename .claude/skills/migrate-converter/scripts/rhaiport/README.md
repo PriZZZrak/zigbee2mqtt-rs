@@ -3,7 +3,7 @@
 Translates herdsman's definitions (any vendor) to the Rhai scripts in `crates/devices/definitions/`, in bulk. It
 translates only what it knows: the extends, converters, configure statements and meta it has a
 mapping for. Anything else raises `Unsupported` with the construct's name, and that definition is
-left for a hand port. Every written script still goes through validate-converters and `compare`:
+left for a hand port. Every written script still goes through `zigbee2mqtt-rs --validate` and `compare`:
 the translator saves typing, it doesn't prove anything.
 
 Python 3.11 or later, standard library only. Run it from the repository root:
@@ -24,7 +24,7 @@ rp --help
 | `rp emit MODEL...` / `--models-file F` / `--kind light [--dp]` | Translates definitions and writes `crates/devices/definitions/<brand>/<model>.rhai` (`--out DIR` or `$RHAIPORT_OUT`: flat into a scratch directory). Prints `{"ok": [...], "skipped": [[model, reason], ...]}`. It overwrites the scripts it writes. |
 | `rp compare MODEL [--model-id ID] [--manufacturer M] [--app-version N] [--sw-build-id ID] [--dummy] [--exposes-only] [--dir D]` | Diffs a script with herdsman (model / vendor / description / ota / exposes / options, as in `bridge/devices`). Exit code 0 means identical. SKILL.md step 4. |
 | `rp cmp MODEL... [--dir D]` | `compare` for each model, for a device that tells it apart: a fingerprint that is no white label's and not claimed by a script outside `crates/devices/definitions/tuya/` (a white label's manufacturer would report a model difference). Exposes functions are also compared for every other device they match and the dummy device. Prints `MODEL: identical`, `MODEL: WL-ONLY` (only white labels' or endpoint fingerprints, nothing compare can stand for) or `== MODEL` and the diff. |
-| `rp batch MODELS_FILE --out DIR [--apply]` | emit into `DIR/<brand>/`, validate-converters there (failing scripts are dropped), `cmp`, and with `--apply` copy the identical scripts to `crates/devices/definitions/<brand>/` (never overwriting one). JSON report: `skipped`, `invalid`, `different`, `identical`, `uncompared`, `copied`, `exists`. |
+| `rp batch MODELS_FILE --out DIR [--apply]` | emit into `DIR/<brand>/`, `--validate` there (failing scripts are dropped), `cmp`, and with `--apply` copy the identical scripts to `crates/devices/definitions/<brand>/` (never overwriting one). JSON report: `skipped`, `invalid`, `different`, `identical`, `uncompared`, `copied`, `exists`. |
 | `rp regen --out DIR [--since REF] [--apply]` | Reruns an improved translator over the scripts it generated before (see below). |
 | `rp blockers > /tmp/blockers.json` | Every blocker of each definition not ported yet (`translate` stops at the first): each converter, extend, datapoint table, configure body and expose on its own. `{model: {file, vendor, kind, blockers}}`. |
 | `rp classify /tmp/blockers.json [--models B4 \| --json]` | Sorts the blockers into the batches of `docs/device-porting-plan.md` (tables `FAMILIES`, `GENERIC`, `VENDOR` in `commands/classify.py`; change them with the plan). |
@@ -143,7 +143,7 @@ Value converters are dumped by identity (`{"vc": "divideBy10"}`) or as factory c
 names `ValueConverter::named` and the generated `value_lookups.rs` know are read from the Rust
 sources. Device conditions in generated scripts use the singular Rhai keys (`manufacturer_name`,
 `app_version`, `sw_build_id`, `endpoint`, `input_cluster`, `all`, `any`, `not`); the loader
-rejects unknown keys, so a typo fails validate-converters instead of matching every device.
+rejects unknown keys, so a typo fails `--validate` instead of matching every device.
 
 ## Checks
 

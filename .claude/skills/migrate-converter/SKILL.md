@@ -150,7 +150,7 @@ First check that the script loads at all. It's quicker than `rhaiport compare`, 
 error with line and position:
 
 ```bash
-cargo run -q --bin validate-converters -- crates/devices/definitions/<brand>/<model>.rhai   # or a directory, recursively
+cargo run -q -- --validate crates/devices/definitions/<brand>/<model>.rhai   # or a directory, recursively
 ```
 
 It loads each script the way the server does. It fails a script when:
@@ -203,7 +203,7 @@ output.
 Then run:
 
 ```bash
-cargo run -q --bin validate-converters -- devices   # every script loads, no duplicate models
+cargo run -q -- --validate crates/devices/definitions   # every script loads, no duplicate models
 cargo test -p zigbee2mqtt-rs-devices --lib     # all definitions load, bundling test, your new test
 cargo fmt --check
 cargo clippy --all-targets   # must report 0 warnings
