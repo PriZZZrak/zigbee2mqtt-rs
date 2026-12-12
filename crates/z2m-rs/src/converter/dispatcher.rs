@@ -207,6 +207,11 @@ impl ConverterDispatcher {
         self.runtime.lock().unwrap().metrics()
     }
 
+    /// Benchmark/diagnostics hook: force a full QuickJS GC in the worker.
+    pub fn force_gc(&self) -> Result<(), String> {
+        self.runtime.lock().unwrap().run_gc()
+    }
+
     fn install_channels(self: &Arc<Self>) -> Result<(), String> {
         let (events, host_receiver) = {
             let runtime = self.runtime.lock().unwrap();
@@ -845,7 +850,7 @@ impl ConverterDispatcher {
             ToTarget::Group(_) => {
                 return Err(
                     "offline converter runtime does not execute group converters yet".to_owned(),
-                )
+                );
             }
         };
         let device = meta

@@ -12,8 +12,11 @@
 //!   --herdsman .upstream/zigbee2mqtt/node_modules/zigbee-herdsman
 //! ```
 
+use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -26,7 +29,9 @@ use zigbee_apiarist::controller::model::device::{Device as ZhDevice, InterviewSt
 use zigbee_apiarist::controller::model::entity::inject_database;
 use zigbee_converters::{ConvertData, ConvertMeta, ToMeta, ToTarget};
 
-use z2m_rs::converter::{ConverterDispatcher, DispatcherConfig, OfflineMockTransport};
+use z2m_rs::converter::{
+    ConverterDispatcher, DispatcherConfig, OfflineMockTransport, PreparedDefinition,
+};
 use zigbee_converters::{OnEventBaseData, OnEventEvent};
 
 struct Source {
@@ -47,6 +52,114 @@ fn arg(name: &str, fallback: &str) -> String {
         }
     }
     fallback.to_owned()
+}
+
+struct CountingAlloc;
+
+static ALLOC_LIVE: AtomicU64 = AtomicU64::new(0);
+static ALLOC_PEAK: AtomicU64 = AtomicU64::new(0);
+
+unsafe impl GlobalAlloc for CountingAlloc {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let pointer = unsafe { System.alloc(layout) };
+        if !pointer.is_null() {
+            let live = ALLOC_LIVE.fetch_add(layout.size() as u64, Ordering::Relaxed)
+                + layout.size() as u64;
+            ALLOC_PEAK.fetch_max(live, Ordering::Relaxed);
+        }
+        pointer
+    }
+
+    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
+        ALLOC_LIVE.fetch_sub(layout.size() as u64, Ordering::Relaxed);
+        unsafe { System.dealloc(pointer, layout) }
+    }
+
+    unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let next = unsafe { System.realloc(pointer, layout, new_size) };
+        if !next.is_null() {
+            if new_size >= layout.size() {
+                let delta = (new_size - layout.size()) as u64;
+                let live = ALLOC_LIVE.fetch_add(delta, Ordering::Relaxed) + delta;
+                ALLOC_PEAK.fetch_max(live, Ordering::Relaxed);
+            } else {
+                ALLOC_LIVE.fetch_sub((layout.size() - new_size) as u64, Ordering::Relaxed);
+            }
+        }
+        next
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: CountingAlloc = CountingAlloc;
+
+fn mem_sample(dispatcher: &ConverterDispatcher) -> Value {
+    let mut rss = 0u64;
+    let mut vm = 0u64;
+    let mut vm_peak = 0u64;
+    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+        for line in status.lines() {
+            let (key, value) = line.split_once(':').unwrap_or((line, ""));
+            let parsed = value
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse::<u64>().ok());
+            match key {
+                "VmRSS" => rss = parsed.unwrap_or(0),
+                "VmSize" => vm = parsed.unwrap_or(0),
+                "VmPeak" => vm_peak = parsed.unwrap_or(0),
+                _ => {}
+            }
+        }
+    }
+    let mut anon = 0u64;
+    let mut dirty = 0u64;
+    if let Ok(rollup) = std::fs::read_to_string("/proc/self/smaps_rollup") {
+        for line in rollup.lines() {
+            let (key, value) = line.split_once(':').unwrap_or((line, ""));
+            let parsed = value
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse::<u64>().ok());
+            match key {
+                "Anonymous" => anon = parsed.unwrap_or(0),
+                "Private_Dirty" => dirty = parsed.unwrap_or(0),
+                _ => {}
+            }
+        }
+    }
+    let snapshot = dispatcher.runtime_snapshot();
+    json!({
+        "rss_kb": rss,
+        "vm_kb": vm,
+        "vm_peak_kb": vm_peak,
+        "anonymous_kb": anon,
+        "private_dirty_kb": dirty,
+        "rust_alloc_live_bytes": ALLOC_LIVE.load(Ordering::Relaxed),
+        "rust_alloc_peak_bytes": ALLOC_PEAK.load(Ordering::Relaxed),
+        "js_heap_live_bytes": snapshot.as_ref().map(|s| s.heap_live_bytes),
+        "js_heap_peak_bytes": snapshot.as_ref().map(|s| s.heap_live_peak_bytes),
+        "gc_collections": snapshot.as_ref().map(|s| s.gc_collections),
+        "pending_jobs": snapshot.as_ref().map(|s| s.pending_jobs),
+        "running_jobs": snapshot.as_ref().map(|s| s.running_jobs),
+        "active_timers": snapshot.as_ref().map(|s| s.active_timers),
+        "submitted": snapshot.as_ref().map(|s| s.submitted),
+        "completed": snapshot.as_ref().map(|s| s.completed),
+        "failed": snapshot.as_ref().map(|s| s.failed),
+    })
+}
+
+fn write_mem_sample(
+    out: &mut Option<std::io::BufWriter<std::fs::File>>,
+    iteration: usize,
+    id: &str,
+    dispatcher: &ConverterDispatcher,
+) {
+    let Some(out) = out.as_mut() else { return };
+    let mut value = mem_sample(dispatcher);
+    value["iteration"] = json!(iteration);
+    value["id"] = json!(id);
+    let _ = writeln!(out, "{value}");
 }
 
 fn device_type(value: Option<&str>) -> DeviceType {
@@ -201,6 +314,14 @@ async fn main() {
     let fixture_path = PathBuf::from(arg("--fixture", ""));
     let out_path = arg("--out", "-");
     let trace = std::env::args().any(|arg| arg == "--trace");
+    let silent = std::env::args().any(|arg| arg == "--silent");
+    let reuse_devices = std::env::args().any(|arg| arg == "--reuse-devices");
+    let mem_only = std::env::args().any(|arg| arg == "--mem-only");
+    let repeat: usize = arg("--repeat", "1").parse().unwrap_or(1);
+    let mem_out = arg("--mem-out", "");
+    let mem_every: usize = arg("--mem-every", "1000").parse().unwrap_or(1000).max(1);
+    let heap_mb: usize = arg("--heap-mb", "32").parse().unwrap_or(32).max(1);
+    let gc_every: usize = arg("--gc-every", "0").parse().unwrap_or(0);
     let artifact = PathBuf::from(arg("--artifact", "target/converter-artifact"));
     let herdsman = PathBuf::from(arg(
         "--herdsman",
@@ -232,28 +353,33 @@ async fn main() {
     inject_database(Arc::new(Mutex::new(Database::open(work.join("probe.db")))));
     ZhDevice::reset_cache();
 
-    let transport = Arc::new(OfflineMockTransport::new());
+    let transport = Arc::new(if silent {
+        OfflineMockTransport::silent()
+    } else {
+        OfflineMockTransport::new()
+    });
     // Cross-job replay must mirror the production endpoint persistence:
     // saveClusterAttributeKeyValue writes into the Rust endpoint cluster map.
     let devices_for_persistence: Arc<Mutex<HashMap<String, Arc<ZhDevice>>>> =
         Arc::new(Mutex::new(HashMap::new()));
     transport.set_cluster_sink({
         let devices = Arc::clone(&devices_for_persistence);
-        Arc::new(move |ieee: &str, endpoint: u8, cluster: &str, list: &Value| {
-            if let Some(device) = devices.lock().unwrap().get(ieee) {
-                if let Some(endpoint) = device.get_endpoint(endpoint) {
-                    endpoint.save_cluster_attribute_key_value(
-                        Value::from(cluster),
-                        list.clone(),
-                    );
+        Arc::new(
+            move |ieee: &str, endpoint: u8, cluster: &str, list: &Value| {
+                if let Some(device) = devices.lock().unwrap().get(ieee) {
+                    if let Some(endpoint) = device.get_endpoint(endpoint) {
+                        endpoint
+                            .save_cluster_attribute_key_value(Value::from(cluster), list.clone());
+                    }
                 }
-            }
-        })
+            },
+        )
     });
     let database = work.join("database.db");
     std::fs::write(&database, b"").expect("empty database");
     let mut config = DispatcherConfig::new(&artifact, &herdsman);
     config.runtime.external_path = external.clone();
+    config.runtime.heap_limit_bytes = heap_mb.saturating_mul(1 << 20);
     config.runtime.job_timeout = Duration::from_secs(60);
     config.runtime.host_timeout = Duration::from_secs(10);
     let dispatcher = ConverterDispatcher::start_lazy(
@@ -277,9 +403,26 @@ async fn main() {
     .unwrap_or_else(|error| panic!("dispatcher: {error}"));
     let _ = read_database(&database);
 
+    let mut mem_writer = if mem_out.is_empty() {
+        None
+    } else {
+        Some(std::io::BufWriter::new(
+            std::fs::File::create(&mem_out).expect("memory output"),
+        ))
+    };
+    let mut reused: HashMap<String, (Arc<ZhDevice>, PreparedDefinition)> = HashMap::new();
     let mut results = Vec::new();
-    for (case_index, case) in cases.into_iter().enumerate() {
-        let id = case["id"].as_str().unwrap_or("case").to_owned();
+    let total_cases = cases.len().saturating_mul(repeat);
+    for (case_index, (pass, case)) in (0..repeat)
+        .flat_map(|pass| cases.iter().map(move |case| (pass, case)))
+        .enumerate()
+    {
+        let base_id = case["id"].as_str().unwrap_or("case");
+        let id = if repeat > 1 {
+            format!("{base_id}--{pass}")
+        } else {
+            base_id.to_owned()
+        };
         let kind = case["kind"].as_str().unwrap_or("fromZigbee").to_owned();
         if case["skip"].as_bool().unwrap_or(false) {
             results.push(json!({
@@ -291,36 +434,60 @@ async fn main() {
             }));
             continue;
         }
-        let (source, model, _file, _index) = definition_spec(&case);
-        // Each fixture case is an independent device population. A fresh
-        // database prevents a previous case from being re-loaded after the
-        // device cache is reset (Device::create rejects duplicate IEEEs).
-        inject_database(Arc::new(Mutex::new(Database::open(
-            work.join(format!("case-{case_index}.db")),
-        ))));
-        ZhDevice::reset_cache();
-        let device_spec = case["device"].clone();
-        let device = match create_device(&device_spec) {
-            Ok(device) => device,
-            Err(error) => {
-                results.push(json!({"id": id, "kind": kind, "error": error}));
-                continue;
-            }
+        if mem_only {
+            results.clear();
+        }
+        if gc_every > 0 && case_index > 0 && case_index % gc_every == 0 {
+            let _ = dispatcher.force_gc();
+        }
+        if case_index % mem_every == 0 {
+            write_mem_sample(&mut mem_writer, case_index, &id, &dispatcher);
+        }
+        let (source, model, _file, _index) = definition_spec(case);
+        let ieee_spec = case["device"]["ieeeAddr"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        let cached = if reuse_devices {
+            reused.get(&ieee_spec).cloned()
+        } else {
+            None
         };
-        devices_for_persistence
-            .lock()
-            .unwrap()
-            .insert(device.ieee_addr(), Arc::clone(&device));
-        let prepared = match dispatcher.pair_device(&device).await {
-            Ok(prepared) => prepared,
-            Err(error) => {
-                results.push(json!({"id": id, "kind": kind, "error": error}));
-                continue;
+        let (device, prepared) = if let Some(cached) = cached {
+            cached
+        } else {
+            // Each fixture case is an independent device population. A fresh
+            // database prevents a previous case from being re-loaded after the
+            // device cache is reset (Device::create rejects duplicate IEEEs).
+            inject_database(Arc::new(Mutex::new(Database::open(
+                work.join(format!("case-{case_index}.db")),
+            ))));
+            ZhDevice::reset_cache();
+            let device_spec = case["device"].clone();
+            let device = match create_device(&device_spec) {
+                Ok(device) => device,
+                Err(error) => {
+                    results.push(json!({"id": id, "kind": kind, "error": error}));
+                    continue;
+                }
+            };
+            devices_for_persistence
+                .lock()
+                .unwrap()
+                .insert(device.ieee_addr(), Arc::clone(&device));
+            let prepared = match dispatcher.pair_device(&device).await {
+                Ok(prepared) => prepared,
+                Err(error) => {
+                    results.push(json!({"id": id, "kind": kind, "error": error}));
+                    continue;
+                }
+            };
+            if reuse_devices {
+                reused.insert(ieee_spec.clone(), (Arc::clone(&device), prepared.clone()));
             }
+            (device, prepared)
         };
-        transport.set_interview_error(
-            case["hostErrors"]["interview"].as_str().map(str::to_owned),
-        );
+        transport.set_interview_error(case["hostErrors"]["interview"].as_str().map(str::to_owned));
         let calls_before = transport.calls().len();
         let ieee = device.ieee_addr();
         let endpoint_id = case["endpointId"].as_u64().unwrap_or(1) as u8;
@@ -518,7 +685,13 @@ async fn main() {
                     }
                 };
                 dispatcher
-                    .on_event(&source, &model, &prepared.locator, Arc::clone(&device), event)
+                    .on_event(
+                        &source,
+                        &model,
+                        &prepared.locator,
+                        Arc::clone(&device),
+                        event,
+                    )
                     .await
                     .map(|_| json!({"result": null}))
             }
@@ -581,6 +754,7 @@ async fn main() {
         }
     }
 
+    write_mem_sample(&mut mem_writer, total_cases, "final", &dispatcher);
     let output = json!({
         "format": "z2m-rs-differential-rust/1",
         "fixture": fixture_path.display().to_string(),
