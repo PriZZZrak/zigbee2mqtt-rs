@@ -13,18 +13,19 @@ current tree.
 - Production migration was executed on **2026-12-02**: Node.js packages and
   `/opt/zigbee2mqtt` were removed, and Routerich runs `zigbee2mqtt-rs` only.
   The earlier HIL-2 rollback to Node.js was superseded by this migration.
-- Production currently runs the locally built **`0.1.2-r1`** telemetry-free
-  package (commit `757171db`, installed 2026-12-12) for a 24 h memory test,
-  under the same 192 MiB address-space cap, 32 MiB JS heap and memory guard.
-  The public feed still carries `0.1.2~rc1-r1` and `0.1.1-r1`; `0.1.2-r1` is
-  not published.
+- Production currently runs the **`0.1.2~rc1-r1`** RC package (commit
+  `1be90845`). It was restored on 2026-12-12 20:46 after the telemetry-free
+  `0.1.2-r1` test failed: that build reached 139 MB VmSize / 117 MB RSS and
+  triggered a guard worker restart at 6 h. Telemetry is ruled out as the
+  cause of the native growth (MEM-002).
 - The telemetry-enabled RC self-rebooted on 2026-12-12 under 90+% system
-  memory after 14 guard-triggered worker restarts. The inherited native growth
-  is MEM-002; the telemetry-free build is the A/B test.
-- `0.1.1` (commit `876eac3`, package `0.1.1-r1`) and the RC package are the
-  rollback baselines.
-- `bridge/state=online`; the post-start telemetry-free baseline is about
-  79 MiB VmSize and 60 MiB RSS.
+  memory after 14 guard-triggered worker restarts. `0.1.1` (commit `876eac3`,
+  package `0.1.1-r1`) and the RC package are the rollback baselines.
+- The public feed still carries `0.1.2~rc1-r1` and `0.1.1-r1`; the final
+  `0.1.2-r1` is not published and is not a candidate until the native leak is
+  understood.
+- `bridge/state=online`; the post-rollback RC baseline is about 65 MiB VmSize
+  and 42 MiB RSS.
 
 ## Hardware acceptance
 

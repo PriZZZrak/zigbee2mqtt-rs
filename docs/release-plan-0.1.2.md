@@ -1,6 +1,6 @@
 # Release plan — 0.1.2 (upstream 2.14.4 parity)
 
-Status: **local telemetry-free 0.1.2-r1 installed for the 24 h test** (2026-12-12); not published. Target release: **0.1.2**.
+Status: **telemetry-free 0.1.2-r1 test failed; rolled back to RC** (2026-12-12); final not published. Target release: **0.1.2**.
 No production change is part of this plan until the deployment gate is
 explicitly authorized.
 
@@ -18,12 +18,12 @@ explicitly authorized.
   worker restarts. The shared native growth is tracked as
   [MEM-002](backlog.md#mem-002--native-vmsizerss-growth-pre-existing-open) and
   is not a 0.1.2 regression, but the RC cannot pass the 24 h gate.
-- With the RC gate aborted, archive all collected telemetry under `backups/`,
-  build `0.1.2-r1` **locally without publishing**, and install it on Routerich
-  for a second 24 h telemetry-free test. This isolates whether the inherited
-  MEM-002 native growth is related to the telemetry backend. Publication of the
-  final package/Release remains a separate decision after that test. The final
-  product runs without any telemetry.
+- The collected telemetry is archived under `backups/`. A telemetry-free
+  `0.1.2-r1` was built and installed locally without publishing to isolate
+  MEM-002. It reached 139 MB VmSize / 117 MB RSS and a guard restart at 6 h,
+  so telemetry is ruled out and the final package is not publishable. The
+  router was rolled back to the RC. The final product remains telemetry-free,
+  but publication requires the native leak to be understood first.
 - `-r1` is the OpenWrt package release (`PKG_RELEASE=1`). The RC **tag** is
   `v0.1.2-rc1`, but the package version uses the Debian `~` separator
   (`0.1.2~rc1-r1`): opkg sorts `0.1.2-rc1` *above* `0.1.2`, so the final
@@ -124,12 +124,14 @@ explicitly authorized.
   self-reboot. Save all telemetry to a backup folder, build `0.1.2-r1` locally
   (not in GitHub), and install it for an identical 24 h telemetry-free test.
   Do not tag/publish the final release until that test is reviewed.
-- **Local install done (2026-12-12 14:36 UTC+4):** `0.1.2-r1` ipk
-  `ce137a59…`, binary `0523696b…`, bridge commit `757171db`, telemetry markers
-  0. PID 13695, `online`, four devices; baseline 79.1 MB VmSize / 59.9 MB RSS.
-  Pre-install config/database/state and RC/0.1.1 rollback packages are under
-  `backups/20261212-final-local-test/`. External 2/6/12/24 h checks are
-  scheduled; no telemetry file growth.
+- **Local telemetry-free test failed (2026-12-12):** `0.1.2-r1` (ipk
+  `ce137a59…`, binary `0523696b…`, commit `757171db`) was installed at 14:36
+  with baseline 79.1/59.9 MB. It reached 114.1/93.3 MB at 2 h, 136.6/115.6 at
+  4 h and 139.0/117.4 MB with peak 152.5 MB at 6 h, where the first guard
+  worker restart fired. Telemetry is ruled out as the cause; the telemetry-free
+  build is worse than the RC at 6 h. Rolled back to `0.1.2~rc1-r1` at 20:46;
+  the final package is not publishable. Evidence:
+  `backups/20261212-final-local-test/`.
 - Next: archive the collected telemetry (already copied to
   `backups/20261212-rc1-telemetry/`); build and verify the local telemetry-free
   ipk; install it with RC/0.1.1 rollback; run the 24 h external-memory test.

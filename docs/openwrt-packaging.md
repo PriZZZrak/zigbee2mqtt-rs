@@ -12,9 +12,9 @@ version against [`packaging/windfront.version`](../packaging/windfront.version).
 R1 and subsequent converter tests were attended hardware sessions. The
 [HIL-2 report](hil-readiness.md#12-hil-2-result--2026-11-29) records the rollback
 to Node.js. The [production migration](migration-production.md) was executed on
-2026-12-02. Production currently runs the locally built telemetry-free
-`0.1.2-r1` package for a 24 h memory test after the telemetry-enabled RC
-self-rebooted under system memory pressure. The public feed still carries
+2026-12-02. Production currently runs the `0.1.2~rc1-r1` RC package after the
+telemetry-free `0.1.2-r1` test failed at 6 h (native growth, guard worker
+restart); telemetry is ruled out as the cause. The public feed still carries
 `0.1.2~rc1-r1` and `0.1.1-r1`; `0.1.2-r1` is not published. `0.1.2~rc1-r1` and
 `0.1.1-r1` remain rollback baselines. Do not install on an existing deployment
 without following the migration procedure, including verified backups and

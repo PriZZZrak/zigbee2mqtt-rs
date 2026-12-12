@@ -151,11 +151,14 @@ to materialization. `lazy_loader` 10/10, `lazy_dispatch` 4/4 and
   and run the 24 h external `/proc`/`bridge/health` test. Keep the RC and
   0.1.1 packages for rollback; do not publish the final package before the
   telemetry-free test.
-- **Next test (running):** the telemetry-free `0.1.2-r1` was installed on
-  2026-12-12 14:36 local (PID 13695, baseline 79.1/59.9 MB) and is under the
-  24 h external test. The same slope means the leak is outside
-  telemetry/diagnostics; a flat or lower curve means the diagnostics backend
-  contributed.
+- **Telemetry-free test result (2026-12-12):** the locally built `0.1.2-r1`
+  was installed at 14:36 (PID 13695, baseline 79.1/59.9 MB). It reached
+  114.1/93.3 MB at 2 h, 136.6/115.6 at 4 h, and 139.0/117.4 MB with peak
+  152.5 MB at 6 h, where the first guard worker restart fired (RSS 123,036 kB).
+  Telemetry is ruled out: the leak persists without the diagnostics backend
+  and is worse than the RC at 6 h (109.6/80.9). The final package is not
+  publishable; the router was rolled back to `0.1.2~rc1-r1` at 20:46. Evidence:
+  `backups/20261212-final-local-test/`.
 - **Investigation (after 0.1.2):** separate native allocator/QuickJS/MQTT
   retention from diagnostics buffering; compare the telemetry-free build and
   add a bounded native-growth watchdog only if the final build reproduces it.
