@@ -1,6 +1,6 @@
 # Release plan — 0.1.2 (upstream 2.14.4 parity)
 
-Status: **RC gate aborted by router self-reboot** (2026-12-12); local telemetry-free test next. Target release: **0.1.2**.
+Status: **local telemetry-free 0.1.2-r1 installed for the 24 h test** (2026-12-12); not published. Target release: **0.1.2**.
 No production change is part of this plan until the deployment gate is
 explicitly authorized.
 
@@ -124,6 +124,12 @@ explicitly authorized.
   self-reboot. Save all telemetry to a backup folder, build `0.1.2-r1` locally
   (not in GitHub), and install it for an identical 24 h telemetry-free test.
   Do not tag/publish the final release until that test is reviewed.
+- **Local install done (2026-12-12 14:36 UTC+4):** `0.1.2-r1` ipk
+  `ce137a59…`, binary `0523696b…`, bridge commit `757171db`, telemetry markers
+  0. PID 13695, `online`, four devices; baseline 79.1 MB VmSize / 59.9 MB RSS.
+  Pre-install config/database/state and RC/0.1.1 rollback packages are under
+  `backups/20261212-final-local-test/`. External 2/6/12/24 h checks are
+  scheduled; no telemetry file growth.
 - Next: archive the collected telemetry (already copied to
   `backups/20261212-rc1-telemetry/`); build and verify the local telemetry-free
   ipk; install it with RC/0.1.1 rollback; run the 24 h external-memory test.

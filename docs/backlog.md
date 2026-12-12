@@ -151,9 +151,11 @@ to materialization. `lazy_loader` 10/10, `lazy_dispatch` 4/4 and
   and run the 24 h external `/proc`/`bridge/health` test. Keep the RC and
   0.1.1 packages for rollback; do not publish the final package before the
   telemetry-free test.
-- **Next test:** the same slope on the telemetry-free build means the leak is
-  outside telemetry/diagnostics; a flat or lower curve means the diagnostics
-  backend contributed.
+- **Next test (running):** the telemetry-free `0.1.2-r1` was installed on
+  2026-12-12 14:36 local (PID 13695, baseline 79.1/59.9 MB) and is under the
+  24 h external test. The same slope means the leak is outside
+  telemetry/diagnostics; a flat or lower curve means the diagnostics backend
+  contributed.
 - **Investigation (after 0.1.2):** separate native allocator/QuickJS/MQTT
   retention from diagnostics buffering; compare the telemetry-free build and
   add a bounded native-growth watchdog only if the final build reproduces it.
