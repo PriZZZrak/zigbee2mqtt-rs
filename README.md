@@ -36,7 +36,8 @@ Replace the Docker image `koenkk/zigbee2mqtt` with
 * [Compatibility with zigbee2mqtt](https://founek2.github.io/zigbee2mqtt-rs/reference/compatibility)
   and the [MQTT / WebSocket API](https://founek2.github.io/zigbee2mqtt-rs/reference/api)
 
-The documentation is built from [`docs/`](./docs/) with VitePress: `cd docs && npm ci && npm run dev`.
+The documentation is built from [`docs/`](./docs/) with VitePress: `cd docs && npm ci && npm run dev`
+(`npm run devices` first for the device pages, which are generated from the definitions).
 
 ## License
 

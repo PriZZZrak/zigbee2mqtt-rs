@@ -100,7 +100,7 @@ Start read-only:
    zigbee-herdsman-converters on GitHub). Quirky firmware is often already reported there.
 5. Ask the user whether zigbee2mqtt showed the same behaviour. If it did, the cause is case 3
    above, not a zigbee2mqtt-rs bug. Fixing it is then a deliberate difference from zigbee2mqtt:
-   agree on it with the user, note it in the script's header, in `docs/devices.md` "Notes", and
+   agree on it with the user, note it in the script's header, in `docs/devices/notes/<page name>.md` (shown on the device's page), and
    in `docs/verified.yaml`.
 
 ## 3. Probe the device

@@ -10,6 +10,8 @@ const internal = [
   'matter-plan.md',
   'migration.md',
   'notes/**',
+  // hand-written notes of a device, shown on its page
+  'devices/notes/**',
 ]
 
 /** True when `file` (relative to docs/) is a page of the site. */
@@ -41,6 +43,8 @@ export default defineConfig({
   description: 'zigbee2mqtt in Rust: the same MQTT and WebSocket API in a single small binary',
   base: '/zigbee2mqtt-rs/',
   cleanUrls: true,
+  // the hash map of every page (4000+ device pages) in one cached file, not inlined in each page
+  metaChunk: true,
   srcExclude: internal,
   // the device list is one large page
   vite: { build: { chunkSizeWarningLimit: 2000 } },
@@ -67,7 +71,7 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'Devices', link: '/devices' },
+      { text: 'Devices', link: '/devices/' },
       { text: 'Reference', link: '/reference/compatibility' },
     ],
     sidebar: [
@@ -85,7 +89,7 @@ export default defineConfig({
       {
         text: 'Devices',
         items: [
-          { text: 'Supported devices', link: '/devices' },
+          { text: 'Supported devices', link: '/devices/' },
           { text: 'Support new devices', link: '/device-support/support-new-devices' },
           { text: 'Device script API', link: '/device-support/script-api' },
         ],

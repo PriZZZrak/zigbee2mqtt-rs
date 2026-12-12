@@ -35,7 +35,7 @@ cargo run --release -- --data data
   frontend shows them as external. A script that doesn't load is renamed to `<name>.rhai.invalid` and logged.
   The frontend's converter editor (Dev console) and `bridge/request/converter/save` / `remove` change them
   without a restart.
-  How to write one: [docs/support-new-devices.md](../device-support/support-new-devices.md).
+  How to write one: [Support new devices](../device-support/support-new-devices.md).
 * Logging: `advanced.log_level` or `RUST_LOG=zigbee2mqtt_rs=debug`. `bridge/logging` (MQTT and the web UI) carries
   the lines at `advanced.log_level` and above, debug lines only with `advanced.log_debug_to_mqtt_frontend: true`
   (read at start, like zigbee2mqtt).

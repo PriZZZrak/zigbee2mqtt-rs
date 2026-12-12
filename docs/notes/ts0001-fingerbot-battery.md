@@ -61,7 +61,7 @@ list DP 122.
 * `crates/devices/definitions/tuya/ts0001_fingerbot.rhai`: on firmware `1.3.3`, DP 105 is published and exposed as
   `battery_low` (`0` → `true`, `1` → `false`) instead of `battery` (hypothesis 3). Other firmware
   keeps herdsman's `battery`. This is a deliberate difference from zigbee2mqtt, noted in
-  `docs/devices.md`.
+  `docs/devices/notes/TS0001_fingerbot.md`.
 * DPs 108, 111, 117, 119, 121 and 122 are not mapped. They only show up in the debug log as
   `Datapoint N not defined for 'Some("_TZ3210_7vgttna6")' with value V`.
 

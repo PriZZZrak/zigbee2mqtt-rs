@@ -53,7 +53,7 @@ pub struct IndexEntry {
 }
 
 /// Vendor and description of an index entry, kept by registries loaded with details
-/// ([`super::Registry::load_dirs_with_details`], the device list in `docs/devices.md`).
+/// ([`super::Registry::load_dirs_with_details`], e.g. for tools listing the definitions).
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntryDetails {
     pub vendor: Box<str>,

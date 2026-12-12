@@ -5,6 +5,9 @@ binary, web UI, time zones).
 
 ## Published image
 
+`docker.io/founek2/zigbee2mqtt-rs` is a multi-arch image (`linux/amd64` and `linux/arm64`, e.g. a
+Raspberry Pi with a 64-bit OS): Docker pulls the right one.
+
 ```sh
 docker run -d --name zigbee2mqtt-rs --restart unless-stopped \
   --device /dev/serial/by-id/usb-ITEAD_SONOFF_Zigbee_3.0_USB_Dongle_Plus_V2_xxxxxxxx-if00-port0 \
@@ -35,7 +38,7 @@ The web UI and settings schema are fetched during the build (`scripts/fetch-asse
 
 ```sh
 docker build -t zigbee2mqtt-rs .
-# Raspberry Pi etc.: docker buildx build --platform linux/amd64,linux/arm64 -t zigbee2mqtt-rs .
+# both architectures: docker buildx build --platform linux/amd64,linux/arm64 -t zigbee2mqtt-rs .
 ```
 
 Then run it as above, with `zigbee2mqtt-rs` as the image.

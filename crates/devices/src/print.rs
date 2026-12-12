@@ -73,11 +73,15 @@ pub fn print_definitions(
     Ok(all)
 }
 
-/// `print-definition --docs`: regenerates the device table of `docs/devices.md` below `docs_dir`
-/// from the bundled definitions and `docs/verified.yaml`.
-pub fn write_devices_docs(docs_dir: &std::path::Path) -> Result<()> {
-    let registry = Registry::load_dirs_with_details(&[(Location::Bundled, Source::Native)], None)?;
-    let md = super::docs::generate(docs_dir, &registry)?;
-    std::fs::write(docs_dir.join("devices.md"), md)?;
-    Ok(())
+/// `print-definition --site <file>`: the supported devices of the documentation site
+/// (`devices.json`), from the bundled definitions and `docs/verified.yaml` below `docs_dir`.
+pub fn write_site_devices(docs_dir: &std::path::Path, out: &std::path::Path) -> Result<usize> {
+    let registry = Registry::load_dirs(&[(Location::Bundled, Source::Native)], None)?;
+    let curated = super::docs::read_curated(docs_dir)?;
+    let devices = super::docs::site_devices(&registry, &curated)?;
+    if let Some(parent) = out.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(out, serde_json::to_vec(&devices)?)?;
+    Ok(devices.len())
 }

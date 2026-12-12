@@ -164,7 +164,7 @@ attributes and sends commands. You can also publish to `zigbee2mqtt/<device>/set
 
 The result is logged as `Read result of ...`. Compare it with the device's documentation, its
 Zigbee2MQTT issue, or a similar device that is already supported (see
-[the device list](../devices.md)).
+[the device list](../devices/index.md)).
 
 ### Tuya datapoint devices
 

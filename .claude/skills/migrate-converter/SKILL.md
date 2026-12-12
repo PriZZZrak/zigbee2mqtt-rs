@@ -213,10 +213,10 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
 
 ## 5. Finish
 
-* Add the device to `docs/verified.yaml` (the hand-curated columns of the device table, by
-  model), then regenerate the table with `cargo run --bin print-definition -- --docs`. Never edit
-  the table in `docs/devices.md` by hand: vendor, model, link and description come from the
-  definitions, and `cargo test --workspace` fails when the table is stale.
+* Add the device to `docs/verified.yaml` (the hand-curated columns of the documentation site's
+  device list and pages, by model). Everything else on the site comes from the definitions
+  (`print-definition --site`, run by the docs CI); `cargo test --workspace` fails when a
+  definition has no entry in `verified.yaml`.
   ```yaml
   "SNZB-02LD": {date: 2026-11-27}                                # ✅, not verified on hardware
   "H1Z": {date: 2026-11-30, state: "🟡"}                         # something is left out
@@ -224,7 +224,7 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
   ```
   * `date`: today.
   * `state`: omit it (✅) when `rhaiport compare` prints `identical` and every converter is ported; `🟡`
-    when something is left out. Explain any 🟡 in the "Notes" section of `docs/devices.md`.
+    when something is left out. Explain any 🟡, and any deliberate difference from zigbee2mqtt, in `docs/devices/notes/<page name>.md` (shown on the device's page; the page name is the model with characters other than letters, digits, `-`, `_` and `.` replaced by `_`).
   * `verified`: omit it (`no`) unless the user tested it on hardware.
 
   Update the device count in README.md ("Quick start") and docs/index.md (the features) if it

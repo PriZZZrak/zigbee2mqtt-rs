@@ -1,14 +1,14 @@
 //! `print-definition [options] <model ID>...`: the `bridge/devices` definition payload matched
 //! for each model ID, as one JSON line each (used to compare scripts with herdsman-converters).
-//! `print-definition --docs` regenerates the device table of `docs/devices.md`.
+//! `print-definition --site <file>` writes the supported devices of the documentation site.
 
 use std::io::Write;
 use std::process::ExitCode;
 
-use zigbee2mqtt_rs::print_definition::{PrintOptions, print_definitions, write_devices_docs};
+use zigbee2mqtt_rs::print_definition::{PrintOptions, print_definitions, write_site_devices};
 
 const USAGE: &str = "Usage: print-definition [options] <model ID>...
-       print-definition --docs
+       print-definition --site <file>
 
 Prints {\"model_id\", \"definition\"} (or {\"model_id\", \"error\"}) per model ID, one JSON line each.
 
@@ -19,8 +19,9 @@ Options:
   --model MODEL         definition to use when no device matches (fingerprints with endpoints)
   --devices DIR         *.rhai definitions below DIR instead of the ones built into the binary
   --dummy               exposes for herdsman's dummy device (as in bridge/definitions)
-  --docs                regenerate the device table of docs/devices.md (run in the repository
-                        root) from the bundled definitions and docs/verified.yaml";
+  --site FILE           write the supported devices of the documentation site (devices.json)
+                        from the bundled definitions and docs/verified.yaml (run in the
+                        repository root)";
 
 fn parse(args: &[String]) -> Result<(PrintOptions, Vec<String>), String> {
     let mut options = PrintOptions::default();
@@ -55,9 +56,17 @@ fn main() -> ExitCode {
         let _ = writeln!(std::io::stdout(), "{USAGE}");
         return ExitCode::SUCCESS;
     }
-    if args.iter().any(|a| a == "--docs") {
-        return match write_devices_docs(std::path::Path::new("docs")) {
-            Ok(()) => ExitCode::SUCCESS,
+    if let Some(i) = args.iter().position(|a| a == "--site") {
+        let Some(out) = args.get(i + 1) else {
+            eprintln!("error: --site needs a file\n\n{USAGE}");
+            return ExitCode::from(2);
+        };
+        let docs = std::path::Path::new("docs");
+        return match write_site_devices(docs, std::path::Path::new(out)) {
+            Ok(n) => {
+                eprintln!("{n} devices written to {out}");
+                ExitCode::SUCCESS
+            }
             Err(e) => {
                 eprintln!("error: {e:#}");
                 ExitCode::FAILURE

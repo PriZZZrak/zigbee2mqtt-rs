@@ -1,7 +1,8 @@
-# Hand-curated columns of the device table in docs/devices.md, by model: the date of the port,
-# how it was verified (`no` when omitted) and its state (✅ when omitted, 🟡 when something is
-# left out). Vendor, model and description come from the definitions; regenerate the table with
-# `cargo run --bin print-definition -- --docs`.
+# Hand-curated columns of the supported devices on the documentation site, by model: the date of
+# the port, how it was verified (`no` when omitted) and its state (✅ when omitted, 🟡 when
+# something is left out). Everything else comes from the definitions:
+# `cargo run --release --bin print-definition -- --site docs/devices/devices.json` writes the
+# site's data. Every definition needs an entry here (a test checks it).
 "0140302": {date: 2026-11-30}
 "0190015": {date: 2026-11-30}
 "03981": {date: 2026-11-30}

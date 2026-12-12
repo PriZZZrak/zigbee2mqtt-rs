@@ -6,3 +6,4 @@ __pycache__/
 /docs/node_modules
 /docs/.vitepress/dist
 /docs/.vitepress/cache
+/docs/devices/devices.json

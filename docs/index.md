@@ -11,7 +11,7 @@ hero:
       link: /guide/getting-started
     - theme: alt
       text: Supported devices
-      link: /devices
+      link: /devices/
     - theme: alt
       text: GitHub
       link: https://github.com/founek2/zigbee2mqtt-rs
@@ -24,7 +24,7 @@ features:
     details: About 5 MB of memory instead of 130 MB. Runs next to Home Assistant on small hosts such as a Raspberry Pi Zero.
   - title: 4250 device definitions
     details: Ported 1:1 from zigbee-herdsman-converters to Rhai scripts, compiled only for the devices you pair.
-    link: /devices
+    link: /devices/
   - title: Your own devices
     details: Write a definition in Rhai, edit it in the web UI's Dev console and use it without a restart.
     link: /device-support/support-new-devices

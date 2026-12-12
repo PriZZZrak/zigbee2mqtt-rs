@@ -64,7 +64,7 @@ Not planned:
 
 ## Not verified / known gaps
 
-* Per device hardware verification and porting gaps: [docs/devices.md](../devices.md).
+* Per device hardware verification and porting gaps: [the device list](../devices/index.md) and each device's page.
 * Home Assistant: definitions cannot override discovery payloads (herdsman's `meta.overrideHaDiscoveryPayload`). Discovery output was
   compared with zigbee2mqtt 2.14.3's extension for all bundled devices (identical), not yet with a live Home
   Assistant.
