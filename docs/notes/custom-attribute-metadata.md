@@ -16,10 +16,10 @@ console reads it.
 
 `CustomAttribute` (`crates/protocol/src/zcl/clusters.rs`) now has `write`, `min` and `max`, and the Rhai
 `custom_cluster(..)` reads them (`#{ id, type, write: true, min: -32768 }`). But the
-`custom_cluster(..)` calls in the device scripts (425 in 287 files under `devices/`) were ported
+`custom_cluster(..)` calls in the device scripts (425 in 287 files under `crates/devices/definitions/`) were ported
 without them. So `bridge/definitions` leaves these keys out for those devices. Only the devices of
-the snapshot test are fixed: `devices/sonoff/snzb_02p.rhai`, and Lumi's `manuSpecificLumi`
-(`lumi::manu_specific_cluster()`, now also in `devices/aqara/sp_euc01.rhai` as in its
+the snapshot test are fixed: `crates/devices/definitions/sonoff/snzb_02p.rhai`, and Lumi's `manuSpecificLumi`
+(`lumi::manu_specific_cluster()`, now also in `crates/devices/definitions/aqara/sp_euc01.rhai` as in its
 definition).
 
 herdsman also has `default`, `length`, `minLen` and `maxLen` on some attributes, which

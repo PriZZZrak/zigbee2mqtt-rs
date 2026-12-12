@@ -1,11 +1,11 @@
 ---
 name: migrate-converter
-description: Port a zigbee-herdsman-converters (zigbee2mqtt) TypeScript device definition to a zigbee2mqtt-rs Rhai script in devices/, and check that its exposes / options are identical to zigbee2mqtt's. Use this whenever the user wants to add support for a Zigbee device to zigbee2mqtt-rs, port, migrate or convert a converter / definition from herdsman-converters, names a device model or zigbee2mqtt.io device page to support, or asks why a device shows as unsupported, even if they don't say "Rhai" or "converter".
+description: Port a zigbee-herdsman-converters (zigbee2mqtt) TypeScript device definition to a zigbee2mqtt-rs Rhai script in crates/devices/definitions/, and check that its exposes / options are identical to zigbee2mqtt's. Use this whenever the user wants to add support for a Zigbee device to zigbee2mqtt-rs, port, migrate or convert a converter / definition from herdsman-converters, names a device model or zigbee2mqtt.io device page to support, or asks why a device shows as unsupported, even if they don't say "Rhai" or "converter".
 ---
 
 # Port a herdsman-converters definition to Rhai
 
-zigbee2mqtt-rs reimplements zigbee2mqtt. Every supported device is a Rhai script in `devices/`
+zigbee2mqtt-rs reimplements zigbee2mqtt. Every supported device is a Rhai script in `crates/devices/definitions/`
 that mirrors its zigbee-herdsman-converters definition. The frontend, Home Assistant discovery and
 MQTT clients consume the definition's exposes and states. A port is correct when the device
 behaves exactly as under zigbee2mqtt. Concretely, three things must hold:
@@ -53,31 +53,31 @@ value transforms, rounding, lookups, option handling.
 
 ## 2. Check the device isn't already there
 
-`grep -rln '<modelID or model>' devices/` (look in the brand's folder first). A definition can already match through a
+`grep -rln '<modelID or model>' crates/devices/definitions/` (look in the brand's folder first). A definition can already match through a
 fingerprint or a white label. Extending an existing script, or adding a `white_label` entry,
 beats a near-duplicate.
 
-## 3. Write `devices/<brand>/<model>.rhai`
+## 3. Write `crates/devices/definitions/<brand>/<model>.rhai`
 
 There is one folder per brand and one file per device. Both names are lower case, with
-characters other than letters and digits replaced by `_`: `devices/sonoff/snzb_02ld.rhai`,
-`devices/aqara/mccgq11lm.rhai`, `devices/tuya/ts0205_smoke_2.rhai`. A brand folder drops accents
+characters other than letters and digits replaced by `_`: `crates/devices/definitions/sonoff/snzb_02ld.rhai`,
+`crates/devices/definitions/aqara/mccgq11lm.rhai`, `crates/devices/definitions/tuya/ts0205_smoke_2.rhai`. A brand folder drops accents
 and has no repeated or trailing `_` (`Nobé` → `nobe`, `SMaBiT (Bitron Video)` →
 `smabit_bitron_video`).
 
 * The brand folder is the definition's `vendor` (`SONOFF` → `sonoff`, `Aqara` → `aqara`).
-  Vendors spelled differently across herdsman definitions share one folder: run `ls devices/`
+  Vendors spelled differently across herdsman definitions share one folder: run `ls crates/devices/definitions/`
   and use the existing folder of the brand rather than creating a second one. Known aliases:
   `Aurora` → `aurora_lighting`, `ROBB smarrt` → `robb`, `Third Reality, Inc` → `third_reality`.
   Create a folder only for a brand that has none.
 * A white label ported as its own script goes under the white label's vendor
-  (`devices/lidl/hg08007.rhai`).
+  (`crates/devices/definitions/lidl/hg08007.rhai`).
 * Code shared by several scripts of a brand (a `fzLocal` / `tzLocal` converter more than one
-  definition uses) goes into a base module, `devices/<brand>/base/<name>.rhai`, imported with
+  definition uses) goes into a base module, `crates/devices/definitions/<brand>/base/<name>.rhai`, imported with
   `import "<name>";` (`references/rhai-api.md`, "Shared code of a vendor"). Look in the brand's
   `base/` folder before writing a local converter.
 
-`build.rs` bundles every script below `devices/` into the binary, so nothing needs registering.
+`build.rs` bundles every script below `crates/devices/definitions/` into the binary, so nothing needs registering.
 
 Start with a header comment naming the herdsman source and anything notable. Look at two or three
 existing scripts first and keep the same style:
@@ -97,7 +97,7 @@ already match herdsman, and are tested.
 * Everything else → script converters (`#{ cluster, types, convert: |msg, meta| ... }` and
   `#{ key, convert_set, convert_get }`). Port the logic faithfully, including herdsman quirks and
   comments explaining them, and only the branches this device can hit. Keep data in plain
-  functions (see `devices/giex/qt06_2.rhai` for Tuya datapoints, `devices/aqara/sp_euc01.rhai`
+  functions (see `crates/devices/definitions/giex/qt06_2.rhai` for Tuya datapoints, `crates/devices/definitions/aqara/sp_euc01.rhai`
   for Lumi attributes).
 * `configure` → `zcl::bind/report/read/write` actions in the same order, with herdsman's
   reporting values (from `lib/reporting.ts` for `reporting.*` helpers).
@@ -121,7 +121,7 @@ ports broke:
 * Functions under ~80 lines, files under ~500 lines; every `#[expect]` has a `reason`.
 
 **What is left to port:** `scripts/js/coverage.js` (needs the same `NODE_PATH`) counts the
-definitions that have a script in `devices/` (matched by model) and lists the vendor files with the
+definitions that have a script in `crates/devices/definitions/` (matched by model) and lists the vendor files with the
 biggest gaps; `--vendor <file>` lists one file's missing definitions with their zigbee models,
 `--missing` / `--json` all of them. Use it to update the device count in README.md. What to port
 next, in which batch and what each batch must build first, is planned in
@@ -131,7 +131,7 @@ next, in which batch and what each batch must build first, is planned in
 `rp emit` (the `scripts/rhaiport` package) translates the ones built from known extends /
 converters / configure statements to Rhai, skipping (with the reason) what it can't translate.
 `rp batch` runs the whole pipeline over a list of models (e.g. `coverage.js --missing`): emit,
-validate, compare, and copy only the `identical` scripts into `devices/`. Read
+validate, compare, and copy only the `identical` scripts into `crates/devices/definitions/`. Read
 `scripts/rhaiport/README.md` before a batch. When a missing building block blocks many
 definitions, add it natively (a typed vendor extend, not shared Rhai code) plus its mapping in
 rhaiport, then rerun the batch. After rhaiport changes, `rp regen` regenerates the scripts it
@@ -142,7 +142,7 @@ review.
 [{..., fingerprint}]`), either add a `white_label` entry to the base definition's script (when
 that script exists), or write a script for the white label alone: its model / vendor /
 description, plus a fingerprint built from the base modelID and the white label's manufacturer
-names. `devices/lidl/hg08007.rhai` and `devices/nous/dz.rhai` are examples.
+names. `crates/devices/definitions/lidl/hg08007.rhai` and `crates/devices/definitions/nous/dz.rhai` are examples.
 
 ## 4. Verify against zigbee2mqtt
 
@@ -150,7 +150,7 @@ First check that the script loads at all. It's quicker than `rhaiport compare`, 
 error with line and position:
 
 ```bash
-cargo run -q --bin validate-converters -- devices/<brand>/<model>.rhai   # or a directory, recursively
+cargo run -q --bin validate-converters -- crates/devices/definitions/<brand>/<model>.rhai   # or a directory, recursively
 ```
 
 It loads each script the way the server does. It fails a script when:
@@ -176,7 +176,7 @@ Assistant would show differently. If a difference is intended (e.g. a newer herd
 deliberately kept), say so in the script's header comment and in your summary.
 
 `--model-id` / `--manufacturer` / `--app-version` / `--sw-build-id` pick the device to match when the defaults (first
-zigbee model / fingerprint) aren't the one you ported. `--dir <path>` compares a script outside `devices/`.
+zigbee model / fingerprint) aren't the one you ported. `--dir <path>` compares a script outside `crates/devices/definitions/`.
 Definitions with `exposes_are_dynamic` are compared for a device without endpoints (and without
 firmware unless `--sw-build-id` gives one to both sides); `--dummy` compares zigbee2mqtt's dummy
 device instead, and `--exposes-only` compares only exposes and options (another device of the
@@ -192,7 +192,7 @@ per model ID: the matched definition's `bridge/devices` payload, or an error.
 cargo run -q --bin print-definition -- <modelID>... [--manufacturer NAME] [--app-version N] [--sw-build-id ID] [--model MODEL] [--devices DIR] [--dummy]
 ```
 
-Matching exposes don't prove the converters right. Add a test to `devices/src/tests/<brand>.rs`
+Matching exposes don't prove the converters right. Add a test to `crates/devices/src/tests/<brand>.rs`
 (or `tests/<brand>/<area>.rs` for brands with a test directory, like `tests/sonoff/`) next to
 the existing device tests (`snzb02ld_custom_cluster_numeric_and_enum`, `qt06_2_tuya_datapoints`,
 `zbmini_on_with_timed_off`, ...). Feed `msg(cluster, type, data)` through `convert(...)` and assert

@@ -57,7 +57,7 @@ fn start_with_db(dir: &Path, port: u16, extra_config: &str, db: &str) -> Server 
             "--data",
             dir.to_str().unwrap(),
             "--devices",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/devices"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/crates/devices/definitions"),
             "--no-adapter",
         ])
         .stdout(Stdio::null())

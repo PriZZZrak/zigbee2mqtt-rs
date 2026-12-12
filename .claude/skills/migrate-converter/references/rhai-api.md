@@ -1,9 +1,9 @@
 # zigbee-herdsman-converters → Rhai mapping
 
-The source of truth for what exists is `devices/src/script/` (registrations: `modules/` for
+The source of truth for what exists is `crates/devices/src/script/` (registrations: `modules/` for
 `e::` / `fz::` / `tz::` / `zcl::` / vendor modules, `extend_fns/` for modern extends) and
-`devices/src/converters/`, `extends/`, `light/`, `vendors/`, `exposes.rs` (implementations). If
-something below disagrees with the code, the code wins. Grep `devices/` (`devices/<brand>/<device>.rhai`) for real examples.
+`crates/devices/src/converters/`, `extends/`, `light/`, `vendors/`, `exposes.rs` (implementations). If
+something below disagrees with the code, the code wins. Grep `crates/devices/definitions/` (`crates/devices/definitions/<brand>/<device>.rhai`) for real examples.
 
 ## Contents
 1. Definition keys
@@ -54,7 +54,7 @@ endpoints is a closure `endpoints: |device| ..` returning the map (or the `[[nam
 `device.getEndpoint(12)` → `device.get_endpoint(12)` (`()` when missing, so test `!= ()`),
 `device.endpoints.find((e) => e.inputClusters.includes(6))?.ID ?? 1` →
 `let on = device.endpoints.filter(|e| 6 in e.input_clusters); if on.is_empty() { 1 } else { on[0].id }`
-(`devices/gledopto/gl_c_007_2id.rhai`). Quote `"default"`: it is a reserved word in Rhai. It is
+(`crates/devices/definitions/gledopto/gl_c_007_2id.rhai`). Quote `"default"`: it is a reserved word in Rhai. It is
 called whenever a name is resolved, like herdsman's; a failing one is logged and names nothing.
 With endpoint names:
 
@@ -71,13 +71,13 @@ With endpoint names:
 * `tuya.fingerprint("TS0601", ["_TZE200_a", "_TZE200_b"])` → one fingerprint map per manufacturer name.
   `applicationVersion` → `app_version`. Herdsman matches only a definition's own fingerprints (not its
   white labels'), so a white label ported alone whose base matches on `applicationVersion` needs
-  those fingerprints with a higher `priority` than the competing definition (`devices/nous/a6z_polling.rhai`);
+  those fingerprints with a higher `priority` than the competing definition (`crates/devices/definitions/nous/a6z_polling.rhai`);
   `rhaiport compare --app-version N` compares such a device.
 * `tuya.whitelabel("Lidl", "HG08007", "desc", ["_TZ3210_x"])` / a `whiteLabel` entry with a fingerprint:
   either a `white_label` entry in the base definition's script, or (when only the white label is
   wanted) its own script whose `fingerprint` combines the base modelID with the white label's
   manufacturer names, and model / vendor / description of the white label (see
-  `devices/lidl/hg08007.rhai`, `devices/nous/dz.rhai`).
+  `crates/devices/definitions/lidl/hg08007.rhai`, `crates/devices/definitions/nous/dz.rhai`).
 * A `whiteLabel` entry without fingerprint only matters for documentation; it can be listed in
   `white_label` with the base fingerprint, or left out.
 * Unknown keys are ignored silently. Check spelling against this list.
@@ -108,7 +108,7 @@ With endpoint names:
 | `.withUnit/.withDescription/.withLabel/.withCategory/.withAccess/.withProperty/.withEndpoint/.withValueMin/.withValueMax/.withValueStep` | `.with_unit(...)` etc. (snake_case) |
 | `ea.STATE, SET, GET, STATE_SET, STATE_GET, ALL` | `access::STATE` ... |
 
-Presets missing from `e::` (check `expose_module()` in `devices/src/script/modules/expose.rs`) can be built with
+Presets missing from `e::` (check `expose_module()` in `crates/devices/src/script/modules/expose.rs`) can be built with
 `e::numeric/binary/enum_/text` + `with_*` so the JSON matches. Add a Rust preset only if it is
 needed often. Composite exposes can be built with `e::composite(...)`. Light / climate / cover exposes come from
 native extends only (e.g. `light(...)`).
@@ -135,7 +135,7 @@ herdsman always passes a device). `device.manufacturerName === ".."` →
 exposes`. `options` is the device's options. A failing function is logged (`Failed to process
 exposes for '<ieee>'`) and exposes nothing, like herdsman. The tuya batch scripts generate these
 closures from herdsman's results for every device of the definition (`scripts/rhaiport/translate/exposes_fn.py`),
-see `devices/neo/nas_wv03b.rhai`; `rhaiport compare --dummy` compares the dummy device.
+see `crates/devices/definitions/neo/nas_wv03b.rhai`; `rhaiport compare --dummy` compares the dummy device.
 
 **Per-entry conditions** (an older form of the same): `device_exposes: [...]`,
 evaluated per device and placed where herdsman puts the function (before the extends' exposes).
@@ -146,7 +146,7 @@ Manufacturer conditions (`[...].includes(device.manufacturerName)`) are
 `e::if_manufacturer(expose_or_array, [names])` / `e::unless_manufacturer(expose_or_array, [names])`,
 with the same `#{ dummy }` option for herdsman's dummy device (it is `{isDummyDevice: true}`, so
 `!device || ..` never holds for it: `[..].includes(device.manufacturerName)` is `dummy: false`, its
-negation the default `dummy: true`); `devices/nous/l14.rhai` is an example. Exact firmware conditions
+negation the default `dummy: true`); `crates/devices/definitions/nous/l14.rhai` is an example. Exact firmware conditions
 (`device.softwareBuildID === ".."`) are `e::if_sw_build(expose_or_array, [ids])` /
 `e::unless_sw_build(expose_or_array, [ids])`, with the same `#{ dummy }` option; for semver
 comparisons of an extend use `when_sw_build`.
@@ -227,7 +227,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `m.lightingBallast()` | `lighting_ballast()` |
 | `m.text({name, cluster, attribute, validate, ...})` | `text(#{ name, cluster, attribute, description, access, validate: |value, meta| { assert_string(value); if value.len() > 14 { throw "Length of text is greater than 14"; } } })`: herdsman calls `validate(value)` before the write and a set without one fails ("validate is not a function"). `assert_string(value)` without a property says "Value is not a string" |
 | `reporting: {min, max, change: null}` | `reporting: #{ min, max, change: () }`: a null reportable change, recorded as herdsman does |
-| A local wrapper changing the exposes of an `m.*` result (`climateExpose.withSystemMode(..)`, `extend.exposes.push(..)`) | `without_exposes(ext)` then `extend(#{ exposes: [..] })` with the changed list, in herdsman's order (`devices/elko/base/local.rhai`) |
+| A local wrapper changing the exposes of an `m.*` result (`climateExpose.withSystemMode(..)`, `extend.exposes.push(..)`) | `without_exposes(ext)` then `extend(#{ exposes: [..] })` with the changed list, in herdsman's order (`crates/devices/definitions/elko/base/local.rhai`) |
 | `m.forceDeviceType({type: "Router"})` | `device_type: "Router"` (definition key) |
 
 `access` in extends takes a string (`"STATE"`, `"STATE_GET"`, `"ALL"`, ...) or `access::*`.
@@ -247,7 +247,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   in `extend` (native `tuya.fz.datapoints` / `tuya.tz.datapoints`). Converters: herdsman's
   `tuya.valueConverter.<name>` as a string (`"raw"`, `"divideBy10"`, `"trueFalseEnum0"`, `"onOff"`,
   `"batteryState"`, `"threshold"` .. `"threshold_8"`, `"phaseVariant4"`, `"inchingSwitch2"`, ...; see
-  `ValueConverter::named` in `devices/src/vendors/tuya/value_converters.rs`),
+  `ValueConverter::named` in `crates/devices/src/vendors/tuya/value_converters.rs`),
   `valueConverterBasic.lookup({a: tuya.enum(0), b: true, c: 1})` → `#{ lookup: #{ a: tuya::enum_(0), b: true, c: 1 } }`
   (`lookup(map, "unknown")` → `#{ lookup: #{..}, fallback: "unknown" }`; a lookup that is a function
   picks its table by `when` cases, tried in order, `lookup` when none matches, in both directions:
@@ -280,7 +280,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `#{ phase_variant2_with_phase: "a" }`, a `null` key / converter → `()`. A converter that isn't
   available natively: leave its datapoint out of the table and handle it in a script
   `from_zigbee` / `to_zigbee` next to it (a custom `from` publishing later needs a `responders`
-  entry with `zcl::timer`, see `devices/nous/e12.rhai`). `tuya.fz.on_off_action` →
+  entry with `zcl::timer`, see `crates/devices/definitions/nous/e12.rhai`). `tuya.fz.on_off_action` →
   `tuya::fz_on_off_action()` (genOnOff `commandTuyaAction`). `tuya.modernExtend.tuyaLedIndicator()` →
   `tuya::led_indicator()`.
   **`tuya.modernExtend.tuyaOnOff({...})`** → `tuya::on_off(#{ endpoints, on_off_countdown,
@@ -342,7 +342,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `tuya::tz_ts130f_cover_position(#{ cover_inverted: true })`. The legacy datapoint cover
   (`fromZigbee: [legacy.fromZigbee.tuya_cover]`, `toZigbee: [legacy.toZigbee.tuya_cover_control,
   legacy.toZigbee.tuya_cover_options]`, with its 3 s `running` timer) is `tuya::legacy_cover()`
-  in `extend`; `devices/tuya/ts0601_cover_1.rhai` is an example. Its parts, for definitions listing
+  in `extend`; `crates/devices/definitions/tuya/ts0601_cover_1.rhai` is an example. Its parts, for definitions listing
   only some: `tuya::fz_legacy_cover()` (in `from_zigbee`, with the timer), `tuya::tz_legacy_cover_control()`,
   `tuya::tz_legacy_cover_options()`. Other legacy datapoint converters (lib/legacy.ts):
   `legacy.fz.tuya_switch` / `legacy.tz.tuya_switch_state` → `tuya::fz_legacy_switch()` /
@@ -373,7 +373,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   (`moesS_thermostat_boostHeatingCountdownTimeSet` → `tz_moes_s_thermostat_boost_heating_countdown_time_set`,
   `moesS_thermostat_moesSecoMode` → `tz_moes_s_thermostat_eco_mode`). The definition meta key
   `timeout` is allowed only when every `toZigbee` is a legacy one. Local converters of `devices/tuya.ts` used by several definitions
-  are in the base module `devices/tuya/base/local.rhai` (section 5, "Shared code"; rhaiport maps
+  are in the base module `crates/devices/definitions/tuya/base/local.rhai` (section 5, "Shared code"; rhaiport maps
   them and adds `import "local";`): `fzLocal.TS0201_battery` → `local::fz_ts0201_battery()`,
   `fzLocal.ZM35HQ_attr` / `tzLocal.ZM35HQ_attr` → `local::fz_zm35hq_attr()` /
   `local::tz_zm35hq_attr()`, `fzLocal.scenes_recall_scene_65029` →
@@ -397,7 +397,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   (= `tuya.sendDataPoint*`), with a fourth argument `#{ send_command: "sendData" }` for herdsman's
   `cmd` argument (`"dataRequest"` is the default) and `seq: n` for its `seq`. `tuya::sync_time()`: a device's own `mcuSyncTime` answer (UTC and
   local time since 1970, `disableDefaultResponse`). A local converter repacking several settings into
-  one raw datapoint reads the others from `meta.state`, like `devices/tuya/ts0601_rcbo.rhai`.
+  one raw datapoint reads the others from `meta.state`, like `crates/devices/definitions/tuya/ts0601_rcbo.rhai`.
   **Datapoint extends** (`getHandlersForDP`: fromZigbee on `manuSpecificTuya` per datapoint, the key
   `name` or `name_<endpoint>`, toZigbee for `[name]` on the endpoint, sequence 1, `meta.tuyaSendCommand`):
   `tuya.modernExtend.dpEnumLookup({name, dp, type, lookup, description, readOnly, endpoint, expose, skip})`
@@ -418,8 +418,8 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   siren `tuya.fz.ts0216_siren`, `tuya.tz.ts0216_alarm` / `ts0216_duration` / `ts0216_volume` →
   `tuya::fz_ts0216_siren()`, `tuya::tz_ts0216_alarm()`, ... A datapoint extend with another inline
   converter: write `exposes` + a `from_zigbee` on `manuSpecificTuya` (`types: ["commandDataResponse",
-  "commandDataReport"]`) + a `to_zigbee` sending datapoints, like `devices/giex/qt06_2.rhai` or
-  `devices/mumubiz/base/local.rhai`.
+  "commandDataReport"]`) + a `to_zigbee` sending datapoints, like `crates/devices/definitions/giex/qt06_2.rhai` or
+  `crates/devices/definitions/mumubiz/base/local.rhai`.
 * **SONOFF / eWeLink**: `sonoff::ewelink_cluster()`, `sonoff::CLUSTER` (`customClusterEwelink`),
   `sonoff::MANUFACTURER_CODE`, `sonoff::external_switch_trigger_mode(#{ values, endpoint_names })`,
   `sonoff::inching_control_set(#{ endpoint_names, max_time })`,
@@ -464,10 +464,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   (`withConditionalEnumValues`), and in configure `sonoff::if_firmware(version, #{..}, [actions])`
   or `sonoff::if_firmware(version, #{..}, [actions], [otherwise])` (an unknown firmware fails both
   `higher` and `lower`, so `if (!gate(device))` needs the `otherwise` list).
-* **IKEA** (`lib/ikea.ts`): `ikea::battery()` (`ikeaBattery()`: percentage halved except firmware that reports 100 %), `ikea::configure_gen_poll_ctrl()` / `configure_gen_poll_ctrl(endpoint)` (`ikeaConfigureGenPollCtrl`: check-in interval 172800 on firmware 24+), `ikea::configure_remote()` (`ikeaConfigureRemote`: genOnOff bound to the coordinator from firmware 2.3.075, else to group 901, which the bind creates), `ikea::smart_plug_led_enable()` (`smartPlugLedEnable`: "Led disable" below firmware 2.4.25), `ikea::dots_click(#{ endpoint_names, dots_prefix })` (`ikeaDotsClick`: raw frames of cluster 64639 and `tradfriButton` commands); the base module `devices/ikea/base/local.rhai` has `gen_scenes_cluster()` (`addIkeaGenScenesCluster`) and `bilresa_double()` (`ikeaBilresaDouble`). Not ported: `tradfriOccupancy`
-* **Legrand / BTicino** (`lib/legrand.ts`): clusters `legrand::devices_cluster()`, `devices2_cluster()`, `devices3_cluster()`, `closures_window_covering_cluster()`, `ha_electrical_measurement_cluster()` (`legrandExtend.*`); `legrand::fz_cluster_fc01()`, `fz_binary_input_on_off()`, `fz_binary_input_moving()`, `fz_scenes()`, `fz_master_switch_center()`, `fz_power_alarm()`, `fz_pilot_wire_mode()` (`fzLegrand.*`), `legrand::stop_poll_on_checkin()` (a responder, allowed in `from_zigbee`); `legrand::tz_led_mode()`, `tz_identify()`, `tz_legrand_device_mode()`, `tz_auto_mode()`, `tz_pilot_wire_mode()`, `tz_power_alarm()` (`tzLegrand.*`); `legrand::read_initial_battery_state()` (the `readInitialBatteryState` onEvent, an extend); `legrand::MANUFACTURER_CODE`; `fzLegrand.greenpower` is the base module `devices/legrand/base/green_power.rhai`. Not ported: covers, `light_state_device_mode_aware`
+* **IKEA** (`lib/ikea.ts`): `ikea::battery()` (`ikeaBattery()`: percentage halved except firmware that reports 100 %), `ikea::configure_gen_poll_ctrl()` / `configure_gen_poll_ctrl(endpoint)` (`ikeaConfigureGenPollCtrl`: check-in interval 172800 on firmware 24+), `ikea::configure_remote()` (`ikeaConfigureRemote`: genOnOff bound to the coordinator from firmware 2.3.075, else to group 901, which the bind creates), `ikea::smart_plug_led_enable()` (`smartPlugLedEnable`: "Led disable" below firmware 2.4.25), `ikea::dots_click(#{ endpoint_names, dots_prefix })` (`ikeaDotsClick`: raw frames of cluster 64639 and `tradfriButton` commands); the base module `crates/devices/definitions/ikea/base/local.rhai` has `gen_scenes_cluster()` (`addIkeaGenScenesCluster`) and `bilresa_double()` (`ikeaBilresaDouble`). Not ported: `tradfriOccupancy`
+* **Legrand / BTicino** (`lib/legrand.ts`): clusters `legrand::devices_cluster()`, `devices2_cluster()`, `devices3_cluster()`, `closures_window_covering_cluster()`, `ha_electrical_measurement_cluster()` (`legrandExtend.*`); `legrand::fz_cluster_fc01()`, `fz_binary_input_on_off()`, `fz_binary_input_moving()`, `fz_scenes()`, `fz_master_switch_center()`, `fz_power_alarm()`, `fz_pilot_wire_mode()` (`fzLegrand.*`), `legrand::stop_poll_on_checkin()` (a responder, allowed in `from_zigbee`); `legrand::tz_led_mode()`, `tz_identify()`, `tz_legrand_device_mode()`, `tz_auto_mode()`, `tz_pilot_wire_mode()`, `tz_power_alarm()` (`tzLegrand.*`); `legrand::read_initial_battery_state()` (the `readInitialBatteryState` onEvent, an extend); `legrand::MANUFACTURER_CODE`; `fzLegrand.greenpower` is the base module `crates/devices/definitions/legrand/base/green_power.rhai`. Not ported: covers, `light_state_device_mode_aware`
 * **Develco / frient**: `develco::gen_basic_cluster()`, `ias_zone_cluster()`, `air_quality_cluster()`, `se_metering_cluster()` (`addCustomCluster*` / `addCustomDevelco*Cluster`), `develco::read_gen_basic_primary_versions()` (versions into the device's software build ID / hardware version), `develco::fault_status()`, `develco::battery_low_aa()`, `develco::air_quality()` (`airQuality`: the VOC level by the AQSZB-110 manual's table), `develco::custom_pulse_trigger(#{ endpoint_names })` (`customPulseTrigger`: `duration` kept in the state, `trigger: "press"` an `onWithTimedOff`; without endpoint names it exposes nothing, as herdsman's default `[]`), `develco::fz_metering()` (`develco.fz.metering`: `fz.metering` that drops messages with `currentSummDelivered === 0`; `electricity_meter(#{ fz_metering: develco::fz_metering() })`), `develco::MANUFACTURER_CODE`. `develco.temperature` / `deviceTemperature` / `currentSummation` / `pulseConfiguration` are `temperature` / `device_temperature` / `numeric` with Develco's defaults (rhaiport `DEVELCO_PRESETS`)
-* **Yale** (base module `devices/yale/base/local.rhai`, `import "local";`):
+* **Yale** (base module `crates/devices/definitions/yale/base/local.rhai`, `import "local";`):
   `local::lock_extend(meta, lock_state_options, binds)` (`lockExtend`, arguments optional:
   `#{ battery: #{ dont_divide_percentage: true }, pin_code_count }`, `#{ max: 900 }` or `false`,
   the clusters to bind), `local::fz_ymc_action()`, `fz_solis_action()`, `fz_lia_action()`
@@ -475,7 +475,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   an unknown code). Not ported: the `manuSpecificAssaDoorLock` converters (ZYA-C4-MOD-S, needs B8)
 * **Somfy**: `somfy::glydea_window_covering()` (`glydeaWindowCovering`: `m.windowCovering({controls:
   ["lift"]})` whose converters drop the Glydea motor's spurious position 0 after a stop)
-* **Sunricher**: `sunricher::external_switch_type()`, `sunricher::minimum_pwm()`, `sunricher::motor_control()` (`sunricher.extend.*`; `motorControl`: `calibrate` reads `windowCoveringMode` and writes bit 1), `sunricher::tz_set_model()` (`sunricher.tz.setModel`: writes `genBasic.modelId`), `sunricher::MANUFACTURER_CODE`; the Green Power switches' converter is the base module `devices/sunricher/base/green_power.rhai`
+* **Sunricher**: `sunricher::external_switch_type()`, `sunricher::minimum_pwm()`, `sunricher::motor_control()` (`sunricher.extend.*`; `motorControl`: `calibrate` reads `windowCoveringMode` and writes bit 1), `sunricher::tz_set_model()` (`sunricher.tz.setModel`: writes `genBasic.modelId`), `sunricher::MANUFACTURER_CODE`; the Green Power switches' converter is the base module `crates/devices/definitions/sunricher/base/green_power.rhai`
 * **Schneider Electric**: `schneider_electric::powertag()` (`fzLocal.schneider_powertag`, an extend: the PowerTag's 0xa1 reports and, when the frame sets `rxAfterTx`, its greenPower `response` acknowledgement through `Action::GreenPowerResponse`, sent after the state is published)
 * **Shelly**: `shelly::custom_clusters()` (RPC 0xFC01 + Wi-Fi setup 0xFC02), `shelly::wifi_setup()`
   (`wifi_status` / `ip_address` / `dhcp_enabled` / `wifi_config`), `shelly::rpc(method, params)` →
@@ -488,7 +488,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `fz_switch_inputs_scene_events()`, `fz_one_switch_input_events()`,
   `fz_one_switch_input_scene_events()`, `fz_switch_input_type()`, `fz_momentary_toggle_binding()`;
   `tzLocal`: `shelly::tz_switch_input_type()`, `tz_momentary_toggle_binding()`.
-* **Lumi / Aqara** (native, `devices/src/vendors/lumi/`): `lumi.numericAttributes2Payload` is
+* **Lumi / Aqara** (native, `crates/devices/src/vendors/lumi/`): `lumi.numericAttributes2Payload` is
   ported natively, with herdsman's model checks, so use these instead of Rhai converters:
   * `lumi::fz_basic(#{ voltage_to_percentage: #{ min, max } })` (`lumi_basic`),
     `lumi::fz_specific(..)` (`lumi_specific`), `lumi::fz_basic_raw(..)` (`lumi_basic_raw`). The map
@@ -536,7 +536,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
     `tz_switch_operation_mode_basic(#{ get })` with `lumi::fz_operation_mode_basic()`.
   * `lumi::MANUFACTURER_CODE`, `lumi::parse_struct(bytes)` (the 0xF7 / 0xFF01 struct; an entry outside 0..255 is an error).
 
-  `devices/aqara/sp_euc01.rhai` still has its own Rhai port of the keys it reports. Not ported
+  `crates/devices/definitions/aqara/sp_euc01.rhai` still has its own Rhai port of the keys it reports. Not ported
   yet: the cover keys of `numericAttributes2Payload`, the other Lumi toZigbee converters and modern
   extends (`lumiClickMode`, `lumiOperationMode`, ...).
 
@@ -628,7 +628,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   herdsman's (`type: "command<Name>"`, with their parameter names), using the device's custom
   clusters. Attributes the
   device writes to the coordinator (a global write) arrive as `type: "write"`, the data keyed like
-  a report (`devices/paulmann/500_67.rhai`).
+  a report (`crates/devices/definitions/paulmann/500_67.rhai`).
 * A converter's `options` (herdsman's `options: [exposes.options.x()]`) are exposes:
   `e::simulated_brightness()`, `e::transition()`, `e::measurement_poll_interval()`,
   `e::no_occupancy_since_false()`, or built with
@@ -638,7 +638,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
 * `utils.hasAlreadyProcessedMessage(msg, model)` → `if already_processed(msg, meta) { return (); }`;
   `hasAlreadyProcessedMessage(msg, model, id, key)` → `already_processed(msg, meta, id, key)` (Green Power
   converters: `already_processed(msg, meta, msg.data.frameCounter, `${meta.device.ieee_address}_${id}`)`,
-  then `if id >= 0xe0 { return (); }`; `devices/enocean/ptm_215z.rhai`). `logger.error(text, NS)` → `log_error(text)`. `data` keys are herdsman's
+  then `if id >= 0xe0 { return (); }`; `crates/devices/definitions/enocean/ptm_215z.rhai`). `logger.error(text, NS)` → `log_error(text)`. `data` keys are herdsman's
   attribute names, or the numeric id as a string for unknown attributes (`"65281"`).
 * `meta`: `#{ model, options (device options incl. calibration / precision), state (cached state), message, endpoint_name, endpoints (name -> id), multi_endpoint, multi_endpoint_skip, device: #{ ieee_address, model_id, manufacturer_name, sw_build_id } }`.
 * `utils.postfixWithEndpointName(value, msg, model, meta)` → `postfix_with_endpoint_name(value, msg, meta)`.
@@ -655,8 +655,8 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   responders (`fz::occupancy_with_timeout()`) is called the same way, and a script responder gets
   its timers with `fz::occupancy_with_timeout().respond(msg, meta)` (actions). herdsman's
   `{...msg, type: "attributeReport", data: {occupancy: 1}}` is
-  `#{ type: "attributeReport", data: #{ occupancy: 1 } }` (`devices/terncy/base/local.rhai`). Changes the script made to `msg.data` reach the native
-  converter (`msg.data.measuredValue *= 10` in `devices/tuya/ts0201.rhai`). Only inside a
+  `#{ type: "attributeReport", data: #{ occupancy: 1 } }` (`crates/devices/definitions/terncy/base/local.rhai`). Changes the script made to `msg.data` reach the native
+  converter (`msg.data.measuredValue *= 10` in `crates/devices/definitions/tuya/ts0201.rhai`). Only inside a
   converter of the same direction, and only on native converters. Write the call out by name
   (`.convert(`, `convert_set(`): the loader looks for it in the script's and base modules' text to
   give the converter its context, and a call through `Fn("convert")` isn't found.
@@ -725,34 +725,34 @@ becomes
 * A key handled by a converter with several keys runs once per message, like zigbee2mqtt.
 
 Reuse logic with plain functions, and build converter maps in functions when several keys share
-a shape (`lumi_bool_setting` in `devices/aqara/sp_euc01.rhai`). Closures may call script
+a shape (`lumi_bool_setting` in `crates/devices/definitions/aqara/sp_euc01.rhai`). Closures may call script
 functions.
 
 A converter that also has to send something (herdsman's `await msg.endpoint.read(..)` inside a
 `convert`) is `extend(#{ from_zigbee: [..], responders: [..] })`; an extend of converters and
 responders only may stand in `from_zigbee`, where its converters keep their position
-(`local::fz_yayrd256_alarm()` in `devices/yale/base/local.rhai`).
+(`local::fz_yayrd256_alarm()` in `crates/devices/definitions/yale/base/local.rhai`).
 
 ### Shared code of a vendor (base modules)
 
 Code several scripts of one vendor share (herdsman's `fzLocal` / `tzLocal` used by several
-definitions, datapoint tables) goes into `devices/<vendor>/base/<name>.rhai`, which the vendor's
+definitions, datapoint tables) goes into `crates/devices/definitions/<vendor>/base/<name>.rhai`, which the vendor's
 scripts import:
 
 ```rhai
-// devices/tuya/base/local.rhai: functions only, no device(..)
+// crates/devices/definitions/tuya/base/local.rhai: functions only, no device(..)
 const DIV = 10;
 fn humidity10() {
     #{ cluster: "msRelativeHumidity", types: ["attributeReport", "readResponse"],
        convert: |msg, meta| #{ humidity: msg.data.measuredValue / global::DIV } }
 }
 
-// devices/tuya/<device>.rhai
+// crates/devices/definitions/tuya/<device>.rhai
 import "local";                       // = import "local" as local;
 device(#{ .., from_zigbee: [local::humidity10()] });
 ```
 
-* Import by bare name. Only the script's own vendor is searched: `devices/<vendor>/base/` (an
+* Import by bare name. Only the script's own vendor is searched: `crates/devices/definitions/<vendor>/base/` (an
   external script: its own directory's `<vendor>/base/` first, then the bundled one). Paths and
   other vendors' modules are rejected. `import "x" as y;` gives another name.
 * Use the module's names as `local::f()`, `local::CONSTANT` (with `export const`). A base module
@@ -832,14 +832,14 @@ with disable-default-response set and waits for that response, as in herdsman.
 * `msg.meta.rawData` of attribute reports in script converters (native converters get it as
   `ZclMessage::frame()`; script converters see the frame of `raw` messages as `msg.data.raw`), and answering requests the device sends (weather, irrigation records).
   Responses that arrive as `raw` frames and need follow-up requests or timeouts (SONOFF
-  `readRecordWithMultiConsumption`) need a native responder; see `devices/src/vendors/sonoff/energy/records.rs`.
+  `readRecordWithMultiConsumption`) need a native responder; see `crates/devices/src/vendors/sonoff/energy/records.rs`.
 * Modern extends not in section 3 (e.g. `m.windowCovering`, `m.co2`,
   `m.actionEnumLookup`, `m.ota`-only details): look for a
-  native equivalent first (`grep -rn "pub fn" devices/src/converters devices/src/extends devices/src/vendors`). Otherwise compose it from
+  native equivalent first (`grep -rn "pub fn" crates/devices/src/converters crates/devices/src/extends crates/devices/src/vendors`). Otherwise compose it from
   `fz::`/`tz::`/script converters and `zcl::` actions so the exposes match, or add a native extend
-  in Rust following `native-code.md` (generic: `devices/src/extends/<feature>.rs` registered in
-  a `register_*` function of `devices/src/script/extend_fns/<topic>.rs`; vendor: `devices/src/vendors/<brand>`
-  bound in `devices/src/script/modules/<brand>.rs`; with a test in `devices/src/tests/`).
+  in Rust following `native-code.md` (generic: `crates/devices/src/extends/<feature>.rs` registered in
+  a `register_*` function of `crates/devices/src/script/extend_fns/<topic>.rs`; vendor: `crates/devices/src/vendors/<brand>`
+  bound in `crates/devices/src/script/modules/<brand>.rs`; with a test in `crates/devices/src/tests/`).
 
 ## 8. Rhai pitfalls
 

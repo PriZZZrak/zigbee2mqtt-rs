@@ -73,7 +73,7 @@ def add_parser(sub) -> None:
         action="store_true",
         help="compare only exposes and options (another device of the definition, maybe a white label's)",
     )
-    p.add_argument("--dir", help="devices directory with the script (default: devices/)")
+    p.add_argument("--dir", help="devices directory with the script (default: crates/devices/definitions/)")
 
 
 def hc_definition(model: str, device: Device) -> dict:

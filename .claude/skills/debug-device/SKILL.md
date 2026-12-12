@@ -83,7 +83,7 @@ Start read-only:
    * the endpoints' input / output clusters (from the interview);
    * the bindings and configured reportings (from configure). Missing ones explain values that
      never update;
-   * `definition.source`: `native` is a definition bundled from `devices/`, `external` one
+   * `definition.source`: `native` is a definition bundled from `crates/devices/definitions/`, `external` one
      loaded from the data directory, `generated` means no definition matched;
    * the state. A value stuck since pairing hints at a wrong mapping or a dead reporting.
 3. The zigbee2mqtt definition. Use the migrate-converter skill's scripts:
@@ -93,7 +93,7 @@ Start read-only:
    PYTHONPATH=.claude/skills/migrate-converter/scripts python3 -m rhaiport compare <MODEL> --manufacturer <manufName> --sw-build-id <fw>
    ```
    Then read the definition's converters (source URL in the output). The Rhai script is in
-   `devices/<brand>/`: `grep -rln '<manufName or model>' devices/`.
+   `crates/devices/definitions/<brand>/`: `grep -rln '<manufName or model>' crates/devices/definitions/`.
 4. Search the issue trackers for the model and manufacturer name (zigbee2mqtt and
    zigbee-herdsman-converters on GitHub). Quirky firmware is often already reported there.
 5. Ask the user whether zigbee2mqtt showed the same behaviour. If it did, the cause is case 3
@@ -141,8 +141,8 @@ zigbee2mqtt-rs yet`.
 
 ## 5. Fix and confirm
 
-* A definition fix goes through the migrate-converter skill: the script in `devices/`, a test in
-  `devices/src/tests/` built from the frames you saw (bytes from the debug log), `rhaiport compare`,
+* A definition fix goes through the migrate-converter skill: the script in `crates/devices/definitions/`, a test in
+  `crates/devices/src/tests/` built from the frames you saw (bytes from the debug log), `rhaiport compare`,
   and `docs/verified.yaml`.
 * A fix in Rust follows `CLAUDE.md`. Add a test with the frame or sequence that triggered the
   bug.

@@ -1,6 +1,6 @@
 """emit: translate definitions and write their scripts.
 
-Writes devices/<brand>/<model>.rhai (or into --out, flat: a scratch directory for a dry run) and
+Writes crates/devices/definitions/<brand>/<model>.rhai (or into --out, flat: a scratch directory for a dry run) and
 prints {"ok": [models written], "skipped": [[model, reason]]}."""
 
 import argparse
@@ -22,11 +22,11 @@ def add_parser(sub) -> None:
     )
     p.add_argument("--dp", action="store_true", help="with --kind: the ones built on Tuya datapoints")
     p.add_argument("--defs", help="the dump (default $RHAIPORT_DEFS)")
-    p.add_argument("--out", help="write here instead of devices/<brand>/ (default $RHAIPORT_OUT)")
+    p.add_argument("--out", help="write here instead of crates/devices/definitions/<brand>/ (default $RHAIPORT_OUT)")
 
 
 def write(script: Script, out: Path | None) -> Path:
-    """The script under devices/<brand>/, or flat in `out`."""
+    """The script under crates/devices/definitions/<brand>/, or flat in `out`."""
     folder = out if out else DEVICES / brand_folder(script.vendor)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / script.name

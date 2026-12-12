@@ -16,7 +16,7 @@ def report(value) -> None:
 
 
 def out_dir(given: str | None) -> Path | None:
-    """The directory written instead of devices/: `--out`, else $RHAIPORT_OUT."""
+    """The directory written instead of crates/devices/definitions/: `--out`, else $RHAIPORT_OUT."""
     path = given or os.environ.get(OUT_ENV)
     return Path(path).resolve() if path else None
 

@@ -17,7 +17,7 @@ test-support = ["adapter/test-support", "devices/test-support"]
 [dependencies]
 adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.1.1", path = "../adapter" }
 anyhow = "1.0.105"
-devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../../devices" }
+devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../devices" }
 futures = "0.3.34"
 hex = "0.4.3"
 model = { package = "zigbee2mqtt-rs-model", version = "0.1.1", path = "../model" }
@@ -50,7 +50,7 @@ zigbee2mqtt-rs-derive = { version = "0.2.1", path = "../derive" }
 adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.1.1", path = "../adapter", features = [
     "test-support",
 ] }
-devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../../devices", features = [
+devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../devices", features = [
     "test-support",
 ] }
 model = { package = "zigbee2mqtt-rs-model", version = "0.1.1", path = "../model", features = [

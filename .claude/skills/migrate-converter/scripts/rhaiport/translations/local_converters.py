@@ -3,21 +3,21 @@ recognised by a needle in their source: `(needle, "fz::" | "tz::", Rhai)`, the f
 
 `{CLUSTER}` / `{TYPES}` in the Rhai become the converter's cluster and types; `{LIGHT_META}` the
 definition's light meta (`translate.meta`). A `local::` entry is a function of the vendor's base
-module (devices/<vendor>/base/local.rhai); the script gets `import "local";`. Take each
+module (crates/devices/definitions/<vendor>/base/local.rhai); the script gets `import "local";`. Take each
 translation from the converter's source in the dump and test it against herdsman's JavaScript.
 """
 
 REPORT = '["attributeReport", "readResponse"]'
 
 # local converters of devices/tuya.ts, recognised by their source; `local::` ones are in the base
-# module devices/tuya/base/local.rhai (the script gets `import "local";`)
+# module crates/devices/definitions/tuya/base/local.rhai (the script gets `import "local";`)
 LOCAL = [
     ("scene_${msg.endpoint.ID}", "fz::", "local::fz_ts0726_action()"),
-    # heiman.ts fzLocal.heimanClusterSpecialfz / heiman_scenes (devices/heiman/base/local.rhai)
+    # heiman.ts fzLocal.heimanClusterSpecialfz / heiman_scenes (crates/devices/definitions/heiman/base/local.rhai)
     ("const smokeSirenLookup = {", "fz::", "local::fz_heiman_cluster_special()"),
     ('commandCinema: "cinema"', "fz::", "local::fz_heiman_scenes()"),
     # yale.ts fzLocal.ymc_action / solis_action / lia_action, YAYRD256HA2619's alarms
-    # (devices/yale/base/local.rhai)
+    # (crates/devices/definitions/yale/base/local.rhai)
     ("action_source_user: msg.data[5]", "fz::", "local::fz_ymc_action()"),
     ('4: "indeterminate"', "fz::", "local::fz_solis_action()"),
     ("exercising all 4 unlock methods", "fz::", "local::fz_lia_action()"),
@@ -113,7 +113,7 @@ LOCAL += [
         '#{ actions: [zcl::write("hvacThermostat", "systemMode", "enum8", mode)], state: #{ system_mode: value } } }, '
         'convert_get: |key, meta| [zcl::read("hvacThermostat", ["systemMode"])] }',
     ),
-    # bituo_technik.ts bituo_fz.total_power / bituo_fz.energy_phases (devices/bituo_technik/base)
+    # bituo_technik.ts bituo_fz.total_power / bituo_fz.energy_phases (crates/devices/definitions/bituo_technik/base)
     (
         'result[utils.postfixWithEndpointName("total_power", msg, model, meta)] = msg.data.totalActivePower;',
         "fz::",
@@ -214,7 +214,7 @@ LOCAL += [
         'if p != () && p < 255 { payload.battery = precision_round(if meta.device.sw_build_id == "2.5.3_r20" { p } else { p / 2.0 }, 2); } '
         "payload } }",
     ),
-    # miele.ts KM6839: the zones of an induction hob (devices/miele/base)
+    # miele.ts KM6839: the zones of an induction hob (crates/devices/definitions/miele/base)
     ("const zones = decodeZones(data, KM6839_ZONE_LAYOUT);", "fz::", "local::fz_km6839()"),
     # smartthings.ts: presence, false again after options.presence_timeout (100 s)
     (
@@ -308,7 +308,7 @@ LOCAL += [
         '#{ cluster: "genBasic", types: ["write"], convert: |msg, meta| { '
         'let payload = #{ action: `scene_${js_string(msg.data["16389"])}` }; add_action_group(payload, msg); payload } }',
     ),
-    # schneider_electric.ts (devices/schneider_electric/base)
+    # schneider_electric.ts (crates/devices/definitions/schneider_electric/base)
     (
         "result.dimmer_mode = constants.wiserDimmerControlMode[msg.data.wiserControlMode];",
         "fz::",
@@ -344,7 +344,7 @@ LOCAL += [
         'else { zcl::report("genOnOff", "onOff", value, value, 0) }; '
         "#{ actions: [action], state: state } } }",
     ),
-    # niko.ts manuSpecificNikoConfig (devices/niko/base)
+    # niko.ts manuSpecificNikoConfig (crates/devices/definitions/niko/base)
     ('state.child_lock = msg.data.outletChildLock === 0 ? "LOCK" : "UNLOCK";', "fz::", "local::fz_outlet_config()"),
     ('outletChildLock: value.toLowerCase() === "lock" ? 0 : 1,', "tz::", "local::tz_outlet_child_lock()"),
     (
@@ -364,7 +364,7 @@ LOCAL += [
         "local::fz_switch_config(false)",
     ),
     ("throw new Error(`led_color was called with an invalid value (${value})`);", "tz::", "local::tz_led_color()"),
-    # yale.ts ZYA-C4-MOD-S (devices/yale/base)
+    # yale.ts ZYA-C4-MOD-S (crates/devices/definitions/yale/base)
     (
         "// reset tamper and battery_low values as these will not self clear and will also be re-reported by device",
         "fz::",
@@ -385,14 +385,14 @@ LOCAL += [
         "tz::",
         'local::tz_c4_setting("volume", "volume", [["silent", 1], ["low", 2], ["high", 3]])',
     ),
-    # owon.ts PC321 (devices/owon/base)
+    # owon.ts PC321 (crates/devices/definitions/owon/base)
     ("if (msg.data.owonL1Energy !== undefined) {", "fz::", "local::fz_pc321_metering()"),
     (
         'await entity.command("owonClearMetering", "owonClearMeasurementData", {}, { disableDefaultResponse: true });',
         "tz::",
         '#{ key: ["clear_metering"], convert_set: |key, value, meta| #{ actions: [zcl::command("owonClearMetering", "owonClearMeasurementData", #{}, #{ disable_default_response: true })] } }',
     ),
-    # plugwise.ts 106-03 (devices/plugwise/base)
+    # plugwise.ts 106-03 (crates/devices/definitions/plugwise/base)
     ("// Reports pIHeatingDemand between 0 and 100 already", "fz::", "local::fz_thermostat()"),
     ("// Tom does not automatically send back updated value so ask for it", "tz::", "local::tz_valve_position()"),
     ("const val = utils.getKey(plugwisePushForceLookup, value, value, Number);", "tz::", "local::tz_push_force()"),
@@ -407,7 +407,7 @@ LOCAL += [
         '#{ key: ["calibrate_valve"], convert_set: |key, value, meta| #{ actions: [zcl::command("hvacThermostat", "plugwiseCalibrateValve", #{}, '
         "#{ src_endpoint: 11, disable_default_response: true })], state: #{ calibrate_valve: value } } }",
     ),
-    # stelpro.ts HT402 (devices/stelpro/base)
+    # stelpro.ts HT402 (crates/devices/definitions/stelpro/base)
     ("// 'Eco' mode is translated into 'auto' here", "fz::", "local::fz_thermostat()"),
     (
         "return { power: msg.data.power };",
@@ -506,7 +506,7 @@ LOCAL += [
         '"static_detection_sensitivity" => zcl::write("manuSpecificTuya2", 57349, "uint8", value), '
         '_ => zcl::write("manuSpecificTuya2", 57353, "bool", if js_truthy(value) { 1 } else { 0 }) }] } } }',
     ),
-    # tuya.ts fzLocal / tzLocal (devices/tuya/base)
+    # tuya.ts fzLocal / tzLocal (crates/devices/definitions/tuya/base)
     (
         "const bottom = N < 50 ? 0 : Math.round(utils.mapNumberRange(N, 50, 100, 0, 100));",
         "fz::",
@@ -539,7 +539,7 @@ LOCAL += [
     ),
     ("if (len > 10 && command === 0x0a && msg.data[7] === 0x0b", "fz::", "local::fz_hz_wt02_countdown()"),
     ("const scaledValue = value * 60; //", "tz::", "local::tz_hz_wt02_countdown()"),
-    # easyiot.ts fzLocal / tzLocal (devices/easyiot/base)
+    # easyiot.ts fzLocal / tzLocal (crates/devices/definitions/easyiot/base)
     ('"easyiot_ir_recv_command" received command', "fz::", 'local::fz_tunnel_hex("last_received_command")'),
     ("if (msg.data.data[0] === 0x80 && msg.data.data[1] === 0) {", "fz::", "local::fz_sp1000_status()"),
     ("if (cmdLow === 0x03 && cmdHigh === 0x06) {", "fz::", "local::fz_radar_calibration()"),
@@ -568,12 +568,12 @@ LOCAL += [
         "tz::",
         "local::tz_zl01_clear_all_ephemeral_pins()",
     ),
-    # atlantic.ts tzLocal (devices/atlantic_group/base)
+    # atlantic.ts tzLocal (crates/devices/definitions/atlantic_group/base)
     ('(0, node_assert_1.default)(typeof value === "boolean");', "tz::", "local::tz_quiet_fan()"),
     ("utils.validateValue(value, Object.keys(thermostatPositions));", "tz::", "local::tz_ac_louver_position()"),
     ('utils.validateValue(value, ["activity", "boost", "eco", "none"]);', "tz::", "local::tz_preset()"),
     ('utils.assertString(value, "swing_mode");', "tz::", "local::tz_swing_mode()"),
-    # custom_devices_diy.ts fzLocal / tzLocal (devices/custom_devices_diy/base)
+    # custom_devices_diy.ts fzLocal / tzLocal (crates/devices/definitions/custom_devices_diy/base)
     (
         'const actionLookup = { 0: "release", 1: "single", 2: "double", 3: "tripple", 4: "hold" };',
         "fz::",
@@ -669,7 +669,7 @@ LOCAL += [
         "tz::",
         '#{ key: ["display_led"], convert_set: |key, value, meta| #{ actions: [zcl::write("manuSpecificSinope", 613, "enum8", if value == "ON" { 1 } else { 0 }, #{ manufacturer_code: 0x119c })], state: #{ display_led: value } } }',
     ),
-    # sinope.ts fzLocal / tzLocal (devices/sinop/base)
+    # sinope.ts fzLocal / tzLocal (crates/devices/definitions/sinop/base)
     (
         'const rawCurrent = Number(msg.data.rmsCurrent ?? msg.endpoint.getClusterAttributeValue("haElectricalMeasurement", "rmsCurrent"));',
         "fz::",
@@ -786,7 +786,7 @@ LOCAL += [
 
 
 # the `fzMetering` / `fzElectricalMeasurement` local to a herdsman file, recognised by their source
-# (herdsman file, needle, function of devices/<vendor>/base/local.rhai): the meter extend gets
+# (herdsman file, needle, function of crates/devices/definitions/<vendor>/base/local.rhai): the meter extend gets
 # `false` (no converter) and the script the local one in `from_zigbee`
 METER_LOCAL = [
     (

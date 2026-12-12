@@ -31,7 +31,7 @@ every construct the translator can't translate yet, for each definition not port
   it has no blocker left, so it can be ported by `rhaiport batch` once that batch has landed.
   Exception: every definition that needs a door lock is in B4.
 * **Vendor batches** (C, D) take every other definition. These need the vendor's own code: vendor
-  extends and converters (native in `devices/src/vendors/`), or local converters ported by hand
+  extends and converters (native in `crates/devices/src/vendors/`), or local converters ported by hand
   to Rhai. They come after phase B, so they can use all the generic building blocks.
 
 Refresh the numbers (each batch's count shrinks as building blocks land) and list a batch's
@@ -162,7 +162,7 @@ still missing:
 * `tz.thermostat_ac_louver_position`, `fz.on_off_force_multiendpoint`
 * the `firstEndpoint` / `overrides` endpoint form
 
-Each is a few lines next to its neighbours in `devices/src/converters/`, with an `FZ` / `TZ`
+Each is a few lines next to its neighbours in `crates/devices/src/converters/`, with an `FZ` / `TZ`
 line in rhaiport.
 
 **A3. Inline value converters** (18, S). Tuya datapoint tables with inline `{from, to}`
@@ -276,17 +276,17 @@ the dummy device. Added on the way:
 
 **Outcome of B4** (2026-12-10). 44 of the 51 definitions ported, all with exposes and options
 identical to zigbee2mqtt's, and their converters checked against herdsman's in
-`devices/src/tests/locks.rs`. Added on the way:
+`crates/devices/src/tests/locks.rs`. Added on the way:
 
 * the lock converters (`fz.lock`, the operation / programming events, the pincode and user status
   responses, `fz.lock_programming_event_read_pincode` as a responder, `tz.lock`,
   `tz.pincode_lock`, `tz.lock_userstatus`, the auto relock time and sound volume) and presets
-  natively in `devices/src/extends/lock.rs`, `m.lock()`, and the `pin_code_count` meta (also in a
+  natively in `crates/devices/src/extends/lock.rs`, `m.lock()`, and the `pin_code_count` meta (also in a
   local `extend(#{..})`); generated definitions get `m.lock` for closuresDoorLock;
 * incoming cluster commands decoded from herdsman's table (`zcl::decode_command`, a port of
   `parsePayloadCluster` with its conditions, list lengths and non-values) instead of a hand list.
   This also fixes B3's keypads, whose `arm` and `getPanelStatus` arrived as `raw`;
-* Yale's `lockExtend` and four local converters in `devices/yale/base/local.rhai`; `dump.js`
+* Yale's `lockExtend` and four local converters in `crates/devices/definitions/yale/base/local.rhai`; `dump.js`
   names extends a device file defines for itself (`yale.lockExtend`);
 * an `extend(#{ from_zigbee, responders })` in `from_zigbee`, for converters that also read.
 
@@ -314,10 +314,10 @@ Each with its rhaiport mapping, then `rhaiport batch`.
 
 **Outcome of C1** (2026-12-11). 28 definitions ported, all with exposes and options identical to
 zigbee2mqtt's (ZG-101Z/D compared with `--app-version 145`, the version its fingerprint needs), and
-the new converters checked against herdsman's in `devices/src/tests/tuya/{dp_extends,buttons,
+the new converters checked against herdsman's in `crates/devices/src/tests/tuya/{dp_extends,buttons,
 thermostat_values}.rs`. Of the 41 counted, 7 were already ported by earlier batches. Added on the way:
 
-* the datapoint extends natively in `devices/src/vendors/tuya/dp_extends.rs` (`tuya::dp_enum_lookup`,
+* the datapoint extends natively in `crates/devices/src/vendors/tuya/dp_extends.rs` (`tuya::dp_enum_lookup`,
   `dp_binary`, `dp_numeric`, `dp_light`, `combine_actions`; the `dpOnOff`, `dpBattery`, ... presets
   through them), the button converters (`operation_mode`, `multi_action`, `switch_scene`,
   `on_off_action_legacy`, `backlight_mode_low_medium_high`) in `buttons.rs` and the TS0216 siren
@@ -328,7 +328,7 @@ thermostat_values}.rs`. Of the 41 counted, 7 were already ported by earlier batc
   argument), the genOnOff / manuSpecificTuya2 / manuSpecificTuya3 attributes `tuyaBase` adds,
   `read(0xe001, ..)`, `if (device.getEndpoint(n))` blocks in `for` loops,
   `(0, utils_1.ignoreUnsupportedAttribute)`; MUMUBIZ's `dpTHZBSettings` is a Rhai base module
-  (`devices/mumubiz/base/local.rhai`);
+  (`crates/devices/definitions/mumubiz/base/local.rhai`);
 * for the moved definitions: the value converters `TV02SystemMode`, `TV02FrostProtection`,
   `thermostatHolidayStartStop` and `phaseVariant5` (a converter that sends another datapoint
   picks it from the value, `ValueConverter::datapoint`).
@@ -352,13 +352,13 @@ converters these definitions use, many of them for a single device. Split by kin
   arguments, a Rhai map. The four from C1 got their value converters (`vendors/tuya/schedule_values.rs`:
   TV02, TRV602Z, TRV603-WZ, the base64 `schedules`, holiday Unix timestamps) and lists with
   length limits. Saswell's white label Nous H1Z replaces the partial hand port `nous/h1z.rhai`.
-  Tests: `devices/src/tests/tuya/legacy_thermostats.rs`, `legacy_thermostat_families.rs`,
+  Tests: `crates/devices/src/tests/tuya/legacy_thermostats.rs`, `legacy_thermostat_families.rs`,
   `schedule_values.rs`.
 * **C2b. Dimmers and lights** (8, M): `tuya_dimmer`, `tuya_dimmer_state` and `tuya_light_wz5`. Done
   (2026-12-12): the 8 definitions (Skydance WZ5 ×5, Fantem ZB006-X, Somgoms ZSTY-SM-1DMZG-US-W,
   Tuya gq8b1uv) with exposes identical to zigbee2mqtt's. The converters are native in
   `vendors/tuya/legacy/light.rs` (with `ZB006X_settings`), checked against herdsman's code in
-  `devices/src/tests/tuya/legacy_lights.rs`; `meta.separateWhite` is the definition key
+  `crates/devices/src/tests/tuya/legacy_lights.rs`; `meta.separateWhite` is the definition key
   `separate_white`, and `tuya::send_datapoints` sends several datapoints in one command.
 * **C2c. The rest** (34, L): device-specific legacy converters (`ZB003X`, air quality, sirens,
   ...). Port them per device, in Rhai where the converter is self-contained and natively where
@@ -376,8 +376,8 @@ the timers and sends two datapoints when it first reports.
 ## 7. Phase D: vendors
 
 Each batch is one vendor or a group of similar vendors. They need native vendor code in
-`devices/src/vendors/<brand>/` and hand ports of local converters. Shared Rhai goes in
-`devices/<brand>/base/`.
+`crates/devices/src/vendors/<brand>/` and hand ports of local converters. Shared Rhai goes in
+`crates/devices/definitions/<brand>/base/`.
 
 **D1. Thermostat vendors** (72, L). Sinope (14, done), Slacky DIY (15), Namron (9), CTM (7), Owon (6),
 Stelpro (6), Lytko (6), Danfoss (4), Eurotronic (3), Acova (2).
@@ -413,7 +413,7 @@ batches extend it.
 Heiman (12), Livolo (10), Yokis (6), Yandex (4), Third Reality (3).
 
 * **Terncy, done** (2026-12-11): the 13 definitions, exposes identical to zigbee2mqtt's. Rhai
-  in `devices/terncy/` with a base module (the AduroSmart and dimmer custom clusters with their
+  in `crates/devices/definitions/terncy/` with a base module (the AduroSmart and dimmer custom clusters with their
   commands, the raw click / motion converters, the switch and DIM003 settings). Two generic
   additions: the `src_endpoint` request option (herdsman `srcEndpoint`, the LED feedback write
   from endpoint 110), and native extends callable from script converters and responders

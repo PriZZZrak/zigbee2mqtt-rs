@@ -38,7 +38,7 @@ zigbee2mqtt, but the frequency may differ.
 
 | Part | Rust lines | Share | Role |
 |---|---:|---:|---|
-| `devices/` | 63,900 | 66 % | definitions model, native converters, vendor code, Rhai API |
+| `crates/devices/` | 63,900 | 66 % | definitions model, native converters, vendor code, Rhai API |
 | `crates/zigbee` | 6,200 | 6 % | `Zigbee`: database, interview, requests, incoming frames, executor |
 | `crates/app` | 5,900 | 6 % | `App`: names, options, settings, state, groups, persistence, events; the extensions availability and OTA |
 | `crates/adapter` | 5,700 | 6 % | `Adapter` trait, EZSP, ZNP, backup |
@@ -46,7 +46,7 @@ zigbee2mqtt, but the frequency may differ.
 | `crates/protocol` | 3,100 | 3 % | ZCL / ZDO / OTA codecs |
 | `crates/app/src/config`, `crates/model` | 3,100 | 3 % | `configuration.yaml`, `database.db` |
 | `crates/transport`, `src/runtime.rs` | 2,100 | 2 % | MQTT, WebSocket, wiring |
-| `devices/*.rhai` | 91,000 Rhai | | 3,868 device definition scripts |
+| `crates/devices/definitions/*.rhai` | 91,000 Rhai | | 3,868 device definition scripts |
 
 Around 650 tests pin zigbee2mqtt's behaviour, plus end-to-end WebSocket tests and adapter
 simulator tests.
@@ -307,12 +307,12 @@ there, `Arc<Controller>` in `z2m/`). Each service repeats the same pattern by ha
   `--assets`, shared with the web UI.)
 * `settings_of` reads secret files with `std::fs` while holding the controller lock. (Fixed by
   step 4.)
-* One 97k-line crate: a change in `herdsman/` recompiles the 64k lines of `devices/`, and the
+* One 97k-line crate: a change in `herdsman/` recompiles the 64k lines of `crates/devices/`, and the
   layering can't be checked by the compiler.
 
 ### 3.3 Verdict
 
-About 75 % of the code (`devices/`, `protocol/`, `adapter/`, 72,600 lines) is sound and should
+About 75 % of the code (`crates/devices/`, `protocol/`, `adapter/`, 72,600 lines) is sound and should
 stay. The problems sit in the 22,600 lines that connect it: the controller, configuration,
 persistence, events, services and the API layer. A rewrite would throw away the tested parts to fix
 the glue. The recommendation is an incremental restructuring (section 6), in which each step keeps
@@ -505,7 +505,7 @@ become typed policies instead of literals.
 * Add a **continuation** for data-dependent flows, keeping converters pure:
 
   ```rust
-  Action::ReadThen(Box<ReadThen>)  // devices/src/action/then.rs (step 11.2, done)
+  Action::ReadThen(Box<ReadThen>)  // crates/devices/src/action/then.rs (step 11.2, done)
   pub struct ReadThen {
       read: ZclAction, options: ZclOptions,
       then: Continuation,   // native fn or Rhai closure: (values, &Meta) -> Result<SetResult>

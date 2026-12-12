@@ -11,7 +11,7 @@ from .registry import NoMatch, extend
 
 def yale_lock_extend(args):
     """yale.ts `lockExtend(meta, lockStateOptions, binds)` -> `local::lock_extend(..)`
-    (devices/yale/base/local.rhai)."""
+    (crates/devices/definitions/yale/base/local.rhai)."""
     if len(args) > 3:
         raise Unsupported("yale.lockExtend arguments")
     out = []
@@ -49,10 +49,10 @@ VENDOR_EXTENDS = {
     "ikea.ikeaConfigureGenPollCtrl": "ikea::configure_gen_poll_ctrl()",
     "ikea.ikeaConfigureRemote": "ikea::configure_remote()",
     "ikea.smartPlugLedEnable": "ikea::smart_plug_led_enable()",
-    # devices/pushok_hardware/base/local.rhai
+    # crates/devices/definitions/pushok_hardware/base/local.rhai
     "pushok.pushokExtend.pulseCounter": "local::pulse_counter()",
     "pushok.pushokExtend.extendedTemperature": "local::extended_temperature()",
-    # devices/ikea/base/local.rhai
+    # crates/devices/definitions/ikea/base/local.rhai
     "ikea.addIkeaGenScenesCluster": "local::gen_scenes_cluster()",
     "ikea.ikeaBilresaDouble": "local::bilresa_double()",
     "lumi.lumiPreventLeave": "lumi::prevent_leave()",
@@ -72,7 +72,7 @@ VENDOR_EXTENDS = {
     "develco.faultStatus": "develco::fault_status()",
     "develco.batteryLowAA": "develco::battery_low_aa()",
     "develco.airQuality": "develco::air_quality()",
-    # heiman.ts heimanExtend members (devices/heiman/base/local.rhai)
+    # heiman.ts heimanExtend members (crates/devices/definitions/heiman/base/local.rhai)
     "heiman.addCustomClusterHeimanSpecificScenes": "local::specific_scenes_cluster()",
     "heiman.heimanExtend.heimanClusterRadar": "local::radar_cluster()",
     "heiman.heimanExtend.heimanClusterRadarActiveIndicatorExtend": "local::radar_active_indicator()",

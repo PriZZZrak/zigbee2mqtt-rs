@@ -8,15 +8,15 @@ the existing structure: the code base is layered, and each kind of code has one 
 
 | What | Where | Example |
 |---|---|---|
-| Generic herdsman `fz.*` / `tz.*` converter | `devices/src/converters/{fz,tz}.rs`, re-exported in `converters/mod.rs` | `fz_on_off`, `tz_power_on_behavior` |
-| Generic modern extend (`m.*` of `modernExtend.ts`) | `devices/src/extends/<feature>.rs`, re-exported in `extends/mod.rs` | `extends/occupancy.rs`, `extends/measurement.rs` |
-| Light / color logic | `devices/src/light/` | |
-| Vendor logic (`lib/<vendor>.ts`, `<vendor>Extend`, `<vendor>Light`) | `devices/src/vendors/<brand>.rs` or `vendors/<brand>/` (section 2), one per brand | `vendors/gledopto.rs`, `vendors/sonoff/`, `vendors/shelly/` |
-| Rhai binding of a vendor extend | `devices/src/script/modules/<brand>.rs` | `sonoff::` module |
-| Rhai binding of a generic extend | the matching `register_*` function in `devices/src/script/extend_fns/<topic>.rs` (`basic`, `attributes`, `metering`, `light`, `thermostat`, `quirks`; shared argument parsing in `args.rs` and `script/convert.rs`: `endpoint_names`, `flag`, `strings`, `opt_int` for an optional integer that must be valid when given), called from `extend_fns/mod.rs` | `attributes::register_attributes` |
-| A new kind of device request (`Action` variant) | `devices/src/action/mod.rs` + a handler in `crates/zigbee/src/execute/` (section 5) | `Action::Timer` |
+| Generic herdsman `fz.*` / `tz.*` converter | `crates/devices/src/converters/{fz,tz}.rs`, re-exported in `converters/mod.rs` | `fz_on_off`, `tz_power_on_behavior` |
+| Generic modern extend (`m.*` of `modernExtend.ts`) | `crates/devices/src/extends/<feature>.rs`, re-exported in `extends/mod.rs` | `extends/occupancy.rs`, `extends/measurement.rs` |
+| Light / color logic | `crates/devices/src/light/` | |
+| Vendor logic (`lib/<vendor>.ts`, `<vendor>Extend`, `<vendor>Light`) | `crates/devices/src/vendors/<brand>.rs` or `vendors/<brand>/` (section 2), one per brand | `vendors/gledopto.rs`, `vendors/sonoff/`, `vendors/shelly/` |
+| Rhai binding of a vendor extend | `crates/devices/src/script/modules/<brand>.rs` | `sonoff::` module |
+| Rhai binding of a generic extend | the matching `register_*` function in `crates/devices/src/script/extend_fns/<topic>.rs` (`basic`, `attributes`, `metering`, `light`, `thermostat`, `quirks`; shared argument parsing in `args.rs` and `script/convert.rs`: `endpoint_names`, `flag`, `strings`, `opt_int` for an optional integer that must be valid when given), called from `extend_fns/mod.rs` | `attributes::register_attributes` |
+| A new kind of device request (`Action` variant) | `crates/devices/src/action/mod.rs` + a handler in `crates/zigbee/src/execute/` (section 5) | `Action::Timer` |
 | ZCL wire format (data types, frames, cluster table) | `crates/protocol/src/zcl/` | |
-| Tests of a device | `devices/src/tests/<brand>.rs` or `tests/<brand>/<area>.rs` (section 8) | `tests/sonoff/power.rs`, `tests/tuya/lights.rs` |
+| Tests of a device | `crates/devices/src/tests/<brand>.rs` or `tests/<brand>/<area>.rs` (section 8) | `tests/sonoff/power.rs`, `tests/tuya/lights.rs` |
 
 Dependencies only point down: `protocol` ← `devices` ← `zigbee` (crates, so the compiler checks it). Nothing in `crates/zigbee`,
 `crates/protocol` or a generic module may call into `vendors/`. If generic code needs a vendor
@@ -43,7 +43,7 @@ helper, the helper isn't vendor specific: move it down (e.g. the firmware versio
 
 ## 3. Reuse before writing
 
-Search before adding a helper (`grep -rn "pub fn\|pub(crate) fn\|pub(super) fn" devices/src crates/protocol/src/js crates/model/src/util.rs`).
+Search before adding a helper (`grep -rn "pub fn\|pub(crate) fn\|pub(super) fn" crates/devices/src crates/protocol/src/js crates/model/src/util.rs`).
 These already exist:
 
 | Need | Use |
@@ -87,11 +87,11 @@ Never re-implement these inline, not even as a `match` on a few values: herdsman
 rules and error messages (`Key 'x' not found in: [..]`, `'key' is not a number, got ..`) reach
 users as `/set` errors, and hand-written copies drift (earlier ports printed JSON-quoted values,
 matched only one letter case, or invented messages). A missing herdsman `lib/utils.ts` helper
-goes into `devices/utils.rs`, a missing JavaScript rule into `src/js.rs`, each with a test pinning
+goes into `crates/devices/src/utils.rs`, a missing JavaScript rule into `src/js.rs`, each with a test pinning
 herdsman's behaviour.
 
 If what you need exists privately in another module, make it shared (move it to the closest
-common parent, or to `model::util` / `devices/number.rs`) instead of copying it. A vendor's own
+common parent, or to `model::util` / `crates/devices/src/number.rs`) instead of copying it. A vendor's own
 cluster helpers belong in its `helpers.rs`, not in every file that uses them.
 
 ## 4. State and time
@@ -106,9 +106,9 @@ cluster helpers belong in its `helpers.rs`, not in every file that uses them.
 * Work that needs the device record or the store at the time it runs (a timer step that reads
   state another message changed) is `Action::for_device(|dev, store, state| -> Vec<Action>)` (a
   `ReadThen` without a read), which can return a `Timer` with itself again (see
-  `BrightnessMove::step` in `devices/action/device.rs`); `ReadThen::with_cx(None, |cx| ..)` when
+  `BrightnessMove::step` in `crates/devices/src/action/device.rs`); `ReadThen::with_cx(None, |cx| ..)` when
   it needs the whole `ContinuationCx` (the group, the coordinator's address). The logic stays in
-  `devices/`; never add an `Action` variant whose executor contains converter logic.
+  `crates/devices/`; never add an `Action` variant whose executor contains converter logic.
 * If something per device really must live in the core or the application, clear it in
   `App::forget` (through its aggregate's `forget`).
 
@@ -128,7 +128,7 @@ await getEntityOrFirstGroupMember(entity).read(..)`), `Wait` (`await utils.sleep
 `CancelTimers`, `AttachCluster`, `IfFirmware`, `IfDevice`, `ReadInBatches`, `Try`,
 `Retry`, `OnStatus`, `Fail`.
 
-Derived variants (`Optional`, `IfDevice`, `IfFirmware`, `ForEachEndpoint`, `Restore`, `ExpectRead`, `ReadResult`, `ScaledReporting`, `ReadInBatches`, `EnsureIasEnrollment`) are data that `Action::lower` (`devices/src/action/lower/`)
+Derived variants (`Optional`, `IfDevice`, `IfFirmware`, `ForEachEndpoint`, `Restore`, `ExpectRead`, `ReadResult`, `ScaledReporting`, `ReadInBatches`, `EnsureIasEnrollment`) are data that `Action::lower` (`crates/devices/src/action/lower/`)
 turns into core actions (`then::computed` for a step decided when it runs, `device_step` for one
 a group skips); the executor implements only the core set. A new composite is a variant plus a
 `lower` arm, never an executor arm.
@@ -137,7 +137,7 @@ A new variant is justified only when it is vendor neutral (a herdsman API, not a
 and it needs all of:
 
 1. a doc comment naming the herdsman equivalent;
-2. preferably an arm in `Action::lower` (`devices/src/action/lower/`) building it from core
+2. preferably an arm in `Action::lower` (`crates/devices/src/action/lower/`) building it from core
    actions; only a new primitive gets a one-line arm in `Zigbee::execute_boxed`
    (`crates/zigbee/src/execute/mod.rs`) calling a handler in the matching file of
    `crates/zigbee/src/execute/` (`zcl.rs`, `control.rs`, `device.rs`). Actions run for a device or
@@ -177,7 +177,7 @@ Read the frame with `msg.frame()`. Don't copy bytes into `msg.data`.
 
 ## 8. Tests
 
-* Device tests go in `devices/src/tests/<brand>.rs`. Once that passes ~500 lines, make it a
+* Device tests go in `crates/devices/src/tests/<brand>.rs`. Once that passes ~500 lines, make it a
   directory `tests/<brand>/` with one file per area (like `tests/sonoff/{sensors,switch,power}.rs`)
   and shared helpers in its `mod.rs`.
 * Use the shared helpers of `tests/mod.rs` (`registry`, `device`, `msg`, `convert`, `set_with`,

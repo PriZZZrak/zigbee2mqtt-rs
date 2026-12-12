@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// How many zigbee-herdsman-converters definitions have a Rhai script in devices/ (matched by
+// How many zigbee-herdsman-converters definitions have a Rhai script in crates/devices/definitions/ (matched by
 // model), and which are still missing.
 //
 //   node coverage.js                      summary and the vendor files with the biggest gaps
@@ -8,7 +8,7 @@
 //   node coverage.js --vendor tuya        the missing definitions of one vendor file
 //   node coverage.js --missing            every missing definition (TSV: file, model, vendor, description)
 //   node coverage.js --json               everything as JSON
-//   node coverage.js --devices <dir>      scripts of another directory (repeatable; default devices/)
+//   node coverage.js --devices <dir>      scripts of another directory (repeatable; default crates/devices/definitions/)
 //
 // A definition counts as ported when a script's top-level `model:` is its model. A script whose
 // model is a white label of a definition is listed separately (it doesn't port the definition).

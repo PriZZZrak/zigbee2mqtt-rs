@@ -38,12 +38,12 @@ def add_parser(sub) -> None:
     p = command(sub, __doc__, run)
     p.add_argument("models", nargs="+")
     p.add_argument("--defs", help="the dump (default $RHAIPORT_DEFS)")
-    p.add_argument("--dir", help="compare the scripts of this directory instead of devices/")
+    p.add_argument("--dir", help="compare the scripts of this directory instead of crates/devices/definitions/")
 
 
 @cache
 def _script_manufacturers() -> list[tuple[str, frozenset[str]]]:
-    """(models, manufacturer names) of each script under devices/ outside devices/tuya/."""
+    """(models, manufacturer names) of each script under crates/devices/definitions/ outside crates/devices/definitions/tuya/."""
     out = []
     for f in sorted(DEVICES.glob("*/*.rhai")):
         if f.parent.name == "tuya":

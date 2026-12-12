@@ -360,7 +360,7 @@ re-commissioning every controller.
 
 * **Unit tests of `map/`**, one per table row of section 7: exposes JSON in, `Part` out; state
   in, attribute values out; command in, `set` payload out. Inputs are real exposes from
-  `devices/` definitions, such as a Hue color bulb, an Aqara sensor, a Tuya TRV, a Yale lock and a
+  `crates/devices/definitions/` definitions, such as a Hue color bulb, an Aqara sensor, a Tuya TRV, a Yale lock and a
   two-gang switch. The expected values come from the Matter spec and from
   matterbridge-zigbee2mqtt's mapping, not from our output (CLAUDE.md section 8).
 * **Unit tests of `ids.rs`:** stability across restarts, no reuse after removal, wraparound.

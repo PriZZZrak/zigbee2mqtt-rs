@@ -1,5 +1,5 @@
 """Rhai for a herdsman expose (JSON as published): an `e::<preset>()` when the expose is one of
-the presets `devices/src/script/modules/expose.rs` maps, `e::numeric/binary/enum_/text/composite`
+the presets `crates/devices/src/script/modules/expose.rs` maps, `e::numeric/binary/enum_/text/composite`
 with modifiers otherwise. What has no Rhai form raises ValueError (or KeyError for a missing
 field); the caller words the blocker (`expose ..` / `option ..`)."""
 

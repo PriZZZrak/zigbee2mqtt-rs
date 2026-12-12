@@ -58,7 +58,7 @@ list DP 122.
 
 ## What zigbee2mqtt-rs does now
 
-* `devices/tuya/ts0001_fingerbot.rhai`: on firmware `1.3.3`, DP 105 is published and exposed as
+* `crates/devices/definitions/tuya/ts0001_fingerbot.rhai`: on firmware `1.3.3`, DP 105 is published and exposed as
   `battery_low` (`0` → `true`, `1` → `false`) instead of `battery` (hypothesis 3). Other firmware
   keeps herdsman's `battery`. This is a deliberate difference from zigbee2mqtt, noted in
   `docs/devices.md`.

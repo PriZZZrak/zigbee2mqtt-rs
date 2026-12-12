@@ -129,7 +129,7 @@ def _render(d, meta, options, exposes_closure, fz, tz, exts, cfg) -> str:
     if cfg.lines:
         L += ["", "    configure: ["] + [f"        {indent(x, 8)}," for x in cfg.lines] + ["    ],"]
     L.append("});")
-    # base modules of the vendor (devices/<vendor>/base/<name>.rhai) the converters use
+    # base modules of the vendor (crates/devices/definitions/<vendor>/base/<name>.rhai) the converters use
     imports = [f'import "{m}";' for m in sorted(set(re.findall(r"\b(local)::", "\n".join(L))))]
     if imports:
         at = L.index("device(#{")

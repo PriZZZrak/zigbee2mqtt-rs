@@ -21,10 +21,9 @@ ENV CARGO_PROFILE_RELEASE_LTO=true \
 # Cargo.toml / Cargo.lock change rebuilds only the crates that changed instead of all of them.
 # target/ is a cache mount, so the binary is copied out of it in the same step.
 COPY Cargo.toml Cargo.lock ./
-# the workspace crates; devices/build.rs bundles the device definitions
-# (devices/<brand>/<device>.rhai), crates/protocol/build.rs generates the ZCL commands
+# the workspace crates; crates/devices/build.rs bundles the device definitions
+# (crates/devices/definitions/<brand>/<device>.rhai), crates/protocol/build.rs generates the ZCL commands
 COPY crates crates
-COPY devices devices
 COPY src src
 # fail unless fully static (static-pie, no shared library dependencies)
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \

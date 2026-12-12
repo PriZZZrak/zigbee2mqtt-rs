@@ -24,13 +24,13 @@ def herdsman(path: str) -> str:
 
 @cache
 def value_converters() -> frozenset[str]:
-    """The names `ValueConverter::named` (devices/src/vendors/tuya/value_converters.rs) and the
+    """The names `ValueConverter::named` (crates/devices/src/vendors/tuya/value_converters.rs) and the
     lookups of value_lookups.rs know."""
-    src = (ROOT / "devices/src/vendors/tuya/value_converters.rs").read_text()
+    src = (ROOT / "crates/devices/src/vendors/tuya/value_converters.rs").read_text()
     body = src[src.index("pub fn named(name: &str)") :]
     body = body[: body.index("\n    }\n")]
     arms = "".join(re.findall(r'^\s+((?:"[A-Za-z0-9_]+"\s*\|?\s*)+)=>', body, re.M))
-    lookups = (ROOT / "devices/src/vendors/tuya/value_lookups.rs").read_text()
+    lookups = (ROOT / "crates/devices/src/vendors/tuya/value_lookups.rs").read_text()
     return frozenset(re.findall(r'"([A-Za-z0-9_]+)"', arms)) | frozenset(
         re.findall(r'^\s+"([A-Za-z0-9_]+)" =>', lookups, re.M)
     )
@@ -99,6 +99,6 @@ def manufacturer_code(name: str) -> str:
 @cache
 def expose_presets() -> dict[str, dict]:
     """{rhai preset name: herdsman expose JSON} for the argument-less presets."""
-    rs = (ROOT / "devices/src/script/modules/expose.rs").read_text()
+    rs = (ROOT / "crates/devices/src/script/modules/expose.rs").read_text()
     names = [n + "_" if n == "switch" else n for n in re.findall(r'"(\w+)" => presets::', rs)]
     return json.loads(node("presets.js", *names))

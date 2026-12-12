@@ -8,7 +8,7 @@
 //!   (`model::database`) and shared helpers (`model::util`)
 //! * `adapter` (the `zigbee2mqtt-rs-adapter` crate) — the coordinator: the `Adapter` trait,
 //!   EmberZNet (EZSP) and Z-Stack (ZNP)
-//! * `devices` (the `zigbee2mqtt-rs-devices` crate in `devices/`) — device definitions and
+//! * `devices` (the `zigbee2mqtt-rs-devices` crate in `crates/devices/`) — device definitions and
 //!   converters (Rhai scripts + native converters)
 //! * `zigbee` (the `zigbee2mqtt-rs-zigbee` crate) — the Zigbee core (`Zigbee`): the device
 //!   database, interview, requests, converter dispatch, groups, timers; it emits

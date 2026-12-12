@@ -47,7 +47,7 @@ TUYA_THERMOSTAT = {
     "system_modes": "tuyaThermostatSystemMode",
     "preset_to_system_mode": "tuyaThermostatPresetToSystemMode",
 }
-# sinopeAlternateBacklightAutoDim: devices/sinop/base/local.rhai picks the lookup by model
+# sinopeAlternateBacklightAutoDim: crates/devices/definitions/sinop/base/local.rhai picks the lookup by model
 LIGHT_KEYS = ("applyRedFix", "moveToLevelWithOnOffDisable", "noOffTransitionWhenOff", "turnsOffAtBrightness1")
 COVER_KEYS = {
     "coverInverted": "cover_inverted",

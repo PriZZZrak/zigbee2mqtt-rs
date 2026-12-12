@@ -5,7 +5,7 @@ and the translator still translates that model. The translator of REF (default H
 committed one, before the changes in the working tree) and the current one both write every such
 model into OUT/old and OUT/new. Then, per script:
 
-* old output == the file in devices/ and new output differs: nobody touched the script, so it is
+* old output == the file in crates/devices/definitions/ and new output differs: nobody touched the script, so it is
   replaced by the new output (with --apply; listed under to_replace without);
 * old output != the file: the script was edited by hand. When the new output differs from the
   old one, the change is listed under `review` (a diff of old -> new) to apply by hand;
@@ -81,7 +81,7 @@ def run_old(scripts: Path, models_file: Path, out: Path, defs: Path) -> set[str]
 
 
 def generated_scripts(known: set[str]) -> dict[str, Path]:
-    """The scripts under devices/ with the translator's header, by model."""
+    """The scripts under crates/devices/definitions/ with the translator's header, by model."""
     scripts = {}
     for path in sorted(DEVICES.glob("*/*.rhai")):
         src = path.read_text()

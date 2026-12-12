@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../../../../../..');
 
 module.exports = {
   root,
-  devices: path.join(root, 'devices'),
+  devices: path.join(root, 'crates/devices/definitions'),
   herdsmanClusters: path.join(
     root,
     'crates/protocol/src/zcl/herdsman_clusters.json',

@@ -3,7 +3,7 @@
 translate stops at the first one; here each converter, extend, datapoint table, configure body and
 expose is translated on its own, so one run lists all of a definition's blockers. A definition
 whose parts all translate gets the first blocker of the whole definition. A definition is ported
-when a script under devices/ has it as its `model`. Prints {model: {file, vendor, kind,
+when a script under crates/devices/definitions/ has it as its `model`. Prints {model: {file, vendor, kind,
 blockers}}; classify groups it into batches."""
 
 import argparse

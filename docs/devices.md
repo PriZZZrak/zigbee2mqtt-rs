@@ -1,7 +1,7 @@
 # Migrated devices
 
 Devices whose zigbee-herdsman-converters definition is ported to a Rhai script in
-[`devices/`](../devices/) (`devices/<brand>/<device>.rhai`). New ports follow the
+[`crates/devices/definitions/`](../crates/devices/definitions/) (`crates/devices/definitions/<brand>/<device>.rhai`). New ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill.
 
 The table is generated from the definitions and [`verified.yaml`](verified.yaml) (date, state and

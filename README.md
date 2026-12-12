@@ -3,7 +3,7 @@ This is a Zigbee2mqtt written in Rust that uses the same WebSocket API and MQTT 
 
 The important thing is the small resource footprint: 4 MiB resident memory usage compared to 134.6 MiB for the reference implementation under the same workload. This is important for a small, always-on host running Home Assistant alongside everything else.
 
-The main concern when porting Z2M to Rust is losing the power of dynamic device converters. This has been addressed by using the dynamic Rhai scripting language. The converters (see [devices](./devices/)) can be easily ported 1:1 from the Zigbee Herdsman Converters JavaScript definitions ([zigbee-herdsman-converters](https://github.com/Koenkk/zigbee-herdsman-converters/tree/master)). The converter scripts are then compiled on startup (only those needed for paired devices) and mostly into native Rust, so they perform at their best. Custom functions defined in Rhai run via the Rhai engine, which has sufficient performance for this purpose.
+The main concern when porting Z2M to Rust is losing the power of dynamic device converters. This has been addressed by using the dynamic Rhai scripting language. The converters (see [crates/devices/definitions](./crates/devices/definitions/)) can be easily ported 1:1 from the Zigbee Herdsman Converters JavaScript definitions ([zigbee-herdsman-converters](https://github.com/Koenkk/zigbee-herdsman-converters/tree/master)). The converter scripts are then compiled on startup (only those needed for paired devices) and mostly into native Rust, so they perform at their best. Custom functions defined in Rhai run via the Rhai engine, which has sufficient performance for this purpose.
 
 | measurement  | Z2M    | Z2M (rust) | improvement  |
 | ------------ | ------ | ---------- | ------------ |
@@ -77,7 +77,7 @@ hardware verification and dates, is in [docs/devices.md](docs/devices.md).
 ### Defining devices
 Basic building block define natively in rust and exposed into Rhai script via functions. Additional tweaks and extensions can be define in Rhai. Every device will have Rhai script definition - follows similar design as zigbee-herdsman-converters.
 
-Layout: one folder per brand, one file per device: `devices/<brand>/<device>.rhai` (e.g. `devices/sonoff/snzb_02ld.rhai`). Porting a definition from zigbee-herdsman-converters is described by the Claude Code skill in `.claude/skills/migrate-converter/`.
+Layout: one folder per brand, one file per device: `crates/devices/definitions/<brand>/<device>.rhai` (e.g. `crates/devices/definitions/sonoff/snzb_02ld.rhai`). Porting a definition from zigbee-herdsman-converters is described by the Claude Code skill in `.claude/skills/migrate-converter/`.
 
 ---
 
@@ -92,7 +92,7 @@ mkdir -p data && cp examples/configuration.yaml data/
 cargo run --release -- --data data
 ```
 
-* The device definitions (`devices/<brand>/<device>.rhai`) are compiled into the binary (build script `devices/build.rs`), so the binary is all that is
+* The device definitions (`crates/devices/definitions/<brand>/<device>.rhai`) are compiled into the binary (build script `crates/devices/build.rs`), so the binary is all that is
   needed (plus the optional web UI in `assets/`, the frontend API works without it). `--devices DIR` uses the scripts
   of a directory instead, e.g. `--devices devices` while editing them without rebuilding.
 * `--data DIR` is the data directory (configuration.yaml, database.db, ...), `data` by default. `ZIGBEE2MQTT_DATA`
@@ -101,7 +101,7 @@ cargo run --release -- --data data
 * `--assets DIR` holds the web UI (`DIR/frontend`, served when `frontend.package_dir` isn't set) and the settings schema
   that `scripts/fetch-assets.sh` downloads; by default `assets` next to the executable, else `assets` in the working
   directory.
-* `--external-devices DIR` (optional, the directory may be missing): your own `*.rhai` definitions (directly or in subfolders, e.g. one per brand), same API as `devices/`. They take precedence over
+* `--external-devices DIR` (optional, the directory may be missing): your own `*.rhai` definitions (directly or in subfolders, e.g. one per brand), same API as `crates/devices/definitions/`. They take precedence over
   the built-in definitions for the same device (like zigbee2mqtt's external converters) and are published with
   `"source": "external"` in `bridge/devices`, so the frontend shows them as external.
 * Logging: `advanced.log_level` or `RUST_LOG=zigbee2mqtt_rs=debug`. `bridge/logging` (MQTT and the web UI) carries
@@ -241,8 +241,8 @@ the existing network on the dongle.
 | `crates/protocol/`              | Pure codecs: ZCL (frame, data types, Lumi struct, cluster table subset), ZDO, genOta ids                                                                                                             |
 | `crates/zigbee/`                | `Zigbee`: request/response correlation, join/announce/leave, interview, IAS enrollment, configure, polls, converter dispatch, executing actions; emits `CoreEvent`s through its host                 |
 | `crates/app/`                   | `App`: names, options, settings, device / group state, groups, `set` / `get`, remove / rename, persistence, events, extensions (`availability/`, `ota/`: index, image, update session, requests); the core's `Host`                                                   |
-| `devices/src/`                  | `Definition` model and registry; building blocks: `converters/` (fz / tz), `extends/` (modern extends), `light/` (lights + color), `vendors/` (Tuya, SONOFF, Shelly), exposes; Rhai API in `script/` |
-| `devices/<brand>/<device>.rhai` | Device definitions, one folder per brand, one file per device, bundled into the binary by `devices/build.rs`                                                                                            |
+| `crates/devices/src/`                  | `Definition` model and registry; building blocks: `converters/` (fz / tz), `extends/` (modern extends), `light/` (lights + color), `vendors/` (Tuya, SONOFF, Shelly), exposes; Rhai API in `script/` |
+| `crates/devices/definitions/<brand>/<device>.rhai` | Device definitions, one folder per brand, one file per device, bundled into the binary by `crates/devices/build.rs`                                                                                            |
 | `crates/api/`                   | zigbee2mqtt topics: `bridge/info`, `bridge/devices`, `bridge/event`, `bridge/response/*`, …, device state, `<name>/set` / `get`; Home Assistant discovery (`homeassistant/discovery/`: exposes → configs, zigbee2mqtt lookup tables in `lookup.json`); the message bus, log forwarding |
 | `crates/transport/`             | WebSocket (`/api`, `?token=`) and static web UI, MQTT (rumqttc)                                                                                                                      |
 | `crates/model/`, `crates/app/src/config/` | herdsman `database.db` (unknown fields preserved), `configuration.yaml` (write-back on rename / generated keys)                                                                                      |

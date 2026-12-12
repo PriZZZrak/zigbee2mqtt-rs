@@ -1,5 +1,5 @@
 """Where things are: the repository, the JavaScript helpers, and the names of brand folders and
-script files under devices/ (SKILL.md, step 3)."""
+script files under crates/devices/definitions/ (SKILL.md, step 3)."""
 
 import os
 import re
@@ -10,14 +10,14 @@ PACKAGE = Path(__file__).resolve().parent
 SCRIPTS = PACKAGE.parent
 JS = SCRIPTS / "js"
 ROOT = SCRIPTS.parents[3]
-DEVICES = ROOT / "devices"
+DEVICES = ROOT / "crates" / "devices" / "definitions"
 
 # vendors spelled differently in herdsman than our brand folder
 ALIASES = {"aurora": "aurora_lighting", "robb_smarrt": "robb", "third_reality_inc": "third_reality"}
 
 
 def brand_folder(vendor: str, devices: Path = DEVICES) -> str:
-    """devices/<brand>: accents dropped (`Nobé` -> `nobe`), runs of other characters one `_`,
+    """crates/devices/definitions/<brand>: accents dropped (`Nobé` -> `nobe`), runs of other characters one `_`,
     none at the edges (`SMaBiT (Bitron Video)` -> `smabit_bitron_video`), herdsman's other
     spellings of a brand (ALIASES) in its folder; an existing folder spelled the older way
     (`Sinopé` -> `sinop`) is kept."""

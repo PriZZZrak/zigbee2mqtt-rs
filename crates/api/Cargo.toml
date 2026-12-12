@@ -14,7 +14,7 @@ adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.1.1", path = "../ad
 anyhow = "1.0.105"
 app = { package = "zigbee2mqtt-rs-app", version = "0.1.1", path = "../app" }
 chrono = "0.4.45"
-devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../../devices" }
+devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../devices" }
 flate2 = "1.1.11"
 hex = "0.4.3"
 indexmap = { version = "2.14.2", features = ["serde"] }
@@ -46,7 +46,7 @@ adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.1.1", path = "../ad
 app = { package = "zigbee2mqtt-rs-app", version = "0.1.1", path = "../app", features = [
     "test-support",
 ] }
-devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../../devices", features = [
+devices = { package = "zigbee2mqtt-rs-devices", version = "0.1.1", path = "../devices", features = [
     "test-support",
 ] }
 model = { package = "zigbee2mqtt-rs-model", version = "0.1.1", path = "../model", features = [
