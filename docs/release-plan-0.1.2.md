@@ -1,6 +1,6 @@
 # Release plan — 0.1.2 (upstream 2.14.4 parity)
 
-Status: **RC validation in progress** (2026-12-11). Target release: **0.1.2**.
+Status: **RC gate aborted by router self-reboot** (2026-12-12); local telemetry-free test next. Target release: **0.1.2**.
 No production change is part of this plan until the deployment gate is
 explicitly authorized.
 
@@ -12,19 +12,18 @@ explicitly authorized.
   log level for troubleshooting, or roll back to the RC build when evidence is
   needed.
 - The release candidate `0.1.2-rc1` is built **with** `--features telemetry`
-  and published to the signed feed and as a GitHub prerelease. It runs on
-  Routerich for a 24 h gate: no guard events, no restarts, online throughout,
-  devices and live `last_seen`, no errors/panics/OOM, telemetry/diagnostics
-  drops 0, and memory growth no worse than the 0.1.1 curve. The RC stays below
-  the retained 0.1.1 envelope; the shared native growth is tracked as
+  and published to the signed feed and as a GitHub prerelease. It ran on
+  Routerich for a 24 h gate, but the gate was **aborted on 2026-12-12** when
+  the router self-rebooted under 90+% system memory after 14 guard-triggered
+  worker restarts. The shared native growth is tracked as
   [MEM-002](backlog.md#mem-002--native-vmsizerss-growth-pre-existing-open) and
-  is not a 0.1.2 regression.
-- After the RC 24 h gate, archive all local diagnostics/telemetry under
-  `backups/`, build `0.1.2-r1` **locally without publishing**, and install it
-  on Routerich for a second 24 h telemetry-free test. This isolates whether the
-  inherited MEM-002 native growth is related to the telemetry backend.
-  Publication of the final package/Release remains a separate decision after
-  that test. The final product runs without any telemetry.
+  is not a 0.1.2 regression, but the RC cannot pass the 24 h gate.
+- With the RC gate aborted, archive all collected telemetry under `backups/`,
+  build `0.1.2-r1` **locally without publishing**, and install it on Routerich
+  for a second 24 h telemetry-free test. This isolates whether the inherited
+  MEM-002 native growth is related to the telemetry backend. Publication of the
+  final package/Release remains a separate decision after that test. The final
+  product runs without any telemetry.
 - `-r1` is the OpenWrt package release (`PKG_RELEASE=1`). The RC **tag** is
   `v0.1.2-rc1`, but the package version uses the Debian `~` separator
   (`0.1.2~rc1-r1`): opkg sorts `0.1.2-rc1` *above* `0.1.2`, so the final
@@ -121,14 +120,14 @@ explicitly authorized.
   shows the same native pattern (heap ~9.1 MiB, VmSize 142–154 MiB, guard at
   ~156 MiB), so it is recorded as inherited MEM-002, not a 0.1.2 regression.
   The final telemetry-free tag follows only after the gate passes.
-- **Operator decision (2026-12-12):** after the RC 24 h gate, save all
-  telemetry to a backup folder, build `0.1.2-r1` locally (not in GitHub), and
-  install it for an identical 24 h telemetry-free test. Do not tag/publish the
-  final release until that test is reviewed.
-- Next: complete the 24 h RC gate; archive telemetry; build and verify the
-  local telemetry-free ipk; install it with RC/0.1.1 rollback; run the 24 h
-  external-memory test. Publishing the final package/Release is the following
-  step.
+- **Operator decision (2026-12-12):** the RC gate is aborted by the router
+  self-reboot. Save all telemetry to a backup folder, build `0.1.2-r1` locally
+  (not in GitHub), and install it for an identical 24 h telemetry-free test.
+  Do not tag/publish the final release until that test is reviewed.
+- Next: archive the collected telemetry (already copied to
+  `backups/20261212-rc1-telemetry/`); build and verify the local telemetry-free
+  ipk; install it with RC/0.1.1 rollback; run the 24 h external-memory test.
+  Publishing the final package/Release is the following step.
 
 ## Work packages
 

@@ -131,22 +131,27 @@ to materialization. `lazy_loader` 10/10, `lazy_dispatch` 4/4 and
   (122.9/123.1 MB RSS). Evidence: `backups/20261210-deploy-guard/` and the
   retained diagnostics.
 - **Observed on 0.1.2-rc1** (session `z2m-14547-1796993135516`): start
-  63.2 MB VmSize / 40.9 MB RSS, 2 h 84.7/61.1, 6 h **109.6/80.9 MB**; heap
-  flat at 8.8 MB; ~+6.2 MB VmSize/h and +5.0 MB RSS/h between 2 h and 6 h.
-  No `memory_guard` event through 6 h. Evidence:
-  `backups/20261211-rc1-deploy/RESULTS.md`.
-- **Assessment:** the same native growth pattern as 0.1.1 (flat JS heap,
-  rising native VmSize/RSS), not a new 0.1.2 regression; the RC is lower in
-  absolute terms at the same age. The final telemetry-free build still needs
-  its own memory check because diagnostics/telemetry are not compiled in.
-- **Decision (2026-12-12):** record as inherited debt. Do not roll back
-  `0.1.2-rc1` for this leak alone; continue the 12 h/24 h gate. Roll back only
-  if the bridge is not online, telemetry fails/drops, errors/panics appear, or
-  the RC materially exceeds the 0.1.1 envelope.
-- **Next test (operator decision 2026-12-12):** after the RC 24 h gate,
-  archive all diagnostics/telemetry, build `0.1.2-r1` locally without
-  publishing, install it and run a second 24 h test sampling `/proc`
-  VmSize/RSS and `bridge/health` externally. The same slope means the leak is
+  63.2 MB VmSize / 40.9 MB RSS, 2 h 84.7/61.1, 6 h 109.6/80.9, 12 h
+  **138.3/99.3 MB**; heap flat at 8.8 MB. Collector telemetry:
+  `backups/20261212-rc1-telemetry/`.
+- **RC failure (2026-12-12):** from 09:36 to 12:58 local the guard restarted
+  the worker **14 times** at VmSize 152–162 MB / RSS 123–128 MB. The last
+  runtime was 157.8/125.2 MB, 31 failed jobs, with `definition index 3 not
+  found in nous.js` and `converter runtime closed` errors. At ~13:01 the
+  **router self-rebooted**; `htop` showed **90+% used system memory**. The
+  pre-reboot kernel log was lost (tmpfs, empty `pstore`). The collector copy
+  is preserved; the 24 h RC gate is aborted.
+- **Assessment:** the native growth matches the pre-existing 0.1.1 pattern
+  (flat JS heap, rising native VmSize/RSS), but it now has confirmed
+  system-level impact. It is not a new 0.1.2 regression, yet the RC cannot
+  pass a 24 h gate and must not be published as the final package.
+- **Decision (2026-12-12):** the earlier "no rollback for the leak alone"
+  decision is superseded by the self-reboot. Stop the RC gate; build and verify
+  `0.1.2-r1` locally without telemetry, install it in an authorized window,
+  and run the 24 h external `/proc`/`bridge/health` test. Keep the RC and
+  0.1.1 packages for rollback; do not publish the final package before the
+  telemetry-free test.
+- **Next test:** the same slope on the telemetry-free build means the leak is
   outside telemetry/diagnostics; a flat or lower curve means the diagnostics
   backend contributed.
 - **Investigation (after 0.1.2):** separate native allocator/QuickJS/MQTT
