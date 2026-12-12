@@ -10,13 +10,13 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use quickjs_oxide::engine::api::core::{
-    CallableRef, EvalOptions, HeapLimits, InterruptHandle, Js, JsBigInt, JsString,
-    PromiseCapability, Runtime, RuntimeError, RuntimeOptions, Scope, Value,
+    CallableRef, HeapLimits, InterruptHandle, Js, JsBigInt, JsString, PromiseCapability, Runtime,
+    RuntimeError, RuntimeOptions, Scope, Value,
 };
 use quickjs_oxide_host::SystemHost;
 use serde_json::Value as Json;
@@ -419,28 +419,30 @@ impl ConverterRuntime {
         let supervisor_heartbeat = Arc::clone(&heartbeat);
         let supervisor = thread::Builder::new()
             .name("converter-supervisor".into())
-            .spawn(move || loop {
-                if supervisor_stop_thread.load(Ordering::Relaxed) {
-                    return;
-                }
-                thread::sleep(supervisor_config.rss_poll_interval);
-                if supervisor_stop_thread.load(Ordering::Relaxed) {
-                    return;
-                }
-                let rss = process_rss_bytes();
-                supervisor_rss.store(rss, Ordering::Relaxed);
-                let heartbeat_age = supervisor_heartbeat.lock().unwrap().elapsed();
-                let mut health = supervisor_health.lock().unwrap();
-                if rss > supervisor_config.max_rss_bytes {
-                    *health = WorkerHealth::RssExceeded;
-                    drop(health);
-                    supervisor_interrupt.interrupt();
-                } else if heartbeat_age > supervisor_config.worker_heartbeat_timeout {
-                    *health = WorkerHealth::Unresponsive;
-                    drop(health);
-                    supervisor_interrupt.interrupt();
-                } else if *health != WorkerHealth::Running {
-                    *health = WorkerHealth::Running;
+            .spawn(move || {
+                loop {
+                    if supervisor_stop_thread.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    thread::sleep(supervisor_config.rss_poll_interval);
+                    if supervisor_stop_thread.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let rss = process_rss_bytes();
+                    supervisor_rss.store(rss, Ordering::Relaxed);
+                    let heartbeat_age = supervisor_heartbeat.lock().unwrap().elapsed();
+                    let mut health = supervisor_health.lock().unwrap();
+                    if rss > supervisor_config.max_rss_bytes {
+                        *health = WorkerHealth::RssExceeded;
+                        drop(health);
+                        supervisor_interrupt.interrupt();
+                    } else if heartbeat_age > supervisor_config.worker_heartbeat_timeout {
+                        *health = WorkerHealth::Unresponsive;
+                        drop(health);
+                        supervisor_interrupt.interrupt();
+                    } else if *health != WorkerHealth::Running {
+                        *health = WorkerHealth::Running;
+                    }
                 }
             })
             .map_err(|error| format!("spawn converter supervisor: {error}"))?;
@@ -624,6 +626,17 @@ impl ConverterRuntime {
         self.counters.lock().unwrap().clone()
     }
 
+    /// Benchmark/diagnostics hook: force a full QuickJS GC in the worker.
+    pub fn run_gc(&self) -> Result<(), String> {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        self.tx
+            .send(Command::Gc { reply: reply_tx })
+            .map_err(|_| "converter worker closed".to_owned())?;
+        reply_rx
+            .recv_timeout(Duration::from_secs(30))
+            .map_err(|_| "converter GC timed out".to_owned())?
+    }
+
     pub fn snapshot(&self) -> RuntimeSnapshot {
         let admission_total = self.admission.state.lock().unwrap().total;
         let states = self.states.lock().unwrap();
@@ -778,10 +791,20 @@ impl Drop for ConverterRuntime {
 // ---------------------------------------------------------------------------
 
 enum Command {
-    Submit { id: JobId, request: JobRequest },
-    Cancel { id: JobId },
+    Submit {
+        id: JobId,
+        request: JobRequest,
+    },
+    Cancel {
+        id: JobId,
+    },
     Wake,
-    Shutdown { reply: mpsc::SyncSender<()> },
+    Gc {
+        reply: mpsc::SyncSender<Result<(), String>>,
+    },
+    Shutdown {
+        reply: mpsc::SyncSender<()>,
+    },
 }
 
 struct ResponseEvent {
@@ -1025,6 +1048,7 @@ impl Drop for Watchdog {
 struct Worker {
     runtime: Runtime,
     context: quickjs_oxide::engine::api::core::Context,
+    start_job: CallableRef,
     config: RuntimeConfig,
     rx: mpsc::Receiver<Command>,
     response_rx: mpsc::Receiver<ResponseEvent>,
@@ -1354,7 +1378,13 @@ impl Worker {
         let preamble = format!(
             "globalThis.__root = {}; globalThis.__external = {}; globalThis.__zclPath = 'bench:zcl'; globalThis.__herdsmanRoot = {}; globalThis.__zclJson = {}; globalThis.__profileHost = false;",
             serde_json::to_string(&config.package_root.to_string_lossy()).unwrap(),
-            serde_json::to_string(&external_paths.iter().map(|path| path.to_string_lossy().to_string()).collect::<Vec<_>>()).unwrap(),
+            serde_json::to_string(
+                &external_paths
+                    .iter()
+                    .map(|path| path.to_string_lossy().to_string())
+                    .collect::<Vec<_>>()
+            )
+            .unwrap(),
             serde_json::to_string(
                 &config
                     .herdsman_root
@@ -1379,11 +1409,25 @@ impl Worker {
         context
             .eval("__init()")
             .map_err(|error| format!("init: {error:?}"))?;
+        let start_job = {
+            let value = context
+                .eval("globalThis.__startRuntimeJob")
+                .map_err(|error| format!("__startRuntimeJob lookup: {error:?}"))?;
+            let object = match value {
+                Value::Object(object) => object,
+                _ => return Err("__startRuntimeJob is not an object".to_owned()),
+            };
+            runtime
+                .as_callable(&object)
+                .map_err(|error| format!("__startRuntimeJob callable: {error:?}"))?
+                .ok_or_else(|| "__startRuntimeJob is not callable".to_owned())?
+        };
         let startup_ms = started.elapsed().as_secs_f64() * 1000.0;
 
         Ok(Self {
             runtime,
             context,
+            start_job,
             config,
             rx,
             response_rx,
@@ -1438,6 +1482,15 @@ impl Worker {
                         self.cancel(id);
                         worked = true;
                     }
+                    Ok(Command::Gc { reply }) => {
+                        let result = self
+                            .runtime
+                            .run_gc()
+                            .map(|_| ())
+                            .map_err(|error| format!("{error:?}"));
+                        reply.send(result).ok();
+                        worked = true;
+                    }
                     Ok(Command::Wake) => {}
                     Ok(Command::Shutdown { reply }) => {
                         shutdown = Some(reply);
@@ -1479,6 +1532,14 @@ impl Worker {
                     }
                     Ok(Command::Cancel { id }) => {
                         self.cancel(id);
+                    }
+                    Ok(Command::Gc { reply }) => {
+                        let result = self
+                            .runtime
+                            .run_gc()
+                            .map(|_| ())
+                            .map_err(|error| format!("{error:?}"));
+                        reply.send(result).ok();
                     }
                     Ok(Command::Wake) => {}
                     Ok(Command::Shutdown { reply }) => {
@@ -1575,22 +1636,27 @@ impl Worker {
             });
         }
         self.active_jobs.borrow_mut().insert(job_id, generation);
-        let source = format!(
-            "__startRuntimeJob({}, {}, {})",
-            job_id,
-            generation,
-            serde_json::to_string(&spec).unwrap()
-        );
         let started = Instant::now();
         self.arm_watchdog();
-        // The per-job source is unique (job id + generation). QuickJS keeps
-        // compiled eval code for the runtime lifetime unless it is transient;
-        // MEM-001 measured ~1.2 KiB retained per job and linear RSS growth
-        // (43 -> 97 MiB over 100k) with the default. Transient code frees the
-        // bytecode once the job no longer references it.
+        // Call the persistent bootstrap entry point instead of evaluating a
+        // unique source for every job. The old per-job eval was transient but
+        // still retained native QuickJS state with async converter jobs; the
+        // callable path has no per-job source/bytecode lifetime.
+        let spec_string = match JsString::try_from_utf8(&spec) {
+            Ok(value) => value,
+            Err(error) => {
+                self.complete_job(job_id, Err(format!("job spec string: {error:?}")));
+                return;
+            }
+        };
+        let arguments = [
+            Value::number(job_id as f64),
+            Value::number(generation as f64),
+            Value::String(spec_string),
+        ];
         let eval_result = self
             .context
-            .eval_with_options(&source, &EvalOptions::new("__z2m_job").transient());
+            .call(&self.start_job, Value::Undefined, &arguments);
         if let Err(error) = eval_result {
             self.watchdog.disarm();
             self.handle_pump_error(job_id, &error, "start job");
