@@ -12,6 +12,14 @@ status. Dated evidence records live in [evidence/](../evidence/README.md).
 - [HIL plan](hil-plan.md) — executed 2026-11-27/28/29; see [HIL readiness](../hil-readiness.md).
 - [HIL-2 checklist](hil-2-checklist.md) — executed 2026-11-29, verdict PASS.
 
+## Paused automation
+
+- [Observability workflow](observability-workflow.yml) — archived 2026-12-13, not
+  executed. Telemetry, virtual-node and migration-rehearsal checks are run
+  locally until post-release maintenance; the file restores to
+  `.github/workflows/observability.yml`. Its path filter needs `hil_evidence/**`
+  instead of the removed `hil_evidence.rs` before it is re-enabled.
+
 ## Converter design history
 
 - [Converter engine feasibility study](converter-engine-study.md) — quickjs-oxide selected.

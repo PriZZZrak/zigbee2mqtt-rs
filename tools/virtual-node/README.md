@@ -12,7 +12,9 @@ recorded trace. It is not a second bridge and not a reimplementation:
 It never opens a serial port, never sends Zigbee commands, never connects to
 production MQTT or Home Assistant and never publishes discovery.
 
-The public CI run replays package converter cases only. To replay Lytko
+Replay runs locally: the CI workflow that exercised this fixture is archived
+([observability workflow](../../docs/archive/observability-workflow.yml)), and
+the release workflow replays `host-api-families.json` only. To replay Lytko
 cases, provide your local copy with `--external` (or `EXTERNAL_CONVERTER`
 for `differential.sh` and `selftest.sh`). Package-only fixtures do not need
 an external converter.

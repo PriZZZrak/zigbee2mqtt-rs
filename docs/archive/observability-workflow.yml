@@ -1,3 +1,13 @@
+# ARCHIVED 2026-12-13. This file is not executed: GitHub only runs workflows
+# from `.github/workflows/`. The telemetry, virtual-node and migration-rehearsal
+# checks are run locally for now; the workflow returns when the project moves to
+# post-release maintenance. To restore it, move the file back to
+# `.github/workflows/observability.yml`.
+#
+# Before re-enabling, fix the stale path filter: the trigger still lists
+# `crates/z2m-rs/src/util/hil_evidence.rs`, which became the directory
+# `crates/z2m-rs/src/util/hil_evidence/` in e87ba65. Use `hil_evidence/**` (and
+# consider adding `crates/z2m-rs/Cargo.toml`).
 name: observability and virtual node
 
 on:
