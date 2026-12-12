@@ -2,15 +2,14 @@
 
 All notable changes to this project are documented here.
 
-The format is based on [Keep a Changelog], and this project adheres to
-[Semantic Versioning]. Being pre-1.0, breaking changes may land in a minor
-release; they will always be listed here.
+The format is based on [Keep a Changelog]. As a crate internal to zigbee2mqtt-rs,
+its versions do not follow semantic versioning: breaking changes may land in any
+release.
 
 Entries record whether a change was verified on real hardware, because in this
 project "implemented" and "seen to work on a device" are different claims.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
-[Semantic Versioning]: https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 

@@ -4,6 +4,7 @@ version = "0.1.2"
 edition = "2024"
 authors = ["Martin Skalický"]
 description = "The application of zigbee2mqtt-rs (zigbee2mqtt's part below its API): settings, names, options, device and group state, persistence, extensions"
+readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
 keywords = ["zigbee", "zigbee2mqtt"]

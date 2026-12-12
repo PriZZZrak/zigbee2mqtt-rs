@@ -4,6 +4,7 @@ version = "0.1.2"
 edition = "2024"
 authors = ["Martin Skalický"]
 description = "The Zigbee core of zigbee2mqtt-rs (zigbee-herdsman's part): device database, interview, configure, requests, incoming frames and their converters, groups, timers"
+readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
 keywords = ["zigbee", "zigbee2mqtt", "zigbee-herdsman"]

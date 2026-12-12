@@ -4,6 +4,7 @@ version = "0.1.2"
 edition = "2024"
 authors = ["Martin Skalický"]
 description = "zigbee-herdsman's database.db records and the shared helpers of zigbee2mqtt-rs"
+readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
 keywords = ["zigbee", "zigbee2mqtt", "zigbee-herdsman"]

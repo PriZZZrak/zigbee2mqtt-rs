@@ -4,6 +4,7 @@ version = "0.1.2"
 edition = "2024"
 authors = ["Martin Skalický"]
 description = "Coordinator adapters of zigbee2mqtt-rs: EmberZNet (EZSP) and Z-Stack (ZNP), brought up the way zigbee-herdsman does"
+readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
 keywords = ["zigbee", "zigbee2mqtt", "ezsp", "znp", "zigbee-herdsman"]

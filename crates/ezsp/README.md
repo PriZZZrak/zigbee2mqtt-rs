@@ -9,6 +9,11 @@ Published as `zigbee2mqtt-rs-ezsp`: a patched fork of
 [rsezsp](https://github.com/deatherving/rsezsp) by Li Zhou, maintained in the
 [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) workspace (`crates/ezsp/`).
 
+> [!WARNING]
+> This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and is
+> published only as a part of it. Its API can have breaking changes in any release, and its
+> versions do not follow semantic versioning. Don't depend on it directly; use zigbee2mqtt-rs.
+
 The project intentionally implements EZSP incrementally. Command coverage is
 based on real hardware and application requirements rather than protocol
 completeness.

@@ -4,6 +4,7 @@ version = "0.1.2"
 edition = "2024"
 authors = ["Martin Skalický"]
 description = "Zigbee wire formats (ZCL, ZDO, OTA), shared types and JavaScript semantics of zigbee2mqtt-rs"
+readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
 keywords = ["zigbee", "zigbee2mqtt", "zcl"]

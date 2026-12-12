@@ -4,6 +4,7 @@ version = "0.1.2"
 edition = "2024"
 authors = ["Martin Skalický"]
 description = "The transports of zigbee2mqtt-rs: MQTT (rumqttc, TLS with rustls) and the frontend WebSocket API with the static web UI"
+readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
 keywords = ["zigbee", "zigbee2mqtt", "mqtt", "websocket"]
