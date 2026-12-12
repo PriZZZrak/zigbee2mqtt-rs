@@ -226,7 +226,10 @@ async fn last_seen_iso_8601_local_is_published_with_an_offset() {
 async fn last_seen_is_omitted_when_disabled() {
     let _guard = serial();
     let harness = harness("disable");
-    assert_eq!(harness.settings.lock().unwrap().get()["advanced"]["last_seen"], "disable");
+    assert_eq!(
+        harness.settings.lock().unwrap().get()["advanced"]["last_seen"],
+        "disable"
+    );
     let entity = harness.zigbee.resolve_device(IEEE).unwrap();
     entity.zh.set_last_seen(Some(TIMESTAMP_MS));
 

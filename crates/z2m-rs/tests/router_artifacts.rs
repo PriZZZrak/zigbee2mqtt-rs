@@ -51,7 +51,9 @@ fn loads_the_router_configuration_without_validation_errors() {
     assert!(errors.is_empty(), "validation errors: {errors:?}");
 
     // Applying the same configuration over the loaded settings must not fail.
-    settings.apply(configuration).expect("configuration re-applies");
+    settings
+        .apply(configuration)
+        .expect("configuration re-applies");
 }
 
 #[test]
@@ -96,7 +98,10 @@ fn loads_the_router_database_and_round_trips_it() {
     let reloaded = Database::open(&target);
     let reloaded_entries: Vec<Value> = reloaded.all_entries().cloned().collect();
     assert_eq!(reloaded_entries.len(), entries.len());
-    let mut source_ids: Vec<u64> = entries.iter().filter_map(|entry| entry["id"].as_u64()).collect();
+    let mut source_ids: Vec<u64> = entries
+        .iter()
+        .filter_map(|entry| entry["id"].as_u64())
+        .collect();
     let mut reloaded_ids: Vec<u64> = reloaded_entries
         .iter()
         .filter_map(|entry| entry["id"].as_u64())

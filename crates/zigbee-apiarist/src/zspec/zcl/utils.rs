@@ -427,10 +427,7 @@ pub struct Command {
 impl Command {
     pub fn from_json(key: &str, value: &Value) -> Option<Self> {
         let id = value.get("ID").and_then(Value::as_u64)? as u8;
-        let mut command = Self::new(
-            value.get("name").and_then(Value::as_str).unwrap_or(key),
-            id,
-        );
+        let mut command = Self::new(value.get("name").and_then(Value::as_str).unwrap_or(key), id);
         command.response = value
             .get("response")
             .and_then(Value::as_u64)
@@ -1521,7 +1518,10 @@ fn attribute_json(attribute: &Attribute) -> serde_json::Value {
     );
     map.insert("write".to_string(), serde_json::json!(attribute.write));
     map.insert("read".to_string(), serde_json::json!(attribute.read));
-    map.insert("required".to_string(), serde_json::json!(attribute.required));
+    map.insert(
+        "required".to_string(),
+        serde_json::json!(attribute.required),
+    );
     if let Some(default) = &attribute.default {
         map.insert("default".to_string(), default.to_json());
     }

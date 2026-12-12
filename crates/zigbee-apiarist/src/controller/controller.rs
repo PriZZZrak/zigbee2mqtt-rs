@@ -431,7 +431,6 @@ impl Controller {
             }
         }
 
-
         logger().debug(
             &format!(
                 "Injected database: {}, adapter: true",
@@ -1083,7 +1082,8 @@ impl Controller {
     /// Test/diagnostics hook: toggle the stopping flag (doc-hidden).
     #[doc(hidden)]
     pub fn set_stopping_for_test(&self, value: bool) {
-        self.stopping.store(value, std::sync::atomic::Ordering::SeqCst);
+        self.stopping
+            .store(value, std::sync::atomic::Ordering::SeqCst);
     }
 
     /// Upstream `getDevices()` — controller.ts:529.

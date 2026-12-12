@@ -73,8 +73,7 @@ fn spawn_serial_watchdog(zigbee: Arc<Zigbee>) {
                 failures = 0;
                 continue;
             }
-            let probe =
-                tokio::time::timeout(Duration::from_secs(12), zigbee.probe_serial()).await;
+            let probe = tokio::time::timeout(Duration::from_secs(12), zigbee.probe_serial()).await;
             match probe {
                 Ok(Ok(_)) => {
                     zigbee.mark_serial_rx();

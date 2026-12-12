@@ -257,10 +257,7 @@ impl Logger {
             "local7" => 23,
             _ => 16,
         };
-        let kind = options
-            .get("type")
-            .and_then(Value::as_str)
-            .unwrap_or("udp");
+        let kind = options.get("type").and_then(Value::as_str).unwrap_or("udp");
         let host = options
             .get("host")
             .and_then(Value::as_str)
@@ -289,7 +286,11 @@ impl Logger {
                 SyslogSocket::Unix(socket)
             }
             _ => {
-                let bind = if host.contains(':') { "[::]:0" } else { "0.0.0.0:0" };
+                let bind = if host.contains(':') {
+                    "[::]:0"
+                } else {
+                    "0.0.0.0:0"
+                };
                 let socket = std::net::UdpSocket::bind(bind).ok()?;
                 socket.connect((host, port as u16)).ok()?;
                 SyslogSocket::Udp(socket)
@@ -628,14 +629,30 @@ fn split_alternatives(pattern: &str) -> Vec<String> {
 /// (`advanced.timestamp_format`, logger.ts:38-41).
 pub fn format_timestamp(now_ms: i64, pattern: &str) -> String {
     const MONTHS: [&str; 12] = [
-        "January", "February", "March", "April", "May", "June", "July", "August", "September",
-        "October", "November", "December",
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
     ];
     const MONTHS_SHORT: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
     const WEEKDAYS: [&str; 7] = [
-        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
     ];
 
     let local_ms = now_ms + local_offset_seconds(now_ms) * 1000;
@@ -671,8 +688,24 @@ pub fn format_timestamp(now_ms: i64, pattern: &str) -> String {
         ("SSS", format!("{millis:03}")),
         ("A", if hour < 12 { "AM".into() } else { "PM".into() }),
         ("a", if hour < 12 { "am".into() } else { "pm".into() }),
-        ("ZZ", format!("{}{:02}{:02}", if offset < 0 { "-" } else { "+" }, offset.abs() / 3600, (offset.abs() % 3600) / 60)),
-        ("Z", format!("{}{:02}:{:02}", if offset < 0 { "-" } else { "+" }, offset.abs() / 3600, (offset.abs() % 3600) / 60)),
+        (
+            "ZZ",
+            format!(
+                "{}{:02}{:02}",
+                if offset < 0 { "-" } else { "+" },
+                offset.abs() / 3600,
+                (offset.abs() % 3600) / 60
+            ),
+        ),
+        (
+            "Z",
+            format!(
+                "{}{:02}:{:02}",
+                if offset < 0 { "-" } else { "+" },
+                offset.abs() / 3600,
+                (offset.abs() % 3600) / 60
+            ),
+        ),
         ("X", format!("{}", local_ms / 1000)),
         ("x", format!("{local_ms}")),
     ];

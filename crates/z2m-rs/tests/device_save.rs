@@ -16,7 +16,7 @@ use zigbee_apiarist::controller::model::test_support::serial;
 
 use converter_runtime::HostRequest;
 use z2m_rs::converter::transport::EndpointTransport;
-use z2m_rs::converter::{ConverterDispatcher, ConverterTransport, DispatcherConfig, device_spec};
+use z2m_rs::converter::{device_spec, ConverterDispatcher, ConverterTransport, DispatcherConfig};
 
 const IEEE: &str = "0x0017880104e45541";
 

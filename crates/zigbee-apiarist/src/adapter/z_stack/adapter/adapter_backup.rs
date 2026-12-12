@@ -189,7 +189,8 @@ impl AdapterBackup {
                     key_nv_id
                 } as usize;
                 if aps_link_key_data_table.is_used_at(aps_key_data_index) {
-                    let Some(aps_key_data) = aps_link_key_data_table.entry(aps_key_data_index) else {
+                    let Some(aps_key_data) = aps_link_key_data_table.entry(aps_key_data_index)
+                    else {
                         return Err("APS link key data entry missing".to_string());
                     };
                     link_key_info = Some(LinkKey {

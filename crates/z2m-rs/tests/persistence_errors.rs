@@ -100,9 +100,7 @@ fn rename_and_remove_fail_when_the_configuration_is_not_writable() {
     drop(guard);
 
     let mut guard = settings.lock().unwrap();
-    let error = guard
-        .remove_device("renamed")
-        .expect_err("write failure");
+    let error = guard.remove_device("renamed").expect_err("write failure");
     assert!(error.contains("configuration.yaml"), "{error}");
     let _ = std::fs::remove_dir_all(dir);
 }

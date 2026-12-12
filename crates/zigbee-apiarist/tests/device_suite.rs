@@ -99,7 +99,10 @@ fn sent(adapter: &MockAdapter) -> Vec<Frame> {
 }
 
 fn names(frames: &[Frame]) -> Vec<String> {
-    frames.iter().map(|frame| frame.command.name.clone()).collect()
+    frames
+        .iter()
+        .map(|frame| frame.command.name.clone())
+        .collect()
 }
 
 fn count(frames: &[Frame], name: &str) -> usize {
@@ -383,7 +386,11 @@ async fn fails_to_reply_to_ias_zone_enroll_request() {
         .expect("on zcl data");
 
     let frames = sent(&fixture.adapter);
-    assert_eq!(names(&frames), vec!["enrollRsp", "defaultRsp"], "{frames:?}");
+    assert_eq!(
+        names(&frames),
+        vec!["enrollRsp", "defaultRsp"],
+        "{frames:?}"
+    );
     let reply = &frames[1];
     assert_eq!(reply.cluster.ID as u16, ss_ias_zone());
     assert_eq!(reply.payload["cmdId"], frame.command.ID as u64);
@@ -468,7 +475,11 @@ async fn fails_to_reply_to_poll_control_check_in() {
         .expect("on zcl data");
 
     let frames = sent(&fixture.adapter);
-    assert_eq!(names(&frames), vec!["checkinRsp", "defaultRsp"], "{frames:?}");
+    assert_eq!(
+        names(&frames),
+        vec!["checkinRsp", "defaultRsp"],
+        "{frames:?}"
+    );
     assert_eq!(frames[1].payload["cmdId"], frame.command.ID as u64);
     assert_eq!(frames[1].payload["statusCode"], 1);
 }
@@ -477,16 +488,16 @@ async fn fails_to_reply_to_poll_control_check_in() {
 async fn fails_to_stop_fast_poll() {
     let _guard = support::test_lock().await;
     let fixture = fixture();
-    fixture.adapter.set_zcl(|_ieee, _nwk, _endpoint, frame| {
-        match frame.command.name.as_str() {
+    fixture.adapter.set_zcl(
+        |_ieee, _nwk, _endpoint, frame| match frame.command.name.as_str() {
             "read" => Ok(Some(read_response_payload(
                 gen_poll_ctrl(),
                 json!([{"attrId": 0x0000, "status": 0, "dataType": 0x23, "attrData": 100}]),
             ))),
             "fastPollStop" => Err("failure".to_string()),
             _ => Ok(None),
-        }
-    });
+        },
+    );
     let frame = command_frame(
         FrameType::SPECIFIC,
         Direction::SERVER_TO_CLIENT,
@@ -619,7 +630,12 @@ async fn replies_with_default_response_from_caller() {
 
     fixture
         .device
-        .on_zcl_data(&incoming(&frame), Some(&frame), &fixture.endpoint, Some(0x87))
+        .on_zcl_data(
+            &incoming(&frame),
+            Some(&frame),
+            &fixture.endpoint,
+            Some(0x87),
+        )
         .await
         .expect("on zcl data");
 
@@ -648,7 +664,12 @@ async fn replies_with_non_success_default_response_even_when_disable_default_res
 
     fixture
         .device
-        .on_zcl_data(&incoming(&frame), Some(&frame), &fixture.endpoint, Some(0x87))
+        .on_zcl_data(
+            &incoming(&frame),
+            Some(&frame),
+            &fixture.endpoint,
+            Some(0x87),
+        )
         .await
         .expect("on zcl data");
 
@@ -754,4 +775,3 @@ async fn skips_replying_with_default_response_when_tuya_device_option_set() {
     assert_eq!(sent(&fixture.adapter).len(), 0);
     std::env::remove_var("DISABLE_TUYA_DEFAULT_RESPONSE");
 }
-

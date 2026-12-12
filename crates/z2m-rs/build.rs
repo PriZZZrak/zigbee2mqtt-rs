@@ -23,7 +23,8 @@ fn main() {
 
     // The bridge reports its own version and commit (upstream reads package.json
     // and git at runtime; a packaged binary has neither).
-    let package_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "unknown".to_string());
+    let package_version =
+        std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "unknown".to_string());
     println!("cargo:rustc-env=Z2M_VERSION={package_version}");
 
     let commit = Command::new("git")

@@ -87,25 +87,33 @@ fn with_lists(ieee: &str, passlist: Vec<&str>, blocklist: Vec<&str>) -> Harness 
 #[tokio::test]
 async fn accept_joining_rejects_device_on_blocklist() {
     let harness = with_lists("0x0017880104e45519", vec![], vec!["0x0017880104e45519"]);
-    assert!(!harness.zigbee.accept_joining_device_handler("0x0017880104e45519"));
+    assert!(!harness
+        .zigbee
+        .accept_joining_device_handler("0x0017880104e45519"));
 }
 
 #[tokio::test]
 async fn accept_joining_accepts_device_not_on_blocklist() {
     let harness = with_lists("0x0017880104e45519", vec![], vec!["0x0017880104e45511"]);
-    assert!(harness.zigbee.accept_joining_device_handler("0x0017880104e45519"));
+    assert!(harness
+        .zigbee
+        .accept_joining_device_handler("0x0017880104e45519"));
 }
 
 #[tokio::test]
 async fn accept_joining_accepts_device_on_passlist() {
     let harness = with_lists("0x0017880104e45519", vec!["0x0017880104e45519"], vec![]);
-    assert!(harness.zigbee.accept_joining_device_handler("0x0017880104e45519"));
+    assert!(harness
+        .zigbee
+        .accept_joining_device_handler("0x0017880104e45519"));
 }
 
 #[tokio::test]
 async fn accept_joining_rejects_device_not_in_passlist() {
     let harness = with_lists("0x0017880104e45519", vec!["0x0017880104e45511"], vec![]);
-    assert!(!harness.zigbee.accept_joining_device_handler("0x0017880104e45519"));
+    assert!(!harness
+        .zigbee
+        .accept_joining_device_handler("0x0017880104e45519"));
 }
 
 #[tokio::test]
@@ -115,13 +123,17 @@ async fn accept_joining_prefers_passlist_above_blocklist() {
         vec!["0x0017880104e45519"],
         vec!["0x0017880104e45519"],
     );
-    assert!(harness.zigbee.accept_joining_device_handler("0x0017880104e45519"));
+    assert!(harness
+        .zigbee
+        .accept_joining_device_handler("0x0017880104e45519"));
 }
 
 #[tokio::test]
 async fn accept_joining_accepts_when_not_on_blocklist_and_passlist() {
     let harness = with_lists("0x0017880104e45519", vec![], vec![]);
-    assert!(harness.zigbee.accept_joining_device_handler("0x0017880104e45519"));
+    assert!(harness
+        .zigbee
+        .accept_joining_device_handler("0x0017880104e45519"));
 }
 
 // --- topic validation (case 10) -------------------------------------------
@@ -133,8 +145,16 @@ async fn does_not_publish_wildcard_topics() {
     let mut mqtt = harness.mqtt.lock().await;
     // Wildcard topics are rejected before any publish attempt (upstream logs
     // and skips them); a normal topic would go through the publish path.
-    assert!(!mqtt.publish("z2m/+/state", payload.clone(), Default::default()).await);
-    assert!(!mqtt.publish("z2m/#", payload.clone(), Default::default()).await);
+    assert!(
+        !mqtt
+            .publish("z2m/+/state", payload.clone(), Default::default())
+            .await
+    );
+    assert!(
+        !mqtt
+            .publish("z2m/#", payload.clone(), Default::default())
+            .await
+    );
     assert!(!mqtt.is_connected(), "no broker in this unit test");
     assert_eq!(
         mqtt.attempted

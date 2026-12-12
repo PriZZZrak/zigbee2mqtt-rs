@@ -180,6 +180,8 @@ fn stable_stringify() {
 async fn reports_embedded_version_and_commit() {
     let info = z2m_rs::util::utils::get_zigbee2mqtt_version().await;
     assert_ne!(info["version"], "unknown", "{info}");
-    assert!(info["version"].as_str().is_some_and(|value| !value.is_empty()));
+    assert!(info["version"]
+        .as_str()
+        .is_some_and(|value| !value.is_empty()));
     assert_ne!(info["commitHash"], "unknown", "{info}");
 }

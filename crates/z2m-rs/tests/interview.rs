@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tokio::sync::{Notify, Semaphore};
 
 use zigbee_apiarist::controller::database::{Database, DeviceType};
@@ -277,13 +277,12 @@ async fn interview_is_off_the_host_loop_and_worker() {
         .unwrap()
         .expect("interview configure must complete");
     assert_eq!(rig.peak.load(Ordering::SeqCst), 1, "lane must serialize");
-    assert!(
-        rig.calls
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|call| call["op"] == "interview")
-    );
+    assert!(rig
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|call| call["op"] == "interview"));
     rig.dispatcher.shutdown().await;
     let _ = std::fs::remove_dir_all(&rig.work);
 }
@@ -397,13 +396,12 @@ async fn sunricher_model_change_reinterviews() {
         .expect("model-change interview did not start");
     rig.release.add_permits(1);
     handle.await.unwrap().expect("configure");
-    assert!(
-        rig.calls
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|call| call["op"] == "interview")
-    );
+    assert!(rig
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|call| call["op"] == "interview"));
     rig.dispatcher.shutdown().await;
     let _ = std::fs::remove_dir_all(&rig.work);
 }

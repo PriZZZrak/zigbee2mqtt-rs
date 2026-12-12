@@ -239,10 +239,9 @@ impl HomeAssistant {
             // Group exposes are merged by type so light features from all
             // members drive a single discovery entry (`homeassistant.ts:1650-1685`).
             let mut grouped: Vec<Expose> = Vec::new();
-            for expose in all_exposes
-                .iter()
-                .filter(|expose| ["light", "switch", "lock", "cover"].contains(&expose.r#type.as_str()))
-            {
+            for expose in all_exposes.iter().filter(|expose| {
+                ["light", "switch", "lock", "cover"].contains(&expose.r#type.as_str())
+            }) {
                 let mut key = expose.r#type.clone();
                 if ["switch", "lock", "cover"].contains(&expose.r#type.as_str())
                     && expose.endpoint.is_some()
@@ -261,11 +260,7 @@ impl HomeAssistant {
                             == expose.features.first().and_then(|f| f.property.clone()))
                 }) {
                     for feature in &expose.features {
-                        if existing
-                            .features
-                            .iter()
-                            .any(|f| f.name == feature.name)
-                        {
+                        if existing.features.iter().any(|f| f.name == feature.name) {
                             continue;
                         }
                         existing.features.push(feature.clone());
@@ -583,10 +578,8 @@ impl HomeAssistant {
                             .name
                             .clone()
                             .unwrap_or_else(|| "pi_heating_demand".to_string());
-                        let demand_label = demand
-                            .label
-                            .clone()
-                            .unwrap_or_else(|| demand_name.clone());
+                        let demand_label =
+                            demand.label.clone().unwrap_or_else(|| demand_name.clone());
                         let mut entry = Map::new();
                         entry.insert(
                             "name".into(),
@@ -631,10 +624,8 @@ impl HomeAssistant {
                             .name
                             .clone()
                             .unwrap_or_else(|| "pi_cooling_demand".to_string());
-                        let demand_label = demand
-                            .label
-                            .clone()
-                            .unwrap_or_else(|| demand_name.clone());
+                        let demand_label =
+                            demand.label.clone().unwrap_or_else(|| demand_name.clone());
                         let mut entry = Map::new();
                         entry.insert(
                             "name".into(),
@@ -821,7 +812,11 @@ impl HomeAssistant {
                         modes.push(json!("color_temp"));
                     }
                     if modes.is_empty() {
-                        modes.push(json!(if has_brightness { "brightness" } else { "onoff" }));
+                        modes.push(json!(if has_brightness {
+                            "brightness"
+                        } else {
+                            "onoff"
+                        }));
                     }
                     payload.insert("supported_color_modes".into(), Value::Array(modes));
 
@@ -1207,10 +1202,21 @@ impl HomeAssistant {
                 }
                 "text" | "composite" | "list" => {
                     let endpoint = expose.endpoint.clone();
-                    if expose.r#type == "composite" && expose.name.as_deref() == Some("warning") && expose.access & access::SET != 0 {
-                        let mode = expose.features.iter().find(|f| f.r#type == "enum" && f.name.as_deref() == Some("mode"));
-                        let level = expose.features.iter().find(|f| f.r#type == "enum" && f.name.as_deref() == Some("level"));
-                        let duration = expose.features.iter().find(|f| f.r#type == "numeric" && f.name.as_deref() == Some("duration"));
+                    if expose.r#type == "composite"
+                        && expose.name.as_deref() == Some("warning")
+                        && expose.access & access::SET != 0
+                    {
+                        let mode = expose
+                            .features
+                            .iter()
+                            .find(|f| f.r#type == "enum" && f.name.as_deref() == Some("mode"));
+                        let level = expose
+                            .features
+                            .iter()
+                            .find(|f| f.r#type == "enum" && f.name.as_deref() == Some("level"));
+                        let duration = expose.features.iter().find(|f| {
+                            f.r#type == "numeric" && f.name.as_deref() == Some("duration")
+                        });
                         let mut payload = Map::new();
                         payload.insert(
                             "name".into(),
@@ -1224,14 +1230,29 @@ impl HomeAssistant {
                         payload.insert("state_topic".into(), Value::Bool(false));
                         payload.insert("optimistic".into(), Value::Bool(true));
                         if let Some(mode) = mode {
-                            let tones: Vec<Value> = mode.values.iter().filter(|v| v.as_str() != "stop").cloned().map(Value::String).collect();
-                            if !tones.is_empty() { payload.insert("available_tones".into(), Value::Array(tones)); }
+                            let tones: Vec<Value> = mode
+                                .values
+                                .iter()
+                                .filter(|v| v.as_str() != "stop")
+                                .cloned()
+                                .map(Value::String)
+                                .collect();
+                            if !tones.is_empty() {
+                                payload.insert("available_tones".into(), Value::Array(tones));
+                            }
                         }
-                        if level.is_some() { payload.insert("support_volume_set".into(), Value::Bool(true)); }
-                        if duration.is_some() { payload.insert("support_duration".into(), Value::Bool(true)); }
+                        if level.is_some() {
+                            payload.insert("support_volume_set".into(), Value::Bool(true));
+                        }
+                        if duration.is_some() {
+                            payload.insert("support_duration".into(), Value::Bool(true));
+                        }
                         let level_template = "{% if volume_level is defined %}{% if volume_level | float <= 0.25 %}low{% elif volume_level | float <= 0.5 %}medium{% elif volume_level | float <= 0.75 %}high{% else %}very_high{% endif %}{% else %}medium{% endif %}";
                         payload.insert("command_template".into(), Value::String(format!("{{\"warning\": {{\"mode\": \"{{{{ tone | default('emergency') }}}}\", \"level\": \"{level_template}\", \"duration\": {{{{ duration | default(10) }}}}}}}}")));
-                        payload.insert("command_off_template".into(), Value::String("{\"warning\": {\"mode\": \"stop\"}}".to_string()));
+                        payload.insert(
+                            "command_off_template".into(),
+                            Value::String("{\"warning\": {\"mode\": \"stop\"}}".to_string()),
+                        );
                         entries.push(Entry {
                             r#type: "siren".into(),
                             object_id: endpoint_object_id("siren", &endpoint),
@@ -1248,13 +1269,30 @@ impl HomeAssistant {
                             .unwrap_or_else(|| property.clone());
                         let mut payload = Map::new();
                         payload.insert("name".into(), json!(endpoint_label(&label, &endpoint)));
-                        payload.insert("state_topic".into(), Value::Bool(expose.access & access::STATE != 0));
-                        payload.insert("value_template".into(), Value::String(state_value_template(&property)));
+                        payload.insert(
+                            "state_topic".into(),
+                            Value::Bool(expose.access & access::STATE != 0),
+                        );
+                        payload.insert(
+                            "value_template".into(),
+                            Value::String(state_value_template(&property)),
+                        );
                         payload.insert("command_topic".into(), Value::Bool(true));
                         insert_command_prefix(&mut payload, &endpoint);
-                        payload.insert("command_topic_postfix".into(), Value::String(property.clone()));
-                        merge_lookup(&mut payload, "LIST_DISCOVERY_LOOKUP", expose.name.as_deref().unwrap_or(""));
-                        entries.push(Entry { r#type: "text".into(), object_id: property, payload });
+                        payload.insert(
+                            "command_topic_postfix".into(),
+                            Value::String(property.clone()),
+                        );
+                        merge_lookup(
+                            &mut payload,
+                            "LIST_DISCOVERY_LOOKUP",
+                            expose.name.as_deref().unwrap_or(""),
+                        );
+                        entries.push(Entry {
+                            r#type: "text".into(),
+                            object_id: property,
+                            payload,
+                        });
                         let start = entries.len() - 1;
                         apply_home_assistant_metadata(expose, &mut entries[start..]);
                         continue;
@@ -1264,8 +1302,16 @@ impl HomeAssistant {
                         let mut payload = Map::new();
                         payload.insert("name".into(), json!(expose.label));
                         payload.insert("value_template".into(), Value::String(state_value_template_body(&property, &format!("{{{{ value_json[\"{property}\"] | default('', True) | string | truncate(254, True, '', 0) }}}}"))));
-                        merge_lookup(&mut payload, "LIST_DISCOVERY_LOOKUP", expose.name.as_deref().unwrap_or(""));
-                        entries.push(Entry { r#type: "sensor".into(), object_id: property, payload });
+                        merge_lookup(
+                            &mut payload,
+                            "LIST_DISCOVERY_LOOKUP",
+                            expose.name.as_deref().unwrap_or(""),
+                        );
+                        entries.push(Entry {
+                            r#type: "sensor".into(),
+                            object_id: property,
+                            payload,
+                        });
                     }
                 }
                 "binary" => {
@@ -1279,7 +1325,10 @@ impl HomeAssistant {
                         .unwrap_or_else(|| property.clone());
                     if expose.access & access::SET != 0 {
                         let mut payload = Map::new();
-                        payload.insert("name".into(), Value::String(endpoint_label(&label, &endpoint)));
+                        payload.insert(
+                            "name".into(),
+                            Value::String(endpoint_label(&label, &endpoint)),
+                        );
                         payload.insert(
                             "value_template".into(),
                             Value::String(if expose.value_on.is_boolean() {
@@ -1314,12 +1363,18 @@ impl HomeAssistant {
                         );
                         entries.push(Entry {
                             r#type: "switch".into(),
-                            object_id: format!("switch_{}", endpoint_object_id(&expose_name, &endpoint)),
+                            object_id: format!(
+                                "switch_{}",
+                                endpoint_object_id(&expose_name, &endpoint)
+                            ),
                             payload,
                         });
                     } else {
                         let mut payload = Map::new();
-                        payload.insert("name".into(), Value::String(endpoint_label(&label, &endpoint)));
+                        payload.insert(
+                            "name".into(),
+                            Value::String(endpoint_label(&label, &endpoint)),
+                        );
                         payload.insert(
                             "value_template".into(),
                             Value::String(state_value_template(&property)),
@@ -1349,7 +1404,10 @@ impl HomeAssistant {
                         .unwrap_or_else(|| property.clone());
                     let allows_set = expose.access & access::SET != 0;
                     let mut payload = Map::new();
-                    payload.insert("name".into(), Value::String(endpoint_label(&label, &endpoint)));
+                    payload.insert(
+                        "name".into(),
+                        Value::String(endpoint_label(&label, &endpoint)),
+                    );
                     payload.insert(
                         "value_template".into(),
                         Value::String(state_value_template(&property)),
@@ -1428,7 +1486,8 @@ impl HomeAssistant {
                             payload,
                         });
                     } else {
-                        if payload.get("entity_category").and_then(Value::as_str) == Some("config") {
+                        if payload.get("entity_category").and_then(Value::as_str) == Some("config")
+                        {
                             payload.insert("entity_category".into(), json!("diagnostic"));
                         }
                         entries.push(Entry {
@@ -1449,9 +1508,10 @@ impl HomeAssistant {
                             let mut payload = Map::new();
                             payload.insert(
                                 "name".into(),
-                                json!(expose.label.clone().map(|label| {
-                                    endpoint_label(&label, &endpoint)
-                                })),
+                                json!(expose
+                                    .label
+                                    .clone()
+                                    .map(|label| { endpoint_label(&label, &endpoint) })),
                             );
                             payload.insert("state_topic".into(), Value::Bool(true));
                             payload.insert(
@@ -1488,7 +1548,10 @@ impl HomeAssistant {
                         .or_else(|| expose.name.clone())
                         .unwrap_or_else(|| property.clone());
                     let mut payload = Map::new();
-                    payload.insert("name".into(), Value::String(endpoint_label(&label, &endpoint)));
+                    payload.insert(
+                        "name".into(),
+                        Value::String(endpoint_label(&label, &endpoint)),
+                    );
                     if expose.access & access::STATE != 0 {
                         payload.insert(
                             "value_template".into(),
@@ -1551,19 +1614,26 @@ impl HomeAssistant {
             }
 
             let new_entries = &mut entries[start..];
-            if expose.category.as_deref() == Some("config") || expose.category.as_deref() == Some("diagnostic") {
+            if expose.category.as_deref() == Some("config")
+                || expose.category.as_deref() == Some("diagnostic")
+            {
                 let category = expose.category.clone().unwrap_or_default();
                 for entry in new_entries.iter_mut() {
-                    entry.payload.insert("entity_category".into(), json!(category));
+                    entry
+                        .payload
+                        .insert("entity_category".into(), json!(category));
                 }
             }
             // Upstream `applyHomeAssistantExposeMetadata` (`homeassistant.ts:404-440`).
             apply_home_assistant_metadata(expose, new_entries);
             for entry in new_entries.iter_mut() {
                 if (entry.r#type == "binary_sensor" || entry.r#type == "sensor")
-                    && entry.payload.get("entity_category").and_then(Value::as_str) == Some("config")
+                    && entry.payload.get("entity_category").and_then(Value::as_str)
+                        == Some("config")
                 {
-                    entry.payload.insert("entity_category".into(), json!("diagnostic"));
+                    entry
+                        .payload
+                        .insert("entity_category".into(), json!("diagnostic"));
                 }
                 if entry.r#type == "event" {
                     entry.payload.remove("entity_category");
@@ -1583,24 +1653,43 @@ impl HomeAssistant {
             if continuous != "disable" {
                 let mut payload = Map::new();
                 payload.insert("name".into(), json!("Last seen"));
-                payload.insert("value_template".into(), Value::String(state_value_template("last_seen")));
+                payload.insert(
+                    "value_template".into(),
+                    Value::String(state_value_template("last_seen")),
+                );
                 payload.insert("icon".into(), json!("mdi:clock"));
                 payload.insert("enabled_by_default".into(), Value::Bool(false));
                 payload.insert("entity_category".into(), json!("diagnostic"));
                 if continuous.starts_with("ISO_8601") {
                     payload.insert("device_class".into(), json!("timestamp"));
                 }
-                entries.push(Entry { r#type: "sensor".into(), object_id: "last_seen".into(), payload });
+                entries.push(Entry {
+                    r#type: "sensor".into(),
+                    object_id: "last_seen".into(),
+                    payload,
+                });
             }
-            if entity.definition().is_some_and(|definition| definition.ota.is_some()) {
-                let base = self.context.settings_value()["mqtt"]["base_topic"].as_str().unwrap_or("zigbee2mqtt").to_string();
+            if entity
+                .definition()
+                .is_some_and(|definition| definition.ota.is_some())
+            {
+                let base = self.context.settings_value()["mqtt"]["base_topic"]
+                    .as_str()
+                    .unwrap_or("zigbee2mqtt")
+                    .to_string();
                 let mut payload = Map::new();
                 payload.insert("name".into(), Value::Null);
-                payload.insert("entity_picture".into(), json!("https://github.com/Koenkk/zigbee2mqtt/raw/master/images/logo.png"));
+                payload.insert(
+                    "entity_picture".into(),
+                    json!("https://github.com/Koenkk/zigbee2mqtt/raw/master/images/logo.png"),
+                );
                 payload.insert("state_topic".into(), Value::Bool(true));
                 payload.insert("device_class".into(), json!("firmware"));
                 payload.insert("entity_category".into(), json!("config"));
-                payload.insert("command_topic".into(), json!(format!("{base}/bridge/request/device/ota_update/update")));
+                payload.insert(
+                    "command_topic".into(),
+                    json!(format!("{base}/bridge/request/device/ota_update/update")),
+                );
                 payload.insert(
                     "payload_install".into(),
                     json!(format!(r#"{{"id": "{}"}}"#, entity.entity_id().key())),
@@ -1612,24 +1701,46 @@ impl HomeAssistant {
                         r#"{"latest_version":"{{ value_json['update']['latest_version'] }}","installed_version":"{{ value_json['update']['installed_version'] }}","update_percentage":{{ value_json['update'].get('progress', 'null') }},"in_progress":{{ (value_json['update'].get('state') == 'updating')|lower }}}"#,
                     )),
                 );
-                entries.push(Entry { r#type: "update".into(), object_id: "update".into(), payload });
+                entries.push(Entry {
+                    r#type: "update".into(),
+                    object_id: "update".into(),
+                    payload,
+                });
             }
         }
-        let scene_endpoints: Vec<Arc<zigbee_apiarist::controller::model::endpoint::Endpoint>> = if entity.is_device() {
-            entity.zh_device().map(|zh| zh.endpoints()).unwrap_or_default()
-        } else {
-            entity.zh_group().map(|group| group.members()).unwrap_or_default()
-        };
+        let scene_endpoints: Vec<Arc<zigbee_apiarist::controller::model::endpoint::Endpoint>> =
+            if entity.is_device() {
+                entity
+                    .zh_device()
+                    .map(|zh| zh.endpoints())
+                    .unwrap_or_default()
+            } else {
+                entity
+                    .zh_group()
+                    .map(|group| group.members())
+                    .unwrap_or_default()
+            };
         for endpoint in scene_endpoints {
-            let group_id = if entity.is_device() { 0 } else { entity.entity_id().key().parse::<u64>().unwrap_or(0) };
+            let group_id = if entity.is_device() {
+                0
+            } else {
+                entity.entity_id().key().parse::<u64>().unwrap_or(0)
+            };
             let scenes = if entity.is_device() {
                 utils::get_scenes_endpoint(&endpoint)
             } else {
-                entity.zh_group().map(|group| utils::get_scenes_group(&group)).unwrap_or_default()
+                entity
+                    .zh_group()
+                    .map(|group| utils::get_scenes_group(&group))
+                    .unwrap_or_default()
             };
             for scene in scenes {
                 let scene_id = scene.get("id").and_then(Value::as_u64).unwrap_or(0);
-                let scene_name = scene.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
+                let scene_name = scene
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string();
                 let mut payload = Map::new();
                 payload.insert("name".into(), json!(scene_name));
                 payload.insert("state_topic".into(), Value::Bool(false));
@@ -1640,12 +1751,13 @@ impl HomeAssistant {
                 );
                 payload.insert(
                     "object_id_postfix".into(),
-                    json!(format!(
-                        "_{}",
-                        scene_name.replace(' ', "_").to_lowercase()
-                    )),
+                    json!(format!("_{}", scene_name.replace(' ', "_").to_lowercase())),
                 );
-                entries.push(Entry { r#type: "scene".into(), object_id: format!("scene_{scene_id}"), payload });
+                entries.push(Entry {
+                    r#type: "scene".into(),
+                    object_id: format!("scene_{scene_id}"),
+                    payload,
+                });
             }
         }
 
@@ -1761,7 +1873,11 @@ impl HomeAssistant {
         let mut to_publish: Vec<(String, String)> = Vec::new();
 
         let mut configs = self.get_configs(&entity);
-        let ha_options = entity.options().get("homeassistant").cloned().unwrap_or(Value::Null);
+        let ha_options = entity
+            .options()
+            .get("homeassistant")
+            .cloned()
+            .unwrap_or(Value::Null);
         if let Value::Object(overrides) = &ha_options {
             configs.retain(|config| !matches!(overrides.get(&config.object_id), Some(Value::Null)));
             // Upstream: `homeassistant: {device_automation: null}` disables all
@@ -1771,7 +1887,9 @@ impl HomeAssistant {
             }
             for config in &mut configs {
                 if let Some(over) = overrides.get(&config.object_id).and_then(Value::as_object) {
-                    if config.r#type == "switch" && over.get("type").and_then(Value::as_str) == Some("light") {
+                    if config.r#type == "switch"
+                        && over.get("type").and_then(Value::as_str) == Some("light")
+                    {
                         self.context.logger.lock().unwrap().warning(
                             &format!("Overriding the Home Assistant type of '{}' from switch to light is deprecated and will be removed in a future release, use 'Show as' in Home Assistant instead", entity.name()),
                             "z2m",
@@ -1864,7 +1982,10 @@ impl HomeAssistant {
             // Upstream fills `groupMemberLookup` per discovered endpoint after the
             // unique id exists, and groups reuse it for HA entity grouping
             // (homeassistant.ts:1857-1878).
-            let unique_id = payload["unique_id"].as_str().unwrap_or_default().to_string();
+            let unique_id = payload["unique_id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
             if entity.is_device() {
                 if let Some(zh) = entity.zh_device() {
                     let endpoints = zh.endpoints();
@@ -1894,7 +2015,11 @@ impl HomeAssistant {
                 }
             } else if entity.is_group() {
                 let mut member_ids = Vec::new();
-                for member in entity.zh_group().map(|group| group.members()).unwrap_or_default() {
+                for member in entity
+                    .zh_group()
+                    .map(|group| group.members())
+                    .unwrap_or_default()
+                {
                     let key = format!(
                         "{}_{}_{}",
                         member.device_ieee_address.lock().unwrap(),
@@ -2024,7 +2149,8 @@ impl HomeAssistant {
 
             if entity.is_device() {
                 if let Some(definition) = entity.definition() {
-                    if let Some(override_payload) = definition.override_ha_discovery_payload.clone() {
+                    if let Some(override_payload) = definition.override_ha_discovery_payload.clone()
+                    {
                         let options = entity.options();
                         let mut value = Value::Object(payload.clone());
                         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -2036,10 +2162,11 @@ impl HomeAssistant {
                             }
                         }
                         if result.is_err() {
-                            self.context.logger.lock().unwrap().error(
-                                "Failed to override HA discovery payload",
-                                "z2m",
-                            );
+                            self.context
+                                .logger
+                                .lock()
+                                .unwrap()
+                                .error("Failed to override HA discovery payload", "z2m");
                         }
                     }
                 }
@@ -2049,7 +2176,9 @@ impl HomeAssistant {
             // applied after converter compatibility mappings so per-device
             // configuration stays the final authority.
             if let Value::Object(options) = &ha_options {
-                let add = |target: &mut Map<String, Value>, source: &Map<String, Value>, ignore_name: bool| {
+                let add = |target: &mut Map<String, Value>,
+                           source: &Map<String, Value>,
+                           ignore_name: bool| {
                     for (key, value) in source {
                         if key == "type" || key == "object_id" {
                             continue;
@@ -2078,9 +2207,7 @@ impl HomeAssistant {
                     }
                 };
                 add(&mut payload, options, true);
-                if let Some(Value::Object(per_object)) =
-                    options.get(&config.object_id)
-                {
+                if let Some(Value::Object(per_object)) = options.get(&config.object_id) {
                     add(&mut payload, per_object, false);
                 }
             }
@@ -2199,7 +2326,12 @@ impl HomeAssistant {
             .unwrap_or(id_part)
             .to_string();
         let bridge_id = self.bridge_identifier.lock().unwrap().clone();
-        let entity = if id == self.context.zigbee.coordinator_ieee_addr().unwrap_or_default()
+        let entity = if id
+            == self
+                .context
+                .zigbee
+                .coordinator_ieee_addr()
+                .unwrap_or_default()
             || bridge_id.ends_with(&id)
         {
             None
@@ -2278,7 +2410,9 @@ impl HomeAssistant {
     /// Upstream `getBridgeEntity` (`homeassistant.ts:2304-2420`).
     async fn publish_bridge(self: &Arc<Self>) {
         let settings = self.context.settings_value();
-        let base = settings["mqtt"]["base_topic"].as_str().unwrap_or("zigbee2mqtt");
+        let base = settings["mqtt"]["base_topic"]
+            .as_str()
+            .unwrap_or("zigbee2mqtt");
         let coordinator_ieee = self
             .context
             .zigbee
@@ -2313,51 +2447,83 @@ impl HomeAssistant {
         let origin = self.origin.lock().unwrap().clone();
 
         let entries: Vec<(&str, &str, Value)> = vec![
-            ("binary_sensor", "connection_state", json!({
-                "name": "Connection state", "device_class": "connectivity", "entity_category": "diagnostic",
-                "state_topic": format!("{base}/bridge/state"), "value_template": "{{ value_json.state }}",
-                "payload_on": "online", "payload_off": "offline", "availability": false,
-            })),
-            ("binary_sensor", "restart_required", json!({
-                "name": "Restart required", "device_class": "problem", "entity_category": "diagnostic",
-                "enabled_by_default": false, "state_topic": format!("{base}/bridge/info"),
-                "value_template": "{{ value_json.restart_required }}", "payload_on": true, "payload_off": false,
-            })),
-            ("button", "restart", json!({
-                "name": "Restart", "device_class": "restart", "state_topic": false,
-                "command_topic": format!("{base}/bridge/request/restart"), "payload_press": "",
-            })),
-            ("select", "log_level", json!({
-                "name": "Log level", "entity_category": "config", "state_topic": format!("{base}/bridge/info"),
-                "value_template": "{{ value_json.log_level | lower }}",
-                "command_topic": format!("{base}/bridge/request/options"),
-                "command_template": "{\"options\": {\"advanced\": {\"log_level\": \"{{ value }}\"} } }",
-                "options": ["error", "warning", "info", "debug"],
-            })),
-            ("sensor", "version", json!({
-                "name": "Version", "icon": "mdi:zigbee", "entity_category": "diagnostic",
-                "state_topic": format!("{base}/bridge/info"), "value_template": "{{ value_json.version }}",
-            })),
-            ("sensor", "coordinator_version", json!({
-                "name": "Coordinator version", "icon": "mdi:chip", "entity_category": "diagnostic",
-                "enabled_by_default": false, "state_topic": format!("{base}/bridge/info"),
-                "value_template": "{{ value_json.coordinator.meta.revision }}",
-            })),
-            ("sensor", "network_map", json!({
-                "name": "Network map", "entity_category": "diagnostic", "enabled_by_default": false,
-                "state_topic": format!("{base}/bridge/response/networkmap"),
-                "value_template": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}",
-                "json_attributes_topic": format!("{base}/bridge/response/networkmap"),
-                "json_attributes_template": "{{ value_json.data.value | tojson }}",
-            })),
-            ("switch", "permit_join", json!({
-                "name": "Permit join", "icon": "mdi:human-greeting-proximity",
-                "state_topic": format!("{base}/bridge/info"),
-                "value_template": "{{ value_json.permit_join | lower }}",
-                "command_topic": format!("{base}/bridge/request/permit_join"),
-                "state_on": "true", "state_off": "false",
-                "payload_on": "{\"time\": 254}", "payload_off": "{\"time\": 0}",
-            })),
+            (
+                "binary_sensor",
+                "connection_state",
+                json!({
+                    "name": "Connection state", "device_class": "connectivity", "entity_category": "diagnostic",
+                    "state_topic": format!("{base}/bridge/state"), "value_template": "{{ value_json.state }}",
+                    "payload_on": "online", "payload_off": "offline", "availability": false,
+                }),
+            ),
+            (
+                "binary_sensor",
+                "restart_required",
+                json!({
+                    "name": "Restart required", "device_class": "problem", "entity_category": "diagnostic",
+                    "enabled_by_default": false, "state_topic": format!("{base}/bridge/info"),
+                    "value_template": "{{ value_json.restart_required }}", "payload_on": true, "payload_off": false,
+                }),
+            ),
+            (
+                "button",
+                "restart",
+                json!({
+                    "name": "Restart", "device_class": "restart", "state_topic": false,
+                    "command_topic": format!("{base}/bridge/request/restart"), "payload_press": "",
+                }),
+            ),
+            (
+                "select",
+                "log_level",
+                json!({
+                    "name": "Log level", "entity_category": "config", "state_topic": format!("{base}/bridge/info"),
+                    "value_template": "{{ value_json.log_level | lower }}",
+                    "command_topic": format!("{base}/bridge/request/options"),
+                    "command_template": "{\"options\": {\"advanced\": {\"log_level\": \"{{ value }}\"} } }",
+                    "options": ["error", "warning", "info", "debug"],
+                }),
+            ),
+            (
+                "sensor",
+                "version",
+                json!({
+                    "name": "Version", "icon": "mdi:zigbee", "entity_category": "diagnostic",
+                    "state_topic": format!("{base}/bridge/info"), "value_template": "{{ value_json.version }}",
+                }),
+            ),
+            (
+                "sensor",
+                "coordinator_version",
+                json!({
+                    "name": "Coordinator version", "icon": "mdi:chip", "entity_category": "diagnostic",
+                    "enabled_by_default": false, "state_topic": format!("{base}/bridge/info"),
+                    "value_template": "{{ value_json.coordinator.meta.revision }}",
+                }),
+            ),
+            (
+                "sensor",
+                "network_map",
+                json!({
+                    "name": "Network map", "entity_category": "diagnostic", "enabled_by_default": false,
+                    "state_topic": format!("{base}/bridge/response/networkmap"),
+                    "value_template": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}",
+                    "json_attributes_topic": format!("{base}/bridge/response/networkmap"),
+                    "json_attributes_template": "{{ value_json.data.value | tojson }}",
+                }),
+            ),
+            (
+                "switch",
+                "permit_join",
+                json!({
+                    "name": "Permit join", "icon": "mdi:human-greeting-proximity",
+                    "state_topic": format!("{base}/bridge/info"),
+                    "value_template": "{{ value_json.permit_join | lower }}",
+                    "command_topic": format!("{base}/bridge/request/permit_join"),
+                    "state_on": "true", "state_off": "false",
+                    "payload_on": "{\"time\": 254}", "payload_off": "{\"time\": 0}",
+                }),
+            ),
         ];
 
         for (kind, object_id, mut payload) in entries {
@@ -2464,11 +2630,7 @@ impl HomeAssistant {
                 },
             )
             .await;
-        discovered
-            .lock()
-            .unwrap()
-            .triggers
-            .insert(discovered_key);
+        discovered.lock().unwrap().triggers.insert(discovered_key);
     }
 
     /// Upstream `onPublishEntityState` (`homeassistant.ts:1520-1620`).
@@ -2542,12 +2704,7 @@ impl HomeAssistant {
                 .and_then(Value::as_str)
                 .is_some_and(|action| !action.is_empty())
         {
-            (self.context.publish_entity_state)(
-                entity.clone(),
-                json!({"action": ""}),
-                None,
-            )
-            .await;
+            (self.context.publish_entity_state)(entity.clone(), json!({"action": ""}), None).await;
         }
 
         if entity.is_device() && entity.definition().is_some() {
@@ -2555,8 +2712,7 @@ impl HomeAssistant {
                 if !action.is_empty() {
                     self.publish_device_trigger_discover(&entity, "action", action, false)
                         .await;
-                    if self.context.settings_value()["advanced"]["output"].as_str()
-                        == Some("json")
+                    if self.context.settings_value()["advanced"]["output"].as_str() == Some("json")
                     {
                         self.context
                             .mqtt
@@ -2625,7 +2781,10 @@ impl Extension for HomeAssistant {
                     "Home Assistant extension created with setting 'enabled: false'".to_string(),
                 );
             }
-            if !settings["advanced"]["cache_state"].as_bool().unwrap_or(true) {
+            if !settings["advanced"]["cache_state"]
+                .as_bool()
+                .unwrap_or(true)
+            {
                 self.context.logger.lock().unwrap().warning(
                     "In order for Home Assistant integration to work properly, set `cache_state: true` under `advanced`",
                     "z2m",
@@ -2904,7 +3063,11 @@ impl Extension for HomeAssistant {
                     let id = data
                         .get("group")
                         .and_then(|group| group.get("ID"))
-                        .map(|id| id.as_str().map(str::to_string).unwrap_or_else(|| id.to_string()));
+                        .map(|id| {
+                            id.as_str()
+                                .map(str::to_string)
+                                .unwrap_or_else(|| id.to_string())
+                        });
                     let this = this.clone();
                     tokio::spawn(async move {
                         if let Some(group) = id
@@ -2928,8 +3091,8 @@ impl Extension for HomeAssistant {
                         .map(str::to_string);
                     let this = this.clone();
                     tokio::spawn(async move {
-                        let Some(entity) = name
-                            .and_then(|name| this.context.zigbee.resolve_entity(&name))
+                        let Some(entity) =
+                            name.and_then(|name| this.context.zigbee.resolve_entity(&name))
                         else {
                             return;
                         };
@@ -2978,8 +3141,8 @@ impl Extension for HomeAssistant {
                         .map(str::to_string);
                     let this = this.clone();
                     tokio::spawn(async move {
-                        if let Some(entity) = name
-                            .and_then(|name| this.context.zigbee.resolve_entity(&name))
+                        if let Some(entity) =
+                            name.and_then(|name| this.context.zigbee.resolve_entity(&name))
                         {
                             this.discover(entity, true).await;
                         }
@@ -3214,15 +3377,20 @@ fn parse_action_value(action: &str) -> Value {
 
     static WILDCARD_REGION: OnceLock<regex::Regex> = OnceLock::new();
     let region = WILDCARD_REGION.get_or_init(|| {
-        regex::Regex::new(r"^(?P<actionPrefix>region_)\*_(?P<action>enter|leave|occupied|unoccupied)$")
-            .expect("valid wildcard region pattern")
+        regex::Regex::new(
+            r"^(?P<actionPrefix>region_)\*_(?P<action>enter|leave|occupied|unoccupied)$",
+        )
+        .expect("valid wildcard region pattern")
     });
     if let Some(captures) = region.captures(action) {
         let prefix = captures
             .name("actionPrefix")
             .map(|value| value.as_str())
             .unwrap_or("");
-        let action = captures.name("action").map(|value| value.as_str()).unwrap_or("");
+        let action = captures
+            .name("action")
+            .map(|value| value.as_str())
+            .unwrap_or("");
         return json!({
             "action": format!("{prefix}{action}"),
             "region": "wildcard",
@@ -3258,16 +3426,28 @@ mod action_value_tests {
             ("on", json!({"action": "on"})),
             ("on_1", json!({"action": "on_1"})),
             ("release_left", json!({"action": "release_left"})),
-            ("region_1_enter", json!({"action": "region_enter", "region": "1"})),
-            ("region_*_leave", json!({"action": "region_leave", "region": "wildcard"})),
+            (
+                "region_1_enter",
+                json!({"action": "region_enter", "region": "1"}),
+            ),
+            (
+                "region_*_leave",
+                json!({"action": "region_leave", "region": "wildcard"}),
+            ),
             ("left_press", json!({"action": "press", "button": "left"})),
-            ("left_press_release", json!({"action": "press_release", "button": "left"})),
+            (
+                "left_press_release",
+                json!({"action": "press_release", "button": "left"}),
+            ),
             ("1_single", json!({"action": "single", "button": "1"})),
             ("2_single", json!({"action": "single", "button": "2"})),
             ("1_double", json!({"action": "double", "button": "1"})),
             ("1_hold", json!({"action": "hold", "button": "1"})),
             ("right_hold", json!({"action": "hold", "button": "right"})),
-            ("right_hold_release", json!({"action": "hold_release", "button": "right"})),
+            (
+                "right_hold_release",
+                json!({"action": "hold_release", "button": "right"}),
+            ),
             (
                 "button_4_hold_release",
                 json!({"action": "hold_release", "button": "button_4"}),
@@ -3283,7 +3463,10 @@ mod action_value_tests {
                 "dial_rotate_right_fast",
                 json!({"action": "dial_rotate", "direction": "right", "speed": "fast"}),
             ),
-            ("brightness_step_up", json!({"action": "brightness_step", "direction": "up"})),
+            (
+                "brightness_step_up",
+                json!({"action": "brightness_step", "direction": "up"}),
+            ),
             ("brightness_stop", json!({"action": "brightness_stop"})),
             (
                 "color_temperature_step_up",

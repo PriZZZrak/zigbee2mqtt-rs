@@ -297,9 +297,9 @@ pub fn is_availability_enabled_for_entity(
     entity: &dyn crate::model::entity::Entity,
     settings: &Value,
 ) -> bool {
-    let is_coordinator = entity
-        .zh_device()
-        .is_some_and(|zh| zh.r#type() == zigbee_apiarist::controller::database::DeviceType::Coordinator);
+    let is_coordinator = entity.zh_device().is_some_and(|zh| {
+        zh.r#type() == zigbee_apiarist::controller::database::DeviceType::Coordinator
+    });
     if entity.is_device()
         && (is_coordinator
             || entity
@@ -313,9 +313,9 @@ pub fn is_availability_enabled_for_entity(
 
     if entity.is_group() {
         return entity.members_devices().iter().all(|member| {
-            let coordinator = member
-                .zh_device()
-                .is_some_and(|zh| zh.r#type() == zigbee_apiarist::controller::database::DeviceType::Coordinator);
+            let coordinator = member.zh_device().is_some_and(|zh| {
+                zh.r#type() == zigbee_apiarist::controller::database::DeviceType::Coordinator
+            });
             coordinator || is_availability_enabled_for_entity(member.as_ref(), settings)
         });
     }
@@ -446,8 +446,10 @@ pub fn match_base64_file(value: &str) -> Option<(String, String)> {
     let rest = value.strip_prefix("data:image/")?;
     let (extension, data) = rest.split_once(";base64,")?;
     let extension = extension.to_ascii_lowercase();
-    if !matches!(extension.as_str(), "gif" | "jpg" | "jpeg" | "png" | "svg+xml" | "webp")
-        || data.is_empty()
+    if !matches!(
+        extension.as_str(),
+        "gif" | "jpg" | "jpeg" | "png" | "svg+xml" | "webp"
+    ) || data.is_empty()
     {
         return None;
     }

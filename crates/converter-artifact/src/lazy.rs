@@ -235,9 +235,7 @@ impl LazyLoader {
                 "sha256": module.sha256,
             }));
         }
-        modules.sort_by(|left, right| {
-            left["id"].as_str().cmp(&right["id"].as_str())
-        });
+        modules.sort_by(|left, right| left["id"].as_str().cmp(&right["id"].as_str()));
         Ok(serde_json::json!({
             "formatVersion": 1,
             "artifactId": manifest.artifact_id,
@@ -356,11 +354,8 @@ impl LazyLoader {
             let marker_path = staging.join("runtime.json");
             let mut marker_file = std::fs::File::create(&marker_path)
                 .map_err(|error| crate::ArtifactError(format!("runtime marker: {error}")))?;
-            std::io::Write::write_all(
-                &mut marker_file,
-                &serde_json::to_vec(&marker).unwrap(),
-            )
-            .map_err(|error| crate::ArtifactError(format!("runtime marker: {error}")))?;
+            std::io::Write::write_all(&mut marker_file, &serde_json::to_vec(&marker).unwrap())
+                .map_err(|error| crate::ArtifactError(format!("runtime marker: {error}")))?;
             marker_file
                 .sync_all()
                 .map_err(|error| crate::ArtifactError(format!("runtime marker fsync: {error}")))?;

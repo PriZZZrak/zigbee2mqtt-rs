@@ -251,8 +251,7 @@ impl<A: ZdoAdapter> ZnpAdapterManager<A> {
                 .ok_or_else(|| "Cannot read preconfigured key".to_string())?
         };
 
-        let (active_key_info, alternate_key_info) = if version == ZnpVersion::ZStack12
-        {
+        let (active_key_info, alternate_key_info) = if version == ZnpVersion::ZStack12 {
             // Z-Stack 1.2 does not expose the key-info NV items.
             let key = preconfigured_key.get_bytes("key").unwrap_or_default();
             let mut active = nwk_key_descriptor(None);

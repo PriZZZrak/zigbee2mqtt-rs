@@ -233,7 +233,6 @@ async fn broadcasts_published_messages_and_skips_entity_states() {
     assert_eq!(frame["payload"], json!({"state": "OFF"}));
 }
 
-
 async fn connect_client(frontend: &Frontend) -> tokio_tungstenite::WebSocketStream<TcpStream> {
     let addr = frontend.bound_addr().unwrap();
     let stream = TcpStream::connect(addr).await.unwrap();

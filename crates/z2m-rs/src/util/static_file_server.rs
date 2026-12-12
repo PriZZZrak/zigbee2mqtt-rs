@@ -144,7 +144,11 @@ impl StaticFileServer {
         let path = target.split(['?', '#']).next().unwrap_or(target);
         let base = self.base_url.trim_end_matches('/');
         if base.is_empty() {
-            return Some(if path.is_empty() { "/".to_string() } else { path.to_string() });
+            return Some(if path.is_empty() {
+                "/".to_string()
+            } else {
+                path.to_string()
+            });
         }
         let stripped = path.strip_prefix(base)?;
         if stripped.is_empty() || stripped.starts_with('/') {

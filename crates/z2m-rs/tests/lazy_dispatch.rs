@@ -366,8 +366,8 @@ async fn external_endpoint_function_survives_metadata_preparation() {
         return;
     };
     let artifact = PathBuf::from(artifact);
-    let external = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/external-endpoint.js");
+    let external =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/external-endpoint.js");
     assert!(external.is_file(), "missing {}", external.display());
     let work = temp("endpoint-function");
     let db = work.join("database.db");

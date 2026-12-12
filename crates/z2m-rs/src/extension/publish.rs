@@ -334,7 +334,10 @@ impl Publish {
                 for member in group.members() {
                     let ieee = member.device_ieee_address.lock().unwrap().clone();
                     if let Some(member_entity) = self.zigbee.resolve_entity(&ieee) {
-                        members.insert(ieee, self.state.lock().unwrap().get(&member_entity.entity_id()));
+                        members.insert(
+                            ieee,
+                            self.state.lock().unwrap().get(&member_entity.entity_id()),
+                        );
                     }
                 }
                 Value::Object(members)
@@ -558,9 +561,7 @@ impl crate::extension::extension::Extension for Publish {
         &self.context
     }
 
-    fn start(
-        self: Arc<Self>,
-    ) -> crate::extension::extension::ExtensionFuture {
+    fn start(self: Arc<Self>) -> crate::extension::extension::ExtensionFuture {
         let this = self.clone();
         Box::pin(async move {
             this.attach(this.context.key);

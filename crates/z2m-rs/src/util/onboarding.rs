@@ -48,10 +48,7 @@ pub fn server_url() -> (String, u16) {
 /// Upstream `getZipEntryTargetPath(entryName)` (`onboarding.ts:18-34`).
 pub fn get_zip_entry_target_path(entry_name: &str, base_path: &Path) -> Result<PathBuf, String> {
     let normalized = entry_name.replace('\\', "/");
-    if normalized.is_empty()
-        || normalized.starts_with('/')
-        || normalized.contains('\0')
-    {
+    if normalized.is_empty() || normalized.starts_with('/') || normalized.contains('\0') {
         return Err(format!("Invalid ZIP entry path '{entry_name}'"));
     }
     let target = base_path.join(&normalized);
@@ -69,14 +66,11 @@ pub fn get_zip_entry_target_path(entry_name: &str, base_path: &Path) -> Result<P
 
 /// Upstream `extractZipDataToDataPath(zipContent)` (`onboarding.ts:36-58`).
 pub fn extract_zip_data_to_data_path(zip_content: &[u8], base_path: &Path) -> Result<(), String> {
-    let mut archive =
-        zip::ZipArchive::new(std::io::Cursor::new(zip_content)).map_err(|error| error.to_string())?;
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_content))
+        .map_err(|error| error.to_string())?;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
-        let name = entry
-            .name()
-            .map_err(|error| error.to_string())?
-            .to_string();
+        let name = entry.name().map_err(|error| error.to_string())?.to_string();
         let target = get_zip_entry_target_path(&name, base_path)?;
         if name.ends_with('/') {
             std::fs::create_dir_all(&target).map_err(|error| error.to_string())?;
@@ -149,8 +143,12 @@ fn frontend_url(settings: &Arc<Mutex<Settings>>) -> Option<String> {
     {
         return None;
     }
-    let protocol = if frontend["ssl_cert"].as_str().is_some_and(|value| !value.is_empty())
-        && frontend["ssl_key"].as_str().is_some_and(|value| !value.is_empty())
+    let protocol = if frontend["ssl_cert"]
+        .as_str()
+        .is_some_and(|value| !value.is_empty())
+        && frontend["ssl_key"]
+            .as_str()
+            .is_some_and(|value| !value.is_empty())
     {
         "https"
     } else {
@@ -247,11 +245,7 @@ fn route(
     body: &[u8],
     static_server: &crate::util::static_file_server::StaticFileServer,
 ) -> (HttpResponse, bool) {
-    let pathname = request
-        .target
-        .split(['?', '#'])
-        .next()
-        .unwrap_or("/");
+    let pathname = request.target.split(['?', '#']).next().unwrap_or("/");
     if request.method == "GET" && pathname == "/data" {
         let discovery = zigbee_apiarist::adapter::adapter_discovery::DiscoveryContext::default();
         let payload = onboarding_data(settings, &discovery);
@@ -328,9 +322,7 @@ pub fn default_data_path() -> PathBuf {
 
 /// Minimal HTTP/1.1 request parser used by the onboarding loop
 /// (`Content-Length` bodies only, like the upstream handlers require).
-pub fn read_http_request(
-    stream: &mut impl Read,
-) -> std::io::Result<(HttpRequest, Vec<u8>)> {
+pub fn read_http_request(stream: &mut impl Read) -> std::io::Result<(HttpRequest, Vec<u8>)> {
     let mut buffer = Vec::new();
     let mut chunk = [0u8; 4096];
     let header_end = loop {
@@ -517,8 +509,7 @@ pub async fn run_server(
             let Ok((request, body)) = read_request_async(&mut stream).await else {
                 return;
             };
-            let (response, finished) =
-                route(&settings, &data_path, &request, &body, &server);
+            let (response, finished) = route(&settings, &data_path, &request, &body, &server);
             let _ = write_response_async(&mut stream, &response).await;
             if finished {
                 finished_flag.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -686,13 +677,7 @@ mod tests {
         );
 
         // Invalid body is rejected with the upstream 406 payload.
-        let response = handle_request(
-            &settings,
-            &dir,
-            &request,
-            b"not json",
-            &static_server(&dir),
-        );
+        let response = handle_request(&settings, &dir, &request, b"not json", &static_server(&dir));
         assert_eq!(response.status, 406);
         let payload: Value = serde_json::from_slice(&response.body).unwrap();
         assert_eq!(payload["success"], false);

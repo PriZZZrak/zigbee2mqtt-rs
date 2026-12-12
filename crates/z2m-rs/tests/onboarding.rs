@@ -131,10 +131,14 @@ async fn rejects_non_zip_upload_payloads() {
 async fn rejects_zip_upload_payloads_with_invalid_entry_paths() {
     let _guard = env_guard();
     let dir = temp_dir("abszip");
-    let (status, payload) = onboarding::submit_zip(&dir, &base64(&zip_with(&[("/etc/passwd", b"x")])));
+    let (status, payload) =
+        onboarding::submit_zip(&dir, &base64(&zip_with(&[("/etc/passwd", b"x")])));
     assert_eq!(status, 406, "{payload}");
     assert_eq!(payload["success"], false);
-    assert!(payload["error"].as_str().unwrap().contains("Invalid ZIP entry path"));
+    assert!(payload["error"]
+        .as_str()
+        .unwrap()
+        .contains("Invalid ZIP entry path"));
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -142,7 +146,8 @@ async fn rejects_zip_upload_payloads_with_invalid_entry_paths() {
 async fn rejects_zip_upload_payloads_with_unsafe_relative_entry_paths() {
     let _guard = env_guard();
     let dir = temp_dir("travzip");
-    let (status, payload) = onboarding::submit_zip(&dir, &base64(&zip_with(&[("../evil.txt", b"x")])));
+    let (status, payload) =
+        onboarding::submit_zip(&dir, &base64(&zip_with(&[("../evil.txt", b"x")])));
     assert_eq!(status, 406, "{payload}");
     assert_eq!(payload["success"], false);
     let _ = std::fs::remove_dir_all(dir);
@@ -167,10 +172,12 @@ async fn handles_empty_zip_upload_payloads() {
 async fn handles_request_stream_errors_for_submit_endpoints() {
     let _guard = env_guard();
     // A truncated request (headers announce a body that never arrives).
-    let mut stream = std::io::Cursor::new(b"POST /submit HTTP/1.1\r\nContent-Length: 10\r\n\r\nabc".to_vec());
+    let mut stream =
+        std::io::Cursor::new(b"POST /submit HTTP/1.1\r\nContent-Length: 10\r\n\r\nabc".to_vec());
     assert!(onboarding::read_http_request(&mut stream).is_err());
 
-    let mut stream = std::io::Cursor::new(b"POST /submit-zip HTTP/1.1\r\nContent-Length: 10\r\n\r\n".to_vec());
+    let mut stream =
+        std::io::Cursor::new(b"POST /submit-zip HTTP/1.1\r\nContent-Length: 10\r\n\r\n".to_vec());
     assert!(onboarding::read_http_request(&mut stream).is_err());
 }
 
@@ -213,7 +220,10 @@ async fn returns_an_error_when_the_onboarding_server_cannot_listen() {
     let (assets, _) = static_assets();
     let dir = temp_dir("listen");
     let settings = settings_in(&dir);
-    std::env::set_var("Z2M_ONBOARD_URL", format!("http://127.0.0.1:{}", addr.port()));
+    std::env::set_var(
+        "Z2M_ONBOARD_URL",
+        format!("http://127.0.0.1:{}", addr.port()),
+    );
 
     let error = onboarding::run_server(settings, dir.clone(), assets.clone())
         .await
@@ -284,7 +294,10 @@ async fn creates_config_file_and_sets_unusual_settings() {
     let (status, payload) = onboarding::submit_settings(&settings, &body);
     assert_eq!(status, 200, "{payload}");
     let written = z2m_rs::util::yaml::read(dir.join("configuration.yaml")).unwrap();
-    assert_eq!(written["advanced"]["log_namespaced_levels"]["zh:zstack"], "debug");
+    assert_eq!(
+        written["advanced"]["log_namespaced_levels"]["zh:zstack"],
+        "debug"
+    );
     assert_eq!(
         written["devices"]["0x0017880104e45519"]["friendly_name"],
         "lamp"
@@ -306,7 +319,9 @@ async fn reruns_onboard_via_env_and_on_failed_start() {
     std::env::set_var("Z2M_ONBOARD_FORCE_RUN", "1");
 
     let settings = settings_in(&dir);
-    let ran = onboarding::onboard(&settings, &dir, false).await.expect("onboard");
+    let ran = onboarding::onboard(&settings, &dir, false)
+        .await
+        .expect("onboard");
     assert!(ran);
     assert!(settings.lock().unwrap().configuration["onboarding"]
         .as_bool()
@@ -315,7 +330,9 @@ async fn reruns_onboard_via_env_and_on_failed_start() {
     // A failed start can force the server even without the ENV.
     std::env::remove_var("Z2M_ONBOARD_FORCE_RUN");
     let settings = settings_in(&dir);
-    let ran = onboarding::onboard(&settings, &dir, true).await.expect("onboard");
+    let ran = onboarding::onboard(&settings, &dir, true)
+        .await
+        .expect("onboard");
     assert!(ran);
     assert!(settings.lock().unwrap().configuration["onboarding"]
         .as_bool()
@@ -386,7 +403,9 @@ async fn handles_configuring_and_disabling_onboarding_via_env() {
     std::env::set_var("ZIGBEE2MQTT_CONFIG_MQTT_SERVER", "mqtt://envhost:1883");
 
     let settings = settings_in(&dir);
-    let ran = onboarding::onboard(&settings, &dir, false).await.expect("onboard");
+    let ran = onboarding::onboard(&settings, &dir, false)
+        .await
+        .expect("onboard");
     assert!(ran);
     // The server is disabled, but the config ENV override is visible.
     assert!(!settings.lock().unwrap().get()["onboarding"]
@@ -417,13 +436,12 @@ async fn runs_migrations() {
     .unwrap();
 
     let settings = settings_in(&dir);
-    let ran = onboarding::onboard(&settings, &dir, true).await.expect("onboard");
+    let ran = onboarding::onboard(&settings, &dir, true)
+        .await
+        .expect("onboard");
     assert!(ran);
     let written = z2m_rs::util::yaml::read(dir.join("configuration.yaml")).unwrap();
-    assert_eq!(
-        written["version"],
-        z2m_rs::util::settings::CURRENT_VERSION
-    );
+    assert_eq!(written["version"], z2m_rs::util::settings::CURRENT_VERSION);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -466,13 +484,19 @@ async fn handles_invalid_yaml_file_and_load_errors() {
     let _guard = env_guard();
     let dir = temp_dir("badyaml");
     std::fs::write(dir.join("configuration.yaml"), "mqtt: [unclosed\n").unwrap();
-    assert!(Settings::read_data_dir(&dir).is_err(), "invalid yaml is fatal");
+    assert!(
+        Settings::read_data_dir(&dir).is_err(),
+        "invalid yaml is fatal"
+    );
     let _ = std::fs::remove_dir_all(dir);
 
     // Unreadable file (a directory) surfaces a load error too.
     let dir = temp_dir("loaderror");
     std::fs::create_dir_all(dir.join("configuration.yaml")).unwrap();
-    assert!(Settings::read_data_dir(&dir).is_err(), "load error is fatal");
+    assert!(
+        Settings::read_data_dir(&dir).is_err(),
+        "load error is fatal"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -485,7 +509,9 @@ async fn handles_creating_data_path() {
     let settings = Arc::new(Mutex::new(
         Settings::read_data_dir(&dir).expect("missing configuration is allowed"),
     ));
-    let ran = onboarding::onboard(&settings, &dir, true).await.expect("onboard");
+    let ran = onboarding::onboard(&settings, &dir, true)
+        .await
+        .expect("onboard");
     assert!(ran);
     assert!(dir.is_dir());
     assert!(dir.join("configuration.yaml").is_file());

@@ -39,12 +39,7 @@ async fn constructs_full_extension_set_and_rejects_builtin_runtime_changes() {
     )));
     let mqtt = Arc::new(tokio::sync::Mutex::new(Mqtt::new(event_bus.clone())));
     let controller = Arc::new(Controller::new(
-        event_bus,
-        zigbee,
-        state,
-        mqtt,
-        settings,
-        logger,
+        event_bus, zigbee, state, mqtt, settings, logger,
     ));
 
     for name in [
@@ -72,7 +67,10 @@ async fn constructs_full_extension_set_and_rejects_builtin_runtime_changes() {
         .enable_disable_extension(false, "Bridge".to_string())
         .await
         .unwrap_err();
-    assert_eq!(error, "Built-in extension Bridge cannot be disabled at runtime");
+    assert_eq!(
+        error,
+        "Built-in extension Bridge cannot be disabled at runtime"
+    );
     let error = controller
         .enable_disable_extension(true, "OnEvent".to_string())
         .await

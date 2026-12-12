@@ -65,7 +65,9 @@ pub fn calibrate_and_precision_round_options(
     name: &str,
 ) -> Result<f64, String> {
     let calibration_key = format!("{name}_calibration");
-    let calibration_value = options.get(&calibration_key).filter(|value| !value.is_null());
+    let calibration_value = options
+        .get(&calibration_key)
+        .filter(|value| !value.is_null());
     let mut offset = to_number(
         calibration_value.unwrap_or(&Value::from(0)),
         &calibration_key,
@@ -99,11 +101,15 @@ pub fn post_process_converted_from_zigbee_message(
     let exposes = definition.exposes.resolve(device, options);
     let mut errors = Vec::new();
     for (key, value) in payload.iter_mut() {
-        let expose = exposes.iter().find(|expose| expose.property.as_deref() == Some(key));
+        let expose = exposes
+            .iter()
+            .find(|expose| expose.property.as_deref() == Some(key));
         let Some(name) = expose.and_then(|expose| expose.name.clone()) else {
             continue;
         };
-        if !DEFAULT_PRECISION.iter().any(|(entry, _)| *entry == name) || value == &Value::String(String::new()) {
+        if !DEFAULT_PRECISION.iter().any(|(entry, _)| *entry == name)
+            || value == &Value::String(String::new())
+        {
             continue;
         }
         let Value::Number(number) = value else {

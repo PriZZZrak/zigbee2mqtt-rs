@@ -11,16 +11,16 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::util::static_file_server::{send_not_found, HttpRequest, StaticFileServer};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot, Notify};
+use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tokio_tungstenite::tungstenite::http::StatusCode;
 use tokio_tungstenite::tungstenite::Message;
-use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::{accept_hdr_async, WebSocketStream};
-use crate::util::static_file_server::{send_not_found, HttpRequest, StaticFileServer};
 
 use crate::extension::extension::{Extension, ExtensionContext, ExtensionFuture};
 use crate::model::entity::Entity;
@@ -202,7 +202,7 @@ impl Frontend {
         mut receiver: mpsc::Receiver<Message>,
         entry: ClientEntry,
     ) where
-        S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static
+        S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
     {
         let (mut sink, mut stream) = socket.split();
         let writer = tokio::spawn(async move {
@@ -299,24 +299,23 @@ impl Frontend {
             .is_some_and(|upgrade| upgrade.eq_ignore_ascii_case("websocket"));
 
         if is_websocket && path == api_path {
-            let callback = move |request: &Request,
-                                 response: Response|
-                  -> Result<Response, ErrorResponse> {
-                if let Some(expected) = &auth_token {
-                    let provided = request.uri().query().and_then(|query| {
-                        query.split('&').find_map(|pair| {
-                            let (key, value) = pair.split_once('=')?;
-                            (key == "token").then(|| value.to_string())
-                        })
-                    });
-                    if provided.as_deref() != Some(expected.as_str()) {
-                        let mut error = ErrorResponse::new(Some("Unauthorized".to_string()));
-                        *error.status_mut() = StatusCode::UNAUTHORIZED;
-                        return Err(error);
+            let callback =
+                move |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
+                    if let Some(expected) = &auth_token {
+                        let provided = request.uri().query().and_then(|query| {
+                            query.split('&').find_map(|pair| {
+                                let (key, value) = pair.split_once('=')?;
+                                (key == "token").then(|| value.to_string())
+                            })
+                        });
+                        if provided.as_deref() != Some(expected.as_str()) {
+                            let mut error = ErrorResponse::new(Some("Unauthorized".to_string()));
+                            *error.status_mut() = StatusCode::UNAUTHORIZED;
+                            return Err(error);
+                        }
                     }
-                }
-                Ok(response)
-            };
+                    Ok(response)
+                };
             let socket = accept_hdr_async(Rewind::new(head, stream), callback)
                 .await
                 .map_err(|error| error.to_string())?;
@@ -358,9 +357,7 @@ pub fn windfront_assets_dir() -> Option<PathBuf> {
         candidates.push(PathBuf::from(path));
     }
     candidates.push(PathBuf::from("/usr/share/zigbee2mqtt/windfront"));
-    candidates.push(PathBuf::from(
-        "node_modules/zigbee2mqtt-windfront/dist",
-    ));
+    candidates.push(PathBuf::from("node_modules/zigbee2mqtt-windfront/dist"));
     candidates
         .into_iter()
         .find(|path| path.join("index.html").exists())
@@ -384,7 +381,10 @@ fn expected_windfront_version() -> &'static str {
     EXPECTED_WINDFRONT_VERSION_RAW.trim()
 }
 
-fn check_windfront_version(dir: &Path, logger: &Arc<Mutex<crate::util::logger::Logger>>) -> Result<(), String> {
+fn check_windfront_version(
+    dir: &Path,
+    logger: &Arc<Mutex<crate::util::logger::Logger>>,
+) -> Result<(), String> {
     // The opkg package puts `package.json` next to the assets; a development
     // checkout (`node_modules/zigbee2mqtt-windfront/dist`) keeps it one level
     // up in the package root.
@@ -397,8 +397,12 @@ fn check_windfront_version(dir: &Path, logger: &Arc<Mutex<crate::util::logger::L
                 dir.display()
             )
         })?;
-    let manifest = std::fs::read_to_string(&manifest_path)
-        .map_err(|error| format!("Windfront assets at '{}' are incomplete: {error}", dir.display()))?;
+    let manifest = std::fs::read_to_string(&manifest_path).map_err(|error| {
+        format!(
+            "Windfront assets at '{}' are incomplete: {error}",
+            dir.display()
+        )
+    })?;
     let parsed: Value = serde_json::from_str(&manifest)
         .map_err(|error| format!("Invalid Windfront package.json: {error}"))?;
     let version = parsed["version"].as_str().unwrap_or_default();
@@ -591,12 +595,13 @@ impl Extension for Frontend {
                         &format!("Serving Windfront from '{}'", dir.display()),
                         "z2m",
                     );
-                    let mut static_server = crate::util::static_file_server::create_static_file_server(
-                        dir.clone(),
-                        Arc::new(|message: &str| {
-                            zigbee_apiarist::utils::logger::logger().error(message, "z2m");
-                        }),
-                    );
+                    let mut static_server =
+                        crate::util::static_file_server::create_static_file_server(
+                            dir.clone(),
+                            Arc::new(|message: &str| {
+                                zigbee_apiarist::utils::logger::logger().error(message, "z2m");
+                            }),
+                        );
                     static_server.base_url = self.base_url.clone();
                     Some(Arc::new(static_server))
                 }
@@ -631,12 +636,13 @@ impl Extension for Frontend {
                 #[cfg(unix)]
                 if host.starts_with('/') {
                     let _ = std::fs::remove_file(&host);
-                    let listener = tokio::net::UnixListener::bind(&host)
-                        .map_err(|error| error.to_string())?;
-                    self.context.logger.lock().unwrap().info(
-                        &format!("Started frontend on socket {host}"),
-                        "z2m",
-                    );
+                    let listener =
+                        tokio::net::UnixListener::bind(&host).map_err(|error| error.to_string())?;
+                    self.context
+                        .logger
+                        .lock()
+                        .unwrap()
+                        .info(&format!("Started frontend on socket {host}"), "z2m");
                     tokio::spawn(async move {
                         loop {
                             tokio::select! {
@@ -830,8 +836,12 @@ fn build_tls_acceptor(
 ) -> Result<Option<TlsAcceptor>, String> {
     use std::io::BufReader;
 
-    let key = settings["frontend"]["ssl_key"].as_str().filter(|value| !value.is_empty());
-    let cert = settings["frontend"]["ssl_cert"].as_str().filter(|value| !value.is_empty());
+    let key = settings["frontend"]["ssl_key"]
+        .as_str()
+        .filter(|value| !value.is_empty());
+    let cert = settings["frontend"]["ssl_cert"]
+        .as_str()
+        .filter(|value| !value.is_empty());
 
     let has = |value: Option<&str>, name: &str| -> bool {
         let Some(path) = value else {

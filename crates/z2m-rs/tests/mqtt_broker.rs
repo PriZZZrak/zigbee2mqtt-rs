@@ -42,7 +42,8 @@ async fn real_broker_connect_publish_and_queue_stats() {
             let (host, port) = rest.split_once(':').unwrap();
             (host.to_string(), port.parse::<u16>().unwrap())
         };
-        let mut options = rumqttc::MqttOptions::new("z2m-rs-broker-observer", (host.as_str(), port));
+        let mut options =
+            rumqttc::MqttOptions::new("z2m-rs-broker-observer", (host.as_str(), port));
         options.set_keep_alive(5);
         let (observer, mut eventloop) = rumqttc::AsyncClient::builder(options).capacity(10).build();
         observer
@@ -75,8 +76,8 @@ async fn real_broker_connect_publish_and_queue_stats() {
     } else {
         // TLS: prove the handshake + CONNACK and that publishes are accepted.
         assert!(mqtt.is_connected());
-        assert!(mqtt
-            .publish(
+        assert!(
+            mqtt.publish(
                 "state",
                 r#"{"state":"ON"}"#,
                 MqttPublishOptions {
@@ -84,7 +85,8 @@ async fn real_broker_connect_publish_and_queue_stats() {
                     ..Default::default()
                 },
             )
-            .await);
+            .await
+        );
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 

@@ -53,8 +53,7 @@ pub fn is_interview_operation(operation: &Value) -> bool {
 /// Applies a converter's `device.addCustomCluster(name, definition)` to the
 /// Rust device/ZCL catalog. Upstream mutates the in-process `Device`; the Rust
 /// host boundary needs this explicit sink.
-pub type CustomClusterHandler =
-    Arc<dyn Fn(&str, &str, &Value) -> Result<(), String> + Send + Sync>;
+pub type CustomClusterHandler = Arc<dyn Fn(&str, &str, &Value) -> Result<(), String> + Send + Sync>;
 
 /// Bridge-side interview executor used by `device.interview()`.
 ///
@@ -63,14 +62,10 @@ pub type CustomClusterHandler =
 /// future is detached from the serial converter host loop by the dispatcher.
 /// Applies a converter `device.save()` to the Rust device. The handler owns
 /// the field allow-list and rejects network identity changes.
-pub type DeviceSaveHandler =
-    Arc<dyn Fn(&str, &Value) -> Result<(), String> + Send + Sync>;
+pub type DeviceSaveHandler = Arc<dyn Fn(&str, &Value) -> Result<(), String> + Send + Sync>;
 
 pub type InterviewHandler = Arc<
-    dyn Fn(
-            String,
-            bool,
-        ) -> Pin<Box<dyn Future<Output = Result<Value, String>> + Send + 'static>>
+    dyn Fn(String, bool) -> Pin<Box<dyn Future<Output = Result<Value, String>> + Send + 'static>>
         + Send
         + Sync,
 >;
@@ -295,12 +290,7 @@ impl OfflineMockTransport {
             "saveClusterAttributeKeyValue" => {
                 if let Some(sink) = self.cluster_sink.lock().unwrap().as_ref() {
                     if let Some(list) = operation.get("list") {
-                        sink(
-                            &request.device,
-                            endpoint as u8,
-                            cluster,
-                            list,
-                        );
+                        sink(&request.device, endpoint as u8, cluster, list);
                     }
                 }
                 Ok(json!({}))

@@ -3,8 +3,8 @@
 
 use serde_json::{json, Map, Value};
 
-use zigbee_converters::{access, Definition, Expose};
 use z2m_rs::util::process::post_process;
+use zigbee_converters::{access, Definition, Expose};
 
 #[test]
 fn applies_calibration_offset_and_precision() {

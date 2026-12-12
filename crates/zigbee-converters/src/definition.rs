@@ -45,11 +45,20 @@ pub struct OnEventBaseData {
 pub enum OnEventEvent {
     Start(OnEventBaseData),
     DeviceJoined(OnEventBaseData),
-    DeviceInterview { data: OnEventBaseData, status: String },
+    DeviceInterview {
+        data: OnEventBaseData,
+        status: String,
+    },
     DeviceAnnounce(OnEventBaseData),
     DeviceNetworkAddressChanged(OnEventBaseData),
-    DeviceOptionsChanged { data: OnEventBaseData, from: Value, to: Value },
-    Stop { ieee_addr: String },
+    DeviceOptionsChanged {
+        data: OnEventBaseData,
+        from: Value,
+        to: Value,
+    },
+    Stop {
+        ieee_addr: String,
+    },
 }
 
 impl OnEventEvent {
@@ -67,8 +76,7 @@ impl OnEventEvent {
 }
 
 /// Upstream per-definition `onEvent` handler.
-pub type OnEventFn =
-    Arc<dyn Fn(OnEventEvent) -> ConverterFuture<Result<(), String>> + Send + Sync>;
+pub type OnEventFn = Arc<dyn Fn(OnEventEvent) -> ConverterFuture<Result<(), String>> + Send + Sync>;
 
 /// Upstream `Definition.configure` callback.
 pub type ConfigureFn = Arc<
@@ -181,8 +189,7 @@ pub struct Definition {
     pub to_zigbee: Vec<ToZigbeeConverter>,
     pub on_event: Vec<OnEventFn>,
     /// Upstream `meta.overrideHaDiscoveryPayload(payload, options)`.
-    pub override_ha_discovery_payload:
-        Option<Arc<dyn Fn(&mut Value, &Value) + Send + Sync>>,
+    pub override_ha_discovery_payload: Option<Arc<dyn Fn(&mut Value, &Value) + Send + Sync>>,
     pub generated: bool,
     pub white_label: Vec<WhiteLabel>,
     pub fingerprint: Vec<Fingerprint>,

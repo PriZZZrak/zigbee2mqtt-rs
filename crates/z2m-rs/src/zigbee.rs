@@ -204,11 +204,7 @@ impl Zigbee {
     /// Run `Device::interview` through the dedicated low-priority lane.
     /// Callers (the converter `device.interview()` host operation) await the
     /// result; the lane itself runs off the converter worker and host loop.
-    pub async fn request_interview(
-        &self,
-        ieee: &str,
-        ignore_cache: bool,
-    ) -> Result<(), String> {
+    pub async fn request_interview(&self, ieee: &str, ignore_cache: bool) -> Result<(), String> {
         let lane = self
             .interview
             .get()
@@ -330,10 +326,14 @@ impl Zigbee {
                             ),
                             "z2m",
                         );
-                        zigbee.event_bus.lock().unwrap().emit_device_interview(json!({
-                            "device": device.event_value(),
-                            "status": "successful",
-                        }));
+                        zigbee
+                            .event_bus
+                            .lock()
+                            .unwrap()
+                            .emit_device_interview(json!({
+                                "device": device.event_value(),
+                                "status": "successful",
+                            }));
                         zigbee.event_bus.lock().unwrap().emit_devices_changed();
                     }
                     Err(error) => {

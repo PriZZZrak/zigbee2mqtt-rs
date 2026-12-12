@@ -135,8 +135,7 @@ async fn attribute_output_publishes_nested_topics() {
 #[tokio::test]
 async fn production_can_disable_the_mqtt_test_spy() {
     let _guard = serial();
-    let (controller, mqtt, state_path) =
-        harness(json!({"output": "json", "last_seen": "disable"}));
+    let (controller, mqtt, state_path) = harness(json!({"output": "json", "last_seen": "disable"}));
     mqtt.lock().await.spy = false;
 
     controller

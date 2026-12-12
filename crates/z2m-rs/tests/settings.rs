@@ -1408,13 +1408,18 @@ fn settings_persist_mutations_to_disk() {
         on_disk["devices"]["0x0017880104e45519"]["friendly_name"],
         "renamed"
     );
-    assert_eq!(on_disk["blocklist"], serde_json::json!(["0x0017880104e45519"]));
+    assert_eq!(
+        on_disk["blocklist"],
+        serde_json::json!(["0x0017880104e45519"])
+    );
     assert_eq!(on_disk["advanced"]["log_level"], "debug");
 
     // A fresh read sees the persisted state.
     let reread = Settings::read_data_dir(&dir).unwrap();
     assert_eq!(
-        reread.get_device("renamed").map(|d| d["friendly_name"].clone()),
+        reread
+            .get_device("renamed")
+            .map(|d| d["friendly_name"].clone()),
         Some(serde_json::json!("renamed"))
     );
 
@@ -1443,10 +1448,7 @@ fn settings_write_updates_split_devices_file() {
         .expect("rename");
 
     let devices = z2m_rs::util::yaml::read(dir.join(DEVICES_FILE)).unwrap();
-    assert_eq!(
-        devices["0x0017880104e45519"]["friendly_name"],
-        "renamed"
-    );
+    assert_eq!(devices["0x0017880104e45519"]["friendly_name"], "renamed");
     let configuration = z2m_rs::util::yaml::read(dir.join(CONFIGURATION_FILE)).unwrap();
     assert_eq!(configuration["devices"], "devices.yaml");
 
