@@ -123,7 +123,7 @@ ports broke:
 **What is left to port:** `scripts/js/coverage.js` (needs the same `NODE_PATH`) counts the
 definitions that have a script in `crates/devices/definitions/` (matched by model) and lists the vendor files with the
 biggest gaps; `--vendor <file>` lists one file's missing definitions with their zigbee models,
-`--missing` / `--json` all of them. Use it to update the device count in README.md. What to port
+`--missing` / `--json` all of them. Use it to update the device count in README.md and docs/index.md. What to port
 next, in which batch and what each batch must build first, is planned in
 `docs/device-porting-plan.md`.
 
@@ -227,7 +227,8 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
     when something is left out. Explain any 🟡 in the "Notes" section of `docs/devices.md`.
   * `verified`: omit it (`no`) unless the user tested it on hardware.
 
-  Update the device count / vendor list in README.md's "Supported devices" if it changes.
+  Update the device count in README.md ("Quick start") and docs/index.md (the features) if it
+  changes.
 * Summarize for the user:
   * what was ported natively and what in Rhai, and where new Rust files went;
   * the compare result;

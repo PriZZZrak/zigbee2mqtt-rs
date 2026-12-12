@@ -124,6 +124,9 @@ fn set_aside_invalid(script: &ScriptRef, error: &anyhow::Error) {
     }
 }
 
+/// How to write a device definition (the guide on the documentation site).
+const GUIDE: &str = "https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices";
+
 /// zigbee2mqtt's external converters are JavaScript: say why they are not loaded.
 fn warn_javascript(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -136,7 +139,7 @@ fn warn_javascript(dir: &Path) {
         {
             tracing::warn!(
                 "Ignoring '{}': zigbee2mqtt-rs device definitions are Rhai scripts (*.rhai), see \
-                 docs/support-new-devices.md",
+                 {GUIDE}",
                 path.display()
             );
         }

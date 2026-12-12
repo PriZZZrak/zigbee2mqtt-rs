@@ -164,7 +164,7 @@ attributes and sends commands. You can also publish to `zigbee2mqtt/<device>/set
 
 The result is logged as `Read result of ...`. Compare it with the device's documentation, its
 Zigbee2MQTT issue, or a similar device that is already supported (see
-[docs/devices.md](devices.md)).
+[the device list](../devices.md)).
 
 ### Tuya datapoint devices
 
@@ -216,10 +216,10 @@ Remove `tuya::tz_data_point_test()` once you know the datapoints.
 ## 4. Write the definition
 
 A definition is a call to `device(#{ ... })`. Everything below works the same way in a built-in
-definition, so the scripts in [`crates/devices/definitions/`](../crates/devices/definitions/)
+definition, so the scripts in [`crates/devices/definitions/`](../../crates/devices/definitions/)
 are good examples. Search them for a device that works like yours. The full reference, mapped to
 zigbee-herdsman-converters' names, is
-[`rhai-api.md`](../.claude/skills/migrate-converter/references/rhai-api.md).
+[`rhai-api.md`](../../.claude/skills/migrate-converter/references/rhai-api.md).
 
 | Key | Holds | zigbee-herdsman-converters |
 |---|---|---|
@@ -361,7 +361,7 @@ The converters are herdsman's `tuya.valueConverter`s:
 A key with `access::STATE_SET` or `access::ALL` in `exposes` can be set, and the same table sends
 it. For one setting per datapoint, `tuya::dp_numeric`, `tuya::dp_binary` and
 `tuya::dp_enum_lookup` bring their own expose, as in
-[`ts0601_garage_door_opener.rhai`](../crates/devices/definitions/tuya/ts0601_garage_door_opener.rhai).
+[`ts0601_garage_door_opener.rhai`](../../crates/devices/definitions/tuya/ts0601_garage_door_opener.rhai).
 More converters are in section 4 of `rhai-api.md`.
 
 ## 5. Check it
@@ -399,7 +399,7 @@ A device that works should be built in, so that others get it without a script.
 * **The device is supported by zigbee2mqtt**, but not by zigbee2mqtt-rs yet: the definition is
   ported from zigbee-herdsman-converters, so that it behaves the same. Open an issue with the
   model, or port it with the `migrate-converter` skill
-  ([`.claude/skills/migrate-converter/`](../.claude/skills/migrate-converter/)), which also checks
+  ([`.claude/skills/migrate-converter/`](../../.claude/skills/migrate-converter/)), which also checks
   the exposes against zigbee2mqtt's.
 * **zigbee2mqtt doesn't support it either**: open a pull request that adds your script as
   `crates/devices/definitions/<brand>/<model>.rhai`. Consider also contributing it to

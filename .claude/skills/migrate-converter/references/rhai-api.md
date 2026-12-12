@@ -356,7 +356,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `tuya::tz_tuya_light_wz5()`, `legacy.fz/tz.ZB006X_settings` → `tuya::fz_zb006x_settings()` /
   `tuya::tz_zb006x_settings()`, `legacy.tz.tuya_data_point_test` → `tuya::tz_data_point_test()` (key
   `tuya_data_point_test`, value `"<type>,<dp>,<data>"`; also the datapoint discovery of
-  docs/support-new-devices.md). Legacy thermostats (`vendors/tuya/legacy/thermostat/`): herdsman's
+  docs/device-support/support-new-devices.md). Legacy thermostats (`vendors/tuya/legacy/thermostat/`): herdsman's
   definition meta becomes the converters' argument, a map rhaiport fills in.
   `legacy.fz.tuya_thermostat` → `tuya::fz_tuya_thermostat(#{ presets: #{ 0: "away", .. },
   system_modes: #{ .. }, preset_to_system_mode: #{ .. } })` (`tuyaThermostatPreset`,

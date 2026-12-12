@@ -3,3 +3,6 @@
 /data
 compose.yaml
 __pycache__/
+/docs/node_modules
+/docs/.vitepress/dist
+/docs/.vitepress/cache

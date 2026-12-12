@@ -3,7 +3,7 @@
 Status: proposal (December 2026, zigbee2mqtt-rs 0.8.2). This document describes how the program is
 built today, evaluates the principles behind it, and proposes a target architecture with an
 incremental migration path. The day-to-day coding rules stay in [CLAUDE.md](../CLAUDE.md); the API
-coverage is in [api.md](api.md).
+coverage is in [api.md](reference/api.md).
 
 Contents:
 

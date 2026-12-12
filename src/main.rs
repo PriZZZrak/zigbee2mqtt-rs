@@ -19,7 +19,8 @@ Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--a
   --external-devices DIR
                   directory with your own *.rhai definitions (may be missing; default: the data
                   directory's external_converters); they take precedence over the built-in ones and
-                  show up as \"external\" in the frontend (docs/support-new-devices.md)
+                  show up as \"external\" in the frontend; how to write one:
+                  https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices
   --assets DIR    the web UI (DIR/frontend) and settings schema fetched by scripts/fetch-assets.sh
                   (default: assets next to the executable, else assets in the working directory)
   --no-adapter    run without a coordinator (API / frontend only)";

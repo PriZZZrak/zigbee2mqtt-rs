@@ -1,6 +1,6 @@
 //! The user's own definitions (`--external-devices`, zigbee2mqtt's external converters): a script
 //! that doesn't load is set aside like zigbee2mqtt's (`<file>.invalid`) and the others load; the
-//! helpers of docs/support-new-devices.md.
+//! helpers of docs/device-support/support-new-devices.md.
 
 use serde_json::json;
 
@@ -75,8 +75,8 @@ fn tuya_data_point_test_sends_any_datapoint() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// docs/support-new-devices.md, whose examples must keep working.
-const GUIDE: &str = include_str!("../../../../docs/support-new-devices.md");
+/// docs/device-support/support-new-devices.md, whose examples must keep working.
+const GUIDE: &str = include_str!("../../../../docs/device-support/support-new-devices.md");
 
 /// The guide's `rhai` code blocks, in order.
 fn guide_blocks() -> Vec<&'static str> {
