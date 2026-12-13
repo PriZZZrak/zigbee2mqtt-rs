@@ -5,13 +5,14 @@ use std::time::Duration;
 
 use serde_json::{Value as Json, json};
 
-use super::Availability;
-use crate::test_support::controller_with;
+use super::{Availability, Tracker};
+use crate::test_support::{controller_with, extension};
 use crate::{App, AppEvent, Event, Events, Extensions};
 use model::database::Change;
 use model::tasks::Tasks;
 use model::util::now_ms;
 use protocol::types::{EntityId, Ieee};
+use zigbee::CoreEvent;
 
 const PLUG: Ieee = Ieee(0x0015_8d00_0123_4567);
 const PLUG2: Ieee = Ieee(0x0015_8d00_0765_4321);
@@ -161,4 +162,31 @@ async fn a_failed_ping_marks_an_active_device_offline() {
         emitted(&mut events),
         [(EntityId::Device(PLUG), false, None)]
     );
+}
+
+/// A device removed while online and paired again (it gets a new name) is published as online
+/// on its first message, so the frontend doesn't show it offline. zigbee2mqtt's cache keeps
+/// the old `online` and publishes nothing: a deliberate difference.
+#[tokio::test(start_paused = true)]
+async fn a_removed_device_is_published_again_when_paired_again() {
+    let yaml = "homeassistant: false\navailability: true\n";
+    let app = controller_with("availability-removed", yaml, &[sensor(PLUG, 2)]);
+    seen(&app, PLUG, 0);
+    let mut events = app.subscribe("test");
+    let (cx, _) = extension(&app, "availability");
+    let (mut tracker, _timeouts) = Tracker::new(cx);
+    tracker.start();
+    assert_eq!(emitted(&mut events), [(EntityId::Device(PLUG), true, None)]);
+
+    // still online: nothing to publish
+    tracker.on_event(Event::Core(CoreEvent::DeviceSeen { ieee: PLUG }));
+    assert!(emitted(&mut events).is_empty());
+
+    let friendly_name = PLUG.to_string();
+    tracker.on_event(Event::App(AppEvent::DeviceRemoved {
+        ieee: PLUG,
+        friendly_name,
+    }));
+    tracker.on_event(Event::Core(CoreEvent::DeviceSeen { ieee: PLUG }));
+    assert_eq!(emitted(&mut events), [(EntityId::Device(PLUG), true, None)]);
 }

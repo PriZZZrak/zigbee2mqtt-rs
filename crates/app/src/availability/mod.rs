@@ -180,8 +180,8 @@ impl Tracker {
             // `onDeviceAnnounce`
             Event::Core(CoreEvent::DeviceAnnounced { ieee, .. }) => self.retrieve_state(ieee),
             Event::App(AppEvent::DeviceRenamed { ieee, from, .. }) => self.on_renamed(from, ieee),
-            Event::Core(CoreEvent::DeviceLeft { ieee, .. })
-            | Event::App(AppEvent::DeviceRemoved { ieee, .. }) => self.clear_timer(ieee),
+            Event::Core(CoreEvent::DeviceLeft { ieee, .. }) => self.clear_timer(ieee),
+            Event::App(AppEvent::DeviceRemoved { ieee, .. }) => self.forget(ieee),
             Event::App(AppEvent::GroupRenamed { id, from, .. }) => self.on_group_renamed(id, from),
             // `onGroupMembersChanged`
             Event::Changed(Changed::Groups) => {
@@ -266,6 +266,20 @@ impl Tracker {
             t.abort();
         }
         self.ping_queue.retain(|i| *i != ieee);
+    }
+
+    /// A removed device: nothing kept about it. zigbee2mqtt keeps its `availabilityCache`
+    /// entry, so a device removed while online and paired again (under a new name) is never
+    /// published as online again, and the frontend shows it offline; here it is published on
+    /// its first message.
+    fn forget(&mut self, ieee: Ieee) {
+        self.clear_timer(ieee);
+        self.last_published.remove(&ieee);
+        self.ping_backoffs.remove(&ieee);
+        self.backoff_paused.remove(&ieee);
+        if let Some(retrieve) = self.retrieve.remove(&ieee) {
+            retrieve.abort();
+        }
     }
 
     /// The ping of the first device of the queue (`pingQueueExecuteNext`).
