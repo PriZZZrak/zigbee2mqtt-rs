@@ -291,7 +291,7 @@ fn is_stale_model(dev: &DeviceRecord) -> bool {
 
 /// `fzLocal.TS130F_cover_position_tilt`: `fz.cover_position_tilt`, and on `_TZ3000_yruungrl` a
 /// STOP report repeating the start position is corrected to the position reported while moving
-/// (the device is told the corrected position by [`ts130f_correction_responder`]).
+/// (the device is told the corrected position by `ts130f_correction_responder`).
 pub fn fz_ts130f_cover_position(cm: CoverMeta) -> FromZigbee {
     fz_cover_position_tilt(cm).with_convert(move |msg, meta| {
         let mut result = cover_position_tilt(cm, msg, meta)?;

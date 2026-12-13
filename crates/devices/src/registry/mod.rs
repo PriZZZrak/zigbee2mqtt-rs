@@ -293,8 +293,9 @@ impl Registry {
         self.find_converter_on(def, key, None)
     }
 
-    /// [`Self::find_converter`] for a key addressed to an endpoint: converters limited to some
-    /// endpoints (`endpoints`) only handle those.
+    /// Index of the `toZigbee` converter for `key` (zigbee2mqtt: the first one listing it), sent
+    /// to the endpoint `endpoint_name` when there is one: converters limited to some endpoints
+    /// (`endpoints`) only handle those.
     pub fn find_converter_on(
         &self,
         def: &Definition,

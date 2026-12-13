@@ -1,4 +1,19 @@
-//! Derive macros of zigbee2mqtt-rs.
+//! Derive macros of zigbee2mqtt-rs for its settings structs (`configuration.yaml`).
+//!
+//! <div class="warning">
+//!
+//! This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and
+//! is published only as a part of it. Its API can have breaking changes in any release, and its
+//! versions don't follow semantic versioning. Don't depend on it directly.
+//!
+//! </div>
+//!
+//! * [`EnvOverride`]: each setting can be overridden by a `ZIGBEE2MQTT_CONFIG_*` environment
+//!   variable, named as in zigbee2mqtt.
+//! * [`RequiresRestart`]: whether changing a setting takes effect only after a restart
+//!   (`restart_required` of zigbee2mqtt's `bridge/request/options`).
+//!
+//! The `app` crate's settings (`app::config`) derive both.
 
 use proc_macro::TokenStream;
 use quote::quote;

@@ -3,7 +3,7 @@
 //!
 //! They don't know who consumes them: the zigbee2mqtt bridge turns them into `bridge/*` topics
 //! and device state messages, the services react to device activity. Every subscriber has its
-//! own bounded queue ([`Events`]); emitting never waits, see [`queue`] for what a subscriber
+//! own bounded queue ([`Events`]); emitting never waits, see `queue` for what a subscriber
 //! that falls behind gets.
 
 mod queue;

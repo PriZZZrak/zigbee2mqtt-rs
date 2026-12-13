@@ -123,7 +123,7 @@ impl Options {
     }
 }
 
-/// zigbee2mqtt's Home Assistant extension, before it runs ([`Discovery`] then).
+/// zigbee2mqtt's Home Assistant extension, before it runs (`Discovery` then).
 pub struct HomeAssistant {
     bus: Arc<Bus>,
     options: Options,

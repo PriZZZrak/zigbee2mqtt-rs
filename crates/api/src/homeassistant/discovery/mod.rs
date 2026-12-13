@@ -3,7 +3,7 @@
 //! zigbee2mqtt works on.
 //!
 //! A config's `payload` still contains zigbee2mqtt's placeholders (`command_topic: true`,
-//! `command_topic_prefix`, `state_topic_postfix`, ...); [`super::Discovery::discover`] turns
+//! `command_topic_prefix`, `state_topic_postfix`, ...); `Discovery::discover` turns
 //! them into topics.
 
 mod action;

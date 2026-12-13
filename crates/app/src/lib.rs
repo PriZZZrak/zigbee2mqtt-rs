@@ -1,10 +1,40 @@
-//! The application (zigbee2mqtt's part above zigbee-herdsman): names, options and settings
-//! (`configuration.yaml`), the cached state, persistence, and the intents that span the
-//! application and the Zigbee core (rename, remove, forget, groups, set / get).
+//! The application of zigbee2mqtt-rs (zigbee2mqtt's part below its API): settings, names, options,
+//! device and group state, persistence, and the extensions.
 //!
-//! [`App`] owns its state behind a private mutex, the core ([`Zigbee`]) has its own. The two
-//! locks are never nested: the application never holds its lock while it calls the core, and
-//! the core asks the application ([`zigbee::Host`]) only without holding its lock.
+//! <div class="warning">
+//!
+//! This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and
+//! is published only as a part of it. Its API can have breaking changes in any release, and its
+//! versions don't follow semantic versioning. Don't depend on it directly.
+//!
+//! </div>
+//!
+//! # Role in zigbee2mqtt-rs
+//!
+//! zigbee2mqtt-rs is built in layers, each a crate that depends only on the ones before it:
+//! `protocol` → `model` → `adapter` → `devices` → `zigbee` → `app` → `api` → `transport`.
+//!
+//! [`App`] holds everything that would stay the same with a different API on top (a REST API
+//! instead of zigbee2mqtt's topics). It owns the Zigbee core ([`App::zigbee`]) and implements
+//! its [`zigbee::Host`].
+//!
+//! * [`config`]: `configuration.yaml` with zigbee2mqtt's validation and texts, the
+//!   `ZIGBEE2MQTT_CONFIG_*` overrides, and the settings as a watched value, so a change applies
+//!   right away.
+//! * [`state`]: the cached device and group state (`state-v2.json`).
+//! * The intents that span the application and the core: rename, remove, groups, `set` / `get`,
+//!   the join policy.
+//! * [`events`]: the core's and the application's events, delivered in order to every subscriber
+//!   ([`App::subscribe`]) through its own bounded queue.
+//! * [`Extension`]: the extensions it hosts, such as [`availability`] and [`ota`] (firmware
+//!   updates).
+//! * Persistence: `database.db`, the state and `configuration.yaml` are written when they change,
+//!   outside the locks.
+//!
+//! [`App`] and the core each own their state behind a private mutex. The two locks are never
+//! nested: the application never holds its lock while it calls the core, and the core asks the
+//! application ([`zigbee::Host`]) only without holding its lock. It knows nothing about topics:
+//! it emits events, and the `api` crate publishes them.
 
 pub mod availability;
 mod backup;

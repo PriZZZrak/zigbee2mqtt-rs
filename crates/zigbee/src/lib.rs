@@ -1,12 +1,37 @@
-//! The Zigbee core (zigbee-herdsman's part): the device database, interview, configure,
-//! request / response correlation, incoming frames with their converters, and executing
+//! The Zigbee core of zigbee2mqtt-rs (zigbee-herdsman's part of zigbee2mqtt): the device database,
+//! interview, configure, requests, incoming frames with their converters, and executing
 //! [`devices::Action`]s.
 //!
-//! [`Zigbee`] owns its state (database, interview / configure progress, permit join) behind a
-//! private mutex. Other layers read through [`Zigbee::read`] (a read-only [`View`]) and change
-//! things only through intent-level methods, which emit [`CoreEvent`]s. What it needs
-//! from the application above (names, options, state) comes through the [`Host`] trait; it
-//! imports nothing from `app` or `config`.
+//! <div class="warning">
+//!
+//! This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and
+//! is published only as a part of it. Its API can have breaking changes in any release, and its
+//! versions don't follow semantic versioning. Don't depend on it directly.
+//!
+//! </div>
+//!
+//! # Role in zigbee2mqtt-rs
+//!
+//! zigbee2mqtt-rs is built in layers, each a crate that depends only on the ones before it:
+//! `protocol` → `model` → `adapter` → `devices` → `zigbee` → `app` → `api` → `transport`.
+//!
+//! [`Zigbee`] sits between the coordinator ([`adapter::Adapter`]) and the application (the `app`
+//! crate). It owns `database.db` and the network's progress (interview, configure, permit join)
+//! behind a private mutex. Other layers read through [`Zigbee::read`] (a read-only [`View`]) and
+//! change things only through intent-level methods, which emit [`CoreEvent`]s.
+//!
+//! * [`Link`]: zigbee-herdsman's adapter queue. Every frame and every other adapter call goes
+//!   through it, so frames to one device stay in order and a request keeps its place until its
+//!   response.
+//! * Requests to sleeping devices wait until the device checks in, as in zigbee-herdsman.
+//! * [`Zigbee::execute_on`]: runs the [`devices::Action`]s of converters on a device or a group
+//!   ([`Target`]), timers included.
+//! * Incoming frames: matched to the request waiting for them, or converted by the device's
+//!   definition into a payload for the application.
+//!
+//! What it needs from the application (friendly names, device options, state, the join policy)
+//! comes through the [`Host`] trait, which the application implements. It knows nothing about
+//! MQTT topics or zigbee2mqtt's payload shapes.
 
 mod backup;
 mod binding;

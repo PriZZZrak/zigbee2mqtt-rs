@@ -1,6 +1,20 @@
-//! zigbee2mqtt-rs — a Rust proof of concept of zigbee2mqtt for EmberZNet and Z-Stack adapters.
+//! zigbee2mqtt-rs: [zigbee2mqtt](https://www.zigbee2mqtt.io) reimplemented in Rust, as a single
+//! small binary for EmberZNet and Z-Stack coordinators.
 //!
-//! Layers, from the wire up (each one only depends on the ones above it):
+//! It speaks the same MQTT and WebSocket API as zigbee2mqtt (topics, payloads, the
+//! `bridge/*` requests), so its web UI and Home Assistant work unchanged, and it reads and
+//! writes zigbee2mqtt's `configuration.yaml` and `database.db`. Device definitions are ported
+//! from zigbee-herdsman-converters to Rhai scripts.
+//!
+//! This is a program, not a library: install it with `cargo install zigbee2mqtt-rs` or use the
+//! Docker image. Installation, configuration and the list of supported devices are in the
+//! documentation: <https://founek2.github.io/zigbee2mqtt-rs/>. This crate's library only holds
+//! what its binaries share; its API can change in any release.
+//!
+//! # Layers
+//!
+//! Each layer is a crate of the workspace, from the wire up (each one only depends on the ones
+//! above it):
 //!
 //! * `protocol` (the `zigbee2mqtt-rs-protocol` crate) — pure ZCL / ZDO / OTA codecs, shared
 //!   domain types (`protocol::types`), JavaScript semantics (`protocol::js`)

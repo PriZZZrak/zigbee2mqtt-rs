@@ -175,7 +175,7 @@ impl EndpointRecord {
 
 /// A device of `database.db`. Not `Clone`: the database shares its records as
 /// `Arc<DeviceRecord>` snapshots and copies one only when it changes a record someone still
-/// holds ([`DeviceRecord::duplicate`]).
+/// holds (`DeviceRecord::duplicate`).
 #[derive(Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceRecord {

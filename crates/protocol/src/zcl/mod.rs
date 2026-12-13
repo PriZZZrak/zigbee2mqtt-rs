@@ -1,9 +1,9 @@
-//! Minimal Zigbee Cluster Library codec.
+//! Zigbee Cluster Library codec.
 //!
-//! Covers what the PoC devices need: the ZCL frame header, the common data types, the
-//! global commands (read / write / configure reporting / report / default response) and a
-//! small cluster table used to map numeric ids to the names zigbee-herdsman uses (so the
-//! `msg.data` objects handed to converters look the same as in zigbee2mqtt).
+//! The ZCL frame header, the data types, the global commands (read / write / configure
+//! reporting / report / default response, ...) and zigbee-herdsman's cluster table: it maps
+//! numeric ids to herdsman's names (so the `msg.data` objects handed to converters look the
+//! same as in zigbee2mqtt), and the cluster specific commands are generated from it.
 
 mod clusters;
 mod commands;

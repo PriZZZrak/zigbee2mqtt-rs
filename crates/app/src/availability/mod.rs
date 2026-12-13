@@ -11,7 +11,7 @@
 //! * A group is online while one of its member devices is (`<group>/availability`), when
 //!   availability is enabled for all its members.
 //!
-//! The extension is one task owning its state: its timers send [`Timeout`]s back to it, and a
+//! The extension is one task owning its state: its timers send `Timeout`s back to it, and a
 //! ping in flight is a branch of its loop.
 
 mod ping;

@@ -1,4 +1,4 @@
-//! `configuration.yaml` — the subset of zigbee2mqtt settings this PoC understands.
+//! `configuration.yaml`: zigbee2mqtt's settings, typed, with the document they come from.
 //!
 //! The raw YAML document is the source of truth (so unknown settings survive a write-back,
 //! e.g. after a device rename); typed settings are derived from it.
@@ -315,7 +315,7 @@ impl Config {
         self.set_friendly_name("devices", key, to)
     }
 
-    /// zigbee2mqtt `changeEntityOptions` of a device, see [`Config::set_entity_options`].
+    /// zigbee2mqtt `changeEntityOptions` of a device, see `set_entity_options`.
     pub fn set_device_options(
         &mut self,
         ieee: Ieee,
@@ -431,7 +431,7 @@ impl Config {
         self.set_friendly_name("groups", id.to_string(), to)
     }
 
-    /// zigbee2mqtt `changeEntityOptions` of a group, see [`Config::set_entity_options`].
+    /// zigbee2mqtt `changeEntityOptions` of a group, see `set_entity_options`.
     pub fn set_group_options(
         &mut self,
         id: u16,

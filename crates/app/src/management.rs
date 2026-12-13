@@ -73,7 +73,7 @@ impl App {
 
     /// `bridge/request/options`: changes the settings in configuration.yaml. Returns whether a
     /// changed setting takes effect only after a restart (zigbee2mqtt's `requiresRestart`, for
-    /// changed values only); [`Config::restart_required`] stays set until the restart.
+    /// changed values only); [`crate::config::Config::restart_required`] stays set until the restart.
     pub async fn apply_options(&self, options: &Map<String, Json>) -> CoreResult<bool> {
         // referenced files (`'!secret mqtt_password'`) are read before locking
         let unread = self.read(|v| v.config.unread_refs(options));

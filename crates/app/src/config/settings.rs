@@ -25,7 +25,7 @@ pub struct MqttSettings {
     pub password: Option<String>,
     #[restart]
     pub client_id: Option<String>,
-    /// Extension of this PoC: run with the WebSocket API only.
+    /// Not in zigbee2mqtt: `false` runs without MQTT, with the WebSocket API only.
     #[restart]
     pub enabled: bool,
     /// seconds
@@ -126,7 +126,7 @@ pub struct FrontendSettings {
     /// public URL of the frontend (Home Assistant `configuration_url`)
     #[restart]
     pub url: Option<String>,
-    /// Extension of this PoC: directory with the built frontend (e.g. zigbee2mqtt-windfront `dist`).
+    /// Not in zigbee2mqtt: directory with the built frontend (e.g. zigbee2mqtt-windfront `dist`).
     #[restart]
     pub package_dir: Option<PathBuf>,
 }

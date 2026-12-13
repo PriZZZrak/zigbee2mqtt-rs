@@ -13,9 +13,9 @@
 //! * The device state carries `update: {state, installed_version, latest_version, ...}` like
 //!   zigbee2mqtt.
 //!
-//! The extension is one task ([`server`]) owning the sessions in progress and the last checks.
+//! The extension is one task (`server`) owning the sessions in progress and the last checks.
 //! A check, an update or the answer to a device's query runs as a task of its own on a
-//! [`Worker`], with the device's [`Session`]: the genOta commands the server routes to it, its
+//! `Worker`, with the device's `Session`: the genOta commands the server routes to it, its
 //! abort flag and its announce. Requests come through an [`OtaHandle`].
 
 mod image;

@@ -1,14 +1,36 @@
-//! Coordinator adapters.
+//! Coordinator adapters of zigbee2mqtt-rs: Silicon Labs EmberZNet (EZSP) and Texas Instruments
+//! Z-Stack (ZNP).
 //!
-//! [`Adapter`] is what the rest of the program needs from a coordinator: send frames, open the
-//! network for joining and back the network up. Each coordinator family implements it and
-//! brings its network up the way zigbee-herdsman's adapter for that family does:
+//! <div class="warning">
 //!
-//! * [`ezsp`]: Silicon Labs EmberZNet NCPs (Sonoff ZBDongle-E), `serial.adapter: ember`.
+//! This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and
+//! is published only as a part of it. Its API can have breaking changes in any release, and its
+//! versions don't follow semantic versioning. Don't depend on it directly.
+//!
+//! </div>
+//!
+//! # Role in zigbee2mqtt-rs
+//!
+//! zigbee2mqtt-rs is built in layers, each a crate that depends only on the ones before it:
+//! `protocol` → `model` → `adapter` → `devices` → `zigbee` → `app` → `api` → `transport`.
+//!
+//! [`Adapter`] is everything the rest of the program needs from a coordinator: send frames, open
+//! the network for joining and back the network up. Each coordinator family implements it and
+//! brings its network up (resume, form or restore it) the way zigbee-herdsman's adapter for that
+//! family does:
+//!
+//! * [`ezsp`]: Silicon Labs EmberZNet NCPs (e.g. Sonoff ZBDongle-E), `serial.adapter: ember`.
 //! * [`znp`]: Texas Instruments Z-Stack 3 (CC2652P / CC2652R / CC1352P, e.g. Sonoff ZBDongle-P),
 //!   `serial.adapter: zstack`.
 //!
-//! Incoming traffic arrives as [`AdapterEvent`]s on the channel returned by [`start`].
+//! [`start`] opens the port ([`port`]: a serial device or a `tcp://` connection) and starts the
+//! adapter `serial.adapter` names. Incoming traffic arrives as [`AdapterEvent`]s on the channel it
+//! returns; a lost port is one [`AdapterEvent::Disconnected`]. [`backup`] reads and writes
+//! `coordinator_backup.json` (zigpy's open coordinator backup format), shared with zigbee2mqtt.
+//!
+//! An adapter knows nothing about devices or zigbee2mqtt's names, and it doesn't queue: the
+//! Zigbee core above (the `zigbee` crate) orders and limits what is sent, as zigbee-herdsman's
+//! adapter queue does.
 
 pub mod backup;
 mod error;

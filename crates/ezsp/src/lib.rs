@@ -1,6 +1,17 @@
 //! `rsezsp` is a hardware-driven Rust implementation of Silicon Labs EZSP for
 //! Ember NCP devices.
 //!
+//! <div class="warning">
+//!
+//! This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and
+//! is published only as a part of it. Its API can have breaking changes in any release, and its
+//! versions don't follow semantic versioning. Don't depend on it directly.
+//!
+//! </div>
+//!
+//! In zigbee2mqtt-rs, the `adapter` crate's `EmberZNet` support (`serial.adapter: ember`) is
+//! built on it.
+//!
 //! The project intentionally implements EZSP incrementally. Command coverage is
 //! based on real hardware and application requirements rather than protocol
 //! completeness.

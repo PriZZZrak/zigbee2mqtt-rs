@@ -91,7 +91,7 @@ impl DeviceStore {
     }
 
     /// zigbee-herdsman-converters `hasAlreadyProcessedMessage(msg, model, id, key)`: never for
-    /// a definition with `meta.publishDuplicateTransaction`, else [`Self::seen_transaction`].
+    /// a definition with `meta.publishDuplicateTransaction`, else `seen_transaction`.
     pub fn already_processed(
         &self,
         publish_duplicate_transaction: bool,

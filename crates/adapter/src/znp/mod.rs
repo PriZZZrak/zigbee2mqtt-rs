@@ -1,8 +1,8 @@
 //! Coordinator adapter for Texas Instruments Z-Stack 3 (CC2652P / CC2652R / CC1352P / CC2531
 //! with Z-Stack 3.0.x), built on `zigbee-znp`.
 //!
-//! Startup mirrors zigbee-herdsman's zstack adapter (see [`startup`]); afterwards ZCL frames go
-//! out as `AF_DATA_REQUEST`, confirmed and sent again on failure (see [`send`]), ZDO frames as
+//! Startup mirrors zigbee-herdsman's zstack adapter (see `startup`); afterwards ZCL frames go
+//! out as `AF_DATA_REQUEST`, confirmed and sent again on failure (see `send`), ZDO frames as
 //! `ZDO_SEND_DATA`, and incoming traffic arrives as `AF_INCOMING_MSG`, raw
 //! `ZDO_MSG_CB_INCOMING` frames and join / leave / announce indications.
 
