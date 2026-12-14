@@ -1,5 +1,7 @@
 ---
 layout: home
+title: 'zigbee2mqtt-rs: zigbee2mqtt in Rust'
+titleTemplate: false
 
 hero:
   name: zigbee2mqtt-rs
@@ -35,14 +37,13 @@ features:
 
 ## Why
 
-zigbee2mqtt-rs is zigbee2mqtt written in Rust. It uses the same WebSocket API and MQTT as the
-JavaScript version, the API that Home Assistant's integration uses, so it can replace zigbee2mqtt.
-This makes it possible to run everything on a single computer with 512 MB of RAM.
+Remember when you could run Zigbee2mqtt (Z2M) on a Raspberry Pi Zero without encountering memory issues? Or would you simply prefer to run your home automation/Zigbee software without using up more than 4 GB of RAM? I know I do.
 
-The main concern when porting zigbee2mqtt to Rust is losing the power of dynamic device
-converters. zigbee2mqtt-rs uses the Rhai scripting language for them: the definitions are ported
-1:1 from [zigbee-herdsman-converters](https://github.com/Koenkk/zigbee-herdsman-converters), and
-only the scripts of paired devices are compiled at startup, mostly into native Rust.
+I personally love Zigbee2mqtt and the ability to run devices from multiple vendors. However, most of the time it does very little work yet still consumes 120 MB, making it difficult to fit into even 1 GB. Home Assistant (HA) now recommends a minimum of 2 GB. With memory shortages and prices up by 200%, experimenting with Zigbee is becoming increasingly expensive.
+
+So I thought: why not rewrite this in Rust? Although Rust is a compiled language, the device definitions are written in a dynamic language, meaning anyone can tweak them without touching Rust or compiling, as we are used to with Zigbee2mqtt.
+
+What did this achieve? Lower memory usage, size and CPU usage.
 
 | Measurement  | zigbee2mqtt | zigbee2mqtt-rs | Improvement  |
 | ------------ | ----------- | -------------- | ------------ |

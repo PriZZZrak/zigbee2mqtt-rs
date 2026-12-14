@@ -1,4 +1,5 @@
 ---
+description: "The 4250 Zigbee device definitions of zigbee2mqtt-rs, ported from zigbee-herdsman-converters: search by vendor, model or description."
 title: Supported devices
 ---
 

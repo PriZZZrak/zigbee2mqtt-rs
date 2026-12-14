@@ -2,6 +2,18 @@ import path from 'node:path'
 import { defineConfig } from 'vitepress'
 
 const repo = 'https://github.com/founek2/zigbee2mqtt-rs'
+/** The published site, with a trailing slash: canonical URLs, the sitemap, the social card. */
+const site = 'https://founek2.github.io/zigbee2mqtt-rs/'
+const title = 'zigbee2mqtt-rs'
+const description =
+  'zigbee2mqtt in Rust: the same MQTT and WebSocket API in a single small binary using a few MB of memory'
+/** Shown when a page is shared (Open Graph, X / Twitter): 1200 x 630. */
+const socialImage = `${site}og-image.png`
+
+/** The URL of a page from its path in docs/ (`guide/ota.md`, `devices/index.md`). */
+function pageUrl(relativePath: string): string {
+  return site + relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+}
 
 /** Pages of docs/ that are working notes, not part of the site. */
 const internal = [
@@ -39,15 +51,58 @@ function githubLink(href: string, page: string): string | undefined {
 }
 
 export default defineConfig({
-  title: 'zigbee2mqtt-rs',
-  description: 'zigbee2mqtt in Rust: the same MQTT and WebSocket API in a single small binary',
+  title,
+  description,
+  lang: 'en-US',
   base: '/zigbee2mqtt-rs/',
   // VitePress doesn't prefix `head` links with `base`
   head: [
     ['link', { rel: 'icon', href: '/zigbee2mqtt-rs/favicon.ico', sizes: '16x16 32x32 48x48' }],
     ['link', { rel: 'icon', type: 'image/png', href: '/zigbee2mqtt-rs/icon-192.png', sizes: '192x192' }],
     ['link', { rel: 'apple-touch-icon', href: '/zigbee2mqtt-rs/apple-touch-icon.png' }],
+    ['meta', { name: 'theme-color', content: '#1b1b1f' }],
+    [
+      'meta',
+      {
+        name: 'keywords',
+        content:
+          'zigbee2mqtt, zigbee, mqtt, rust, home assistant, zigbee coordinator, ember, ezsp, z-stack, home automation, raspberry pi',
+      },
+    ],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: title }],
+    ['meta', { property: 'og:locale', content: 'en_US' }],
+    ['meta', { property: 'og:image', content: socialImage }],
+    ['meta', { property: 'og:image:type', content: 'image/png' }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: 'zigbee2mqtt-rs: zigbee2mqtt in Rust, with its logo, a crab dressed as a bee' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: socialImage }],
   ],
+  sitemap: { hostname: site },
+  // a device page's title and description, from its entry in devices.json
+  transformPageData(pageData) {
+    const { deviceTitle, deviceDescription } = pageData.params ?? {}
+    if (deviceTitle) {
+      pageData.title = deviceTitle
+      pageData.description = deviceDescription
+    }
+  },
+  // per page: canonical URL and what a shared link shows
+  transformHead({ pageData }) {
+    const url = pageUrl(pageData.relativePath)
+    const pageTitle = pageData.frontmatter.layout === 'home' ? pageData.title : `${pageData.title} | ${title}`
+    const pageDescription = pageData.description || description
+    return [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: pageTitle }],
+      ['meta', { property: 'og:description', content: pageDescription }],
+      ['meta', { name: 'twitter:title', content: pageTitle }],
+      ['meta', { name: 'twitter:description', content: pageDescription }],
+    ]
+  },
   cleanUrls: true,
   // the hash map of every page (4000+ device pages) in one cached file, not inlined in each page
   metaChunk: true,

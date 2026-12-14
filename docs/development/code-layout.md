@@ -1,3 +1,7 @@
+---
+description: "How the zigbee2mqtt-rs source code is organised: the workspace crates, their layers and what each one holds."
+---
+
 # Code layout
 
 The design, its principles and the planned changes are in

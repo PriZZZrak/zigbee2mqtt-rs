@@ -1,3 +1,7 @@
+---
+description: "Over-the-air firmware updates of Zigbee devices with zigbee2mqtt-rs, from the web UI or the zigbee2mqtt bridge API, using the same OTA index as zigbee2mqtt."
+---
+
 # OTA updates
 
 Like zigbee2mqtt (zigbee-herdsman's OTA server): the frontend's OTA page or

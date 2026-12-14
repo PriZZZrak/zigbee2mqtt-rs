@@ -1,3 +1,7 @@
+---
+description: "Which topics and bridge requests of zigbee2mqtt's MQTT and WebSocket API zigbee2mqtt-rs implements, and which the bundled web UI uses."
+---
+
 # zigbee2mqtt API coverage
 
 What zigbee2mqtt-rs implements of zigbee2mqtt's MQTT / WebSocket API (topics below `base_topic`, the

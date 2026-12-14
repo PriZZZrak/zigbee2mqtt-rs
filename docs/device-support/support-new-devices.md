@@ -1,3 +1,7 @@
+---
+description: "Add support for a Zigbee device to zigbee2mqtt-rs: write a Rhai definition, test it in the web UI Dev console and find Tuya datapoints."
+---
+
 # Support new devices
 
 zigbee2mqtt-rs ships definitions for the devices that zigbee-herdsman-converters supports. A

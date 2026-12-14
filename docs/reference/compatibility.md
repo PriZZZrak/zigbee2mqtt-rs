@@ -1,3 +1,7 @@
+---
+description: "How compatible zigbee2mqtt-rs is with zigbee2mqtt: MQTT, WebSocket and web UI, configuration.yaml, database.db, Home Assistant and devices."
+---
+
 # Compatibility with zigbee2mqtt
 
 - MQTT 100% compatible

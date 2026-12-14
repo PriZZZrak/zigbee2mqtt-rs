@@ -12,7 +12,11 @@ export default {
       const notesFile = path.join(dir, 'notes', `${d.slug}.md`)
       const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, 'utf8') : undefined
       return {
-        params: { slug: d.slug },
+        params: {
+          slug: d.slug,
+          deviceTitle: `${d.vendor} ${d.model}`,
+          deviceDescription: `${d.vendor} ${d.model} (${d.description}): exposes, options and setup with zigbee2mqtt-rs, the zigbee2mqtt in Rust.`,
+        },
         content: renderDevice(d, notes),
       }
     })

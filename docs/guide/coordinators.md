@@ -1,3 +1,7 @@
+---
+description: "Zigbee coordinators supported by zigbee2mqtt-rs: EmberZNet (EZSP 13 to 19, e.g. Sonoff ZBDongle-E) and Texas Instruments Z-Stack (CC2652, Sonoff ZBDongle-P)."
+---
+
 # Coordinators
 
 - EmberZNet, fw 7.4.x or newer (EZSP v13+), e.g. Sonoff ZBDongle-E: `serial.adapter: ember` (the default),

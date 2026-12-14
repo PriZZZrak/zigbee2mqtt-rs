@@ -1,3 +1,7 @@
+---
+description: "Reference of the Rhai device script API of zigbee2mqtt-rs: definitions, converters, exposes and the helpers ported from zigbee-herdsman-converters."
+---
+
 # Device script API
 
 Basic building block define natively in rust and exposed into Rhai script via functions. Additional tweaks and extensions can be define in Rhai. Every device will have Rhai script definition - follows similar design as zigbee-herdsman-converters.

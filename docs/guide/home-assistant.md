@@ -1,3 +1,7 @@
+---
+description: "Home Assistant MQTT discovery in zigbee2mqtt-rs: the same entities, unique IDs and discovery topics as zigbee2mqtt."
+---
+
 # Home Assistant
 
 `homeassistant: true` (or an object with `discovery_topic`, `status_topic`, `legacy_action_sensor`,

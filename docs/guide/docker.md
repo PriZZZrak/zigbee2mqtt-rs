@@ -1,3 +1,7 @@
+---
+description: "Run zigbee2mqtt-rs in Docker: a 28 MB scratch image with a static binary, the bundled device definitions and the zigbee2mqtt web UI."
+---
+
 # Docker
 
 Statically linked (musl, static-pie) binary with the bundled device definitions in a `scratch` image (~28 MB:

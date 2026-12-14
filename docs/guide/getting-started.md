@@ -1,3 +1,7 @@
+---
+description: "Install zigbee2mqtt-rs as a drop-in replacement for zigbee2mqtt: swap the Docker image or run cargo install, and keep your configuration.yaml and database.db."
+---
+
 # Getting started
 
 ## Install

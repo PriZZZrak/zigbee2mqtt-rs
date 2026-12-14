@@ -1,3 +1,7 @@
+---
+description: "Which zigbee2mqtt configuration.yaml settings zigbee2mqtt-rs supports, how they are read, and the environment variable overrides."
+---
+
 # Configuration
 
 zigbee2mqtt-rs reads zigbee2mqtt's `configuration.yaml` and supports a subset of its settings.
