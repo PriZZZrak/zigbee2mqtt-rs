@@ -85,6 +85,9 @@ def value_converter(c):
             table = "#{ " + ", ".join(f"{q(k)}: {dp_value(v)}" for k, v in args[0].items()) + " }"
             if len(args) == 1:
                 return f"#{{ lookup: {table} }}"
+            if args[1] is None:
+                # `lookup(map, null)`: an unknown value is published as null
+                return f"#{{ lookup: {table}, fallback: () }}"
             if not isinstance(args[1], (str, bool, int, float)):
                 raise Unsupported(f"value converter basic.lookup fallback {args[1]!r}")
             return f"#{{ lookup: {table}, fallback: {json.dumps(args[1])} }}"

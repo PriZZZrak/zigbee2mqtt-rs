@@ -34,13 +34,15 @@ ATTRIBUTE_ARGS: ArgTable = {
     "name": ("name", q),
     "cluster": ("cluster", lambda v: q(str(v)) if isinstance(v, str) else str(v)),
     "attribute": ("attribute", attribute_value),
-    "description": ("description", q),
+    # one description per endpoint as a list
+    "description": ("description", lambda v: plain(v) if isinstance(v, list) else q(v)),
     "access": ("access", access_value),
     "entityCategory": ("entity_category", q),
     "label": ("label", q),
     "zigbeeCommandOptions": ("manufacturer_code", manufacturer_value),
     "reporting": ("reporting", reporting_value),
-    "endpointName": ("endpoint_name", q),
+    # m.binary also takes a list (one expose per endpoint)
+    "endpointName": ("endpoint_name", lambda v: plain(v) if isinstance(v, list) else q(v)),
     "endpointNames": ("endpoint_names", plain),
     "homeassistant": ("homeassistant", rhai_map),
 }

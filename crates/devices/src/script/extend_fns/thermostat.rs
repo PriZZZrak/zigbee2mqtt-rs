@@ -22,7 +22,7 @@ use crate::script::convert::{err, strings};
 
 use super::args::{access_value, optional_reporting};
 
-const SUPPORTED: [&str; 9] = [
+const SUPPORTED: [&str; 12] = [
     "local_temperature",
     "local_temperature_calibration",
     "setpoints",
@@ -31,6 +31,9 @@ const SUPPORTED: [&str; 9] = [
     "running_mode",
     "pi_heating_demand",
     "ctrl_seqe_of_oper",
+    "setpoints_limit",
+    "programming_operation_mode",
+    "weekly_schedule",
     "endpoint",
 ];
 
@@ -77,6 +80,27 @@ fn range(d: &Dynamic) -> RhaiResult<Range> {
         max: number(&m, "max")?,
         step: number(&m, "step")?,
     })
+}
+
+/// `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list, as herdsman's
+/// key order is the order of the exposes).
+fn setpoints_limit(d: Option<&Dynamic>) -> RhaiResult<Vec<(String, Range)>> {
+    let Some(d) = d else { return Ok(vec![]) };
+    let list = d
+        .clone()
+        .try_cast::<rhai::Array>()
+        .ok_or("thermostat: setpoints_limit is a list of [attribute, #{ min, max, step }]")?;
+    list.into_iter()
+        .map(|pair| {
+            let pair = pair.try_cast::<rhai::Array>().unwrap_or_default();
+            match pair.as_slice() {
+                [name, r] => Ok((name.to_string(), range(r)?)),
+                _ => {
+                    err("thermostat: setpoints_limit is a list of [attribute, #{ min, max, step }]")
+                }
+            }
+        })
+        .collect()
 }
 
 /// A part whose `values` is a list of names.
@@ -133,6 +157,9 @@ fn args(m: &Map) -> RhaiResult<ThermostatArgs> {
         running_mode: named(map(m.get("running_mode")))?,
         pi_heating_demand: pi,
         ctrl_seqe_of_oper: named(map(m.get("ctrl_seqe_of_oper")))?,
+        setpoints_limit: setpoints_limit(m.get("setpoints_limit"))?,
+        programming_operation_mode: named(map(m.get("programming_operation_mode")))?,
+        weekly_schedule: named(map(m.get("weekly_schedule")))?,
         endpoint: m.get("endpoint").map(ToString::to_string),
     })
 }

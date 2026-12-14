@@ -386,3 +386,52 @@ fn llkzmk12lm_energy_unit_by_firmware() {
     assert_eq!(energy(Some(27), Some("20250917-ota")), kwh);
     assert_eq!(energy(Some(27), Some("2025091")), wh);
 }
+
+/// `lumiIndicatorLight` (SP-P05D, herdsman-converters 26.139.0): the RGB indicator is endpoint 1
+/// named "led"; its brightness and color carry `_led`, the relay's state doesn't. Colours outside
+/// the indicator's gamut are moved to its closest edge (`clampToIndicatorGamut`).
+#[test]
+fn sp_p05d_indicator_light() {
+    use crate::light::Xy;
+    use crate::vendors::lumi::clamp_to_indicator_gamut;
+    let reg = registry();
+    let (def, dev) = lumi(&reg, "lumi.plug.aeu005");
+    assert_eq!(def.model, "SP-P05D");
+    let report = |cluster: &str, data: Json| {
+        convert(&reg, &def, &dev, msg(cluster, "attributeReport", data))
+    };
+    // lumiOnOff's `lumi_specific` reads 0x0203 as `led_disabled_night` too, as in herdsman
+    assert_eq!(
+        report("manuSpecificLumi", json!({"515": 1})),
+        json!({"state_led": "ON", "led_disabled_night": true})
+    );
+    assert_eq!(
+        report("genLevelCtrl", json!({"currentLevel": 80})),
+        json!({"brightness_led": 80})
+    );
+    assert_eq!(
+        report("genOnOff", json!({"onOff": 1})),
+        json!({"state": "ON"})
+    );
+
+    let empty = Payload::new();
+    let dev = &Arc::new(dev.test_copy());
+    let set = |key: &str, value: Json, state: &Payload| {
+        let message = data(json!({ key: value.clone() }));
+        let m = meta(&reg, &def, dev, &empty, state)
+            .for_set(&message)
+            .with_endpoint(Some("led"));
+        reg.convert_set(&def, key, &value, &m).unwrap()
+    };
+    let r = set("state", json!("toggle"), &data(json!({"state_led": "ON"})));
+    assert_eq!(r.actions, vec![lumi_write("515", 0x10, json!(0))]);
+    assert_eq!(r.state, data(json!({"state": "OFF"})));
+    let r = set("brightness", json!(300), &empty);
+    assert_eq!(r.state, data(json!({"brightness": 254})));
+    let r = set("color", json!({"x": 0.5, "y": 0.2}), &empty);
+    assert_eq!(r.state["color"], json!({"x": 0.4777, "y": 0.2405}));
+
+    assert_eq!(clamp_to_indicator_gamut(Xy(0.5, 0.2)), Xy(0.4777, 0.2405));
+    assert_eq!(clamp_to_indicator_gamut(Xy(0.3, 0.3)), Xy(0.3, 0.3));
+    assert_eq!(clamp_to_indicator_gamut(Xy(0.1, 0.8)), Xy(0.3, 0.6));
+}

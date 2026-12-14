@@ -56,6 +56,11 @@ pub struct ThermostatArgs {
     /// `piHeatingDemand` with the expose access (`values`) and `dontMapPIHeatingDemand`
     pub pi_heating_demand: Option<(ThermostatPart, Option<i64>, bool)>,
     pub ctrl_seqe_of_oper: Option<(ThermostatPart, Vec<String>)>,
+    /// `setpointsLimit`: attribute (`minHeatSetpointLimit`, ...) → range, in herdsman's order
+    pub setpoints_limit: Vec<(String, Range)>,
+    pub programming_operation_mode: Option<(ThermostatPart, Vec<String>)>,
+    /// `weeklySchedule` with its modes (`heat`, `cool`)
+    pub weekly_schedule: Option<(ThermostatPart, Vec<String>)>,
     /// `endpoint`: the climate expose's endpoint name; configure covers only that endpoint.
     pub endpoint: Option<String>,
 }
@@ -292,9 +297,90 @@ pub fn thermostat(args: &ThermostatArgs) -> anyhow::Result<Extend> {
         )
     }
     .apply(args, climate, &mut out);
+    setpoints_limit(args, &mut out)?;
+    programming_operation_mode(args, &mut out);
+    if let Some((p, modes)) = &args.weekly_schedule {
+        climate = climate.with_weekly_schedule(modes, access::ALL);
+        out.from_zigbee.push(t::fz_weekly_schedule());
+        if !p.to_zigbee_skip {
+            out.to_zigbee
+                .extend([t::tz_weekly_schedule(), t::tz_clear_weekly_schedule()]);
+        }
+        if !p.configure_skip {
+            out.configure.push(super::configure_for_reading(
+                CLUSTER,
+                &["numberOfWeeklyTrans", "numberOfDailyTrans", "startOfWeek"],
+                args.endpoint_names(),
+                None,
+            ));
+        }
+    }
     if let Some(endpoint) = &args.endpoint {
         climate = climate.with_endpoint(endpoint);
     }
     out.exposes.insert(0, climate);
     Ok(out)
+}
+
+/// `setpointsLimit`: a numeric expose per limit (herdsman `e.min_heat_setpoint_limit(..)`, ..),
+/// its converter and a read at configure.
+fn setpoints_limit(args: &ThermostatArgs, out: &mut Extend) -> anyhow::Result<()> {
+    for (attribute, r) in &args.setpoints_limit {
+        let limit = t::SetpointLimit::from_attribute(attribute)
+            .ok_or_else(|| anyhow::anyhow!("thermostat: unknown setpoint limit '{attribute}'"))?;
+        let description = match limit {
+            t::SetpointLimit::MinHeat => "Minimum Heating set point limit",
+            t::SetpointLimit::MaxHeat => "Maximum Heating set point limit",
+            t::SetpointLimit::MinCool => "Minimum Cooling point limit",
+            t::SetpointLimit::MaxCool => "Maximum Cooling set point limit",
+        };
+        out.exposes.push(
+            Expose::numeric(limit.key(), access::ALL)
+                .with_unit("°C")
+                .with_description(description)
+                .with_value_min(crate::number_json(r.min))
+                .with_value_max(crate::number_json(r.max))
+                .with_value_step(crate::number_json(r.step)),
+        );
+        out.to_zigbee.push(t::tz_setpoint_limit(limit));
+        out.configure.extend(super::configure_for_reporting(
+            CLUSTER,
+            attribute,
+            None,
+            access::STATE_GET,
+            args.endpoint_names(),
+        ));
+    }
+    Ok(())
+}
+
+/// `programmingOperationMode`: herdsman `e.programming_operation_mode(values)`.
+fn programming_operation_mode(args: &ThermostatArgs, out: &mut Extend) {
+    let Some((p, values)) = &args.programming_operation_mode else {
+        return;
+    };
+    out.exposes.push(
+        Expose::enumeration(
+            "programming_operation_mode",
+            access::ALL,
+            values.iter().map(|v| v.as_str().into()).collect(),
+        )
+        .with_description(
+            "Controls how programming affects the thermostat. Possible values: setpoint (only use \
+             specified setpoint), schedule (follow programmed setpoint schedule), \
+             schedule_with_preheat (follow programmed setpoint schedule with pre-heating). \
+             Changing this value does not clear programmed schedules.",
+        ),
+    );
+    if !p.to_zigbee_skip {
+        out.to_zigbee.push(t::tz_programming_operation_mode());
+    }
+    if !p.configure_skip {
+        out.configure.push(super::configure_for_reading(
+            CLUSTER,
+            &["programingOperMode"],
+            args.endpoint_names(),
+            None,
+        ));
+    }
 }

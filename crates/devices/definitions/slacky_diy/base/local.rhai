@@ -1,6 +1,6 @@
 // Modern extends local to herdsman's src/devices/slacky_diy.ts that several definitions share
 // (`localActionExtend`, `energyResetExtend`, `electricityMeterExtend`, `electricityDeviceModel`,
-// `waterPreset`, `air_extend`). Scripts use them with `import "local";` as
+// `waterPreset`, `air_extend`, `osThermostat`). Scripts use them with `import "local";` as
 // `local::local_action(#{..})`, `local::energy_reset()`, ...
 
 // localActionExtend({endpointNames, reporting, bind}): genMultistateInput presentValue as `action`
@@ -221,4 +221,31 @@ fn features_sensors() {
             },
             convert_get: |key, meta| [zcl::read("hvacUserInterfaceCfg", [0xf009])] }],
     })
+}
+
+// osThermostat(programmingOperationModes): the thermostat of the OS_Thermostat models
+fn os_thermostat(programming_operation_modes) {
+    [
+        custom_cluster("hvacThermostat", 513, #{ "minSetpointDeadBand": #{ id: 25, type: 40 }, "sensorUsed": #{ id: 61440, type: 48 }, "extTempCalibration": #{ id: 61452, type: 40 } }),
+        device_endpoints(#{ endpoints: [["1", 1], ["2", 2]], multi_endpoint_skip: ["local_temperature", "outdoor_temperature", "occupied_heating_setpoint", "system_mode", "running_state", "programming_operation_mode", "local_temperature_calibration", "min_heat_setpoint_limit", "max_heat_setpoint_limit", "weekly_schedule"] }),
+        thermostat(#{ local_temperature_calibration: #{ values: #{ "min": -9, "max": 9, "step": 0.1 } }, setpoints_limit: [["minHeatSetpointLimit", #{ "min": 5, "max": 15, "step": 0.1 }], ["maxHeatSetpointLimit", #{ "min": 20, "max": 45, "step": 0.1 }]], running_state: #{ values: ["idle", "heat"] }, setpoints: #{ values: #{ "occupiedHeatingSetpoint": #{ "min": 5, "max": 45, "step": 0.1 } } }, system_mode: #{ values: ["off", "heat"] }, programming_operation_mode: #{ values: programming_operation_modes }, weekly_schedule: #{ values: ["heat"] } }),
+        extend(#{ configure: [zcl::setup_reporting(#{ cluster: "hvacThermostat", attribute: "programingOperMode", config: #{ min: 0, max: 3600, change: 0 } })] }),
+        numeric(#{ name: "outdoor_temperature", access: "STATE_GET", cluster: "hvacThermostat", attribute: "outdoorTemp", reporting: #{ min: 0, max: 3600, change: 10 }, unit: "°C", scale: 100, description: "Current temperature measured from the floor outer sensor" }),
+        enum_lookup(#{ name: "keypad_lockout", lookup: [["unlock", 0], ["lock_ex_on_off", 1], ["lock_full", 2]], cluster: "hvacUserInterfaceCfg", attribute: "keypadLockout", description: "Keypad lockout mode", entity_category: "config" }),
+        enum_lookup(#{ name: "sensor_used", lookup: [["in", 0], ["out", 1], ["all", 2]], cluster: "hvacThermostat", attribute: "sensorUsed", reporting: #{ min: 0, max: 3600, change: 1 }, description: "Select temperature sensor to use", entity_category: "config" }),
+        numeric(#{ name: "dead_band", cluster: "hvacThermostat", attribute: "minSetpointDeadBand", unit: "°C", scale: 10, value_min: 0.5, value_max: 2.5, value_step: 0.1, description: "The delta between temperature to trigger activity", entity_category: "config" }),
+        numeric(#{ name: "external_temperature_calibration", cluster: "hvacThermostat", attribute: "extTempCalibration", unit: "°C", scale: 10, value_min: -9, value_max: 9, value_step: 0.1, description: "Offset to add/subtract to the external temperature", entity_category: "config" }),
+        numeric(#{ name: "brightness", cluster: "genLevelCtrl", attribute: "currentLevel", endpoint_names: ["1", "2"], reporting: #{ min: 5, max: 3600, change: 1 }, value_min: 0, value_max: 8, description: ["Brightness level 6:00-22:00 (day)", "Brightness level 22:00-6:00 (night)"], entity_category: "config", tz_convert_set: |key, value, meta| {
+            // `currentLevel` is not writable
+            assert_number(value, key);
+            let state = #{};
+            state[key] = value;
+            #{ actions: [zcl::command("genLevelCtrl", "moveToLevelWithOnOff", #{ level: value, transtime: 0, optionsMask: 0, optionsOverride: 0 })], state: state }
+        } }),
+    ]
+}
+
+// osThermostatAlarmCount
+fn os_thermostat_alarm_count() {
+    numeric(#{ name: "alarm_count", access: "STATE_GET", cluster: "genAlarms", attribute: "alarmCount", description: "Number of active thermostat alarms", entity_category: "diagnostic" })
 }

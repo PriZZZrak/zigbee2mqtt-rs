@@ -55,6 +55,7 @@ pub(in crate::script) fn lumi_module() -> Module {
     FuncRegistration::new("action_multistate")
         .set_into_module(&mut m, || -> Extend { lumi::action_multistate() });
     FuncRegistration::new("prevent_reset").set_into_module(&mut m, lumi::prevent_reset);
+    FuncRegistration::new("indicator_light").set_into_module(&mut m, lumi::indicator_light);
     FuncRegistration::new("prevent_leave").set_into_module(&mut m, lumi::prevent_leave);
     FuncRegistration::new("fp1e_spatial_learning")
         .set_into_module(&mut m, lumi::fp1e_spatial_learning);

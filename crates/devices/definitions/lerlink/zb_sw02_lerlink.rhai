@@ -1,0 +1,21 @@
+// Lerlink ZB-SW02_Lerlink — Zigbee 2-channel relay
+// Port of the zigbee-herdsman-converters definition (src/devices/easyiot.ts, "ZB-SW02_Lerlink").
+
+device(#{
+    fingerprint: [
+        #{ model_id: "ZB-SW02", manufacturer_name: "Lerlink" },
+    ],
+    model: "ZB-SW02_Lerlink",
+    vendor: "Lerlink",
+    description: "Zigbee 2-channel relay",
+    ota: true,
+
+    extend: [
+        device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2]] }),
+        on_off(#{ endpoint_names: ["l1", "l2"], configure_reporting: false, power_on_behavior: true }),
+        custom_cluster("genOnOff", 6, #{ "childLock": #{ id: 32784, type: 16 } }),
+        binary(#{ name: "child_safety_lock", cluster: "genOnOff", attribute: "childLock", value_on: ["ON", true], value_off: ["OFF", false], description: "Enables/disables physical input on the device", entity_category: "config", endpoint_name: ["l1", "l2"], reporting: false }),
+        custom_cluster("genOnOff", 6, #{ "switchMode": #{ id: 32785, type: 16 } }),
+        binary(#{ name: "switch_mode", cluster: "genOnOff", attribute: "switchMode", value_on: ["ON", true], value_off: ["OFF", false], description: "When ON, the button is decoupled from the relay and can be used as a wireless switch to control other devices", entity_category: "config", endpoint_name: ["l1", "l2"], reporting: false }),
+    ],
+});

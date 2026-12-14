@@ -307,3 +307,26 @@ fn programming_operation_mode() {
         "Programming operation mode invalid, must be one of: setpoint, schedule, schedule_with_preheat, eco"
     );
 }
+
+/// OS_Thermostat_r01 (Slacky-DIY, herdsman-converters 26.139.0): `m.thermostat`'s
+/// `setpointsLimit` writes the limit like a setpoint; the per endpoint `brightness` numeric is
+/// set with its `tzConvertSet` (`moveToLevelWithOnOff`, `currentLevel` isn't writable).
+#[test]
+fn os_thermostat_limits_and_brightness() {
+    let r = set("OS_Thermostat_r01", "max_heat_setpoint_limit", json!(30)).unwrap();
+    assert_eq!(
+        r.actions,
+        [write("hvacThermostat", "maxHeatSetpointLimit", json!(3000))]
+    );
+    assert_eq!(r.state, data(json!({"max_heat_setpoint_limit": 30})));
+
+    let r = set("OS_Thermostat_r01", "brightness", json!(5)).unwrap();
+    // moveToLevelWithOnOff (0x04): level 5, transtime 0, optionsMask 0, optionsOverride 0
+    assert_eq!(
+        command_of(&r.actions[0]),
+        ("genLevelCtrl", 0x04, &[5, 0, 0, 0, 0][..])
+    );
+    assert_eq!(r.state, data(json!({"brightness": 5})));
+    let err = set("OS_Thermostat_r01", "brightness", json!("x")).unwrap_err();
+    assert!(err.to_string().contains("brightness"), "{err}");
+}

@@ -343,6 +343,19 @@ impl ScriptClosure {
         set_result(self.call(vec![values, meta_dyn(meta)])?)
     }
 
+    /// Calls a `convertSet` closure, `|key, value, meta|`, which returns like a `/set` converter
+    /// (`#{ actions, state }`, actions or `()`).
+    pub fn call_set(&self, key: &str, value: &Json, set: &SetMeta) -> Result<SetResult> {
+        let key = ImmutableString::from(key).into();
+        set_result(self.call(vec![key, to_dyn(value), set_meta_dyn(set)])?)
+    }
+
+    /// Calls a `convertGet` closure, `|key, meta|`, which returns actions.
+    pub fn call_get(&self, key: &str, set: &SetMeta) -> Result<Vec<Action>> {
+        let key = ImmutableString::from(key).into();
+        actions(self.call(vec![key, set_meta_dyn(set)])?)
+    }
+
     fn call(&self, args: Vec<Dynamic>) -> Result<Dynamic> {
         let env = self
             .env

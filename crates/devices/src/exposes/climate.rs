@@ -129,6 +129,59 @@ impl Expose {
         )
     }
 
+    /// `withWeeklySchedule(modes, access)`: `heat` / `cool` in `modes` add those setpoints to a
+    /// transition.
+    pub fn with_weekly_schedule(self, modes: &[String], a: i64) -> Self {
+        let days = [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+            "away_or_vacation",
+        ];
+        let day = Self::composite("day", "dayofweek", access::SET).with_feature(Self::enumeration(
+            "day",
+            access::SET,
+            days.iter().map(|d| json!(d)).collect(),
+        ));
+        let day_of_week = Self::list("dayofweek", access::SET, day)
+            .with_label("Day of week")
+            .with_length_min(1)
+            .with_length_max(8)
+            .with_description("Days on which the schedule will be active.");
+        let time = Self::composite("time", "transitionTime", access::SET)
+            .with_feature(Self::numeric("hour", access::SET))
+            .with_feature(Self::numeric("minute", access::SET))
+            .with_description("Trigger transition X minutes after 00:00.");
+        let mut transition =
+            Self::composite("transition", "transition", access::SET).with_feature(time);
+        if modes.iter().any(|m| m == "heat") {
+            transition = transition.with_feature(
+                Self::numeric("heatSetpoint", access::SET)
+                    .with_label("Heat setpoint")
+                    .with_description("Target heat setpoint"),
+            );
+        }
+        if modes.iter().any(|m| m == "cool") {
+            transition = transition.with_feature(
+                Self::numeric("coolSetpoint", access::SET)
+                    .with_label("Cool setpoint")
+                    .with_description("Target cool setpoint"),
+            );
+        }
+        let transitions = Self::list("transitions", access::SET, transition)
+            .with_length_min(1)
+            .with_length_max(10);
+        self.with_feature(
+            Self::composite("schedule", "weekly_schedule", a)
+                .with_feature(day_of_week)
+                .with_feature(transitions),
+        )
+    }
+
     /// `withSetpointChangeSource(access)`
     pub fn with_setpoint_change_source(self, a: i64) -> Self {
         let sources = ["manual", "schedule", "externally"].map(String::from);

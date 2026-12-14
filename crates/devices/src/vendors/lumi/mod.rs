@@ -10,6 +10,7 @@ mod curtain;
 mod extends;
 mod helpers;
 mod hold;
+mod indicator;
 mod light;
 mod lock;
 mod occupancy;
@@ -44,6 +45,9 @@ pub use extends::{
     prevent_leave, slider,
 };
 pub use hold::fz_action_wxkg01lm;
+#[cfg(test)]
+pub(crate) use indicator::clamp_to_indicator_gamut;
+pub use indicator::indicator_light;
 pub use light::{
     fz_bulb_interval, rgb_effect_colors, tz_dimmer_mode, tz_light_power_outage_memory,
 };

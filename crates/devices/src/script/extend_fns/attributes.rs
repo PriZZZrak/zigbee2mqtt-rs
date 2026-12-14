@@ -51,7 +51,12 @@ pub(super) fn attribute_args(m: &Map, default_access: i64) -> RhaiResult<extends
         cluster: s("cluster")?,
         attribute,
         data_type,
-        description: s("description")?,
+        // `description: [..]`: one per endpoint
+        description: match m.get("description").map(|d| d.clone().into_array()) {
+            Some(Ok(list)) => list.first().map(ToString::to_string).unwrap_or_default(),
+            _ => s("description")?,
+        },
+        endpoint_descriptions: m.get("description").filter(|d| d.is_array()).map(strings),
         access: access_value(m.get("access"), default_access)?,
         reporting,
         entity_category: m.get("entity_category").map(ToString::to_string),
@@ -70,6 +75,24 @@ pub(super) fn attribute_args(m: &Map, default_access: i64) -> RhaiResult<extends
 /// `binary(#{..})`, `numeric(#{..})`, `enum_lookup(#{..})` or `text(#{..})` (herdsman `m.binary` /
 /// `m.numeric` / `m.enumLookup` / `m.text`); vendor extends with preset arguments use it too.
 pub(crate) fn attribute_extend(kind: &str, m: &Map) -> RhaiResult<Extend> {
+    let mut ext = attribute_extend_of(kind, m)?;
+    // `tzConvertSet` / `tzConvertGet` replace the converter's (kept only where it has one)
+    let set = script_closure(m, "tz_convert_set")?;
+    let get = script_closure(m, "tz_convert_get")?;
+    for tz in &mut ext.to_zigbee {
+        if let (Some(f), true) = (&set, tz.set.is_some()) {
+            let f = f.clone();
+            *tz = std::mem::take(tz).on_set(move |key, value, s| f.call_set(key, value, s));
+        }
+        if let (Some(f), true) = (&get, tz.get.is_some()) {
+            let f = f.clone();
+            *tz = std::mem::take(tz).on_get(move |key, s| f.call_get(key, s));
+        }
+    }
+    Ok(ext)
+}
+
+fn attribute_extend_of(kind: &str, m: &Map) -> RhaiResult<Extend> {
     match kind {
         "binary" => Ok(extends::binary(
             attribute_args(m, access::ALL)?,

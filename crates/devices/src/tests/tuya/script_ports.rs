@@ -1,5 +1,6 @@
 //! Datapoint value converters written in scripts (herdsman's inline `from` / `to` functions) of
-//! the ported Tuya-protocol devices. Expected values are herdsman-converters 26.125.0's own
+//! the ported Tuya-protocol devices. Expected values are herdsman-converters 26.125.0's (26.139.0's
+//! where marked) own
 //! converters run on the same input; a `to` frame is how `tuya.tz.datapoints` sends its result.
 
 use serde_json::{Value as Json, json};
@@ -44,6 +45,24 @@ fn from_cases() -> Vec<(&'static str, &'static str, Json, Json, Json)> {
         ("ZWT100", "_TZE204_aaeaifez", json!({"dp": 109, "datatype": 0, "data": [6, 0, 0, 200, 8, 30, 0, 150, 12, 0, 0, 160, 14, 0, 0, 170, 18, 0, 0, 210, 22, 0, 0, 160, 8, 0, 0, 210, 22, 30, 0, 160]}), json!({}), json!({"weekly_schedule": {"workday_hour_1": 6, "workday_minute_1": 0, "workday_temp_1": 20, "workday_hour_2": 8, "workday_minute_2": 30, "workday_temp_2": 15, "workday_hour_3": 12, "workday_minute_3": 0, "workday_temp_3": 16, "workday_hour_4": 14, "workday_minute_4": 0, "workday_temp_4": 17, "workday_hour_5": 18, "workday_minute_5": 0, "workday_temp_5": 21, "workday_hour_6": 22, "workday_minute_6": 0, "workday_temp_6": 16, "weekend_hour_1": 8, "weekend_minute_1": 0, "weekend_temp_1": 21, "weekend_hour_2": 22, "weekend_minute_2": 30, "weekend_temp_2": 16}})),
         ("ZY-M100-S_2", "_TZE204_qasjif9e", json!({"dp": 1, "datatype": 4, "data": [1]}), json!({}), json!({"presence": true})),
         ("ZY-N1", "_TZE204_r6kfl9ta", json!({"dp": 101, "datatype": 4, "data": [4]}), json!({}), json!({"noise_detected": false, "noise_state": "no_noise_2min"})),
+        // herdsman-converters 26.139.0
+        ("_TYST11_yfmeg60f", "_TYST11_yfmeg60f", json!({"dp": 123, "datatype": 0, "data": [2, 0, 0, 0, 200, 1, 224, 0, 160]}), json!({}), json!({"schedule_monday": "00:00/20.0 08:00/16.0"})),
+        ("_TYST11_yfmeg60f", "_TYST11_yfmeg60f", json!({"dp": 105, "datatype": 5, "data": [3]}), json!({}), json!({"battery_low": true})),
+        ("TS0601_GIRIER", "_TZE28C1000000_ntqql63p", json!({"dp": 1, "datatype": 4, "data": [2]}), json!({}), json!({"presence": true, "occupancy": true, "presence_state": "sensor_close"})),
+        ("TS0601_GIRIER", "_TZE28C1000000_ntqql63p", json!({"dp": 117, "datatype": 0, "data": [1, 1, 1, 0, 0, 0, 0, 0, 0, 0]}), json!({}), json!({"detection_distance": 2.1})),
+        ("JT-ZL2010Z", "_TZE204_0corc0ph", json!({"dp": 11, "datatype": 5, "data": [5]}), json!({}), json!({"fault_alarm": true, "fault": true, "serious_fault": false, "sensor_fault": true, "probe_fault": false, "power_fault": false})),
+        ("SWDZ-1-B", "_TZE28C1000000_1co7rppm", json!({"dp": 2, "datatype": 2, "data": [0, 0, 1, 249]}), json!({}), json!({"brightness": 127})),
+        ("SWDZ-1-B", "_TZE28C1000000_1co7rppm", json!({"dp": 3, "datatype": 2, "data": [0, 0, 0, 55]}), json!({}), json!({"brightness_min": 6})),
+        ("ME173", "_TZE200_nhxzhga5", json!({"dp": 47, "datatype": 2, "data": [255, 255, 255, 254]}), json!({}), json!({"local_temperature_calibration": -2})),
+        ("ME173", "_TZE200_nhxzhga5", json!({"dp": 47, "datatype": 2, "data": [0, 0, 0, 254]}), json!({}), json!({"local_temperature_calibration": -2})),
+        ("TS0601_lqhqj73n", "_TZE284_lqhqj73n", json!({"dp": 12, "datatype": 5, "data": [3]}), json!({}), json!({"motor_fault": true})),
+        ("MS-JT-63", "_TZE204_lnsk1ead", json!({"dp": 18, "datatype": 0, "data": [0, 0, 1, 0]}), json!({}), json!({"meter_id": 256})),
+        ("T3E_mua6ucdj", "_TZE200_mua6ucdj", json!({"dp": 131, "datatype": 1, "data": [1]}), json!({}), json!({"scene_switch_1_2": "ON", "action": "scene_switch_1_2_on"})),
+        ("T3E_mua6ucdj", "_TZE200_mua6ucdj", json!({"dp": 5, "datatype": 4, "data": [0]}), json!({}), json!({"action": "scene_1"})),
+        ("T3E_mua6ucdj", "_TZE200_mua6ucdj", json!({"dp": 5, "datatype": 4, "data": [1]}), json!({}), json!({})),
+        ("EPT-A30Z/GY-PL", "_TZE200_urvgsb2x", json!({"dp": 1, "datatype": 1, "data": [0]}), json!({"ac_mode": "heat"}), json!({"ac_power": false, "system_mode_ac": "off"})),
+        ("EPT-A30Z/GY-PL", "_TZE200_urvgsb2x", json!({"dp": 4, "datatype": 4, "data": [2]}), json!({"ac_power": true}), json!({"ac_mode": "heat", "system_mode_ac": "heat"})),
+        ("EPT-A30Z/GY-PL", "_TZE200_urvgsb2x", json!({"dp": 210, "datatype": 4, "data": [5]}), json!({}), json!({"action": null})),
     ]
 }
 
@@ -73,14 +92,35 @@ fn to_cases() -> Vec<(&'static str, &'static str, &'static str, Json, Json, Resu
         ("TS0601_fan_5_levels_and_light_5_levels", "_TZE284_ikul00sx", "brightness", json!(100), json!({}), Ok(vec![vec![105, 2, 0, 4, 0, 0, 2, 8]])),
         ("ZHT-002", "_TZE204_xalsoe3m", "programming_mode", json!({"1": 5, "47": 9}), json!({"programming_mode": {"0": 2, "1": 3}}), Ok(vec![vec![68, 0, 0, 48, 2, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9]])),
         ("ZWT100", "_TZE204_aaeaifez", "weekly_schedule", json!({"workday_hour_1": 7, "workday_minute_1": 15, "workday_temp_1": 21.5, "weekend_temp_2": 16}), json!({}), Ok(vec![vec![109, 0, 0, 32, 7, 15, 0, 215, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 160]])),
+        // herdsman-converters 26.139.0
+        ("TS0601_GIRIER", "_TZE28C1000000_ntqql63p", "presence_delay", json!(30), json!({}), Ok(vec![vec![106, 2, 0, 4, 0, 0, 0, 30]])),
+        ("TS0601_GIRIER", "_TZE28C1000000_ntqql63p", "presence_delay", json!(1801), json!({}), Err("presence_delay must be an integer between 0 and 1800")),
+        ("TS0601_GIRIER", "_TZE28C1000000_ntqql63p", "detection_distance", json!(2.1), json!({}), Ok(vec![vec![117, 0, 0, 10, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]])),
+        ("TS0601_GIRIER", "_TZE28C1000000_ntqql63p", "detection_distance", json!(2), json!({}), Err("detection_distance must be between 0 and 7 m in 0.7 m steps")),
+        ("SWDZ-1-B", "_TZE28C1000000_1co7rppm", "brightness", json!(127), json!({}), Ok(vec![vec![2, 2, 0, 4, 0, 0, 1, 249]])),
+        ("SWDZ-1-B", "_TZE28C1000000_1co7rppm", "brightness_min", json!(5), json!({}), Ok(vec![vec![3, 2, 0, 4, 0, 0, 0, 50]])),
+        ("T3E_mua6ucdj", "_TZE200_mua6ucdj", "scene_switch_1_2", json!("ON"), json!({}), Ok(vec![vec![131, 1, 0, 1, 1]])),
+        ("T3E_mua6ucdj", "_TZE200_mua6ucdj", "scene_switch_1_2", json!("on"), json!({}), Err("Expected ON or OFF")),
+        ("EPT-A30Z/GY-PL", "_TZE200_urvgsb2x", "system_mode_ac", json!("heat"), json!({}), Ok(vec![vec![1, 1, 0, 1, 1], vec![4, 4, 0, 1, 2]])),
+        ("EPT-A30Z/GY-PL", "_TZE200_urvgsb2x", "system_mode_ac", json!("off"), json!({}), Ok(vec![vec![1, 1, 0, 1, 0]])),
+        ("EPT-A30Z/GY-PL", "_TZE200_urvgsb2x", "system_mode_ac", json!("fan"), json!({}), Err("'fan' not allowed, choose between: off,auto,cool,heat,dry,fan_only")),
     ]
+}
+
+/// The modelID of the device: TS0601, but for the TYST11 valves.
+fn model_id(model: &str) -> &'static str {
+    if model == "_TYST11_yfmeg60f" {
+        "fmeg60f\u{0}"
+    } else {
+        "TS0601"
+    }
 }
 
 #[test]
 fn script_value_converters_from_device() {
     let reg = registry();
     for (tsn, (model, manufacturer, dp, state, expected)) in (1u8..).zip(from_cases()) {
-        let dev = tuya_device("TS0601", manufacturer);
+        let dev = tuya_device(model_id(model), manufacturer);
         let def = def_of(&reg, &dev, model);
         let state = data(state);
         let dev = Arc::new(dev);

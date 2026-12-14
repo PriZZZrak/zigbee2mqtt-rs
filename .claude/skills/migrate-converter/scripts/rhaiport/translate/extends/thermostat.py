@@ -18,6 +18,8 @@ THERMOSTAT_PARTS = {
     "runningMode": "running_mode",
     "piHeatingDemand": "pi_heating_demand",
     "ctrlSeqeOfOper": "ctrl_seqe_of_oper",
+    "programmingOperationMode": "programming_operation_mode",
+    "weeklySchedule": "weekly_schedule",
 }
 
 
@@ -69,6 +71,11 @@ def m_thermostat(args):
     for k, v in args[0].items():
         if k == "endpoint" and isinstance(v, str):
             out.append(f"endpoint: {q(v)}")
+            continue
+        if k == "setpointsLimit" and isinstance(v, dict):
+            # a list: herdsman's key order is the order of the exposes (Rhai maps are sorted)
+            limits = ", ".join(f"[{q(a)}, {rhai_map(r)}]" for a, r in v.items())
+            out.append(f"setpoints_limit: [{limits}]")
             continue
         if k not in THERMOSTAT_PARTS:
             raise Unsupported(f"m.thermostat {k}")

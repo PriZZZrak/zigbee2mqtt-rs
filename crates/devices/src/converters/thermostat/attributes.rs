@@ -36,8 +36,13 @@ impl SetpointLimit {
         }
     }
 
+    /// The limit of an hvacThermostat attribute name (`minHeatSetpointLimit`, ..).
+    pub fn from_attribute(attribute: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|l| l.attribute() == attribute)
+    }
+
     /// The hvacThermostat attribute.
-    fn attribute(self) -> &'static str {
+    pub fn attribute(self) -> &'static str {
         match self {
             Self::MinHeat => "minHeatSetpointLimit",
             Self::MaxHeat => "maxHeatSetpointLimit",

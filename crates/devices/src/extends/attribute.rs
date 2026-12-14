@@ -24,6 +24,8 @@ pub struct AttributeArgs {
     /// Data type of an attribute given by ID (`attribute: {ID, type}`), for writes
     pub data_type: Option<u8>,
     pub description: String,
+    /// `description: [..]`: one description per endpoint of `endpoint_names`
+    pub endpoint_descriptions: Option<Vec<String>>,
     pub access: i64,
     pub reporting: Option<ReportingConfig>,
     pub entity_category: Option<String>,
@@ -47,6 +49,7 @@ impl AttributeArgs {
             attribute: attribute.into(),
             data_type: None,
             description: description.into(),
+            endpoint_descriptions: None,
             access,
             reporting: None,
             entity_category: None,
@@ -69,7 +72,17 @@ impl AttributeArgs {
                 ..Default::default()
             };
         };
-        let exposes = names.iter().map(|n| e.clone().with_endpoint(n)).collect();
+        let exposes = names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let e = e.clone().with_endpoint(n);
+                match self.endpoint_descriptions.as_ref().and_then(|d| d.get(i)) {
+                    Some(d) => e.with_description(d),
+                    None => e,
+                }
+            })
+            .collect();
         let name = self.name.clone();
         let from_zigbee = from_zigbee
             .into_iter()

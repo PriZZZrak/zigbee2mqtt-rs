@@ -46,6 +46,7 @@ VENDOR_EXTENDS = {
     "sunricher.minimumPWM": "sunricher::minimum_pwm()",
     "sunricher.motorControl": "sunricher::motor_control()",
     "lumi.lumiZigbeeOTA": "lumi::zigbee_ota()",
+    "lumi.lumiIndicatorLight": "lumi::indicator_light()",
     "ikea.ikeaBattery": "ikea::battery()",
     "ikea.ikeaConfigureGenPollCtrl": "ikea::configure_gen_poll_ctrl()",
     "ikea.ikeaConfigureRemote": "ikea::configure_remote()",
@@ -85,7 +86,11 @@ VENDOR_EXTENDS = {
     "heiman.heimanExtend.heimanClusterRadarSenseExtend": "local::radar_sense()",
     "heiman.heimanExtend.heimanClusterLegacyIlluminanceExtend": "local::legacy_illuminance()",
     "heiman.heimanExtend.heimanClusterDeviceFaultState": "local::device_fault_state()",
-    "heiman.heimanExtend.heimanClusterSensorWifiExposure": "local::sensor_wifi_exposure()",
+    "heiman.heimanExtend.heimanClusterSensorFaultState": "local::sensor_fault_state()",
+    "heiman.heimanExtend.heimanClusterDeviceMuteState": "local::device_mute_state()",
+    "heiman.heimanExtend.iasZoneInitiateTestMode": "local::ias_zone_initiate_test_mode()",
+    "heiman.heimanExtend.heimanClusterSensorMutable": "local::sensor_mutable()",
+    "heiman.heimanExtend.heimanClusterSensorInterconnectable": "local::sensor_interconnectable()",
     "heiman.heimanExtend.heimanClusterSensorActiveTrigger": "local::sensor_active_trigger()",
     "heiman.heimanExtend.heimanClusterSensorTestTrigger": "local::sensor_test_trigger()",
     # lib/adurosmart.ts onOffReporting(): configure only
@@ -129,6 +134,13 @@ DEVELCO_PRESETS: dict[str, tuple[str, dict[str, Any]]] = {
 @extend("yale.lockExtend")
 def _yale_lock(args):
     return [yale_lock_extend(args)]
+
+
+@extend("heiman.heimanExtend.heimanClusterIndicatorLight")
+def _heiman_indicator_light(args):
+    if len(args) > 1 or (args and not isinstance(args[0], str)):
+        raise NoMatch
+    return [f"local::indicator_light({q(args[0])})" if args else "local::indicator_light()"]
 
 
 @extend("lumi.lumiReadPositionOnReport")
