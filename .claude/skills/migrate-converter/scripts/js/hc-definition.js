@@ -5,6 +5,11 @@
 //
 //   node hc-definition.js <model> [--model-id <zigbee modelID>] [--manufacturer <name>]
 //                         [--app-version <n>] [--sw-build-id <version>] [--dummy]
+//   node hc-definition.js --batch
+//
+// --batch loads herdsman-converters once, then reads one request per stdin line, a JSON array
+// of the arguments above (`["SNZB-02LD", "--manufacturer", "eWeLink"]`), and prints one JSON
+// line per request: the definition, or `{"error": ..}`.
 //
 // <model> is the zigbee2mqtt model ("SNZB-02LD") or a white label model ("HG08007"). --dummy
 // computes function exposes for zigbee2mqtt's dummy device (`{isDummyDevice: true}`, as in
@@ -22,19 +27,14 @@ const {
 
 const USAGE =
   'usage: node hc-definition.js <model> [--model-id ID] [--manufacturer NAME] ' +
-  '[--app-version N] [--sw-build-id VERSION] [--dummy]';
-const { values: opts, positionals } = parse(
-  {
-    'model-id': { type: 'string' },
-    manufacturer: { type: 'string' },
-    'app-version': { type: 'string' },
-    'sw-build-id': { type: 'string' },
-    dummy: { type: 'boolean' },
-  },
-  USAGE,
-  ({ positionals }) => positionals.length === 1,
-);
-const model = positionals[0];
+  '[--app-version N] [--sw-build-id VERSION] [--dummy] | --batch';
+const OPTIONS = {
+  'model-id': { type: 'string' },
+  manufacturer: { type: 'string' },
+  'app-version': { type: 'string' },
+  'sw-build-id': { type: 'string' },
+  dummy: { type: 'boolean' },
+};
 
 // toZigbee converters prepareDefinition adds to every definition
 const GENERIC_KEYS = new Set([
@@ -60,68 +60,100 @@ const linkquality = () =>
     .withValueMax(255)
     .withCategory('diagnostic');
 
-const found = findByModel(model);
-if (!found) {
-  console.error(
-    `model '${model}' not found in zigbee-herdsman-converters ${version}`,
+/** The definition of `model` for the device `opts` describes (see the usage). */
+function describe(model, opts) {
+  const found = findByModel(model);
+  if (!found) {
+    throw new Error(`model '${model}' not found in zigbee-herdsman-converters ${version}`);
+  }
+  const { def: raw, file, whiteLabel } = found;
+  const def = hc.prepareDefinition(raw);
+  const firstFingerprint = whiteLabel?.fingerprint?.[0];
+  const device = stubDevice(
+    opts.dummy
+      ? { isDummyDevice: true }
+      : {
+          modelID:
+            opts['model-id'] ??
+            firstFingerprint?.modelID ??
+            raw.zigbeeModel?.[0] ??
+            raw.fingerprint?.[0]?.modelID,
+          manufacturerName:
+            opts.manufacturer ??
+            firstFingerprint?.manufacturerName ??
+            raw.fingerprint?.[0]?.manufacturerName,
+          applicationVersion:
+            opts['app-version'] === undefined
+              ? undefined
+              : Number(opts['app-version']),
+          softwareBuildID: opts['sw-build-id'],
+        },
   );
-  process.exit(1);
+  const exposes =
+    typeof def.exposes === 'function' ? def.exposes(device, {}) : def.exposes;
+  const wl = whiteLabel && {
+    vendor: whiteLabel.vendor ?? raw.vendor,
+    model: whiteLabel.model,
+    description: whiteLabel.description ?? raw.description,
+    fingerprint: whiteLabel.fingerprint,
+  };
+  const source = sourceOf(file);
+  const out = {
+    herdsman_converters: version,
+    source_file: source.file,
+    source_url: source.url,
+    model: wl?.model ?? raw.model,
+    vendor: wl?.vendor ?? raw.vendor,
+    description: wl?.description ?? raw.description,
+    white_label_of: whiteLabel ? raw.model : undefined,
+    // the base definition's matching data (a white label fingerprint may only name the
+    // manufacturer)
+    base_zigbee_model: whiteLabel ? raw.zigbeeModel : undefined,
+    base_fingerprint: whiteLabel ? raw.fingerprint : undefined,
+    zigbee_model: raw.zigbeeModel,
+    fingerprint: wl?.fingerprint ?? raw.fingerprint,
+    white_label: whiteLabel ? undefined : raw.whiteLabel,
+    ota: def.ota ? (def.ota === true ? true : def.ota) : undefined,
+    exposes_are_dynamic: typeof def.exposes === 'function',
+    meta: raw.meta,
+    from_zigbee_clusters: [...new Set(def.fromZigbee.map((c) => c.cluster))],
+    to_zigbee_keys: [...new Set(def.toZigbee.flatMap((c) => c.key))].filter(
+      (k) => !GENERIC_KEYS.has(k),
+    ),
+    exposes: plain([...exposes, linkquality()]),
+    options: plain(def.options ?? []),
+  };
+  return out;
 }
-const { def: raw, file, whiteLabel } = found;
-const def = hc.prepareDefinition(raw);
-const firstFingerprint = whiteLabel?.fingerprint?.[0];
-const device = stubDevice(
-  opts.dummy
-    ? { isDummyDevice: true }
-    : {
-        modelID:
-          opts['model-id'] ??
-          firstFingerprint?.modelID ??
-          raw.zigbeeModel?.[0] ??
-          raw.fingerprint?.[0]?.modelID,
-        manufacturerName:
-          opts.manufacturer ??
-          firstFingerprint?.manufacturerName ??
-          raw.fingerprint?.[0]?.manufacturerName,
-        applicationVersion:
-          opts['app-version'] === undefined
-            ? undefined
-            : Number(opts['app-version']),
-        softwareBuildID: opts['sw-build-id'],
-      },
-);
-const exposes =
-  typeof def.exposes === 'function' ? def.exposes(device, {}) : def.exposes;
-const wl = whiteLabel && {
-  vendor: whiteLabel.vendor ?? raw.vendor,
-  model: whiteLabel.model,
-  description: whiteLabel.description ?? raw.description,
-  fingerprint: whiteLabel.fingerprint,
-};
-const source = sourceOf(file);
-const out = {
-  herdsman_converters: version,
-  source_file: source.file,
-  source_url: source.url,
-  model: wl?.model ?? raw.model,
-  vendor: wl?.vendor ?? raw.vendor,
-  description: wl?.description ?? raw.description,
-  white_label_of: whiteLabel ? raw.model : undefined,
-  // the base definition's matching data (a white label fingerprint may only name the
-  // manufacturer)
-  base_zigbee_model: whiteLabel ? raw.zigbeeModel : undefined,
-  base_fingerprint: whiteLabel ? raw.fingerprint : undefined,
-  zigbee_model: raw.zigbeeModel,
-  fingerprint: wl?.fingerprint ?? raw.fingerprint,
-  white_label: whiteLabel ? undefined : raw.whiteLabel,
-  ota: def.ota ? (def.ota === true ? true : def.ota) : undefined,
-  exposes_are_dynamic: typeof def.exposes === 'function',
-  meta: raw.meta,
-  from_zigbee_clusters: [...new Set(def.fromZigbee.map((c) => c.cluster))],
-  to_zigbee_keys: [...new Set(def.toZigbee.flatMap((c) => c.key))].filter(
-    (k) => !GENERIC_KEYS.has(k),
-  ),
-  exposes: plain([...exposes, linkquality()]),
-  options: plain(def.options ?? []),
-};
-console.log(JSON.stringify(out, null, 2));
+
+if (process.argv.includes('--batch')) {
+  const { parseArgs } = require('node:util');
+  const lines = require('node:readline').createInterface({ input: process.stdin });
+  lines.on('line', (line) => {
+    let answer;
+    try {
+      const { values, positionals } = parseArgs({
+        args: JSON.parse(line),
+        options: OPTIONS,
+        allowPositionals: true,
+      });
+      if (positionals.length !== 1) throw new Error(USAGE);
+      answer = describe(positionals[0], values);
+    } catch (e) {
+      answer = { error: e.message };
+    }
+    process.stdout.write(`${JSON.stringify(answer)}\n`);
+  });
+} else {
+  const { values, positionals } = parse(
+    OPTIONS,
+    USAGE,
+    ({ positionals }) => positionals.length === 1,
+  );
+  try {
+    console.log(JSON.stringify(describe(positionals[0], values), null, 2));
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+}

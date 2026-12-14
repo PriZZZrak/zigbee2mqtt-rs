@@ -192,9 +192,12 @@ per model ID: the matched definition's `bridge/devices` payload, or an error.
 cargo run -q --bin print-definition -- <modelID>... [--manufacturer NAME] [--app-version N] [--sw-build-id ID] [--model MODEL] [--devices DIR] [--dummy]
 ```
 
-Loading the scripts takes a few seconds. `--batch [--devices DIR]` loads them once, then reads one
-request per stdin line: a JSON array of the arguments above. `rhaiport compare` / `cmp` keep one
-such process per run.
+The script index is cached in the temporary directory (per definitions directory): a run
+evaluates only the scripts changed since the last one, and a rebuilt binary indexes them all again
+(spread over the cores in debug builds, under a second). `--batch [--devices DIR]` loads them once,
+then reads one request per stdin line: a JSON array of the arguments above. `node
+$S/js/hc-definition.js --batch` does the same for herdsman's side. `rhaiport compare` / `cmp` keep
+one process of each per run, so comparing hundreds of models takes seconds.
 
 Matching exposes don't prove the converters right. Add a test to `crates/devices/src/tests/<brand>.rs`
 (or `tests/<brand>/<area>.rs` for brands with a test directory, like `tests/sonoff/`) next to

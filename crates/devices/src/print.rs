@@ -28,11 +28,28 @@ pub struct PrintOptions {
 }
 
 /// The definitions `print-definition` matches against: the scripts below `devices`, or the bundled ones.
+/// Their index is cached in the temporary directory (one file per definitions directory), so
+/// only the scripts changed since the last run are evaluated again.
 pub fn load_registry(devices: Option<&std::path::Path>) -> Result<Registry> {
-    match devices {
-        Some(dir) => Registry::load_dirs(&[(Location::Dir(dir), Source::Native)], None),
-        None => Registry::load_dirs(&[(Location::Bundled, Source::Native)], None),
-    }
+    let location = devices.map_or(Location::Bundled, Location::Dir);
+    let cache = std::env::temp_dir().join(index_cache_name(devices));
+    Registry::load_dirs(&[(location, Source::Native)], Some(&cache))
+}
+
+/// The index cache's file name for `devices` (the bundled definitions without one).
+fn index_cache_name(devices: Option<&std::path::Path>) -> String {
+    use std::hash::{Hash, Hasher};
+    let Some(dir) = devices else {
+        return "zigbee2mqtt-rs-print-definition-bundled.json".into();
+    };
+    let dir = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    // `DefaultHasher::new()` has fixed keys: the same name in every run
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    dir.hash(&mut hasher);
+    format!(
+        "zigbee2mqtt-rs-print-definition-{:016x}.json",
+        hasher.finish()
+    )
 }
 
 /// Prints `{"model_id": .., "definition": <payload with zigbee_model>}` per model ID, one per line;

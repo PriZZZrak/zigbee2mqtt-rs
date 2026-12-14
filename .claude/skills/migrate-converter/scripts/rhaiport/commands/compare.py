@@ -1,8 +1,9 @@
 """compare: diff a Rhai definition with zigbee-herdsman-converters.
 
-Runs js/hc-definition.js (herdsman-converters, needs NODE_PATH, see hc-setup.sh) and the
-`print-definition --batch` binary (the Rhai script; one process per run loads the scripts once), then diffs model / vendor / description, ota,
-exposes and options the way zigbee2mqtt publishes them in `bridge/devices`. Exit code 0 means
+Runs js/hc-definition.js --batch (herdsman-converters, needs NODE_PATH, see hc-setup.sh) and the
+`print-definition --batch` binary (the Rhai script), one process of each per run, each loading its
+definitions once; then diffs model / vendor / description, ota, exposes and options the way
+zigbee2mqtt publishes them in `bridge/devices`. Exit code 0 means
 identical."""
 
 import argparse
@@ -80,22 +81,54 @@ def add_parser(sub) -> None:
     p.add_argument("--dir", help="devices directory with the script (default: crates/devices/definitions/)")
 
 
+@cache
+def _herdsman() -> tuple[subprocess.Popen, IO[str]]:
+    """A `hc-definition.js --batch` process: it loads herdsman-converters once (a third of a
+    second) and then answers each request on a line of its stdin."""
+    errors = tempfile.TemporaryFile("w+")
+    proc = subprocess.Popen(
+        ["node", str(JS / "hc-definition.js"), "--batch"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=errors,
+        text=True,
+    )
+    return proc, errors
+
+
+def _ask(proc: subprocess.Popen, errors: IO[str], request: list[str], what: str) -> dict:
+    """One request to a batch process (`hc-definition.js` or `print-definition`): its answer."""
+    assert proc.stdin and proc.stdout
+    try:
+        proc.stdin.write(json.dumps(request) + "\n")
+        proc.stdin.flush()
+        line = proc.stdout.readline()
+    except BrokenPipeError:
+        line = ""
+    if not line:
+        with contextlib.suppress(BrokenPipeError):
+            proc.stdin.close()
+        errors.seek(0)
+        raise CompareError(f"{what} stopped:\n{errors.read()[-3000:]}")
+    return json.loads(line)
+
+
 def hc_definition(model: str, device: Device) -> dict:
-    cmd = ["node", str(JS / "hc-definition.js"), model]
+    request = [model]
     if device.model_id:
-        cmd += ["--model-id", device.model_id]
+        request += ["--model-id", device.model_id]
     if device.manufacturer:
-        cmd += ["--manufacturer", device.manufacturer]
+        request += ["--manufacturer", device.manufacturer]
     if device.sw_build_id:
-        cmd += ["--sw-build-id", device.sw_build_id]
+        request += ["--sw-build-id", device.sw_build_id]
     if device.app_version is not None:
-        cmd += ["--app-version", str(device.app_version)]
+        request += ["--app-version", str(device.app_version)]
     if device.dummy:
-        cmd += ["--dummy"]
-    out = subprocess.run(cmd, capture_output=True, text=True)
-    if out.returncode != 0:
-        raise CompareError(f"hc-definition.js failed:\n{out.stderr}")
-    return json.loads(out.stdout)
+        request += ["--dummy"]
+    answer = _ask(*_herdsman(), request, "hc-definition.js")
+    if "error" in answer:
+        raise CompareError(f"hc-definition.js failed:\n{answer['error']}")
+    return answer
 
 
 @cache
@@ -137,23 +170,13 @@ def rhai_definition(model: str, device: Device, devices: Path) -> dict:
         request += ["--sw-build-id", device.sw_build_id]
     if device.dummy:
         request += ["--dummy"]
-    proc, errors = _printer(devices)
-    assert proc.stdin and proc.stdout
     try:
-        proc.stdin.write(json.dumps(request) + "\n")
-        proc.stdin.flush()
-        line = proc.stdout.readline()
-    except BrokenPipeError:
-        line = ""
-    if not line:
-        with contextlib.suppress(BrokenPipeError):
-            proc.stdin.close()
-        errors.seek(0)
-        raise CompareError(f"the Rhai definitions could not be loaded:\n{errors.read()[-3000:]}")
-    result = json.loads(line)
+        result = _ask(*_printer(devices), request, "print-definition")
+    except CompareError as e:
+        raise CompareError(f"the Rhai definitions could not be loaded:\n{e}") from None
     if "definition" in result:
         return result["definition"]
-    raise CompareError(f"the Rhai definition could not be loaded:\n{line[-3000:]}")
+    raise CompareError(f"the Rhai definition could not be loaded:\n{json.dumps(result)[-3000:]}")
 
 
 def diff(path: str, a, b, out: list[str]) -> None:

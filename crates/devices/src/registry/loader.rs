@@ -105,6 +105,80 @@ fn load_script(
     }
 }
 
+/// A script whose cached index entry is missing or outdated.
+struct Stale {
+    script: ScriptRef,
+    name: String,
+    size: u64,
+    modified_ns: u128,
+}
+
+/// Below this many scripts, indexing runs on the caller's thread with the registry's engine.
+const PARALLEL_FROM: usize = 64;
+
+/// Evaluates the `stale` scripts for the index, in their order. In debug builds (tests,
+/// `print-definition` while porting, where every rebuild indexes all scripts again) many are
+/// spread over the processor's cores, each thread with an engine of its own (an engine collects
+/// the `device(..)` calls of the script it evaluates); the compiled scripts are not kept, only
+/// their index entries. Release builds index on the caller's thread.
+fn index_scripts(
+    engine: &Arc<rhai::Engine>,
+    collector: &script::Collector,
+    store: &Arc<DeviceStore>,
+    root: Option<&Path>,
+    stale: &[Stale],
+) -> Vec<Result<CachedFile>> {
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    if !cfg!(debug_assertions) || threads == 1 || stale.len() < PARALLEL_FROM {
+        return stale
+            .iter()
+            .map(|s| index_script(engine, collector, root, s))
+            .collect();
+    }
+    // contiguous parts: the scripts of a vendor share its base modules (cached per engine)
+    let part = stale.len().div_ceil(threads);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = stale
+            .chunks(part)
+            .map(|scripts| {
+                scope.spawn(move || {
+                    let (engine, collector, _imports) = script::engine_with_imports(store.clone());
+                    let engine = Arc::new(engine);
+                    scripts
+                        .iter()
+                        .map(|s| index_script(&engine, &collector, root, s))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
+            .collect()
+    })
+}
+
+/// The index entries of a script, from evaluating it.
+fn index_script(
+    engine: &Arc<rhai::Engine>,
+    collector: &script::Collector,
+    root: Option<&Path>,
+    stale: &Stale,
+) -> Result<CachedFile> {
+    let loaded = load_script(engine, collector, &stale.script, root)?;
+    Ok(CachedFile {
+        definitions: loaded
+            .definitions
+            .iter()
+            .map(CachedEntry::from_definition)
+            .collect(),
+        imports: loaded.imports,
+        name: stale.name.clone(),
+        size: stale.size,
+        modified_ns: stale.modified_ns,
+    })
+}
+
 /// zigbee2mqtt's handling of an external converter that doesn't load: logged, renamed to
 /// `<file>.invalid` so it is not tried again, and the others load.
 fn set_aside_invalid(script: &ScriptRef, error: &anyhow::Error) {
@@ -227,6 +301,13 @@ impl Registry {
             };
             let before: usize = indexed.iter().map(|(_, _, f)| f.definitions.len()).sum();
             let count = scripts.len();
+            let root = match location {
+                Location::Dir(dir) => Some(*dir),
+                Location::Bundled => None,
+            };
+            // the cached form of each script, `None` for those to evaluate
+            let mut files: Vec<(ScriptRef, Option<CachedFile>)> = Vec::with_capacity(count);
+            let mut stale: Vec<Stale> = vec![];
             for (script, size, modified_ns) in scripts {
                 let name = script.name().into_owned();
                 let cached = old.remove(&name).filter(|f| {
@@ -234,36 +315,31 @@ impl Registry {
                         && f.modified_ns == modified_ns
                         && f.imports.iter().all(script::ImportStamp::unchanged)
                 });
+                if cached.is_some() {
+                    from_cache += 1;
+                } else {
+                    stale.push(Stale {
+                        script: script.clone(),
+                        name,
+                        size,
+                        modified_ns,
+                    });
+                }
+                files.push((script, cached));
+            }
+            let mut evaluated =
+                index_scripts(&engine, &collector, &store, root, &stale).into_iter();
+            for (script, cached) in files {
                 let file = match cached {
-                    Some(f) => {
-                        from_cache += 1;
-                        f
-                    }
-                    None => {
-                        let root = match location {
-                            Location::Dir(dir) => Some(*dir),
-                            Location::Bundled => None,
-                        };
-                        let loaded = match load_script(&engine, &collector, &script, root) {
-                            Ok(loaded) => loaded,
-                            Err(e) if *source == Source::External => {
-                                set_aside_invalid(&script, &e);
-                                continue;
-                            }
-                            Err(e) => return Err(e),
-                        };
-                        CachedFile {
-                            definitions: loaded
-                                .definitions
-                                .iter()
-                                .map(CachedEntry::from_definition)
-                                .collect(),
-                            imports: loaded.imports,
-                            name,
-                            size,
-                            modified_ns,
+                    Some(f) => f,
+                    None => match evaluated.next().context("a script was not indexed")? {
+                        Ok(file) => file,
+                        Err(e) if *source == Source::External => {
+                            set_aside_invalid(&script, &e);
+                            continue;
                         }
-                    }
+                        Err(e) => return Err(e),
+                    },
                 };
                 indexed.push((script, *source, file));
             }
