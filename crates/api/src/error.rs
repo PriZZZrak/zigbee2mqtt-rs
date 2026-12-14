@@ -32,6 +32,9 @@ pub(super) enum ApiError {
     },
     #[error("Invalid action")]
     InvalidAction,
+    /// `group/add` with an `id` JavaScript's `Number` can't read
+    #[error("Group ID must be a number")]
+    GroupIdNotANumber,
 
     // --- extension/configure.ts
     #[error("Device '{0}' cannot be configured")]
@@ -234,6 +237,7 @@ mod tests {
                 "Device 'plug' does not have endpoint 'l3'",
             ),
             (ApiError::NoneJoined, "No device has joined since start"),
+            (ApiError::GroupIdNotANumber, "Group ID must be a number"),
             (
                 ApiError::RemoveFailed {
                     name: plug(),

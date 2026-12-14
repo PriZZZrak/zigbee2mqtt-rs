@@ -35,7 +35,8 @@ pub(crate) const ACCESS_STATE: i64 = 0b001;
 
 pub(crate) const ACCESS_SET: i64 = 0b010;
 
-/// zigbee2mqtt's `*_DISCOVERY_LOOKUP` tables (extracted from zigbee2mqtt 2.14.3).
+/// zigbee2mqtt's `*_DISCOVERY_LOOKUP` tables (`lookup.json`, from zigbee2mqtt 2.14.4 by the ha-discovery
+/// skill's `scripts/lookup.js`).
 pub(crate) struct Lookup {
     config_switch: Map<String, Json>,
     binary: Map<String, Json>,
@@ -595,7 +596,12 @@ mod tests {
             ("color_hue_step", "color_hue_step"),
             ("on", "on"),
             ("brightness_move_up", "brightness_move_up"),
-            ("recall_*", "recall_*"),
+            // zigbee2mqtt `parseActionValue`: scene and region wildcards
+            ("recall_*", "recall"),
+            ("scene_*_e2", "scene"),
+            ("recall_*_x1", "recall_*_x1"),
+            ("region_*_leave", "region_leave"),
+            ("region_*_left", "region_*_left"),
         ] {
             assert_eq!(action_event_type(value), event, "{value}");
         }

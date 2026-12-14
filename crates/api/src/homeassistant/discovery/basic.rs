@@ -38,7 +38,6 @@ pub(super) fn light(
             "brightness": has("brightness"),
             "schema": "json",
             "command_topic": true,
-            "brightness_scale": 254,
             "command_topic_prefix": opt(endpoint),
             "state_topic_postfix": opt(endpoint),
         }),
@@ -53,8 +52,17 @@ pub(super) fn light(
     if has("color_temp") {
         modes.push("color_temp");
     }
+    if has("brightness") {
+        c.set("brightness_scale", 254);
+    }
+    // `brightness` and `onoff` can't be combined with other modes; a light without brightness
+    // is on / off only (zigbee2mqtt 2.14.4)
     if modes.is_empty() {
-        modes.push("brightness");
+        modes.push(if has("brightness") {
+            "brightness"
+        } else {
+            "onoff"
+        });
     }
     c.set("supported_color_modes", json!(modes));
     let color_temps: Vec<&Json> = exposes

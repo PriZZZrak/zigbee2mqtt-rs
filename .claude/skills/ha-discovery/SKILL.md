@@ -75,13 +75,26 @@ current registry). A count of 0 means the dump came out empty, so the comparison
 Above the summary, the script lists the topics only one side has and every differing key.
 
 Run the comparison again with other settings, passing them to both sides:
-* Rust side: `Z2M_HA_DUMP_CONFIG='<configuration.yaml>'`;
-* node side: `Z2M_SETTINGS='<json merged into the settings>'`.
+* Rust side: `Z2M_HA_DUMP_CONFIG='<configuration.yaml>'`. It replaces the dump's whole default
+  configuration, so keep its other settings: `homeassistant: {legacy_action_sensor: true,
+  experimental_event_entities: true}` plus `mqtt: {enabled: false}`, `availability: true` and
+  `advanced: {last_seen: ISO_8601}`;
+* node side: `Z2M_SETTINGS='<json merged into each settings section>'`.
 
 For example `homeassistant: {legacy_action_sensor: true, experimental_event_entities: true}`.
 
 `compare.py` compares parsed JSON. It doesn't see key order or number formatting; the group
 fixture test does.
+
+## The lookup tables
+
+`crates/api/src/homeassistant/discovery/lookup.json` holds zigbee2mqtt's `*_DISCOVERY_LOOKUP`
+tables (entity category, device class, icon, ... of an expose by name). Regenerate it on a
+zigbee2mqtt version bump, then run both comparisons above:
+
+```sh
+node .claude/skills/ha-discovery/scripts/lookup.js "$HA_JS" crates/api/src/homeassistant/discovery/lookup.json
+```
 
 ## When a harness lags behind
 

@@ -99,7 +99,12 @@ struct EntityOptionsResponse {
 }
 
 /// Splits `<friendly_name>/set`, `<friendly_name>/set/<attr>` (and `get`); friendly names may contain `/`.
+/// The `bridge/` namespace is not a device's, but a name may start with `bridge` (zigbee2mqtt
+/// 2.14.4 `topicGetSetRegex`).
 fn parse_device_topic(topic: &str) -> Option<(&str, Verb, Option<&str>)> {
+    if topic.starts_with("bridge/") {
+        return None;
+    }
     for verb in [Verb::Set, Verb::Get] {
         let v = verb.as_str();
         if let Some(device) = topic.strip_suffix(&format!("/{v}")) {
@@ -294,6 +299,36 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// zigbee2mqtt 2.14.4 answers these with `Invalid payload` (before, a payload that isn't JSON
+    /// threw in `bind` / `groups`, a non-numeric `time` was `time: null` with `ok`, a `null`
+    /// `device/configure` threw).
+    #[tokio::test]
+    async fn invalid_payloads_of_zigbee2mqtt_2_14_4() {
+        let (bridge, _bus, dir) =
+            crate::bridge::test_support::test_bridge("invalid-2144", "homeassistant: false\n");
+        let not_json = json!("not json");
+        for (name, payload) in [
+            ("device/bind", &not_json),
+            ("device/binds/clear", &not_json),
+            ("group/members/add", &not_json),
+            ("permit_join", &json!({"time": "abc"})),
+            ("permit_join", &json!("abc")),
+            ("device/configure", &Json::Null),
+            ("device/configure", &json!({"id": {}})),
+        ] {
+            let r = bridge.handle_request(name, payload).await;
+            assert_eq!(
+                serde_json::from_str::<Json>(&response(payload, r)).unwrap(),
+                json!({"data": {}, "status": "error", "error": "Invalid payload"}),
+                "{name} {payload}"
+            );
+        }
+        let r =
+            (bridge.handle_request("group/add", &json!({"friendly_name": "g", "id": "abc"}))).await;
+        assert_eq!(r.unwrap_err().to_string(), "Group ID must be a number");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn device_topics() {
         assert_eq!(
@@ -310,6 +345,15 @@ mod tests {
         );
         assert_eq!(parse_device_topic("door"), None);
         assert_eq!(parse_device_topic("bridge/state"), None);
+        assert_eq!(parse_device_topic("bridge/lamp/set"), None);
+        assert_eq!(
+            parse_device_topic("bridge_lamp/set"),
+            Some(("bridge_lamp", Verb::Set, None))
+        );
+        assert_eq!(
+            parse_device_topic("bridgeLamp/get/state"),
+            Some(("bridgeLamp", Verb::Get, Some("state")))
+        );
     }
 
     #[test]

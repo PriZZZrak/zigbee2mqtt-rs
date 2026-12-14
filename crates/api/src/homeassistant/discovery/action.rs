@@ -78,7 +78,22 @@ pub(super) fn action_event_type(action: &str) -> String {
             return a.to_string();
         }
     }
-    // wildcard actions keep their `*`, which `prepareActionEventTypes` filters out
+    // wildcards: <recall|scene>_*[_<e1|e2|s1|s2>], region_*_<enter|leave|occupied|unoccupied>
+    for a in ["recall", "scene"] {
+        if action
+            .strip_prefix(a)
+            .and_then(|r| r.strip_prefix("_*"))
+            .is_some_and(|r| ["", "_e1", "_e2", "_s1", "_s2"].contains(&r))
+        {
+            return a.to_string();
+        }
+    }
+    if let Some(a) = action.strip_prefix("region_*_")
+        && ["enter", "leave", "occupied", "unoccupied"].contains(&a)
+    {
+        return format!("region_{a}");
+    }
+    // anything else stays as it is; a `*` left in is filtered out by `prepareActionEventTypes`
     action.to_string()
 }
 

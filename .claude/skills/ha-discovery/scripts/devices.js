@@ -9,13 +9,18 @@ const [haPath, oursPath, outPath] = process.argv.slice(2);
 const ours = JSON.parse(require("fs").readFileSync(oursPath, "utf8"));
 const BASE = "zigbee2mqtt";
 const COORDINATOR = "0x00124b0011223344";
-const settings = Object.assign({
+const settings = {
     homeassistant: { enabled: true, discovery_topic: "homeassistant", status_topic: "homeassistant/status", legacy_action_sensor: false, experimental_event_entities: false },
     advanced: { output: "json", cache_state: true, last_seen: "ISO_8601" },
     mqtt: { base_topic: BASE },
     availability: { enabled: true },
     frontend: { package: "zigbee2mqtt-windfront" },
-}, JSON.parse(process.env.Z2M_SETTINGS || "{}"));
+};
+// merged into each section, so `{"homeassistant": {"legacy_action_sensor": true}}` keeps the topics
+for (const [key, value] of Object.entries(JSON.parse(process.env.Z2M_SETTINGS || "{}"))) {
+    const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
+    settings[key] = isObject(value) && isObject(settings[key]) ? { ...settings[key], ...value } : value;
+}
 const utils = {
     getZigbee2MQTTVersion: async () => ({ version: "2.14.4" }),
     deviceNotCoordinator: () => true,

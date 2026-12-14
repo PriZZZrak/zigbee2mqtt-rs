@@ -103,7 +103,9 @@ impl From<Member> for MemberResponse {
     }
 }
 
-/// The `id` of `group/add`: none, a number or a number as text.
+/// The `id` of `group/add`: none, a number or a number as text. zigbee2mqtt refuses what
+/// JavaScript's `Number` reads as `NaN` (text that isn't a number, an object); a number that
+/// is no group ID (`1.5`, `70000`) is ours.
 fn new_group_id(id: Option<&Json>) -> Result<Option<u16>> {
     let invalid = || ApiError::InvalidGroupId;
     match id {
@@ -113,7 +115,11 @@ fn new_group_id(id: Option<&Json>) -> Result<Option<u16>> {
             .and_then(|n| u16::try_from(n).ok())
             .map(Some)
             .ok_or_else(invalid),
-        Some(Json::String(s)) => s.parse().map(Some).map_err(|_| invalid()),
+        Some(Json::String(s)) if s.trim().parse::<f64>().is_err() => {
+            Err(ApiError::GroupIdNotANumber)
+        }
+        Some(Json::String(s)) => s.trim().parse().map(Some).map_err(|_| invalid()),
+        Some(Json::Object(_)) => Err(ApiError::GroupIdNotANumber),
         _ => Err(ApiError::InvalidPayload),
     }
 }
@@ -251,6 +257,19 @@ mod tests {
         assert_eq!(
             new_group_id(Some(&json!([]))).err().unwrap().to_string(),
             "Invalid payload"
+        );
+        // zigbee2mqtt 2.14.4 `groupAdd`: `Number.isNaN(Number(ID))`
+        for id in [json!("abc"), json!("12abc"), json!({})] {
+            assert_eq!(
+                new_group_id(Some(&id)).err().unwrap().to_string(),
+                "Group ID must be a number",
+                "{id}"
+            );
+        }
+        assert_eq!(new_group_id(Some(&json!(" 12 "))).unwrap(), Some(12));
+        assert_eq!(
+            new_group_id(Some(&json!("1.5"))).err().unwrap().to_string(),
+            "Invalid group ID"
         );
     }
 }

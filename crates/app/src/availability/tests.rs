@@ -190,3 +190,24 @@ async fn a_removed_device_is_published_again_when_paired_again() {
     tracker.on_event(Event::Core(CoreEvent::DeviceSeen { ieee: PLUG }));
     assert_eq!(emitted(&mut events), [(EntityId::Device(PLUG), true, None)]);
 }
+
+/// zigbee2mqtt 2.14.4 `clearDevice`: a device that leaves loses its pending state read after
+/// a reconnect, so a device paired again starts afresh.
+#[tokio::test(start_paused = true)]
+async fn a_device_that_leaves_loses_its_pending_state_read() {
+    let yaml = "homeassistant: false\navailability: true\n";
+    let app = controller_with("availability-left", yaml, &[sensor(PLUG, 2)]);
+    let (cx, _) = extension(&app, "availability");
+    let (mut tracker, _timeouts) = Tracker::new(cx);
+    tracker.start();
+    tracker.on_event(Event::Core(CoreEvent::DeviceAnnounced {
+        ieee: PLUG,
+        joined: false,
+    }));
+    assert!(tracker.retrieve.contains_key(&PLUG));
+    tracker.on_event(Event::Core(CoreEvent::DeviceLeft {
+        ieee: PLUG,
+        friendly_name: PLUG.to_string(),
+    }));
+    assert!(tracker.retrieve.is_empty());
+}

@@ -180,7 +180,7 @@ impl Tracker {
             // `onDeviceAnnounce`
             Event::Core(CoreEvent::DeviceAnnounced { ieee, .. }) => self.retrieve_state(ieee),
             Event::App(AppEvent::DeviceRenamed { ieee, from, .. }) => self.on_renamed(from, ieee),
-            Event::Core(CoreEvent::DeviceLeft { ieee, .. }) => self.clear_timer(ieee),
+            Event::Core(CoreEvent::DeviceLeft { ieee, .. }) => self.clear_device(ieee),
             Event::App(AppEvent::DeviceRemoved { ieee, .. }) => self.forget(ieee),
             Event::App(AppEvent::GroupRenamed { id, from, .. }) => self.on_group_renamed(id, from),
             // `onGroupMembersChanged`
@@ -260,12 +260,16 @@ impl Tracker {
         }
     }
 
-    /// Stops tracking a device (left / removed).
-    fn clear_timer(&mut self, ieee: Ieee) {
+    /// `clearDevice`: stops tracking a device (left / removed), its pending state read
+    /// after a reconnect included (zigbee2mqtt 2.14.4).
+    fn clear_device(&mut self, ieee: Ieee) {
         if let Some((_, t)) = self.timers.remove(&ieee) {
             t.abort();
         }
         self.ping_queue.retain(|i| *i != ieee);
+        if let Some(retrieve) = self.retrieve.remove(&ieee) {
+            retrieve.abort();
+        }
     }
 
     /// A removed device: nothing kept about it. zigbee2mqtt keeps its `availabilityCache`
@@ -273,13 +277,10 @@ impl Tracker {
     /// published as online again, and the frontend shows it offline; here it is published on
     /// its first message.
     fn forget(&mut self, ieee: Ieee) {
-        self.clear_timer(ieee);
+        self.clear_device(ieee);
         self.last_published.remove(&ieee);
         self.ping_backoffs.remove(&ieee);
         self.backoff_paused.remove(&ieee);
-        if let Some(retrieve) = self.retrieve.remove(&ieee) {
-            retrieve.abort();
-        }
     }
 
     /// The ping of the first device of the queue (`pingQueueExecuteNext`).

@@ -187,14 +187,20 @@ pub(super) fn climate(
         e.set("icon", "mdi:air-conditioner");
         entries.push(e);
     }
-    let state_numeric = |n: &str| {
+    let state_numeric = |n: &'static str| {
         all_exposes
             .iter()
-            .find(|e| kind(e) == "numeric" && name(e) == n && access(e) & ACCESS_STATE != 0)
+            .filter(move |e| kind(e) == "numeric" && name(e) == n && access(e) & ACCESS_STATE != 0)
     };
+    // a temperature sensor of another endpoint doesn't stand for this climate's (zigbee2mqtt
+    // 2.14.4)
+    let temperature_sensor = state_numeric("temperature").find(|e| {
+        let sensor = e.get("endpoint").and_then(Json::as_str);
+        sensor.is_none() || sensor == endpoint
+    });
     if let Some(local) = numeric("local_temperature")
-        && state_numeric("temperature").is_none()
-        && state_numeric("local_temperature").is_none()
+        && temperature_sensor.is_none()
+        && state_numeric("local_temperature").next().is_none()
     {
         let mut e = Config::new(
             "sensor",
