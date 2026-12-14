@@ -116,11 +116,10 @@ struct Stale {
 /// Below this many scripts, indexing runs on the caller's thread with the registry's engine.
 const PARALLEL_FROM: usize = 64;
 
-/// Evaluates the `stale` scripts for the index, in their order. In debug builds (tests,
-/// `print-definition` while porting, where every rebuild indexes all scripts again) many are
-/// spread over the processor's cores, each thread with an engine of its own (an engine collects
-/// the `device(..)` calls of the script it evaluates); the compiled scripts are not kept, only
-/// their index entries. Release builds index on the caller's thread.
+/// Evaluates the `stale` scripts for the index, in their order. Many are spread over the
+/// processor's cores, each thread with an engine of its own (an engine collects the
+/// `device(..)` calls of the script it evaluates); the compiled scripts are not kept, only
+/// their index entries.
 fn index_scripts(
     engine: &Arc<rhai::Engine>,
     collector: &script::Collector,
@@ -129,7 +128,7 @@ fn index_scripts(
     stale: &[Stale],
 ) -> Vec<Result<CachedFile>> {
     let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-    if !cfg!(debug_assertions) || threads == 1 || stale.len() < PARALLEL_FROM {
+    if threads == 1 || stale.len() < PARALLEL_FROM {
         return stale
             .iter()
             .map(|s| index_script(engine, collector, root, s))
