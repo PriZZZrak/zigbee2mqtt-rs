@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
-use serde_json::Value as Json;
 
 use super::incoming::IAS_ZONE;
 use super::request::POLL_CTRL;
@@ -14,6 +13,8 @@ use model::database::{Change, DeviceRecord, EndpointRecord, InterviewState};
 use protocol::types::{DeviceType, EntityId, Ieee};
 use protocol::zcl::SendPolicy;
 use protocol::zdo;
+
+mod quirks;
 
 fn power_source(v: u64) -> &'static str {
     match v & 0x7f {
@@ -145,53 +146,10 @@ impl Zigbee {
         }
     }
 
-    /// zigbee-herdsman `interviewQuirks`: Tuya and Xiaomi/Aqara end devices often fail parts of
-    /// the interview but work once their modelID (reported by the device itself) is known.
+    /// zigbee-herdsman `interviewQuirks` on the device's record (see [`quirks`]).
     fn interview_quirks(&self, ieee: Ieee) -> bool {
-        self.update_device(ieee, Change::Structural, |d| {
-            let basic = |a: &str| {
-                d.endpoints
-                    .values()
-                    .find_map(|e| e.cached_attribute("genBasic", a))
-                    .and_then(Json::as_str)
-                    .map(String::from)
-            };
-            if d.model_id.is_none() {
-                d.model_id = basic("modelId");
-            }
-            if d.manuf_name.is_none() {
-                d.manuf_name = basic("manufacturerName");
-            }
-            let model = d.model_id.clone().unwrap_or_default();
-            let manuf = d.manuf_name.clone().unwrap_or_default();
-            let re_ts = model.starts_with("TS") && model[2..].chars().all(|c| c.is_ascii_digit());
-            let re_tz = (manuf.starts_with("_TZ") && manuf[3..].contains('_'))
-                || manuf.starts_with("_TYZB01_");
-            if manuf == "HOBEIAN" || (d.model_id.is_some() && re_ts && re_tz) {
-                d.power_source.get_or_insert_with(|| "Battery".into());
-                true
-            } else if model.starts_with("lumi.") && model.len() > 5 {
-                if d.device_type == DeviceType::Unknown {
-                    d.device_type = DeviceType::EndDevice;
-                }
-                d.manuf_id.get_or_insert(4151);
-                d.manuf_name.get_or_insert_with(|| "LUMI".into());
-                d.power_source.get_or_insert_with(|| "Battery".into());
-                true
-            } else {
-                [
-                    "3RWS18BZ",
-                    "MULTI-MECI--EA01",
-                    "MOT003",
-                    "C-ZB-SEDC",
-                    "C-ZB-SEMO",
-                    "CS-T9C-A0-BG",
-                    "SNZB-01",
-                ]
-                .contains(&model.as_str())
-            }
-        })
-        .unwrap_or(false)
+        self.update_device(ieee, Change::Structural, quirks::apply)
+            .unwrap_or(false)
     }
 
     async fn do_interview(self: &Arc<Self>, ieee: Ieee) -> Result<()> {
@@ -385,7 +343,7 @@ mod tests {
         z.start_devices();
         assert_eq!(polls(), 1, "the running poll was replaced");
         let def = z.device(ieee).and_then(|d| z.definition_for(&d)).unwrap();
-        let options = |v: Json| {
+        let options = |v: serde_json::Value| {
             json!({"measurement_poll_interval": v})
                 .as_object()
                 .unwrap()

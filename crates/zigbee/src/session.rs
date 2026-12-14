@@ -2,8 +2,13 @@
 //! and the last joined device.
 
 use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
 
 use protocol::types::Ieee;
+
+/// zigbee-herdsman `DEFAULT_RESPONSE_DUPLICATE_WINDOW`: a frame with the transaction sequence
+/// number answered last is a duplicate only this long.
+const DEFAULT_RESPONSE_DUPLICATE_WINDOW: Duration = Duration::from_secs(8);
 
 #[derive(Default)]
 pub(super) struct Session {
@@ -15,6 +20,9 @@ pub(super) struct Session {
     /// end of the current permit join (epoch ms)
     permit_join_end: Option<i64>,
     last_joined: Option<Ieee>,
+    /// per device: the transaction sequence number of the frame it got a default response to
+    /// last, and when (herdsman `_lastDefaultResponseSequenceNumber` / `Time`)
+    default_responses: HashMap<Ieee, (u8, Instant)>,
 }
 
 impl Session {
@@ -83,11 +91,30 @@ impl Session {
         self.last_joined
     }
 
+    /// herdsman `sendDefaultResponse`: whether a frame of `ieee` with sequence number `seq` gets
+    /// a default response at `now`, i.e. it isn't the frame answered last, received again
+    /// within [`DEFAULT_RESPONSE_DUPLICATE_WINDOW`]. Records the answer.
+    pub(super) fn answer_default_response(&mut self, ieee: Ieee, seq: u8, now: Instant) -> bool {
+        let duplicate = self.default_responses.get(&ieee).is_some_and(|(last, at)| {
+            *last == seq && now.duration_since(*at) < DEFAULT_RESPONSE_DUPLICATE_WINDOW
+        });
+        if !duplicate {
+            self.default_responses.insert(ieee, (seq, now));
+        }
+        !duplicate
+    }
+
+    /// herdsman `resetTransient` (on a device announce or join).
+    pub(super) fn reset_transient(&mut self, ieee: Ieee) {
+        self.default_responses.remove(&ieee);
+    }
+
     /// Forgets the interview and configures of a device that left or was removed.
     pub(super) fn forget(&mut self, ieee: Ieee) {
         self.interviewing.remove(&ieee);
         self.configuring.remove(&ieee);
         self.attempts.remove(&ieee);
+        self.default_responses.remove(&ieee);
     }
 
     #[cfg(test)]
@@ -95,6 +122,7 @@ impl Session {
         self.interviewing.contains(&ieee)
             || self.configuring.contains(&ieee)
             || self.attempts.contains_key(&ieee)
+            || self.default_responses.contains_key(&ieee)
     }
 }
 
@@ -149,6 +177,32 @@ mod tests {
         s.start_interview(A);
         s.forget(A);
         assert_eq!(s.last_joined(), Some(A));
+        assert!(!s.knows(A));
+    }
+
+    #[test]
+    fn a_repeated_frame_is_answered_once_within_the_window() {
+        let mut s = Session::default();
+        let t = Instant::now();
+        assert!(s.answer_default_response(A, 7, t));
+        assert!(!s.answer_default_response(A, 7, t + Duration::from_millis(7999)));
+        assert!(
+            s.answer_default_response(A, 8, t),
+            "another sequence number"
+        );
+        assert!(!s.answer_default_response(A, 8, t + Duration::from_secs(1)));
+        let later = t + Duration::from_secs(9);
+        assert!(
+            s.answer_default_response(A, 8, later),
+            "the window has passed"
+        );
+        s.reset_transient(A);
+        assert!(
+            s.answer_default_response(A, 8, later),
+            "an announce resets it"
+        );
+        assert!(s.knows(A));
+        s.forget(A);
         assert!(!s.knows(A));
     }
 }

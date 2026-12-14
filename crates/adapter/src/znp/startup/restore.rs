@@ -148,16 +148,22 @@ async fn address_manager_devices(znp: &Znp, product: u8) -> Result<Vec<BackupDev
                 .map(<[u8]>::to_vec),
         );
     }
-    Ok(entries
+    Ok(backup_devices(&entries, alignment))
+}
+
+/// The devices of the address manager entries `entries`: those of associated or secured
+/// devices, an unknown network address (`NULL_NODE_ID`, `INVALID_NODE_ADDR`) as none.
+fn backup_devices(entries: &[Vec<u8>], alignment: nv::Alignment) -> Vec<BackupDevice> {
+    entries
         .iter()
         .filter_map(|e| nv::parse_addr_mgr_entry(e, alignment))
         .filter(|(user, _, _)| user & (nv::ADDRMGR_USER_ASSOC | nv::ADDRMGR_USER_SECURITY) != 0)
         .map(|(user, nwk, ieee)| BackupDevice {
             ieee,
-            nwk: Some(nwk),
+            nwk: (!matches!(nwk, 0xffff | 0xfffe)).then_some(nwk),
             is_child: user & nv::ADDRMGR_USER_ASSOC != 0,
         })
-        .collect())
+        .collect()
 }
 
 pub(super) async fn write_sec_material(
@@ -246,4 +252,35 @@ pub async fn create_backup(znp: &Znp, product: u8) -> Result<CoordinatorBackup> 
         },
         devices: address_manager_devices(znp, product).await?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_devices_of_zigbee_herdsman() {
+        // unaligned entries: user, nwk (LE), ieee (LE)
+        let entry = |user: u8, nwk: u16, last: u8| {
+            let mut e = vec![user];
+            e.extend_from_slice(&nwk.to_le_bytes());
+            e.extend_from_slice(&[last, 0, 0, 0, 0x00, 0x4b, 0x12, 0x00]);
+            e
+        };
+        let entries = [
+            entry(nv::ADDRMGR_USER_ASSOC, 0x1234, 1),
+            entry(nv::ADDRMGR_USER_SECURITY, 0xfffe, 2),
+            entry(nv::ADDRMGR_USER_SECURITY, 0xffff, 3),
+            entry(0, 0x4321, 4),
+        ];
+        let devices = backup_devices(&entries, nv::Alignment::Unaligned);
+        let nwks: Vec<_> = devices
+            .iter()
+            .map(|d| (d.ieee[7], d.nwk, d.is_child))
+            .collect();
+        assert_eq!(
+            nwks,
+            [(1, Some(0x1234), true), (2, None, false), (3, None, false)]
+        );
+    }
 }

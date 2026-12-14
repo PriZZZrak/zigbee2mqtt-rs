@@ -1,6 +1,7 @@
 //! Incoming adapter events: ZDO / ZCL messages, joins and leaves.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use serde_json::json;
 use tokio::sync::mpsc;
@@ -216,6 +217,7 @@ impl Zigbee {
                 broadcast,
                 msg_type == MessageType::Raw,
             )
+            && (self.lock().session).answer_default_response(ieee, h.seq, Instant::now())
         {
             let this = self.clone();
             let (command, seq) = (h.command, h.seq);
@@ -413,6 +415,9 @@ impl Zigbee {
                     ..Default::default()
                 });
                 inner.session.joined(ieee);
+            }
+            if is_new || announce {
+                inner.session.reset_transient(ieee);
             }
             // herdsman saves a new network address right away, not `lastSeen`
             let moved = inner.db.by_ieee(ieee).is_some_and(|d| d.nwk_addr != nwk);
