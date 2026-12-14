@@ -1,5 +1,5 @@
 {
-  "commit": "zigbee2mqtt-rs 0.9.0",
+  "commit": "zigbee2mqtt-rs 0.9.3",
   "config": {
     "advanced": {
       "cache_state": true,
@@ -85,7 +85,8 @@
       "base_url": "/",
       "enabled": true,
       "package": "zigbee2mqtt-windfront",
-      "port": 8080
+      "port": 8080,
+      "websocket_ping_interval": 30
     },
     "groups": {
       "1": {
@@ -168,12 +169,12 @@
   "os": {
     "cpus": "AMD Ryzen 9 5950X 16-Core Processor (x12)",
     "memory_mb": 29355,
-    "node_version": "rustc 1.96.0",
+    "node_version": "rustc 1.100.1",
     "version": "linux"
   },
   "permit_join": false,
   "restart_required": false,
-  "version": "2.14.3",
+  "version": "2.14.4",
   "zigbee_herdsman": {
     "version": "rust"
   },

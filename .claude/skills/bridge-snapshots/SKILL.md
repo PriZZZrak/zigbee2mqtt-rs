@@ -6,7 +6,7 @@ description: Check that zigbee2mqtt-rs's bridge/info, bridge/devices, bridge/gro
 # Compare the bridge snapshots with zigbee2mqtt
 
 zigbee2mqtt-rs publishes the same `bridge/info`, `bridge/devices`, `bridge/groups` and
-`bridge/definitions` as zigbee2mqtt 2.14.3, byte for byte. The frontend and users' scripts
+`bridge/definitions` as zigbee2mqtt 2.14.4, byte for byte. The frontend and users' scripts
 read them. Don't trust a reading of the TypeScript for this: run zigbee2mqtt's own extension on
 the same input and compare.
 

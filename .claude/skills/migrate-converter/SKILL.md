@@ -14,8 +14,8 @@ behaves exactly as under zigbee2mqtt. Concretely, three things must hold:
 2. The same Zigbee messages produce the same state payloads.
 3. The same `/set` payloads produce the same Zigbee frames.
 
-This skill covers that end to end. The version emulated is zigbee2mqtt 2.14.3 with
-zigbee-herdsman-converters **26.125.0**, so port from that version, not from master.
+This skill covers that end to end. The version emulated is zigbee2mqtt 2.14.4 with
+zigbee-herdsman-converters **26.139.0**, so port from that version, not from master.
 
 Read `references/rhai-api.md` before writing the script. It maps herdsman constructs to the Rhai
 API and lists what scripts can't do yet. Read `references/native-code.md` before writing any Rust:
@@ -24,7 +24,7 @@ it says where native code goes and how it must be shaped.
 ## 1. Find the definition and the ground truth
 
 ```bash
-export NODE_PATH="$(.claude/skills/migrate-converter/scripts/hc-setup.sh)"   # installs herdsman-converters 26.125.0 once (npm)
+export NODE_PATH="$(.claude/skills/migrate-converter/scripts/hc-setup.sh)"   # installs herdsman-converters 26.139.0 once (npm)
 S=.claude/skills/migrate-converter/scripts
 rp() { PYTHONPATH=$S python3 -m rhaiport "$@"; }   # the Python tools (scripts/rhaiport/README.md)
 node $S/js/hc-definition.js <MODEL>
@@ -36,7 +36,7 @@ check their command line strictly: an unknown option or a missing value prints t
 exits with code 2, so a typo never runs with defaults. The output gives:
 
 * `source_file` / `source_url`: the TypeScript source. Read the definition there (the URL is
-  pinned to 26.125.0). The compiled JS is also in `$NODE_PATH/zigbee-herdsman-converters/dist/devices/`.
+  pinned to 26.139.0). The compiled JS is also in `$NODE_PATH/zigbee-herdsman-converters/dist/devices/`.
 * `white_label_of`: the model is a white label of another definition (see the "White labels" note
   below).
 * `exposes` / `options`: exactly what zigbee2mqtt publishes. This is what the port must reproduce.

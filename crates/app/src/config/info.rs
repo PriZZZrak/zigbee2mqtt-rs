@@ -59,7 +59,10 @@ fn defaults(s: &Settings) -> Json {
             "keepalive": m.keepalive, "reject_unauthorized": m.reject_unauthorized, "version": m.version,
         },
         "serial": { "adapter": s.serial.adapter.as_deref().unwrap_or("ember"), "disable_led": false },
-        "frontend": { "enabled": s.frontend.enabled, "port": s.frontend.port, "base_url": s.frontend.base_url },
+        "frontend": {
+            "enabled": s.frontend.enabled, "port": s.frontend.port, "base_url": s.frontend.base_url,
+            "websocket_ping_interval": s.frontend.websocket_ping_interval,
+        },
         "advanced": {
             "log_level": a.log_level, "log_output": ["console"], "last_seen": a.last_seen,
             "elapsed": a.elapsed, "channel": a.channel, "cache_state": a.cache_state,

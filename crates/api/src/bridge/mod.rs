@@ -31,7 +31,7 @@ use protocol::types::Ieee;
 use zigbee::{Changed, CoreEvent, InterviewStatus};
 
 /// Emulated zigbee2mqtt version (the frontend uses it to enable features).
-pub const Z2M_VERSION: &str = "2.14.3";
+pub const Z2M_VERSION: &str = "2.14.4";
 
 /// The zigbee2mqtt `bridge/*` API on top of the controller, transport independent: everything
 /// goes through the [`Bus`].

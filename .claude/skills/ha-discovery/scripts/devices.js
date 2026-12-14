@@ -17,7 +17,7 @@ const settings = Object.assign({
     frontend: { package: "zigbee2mqtt-windfront" },
 }, JSON.parse(process.env.Z2M_SETTINGS || "{}"));
 const utils = {
-    getZigbee2MQTTVersion: async () => ({ version: "2.14.3" }),
+    getZigbee2MQTTVersion: async () => ({ version: "2.14.4" }),
     deviceNotCoordinator: () => true,
     seconds: (s) => s * 1000,
     capitalize: (s) => s[0].toUpperCase() + s.slice(1),

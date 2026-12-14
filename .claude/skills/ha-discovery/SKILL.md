@@ -5,7 +5,7 @@ description: Check that zigbee2mqtt-rs's Home Assistant MQTT discovery is identi
 
 # Compare Home Assistant discovery with zigbee2mqtt
 
-zigbee2mqtt-rs publishes the same Home Assistant discovery configs as zigbee2mqtt 2.14.3, byte
+zigbee2mqtt-rs publishes the same Home Assistant discovery configs as zigbee2mqtt 2.14.4, byte
 for byte. Existing Home Assistant installations rely on this: entity ids, unique ids and device
 identifiers must not change when switching. Do not trust a reading of the TypeScript for this.
 Run zigbee2mqtt's own extension on the same input and compare.

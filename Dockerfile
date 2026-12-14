@@ -48,8 +48,8 @@ FROM --platform=$BUILDPLATFORM alpine:3 AS assets
 RUN apk add --no-cache bash curl tar tzdata
 WORKDIR /src
 COPY scripts scripts
-ARG Z2M_VERSION=2.14.3
-ARG WINDFRONT_VERSION=2.15.1
+ARG Z2M_VERSION=2.14.4
+ARG WINDFRONT_VERSION=2.15.5
 RUN Z2M_VERSION=${Z2M_VERSION} WINDFRONT_VERSION=${WINDFRONT_VERSION} ./scripts/fetch-assets.sh
 
 # --- runtime ---------------------------------------------------------------------------------

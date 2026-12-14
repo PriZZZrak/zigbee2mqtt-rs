@@ -5,7 +5,7 @@
 #
 #   HA_JS="$(.claude/skills/ha-discovery/scripts/z2m-setup.sh)"
 set -euo pipefail
-VERSION="${Z2M_VERSION:-2.14.3}"
+VERSION="${Z2M_VERSION:-2.14.4}"
 CACHE="${Z2M_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/zigbee2mqtt-rs/z2m-$VERSION}"
 HA_JS="$CACHE/package/dist/extension/homeassistant.js"
 if [ ! -f "$HA_JS" ]; then

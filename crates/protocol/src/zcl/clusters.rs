@@ -25,7 +25,7 @@ pub struct Cluster {
 }
 
 /// zigbee-herdsman's `Zcl.Clusters` and herdsman-converters' `ACTIONS` names (generated from
-/// zigbee-herdsman / zigbee-herdsman-converters 26.125.0): the table zigbee2mqtt publishes as
+/// zigbee-herdsman 11.3.0 / zigbee-herdsman-converters 26.139.0): the table zigbee2mqtt publishes as
 /// `bridge/definitions`.
 static HERDSMAN_JSON: &str = include_str!("herdsman_clusters.json");
 

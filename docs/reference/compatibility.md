@@ -28,7 +28,7 @@ Not planned:
 ## Verified (`cargo test`)
 
 * All definitions produce the same `exposes` and `options` JSON as zigbee2mqtt (compared against
-  zigbee-herdsman-converters 26.125.0 with the migrate-converter skill's `rhaiport compare`).
+  zigbee-herdsman-converters 26.139.0 with the migrate-converter skill's `rhaiport compare`).
 * Converters: SNZB-04 contact/battery, SP-EUC01 on/off, electrical measurement with divisors, Lumi `0xFF01`/`0xF7`
   struct decoding in Rhai, Lumi setting writes with manufacturer code; Nous DZ electrical measurement with stored divisors,
   power outage memory / indicator mode, measurement polling and its option; TS0205_smoke_2 smoke/tamper/battery and
@@ -52,7 +52,7 @@ Not planned:
 * End-to-end WebSocket test against the binary: auth (4401), retained dump + cached states, `bridge/devices`
   payload, request/response with `transaction`, rename with config write-back, `/set` routing, `options`,
   `bridge/health`, `networkmap`, bind / reporting requests (see [docs/api.md](../reference/api.md#tests)).
-* The original web UI (windfront 2.15.1) is served (HTML, assets, SPA routes).
+* The original web UI (windfront 2.15.5) is served (HTML, assets, SPA routes).
 * Both adapters run against [`zigbee-sim`](https://crates.io/crates/zigbee-sim), which speaks real ASH/EZSP and
   ZNP bytes over an in-memory pipe and keeps its network across reconnects like a dongle's NV memory:
   * EmberZNet 7.4.4 (EZSP v13): resume, reset on network key mismatch, restore from backup on PAN mismatch
@@ -88,4 +88,4 @@ Not planned:
 * Interview: herdsman's quirks (Lumi end devices, Tuya `TS*` / `_TZ*`) mark a partly failed interview as successful.
 * Configure steps are best effort (failures logged, device still marked configured).
 * MQTT / WebSocket API coverage (requests, `bridge/*` topics, groups, ...): [docs/api.md](../reference/api.md).
-* `bridge/info.version` reports `2.14.3` (the emulated zigbee2mqtt API version).
+* `bridge/info.version` reports `2.14.4` (the emulated zigbee2mqtt API version).

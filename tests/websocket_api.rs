@@ -37,6 +37,12 @@ fn start(dir: &Path, port: u16, extra_config: &str) -> Server {
 }
 
 fn start_with_db(dir: &Path, port: u16, extra_config: &str, db: &str) -> Server {
+    write_data(dir, port, extra_config, db);
+    spawn(dir, &[])
+}
+
+/// The data directory of [`start_with_db`].
+fn write_data(dir: &Path, port: u16, extra_config: &str, db: &str) {
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(
         dir.join("configuration.yaml"),
@@ -52,6 +58,10 @@ fn start_with_db(dir: &Path, port: u16, extra_config: &str, db: &str) -> Server 
         r#"{"0x00124b0022222222":{"contact":true,"battery":100}}"#,
     )
     .unwrap();
+}
+
+/// Runs the binary on the data directory `dir`, with environment variables `env`.
+fn spawn(dir: &Path, env: &[(&str, &str)]) -> Server {
     let child = Command::new(env!("CARGO_BIN_EXE_zigbee2mqtt-rs"))
         .args([
             "--data",
@@ -60,6 +70,7 @@ fn start_with_db(dir: &Path, port: u16, extra_config: &str, db: &str) -> Server 
             concat!(env!("CARGO_MANIFEST_DIR"), "/crates/devices/definitions"),
             "--no-adapter",
         ])
+        .envs(env.iter().copied())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -369,6 +380,55 @@ async fn availability_like_zigbee2mqtt() {
     let got = wait_all(&mut ws, &["door/availability", "front_door/availability"]).await;
     assert_eq!(got["door/availability"], json!(""));
     assert_eq!(got["front_door/availability"], json!({"state": "online"}));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// zigbee2mqtt 2.14.4 `frontend.websocket_ping_interval`: the server pings each client, and drops
+/// one that didn't answer the previous ping.
+#[tokio::test]
+async fn websocket_clients_are_pinged_and_dropped_when_silent() {
+    let dir = std::env::temp_dir().join(format!("z2m-rs-ping-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let port = free_port();
+    write_data(&dir, port, "", DB);
+    let _server = spawn(
+        &dir,
+        &[("ZIGBEE2MQTT_CONFIG_FRONTEND_WEBSOCKET_PING_INTERVAL", "0.3")],
+    );
+    let url = format!("ws://127.0.0.1:{port}/api?token=secret");
+
+    // a client that reads answers each ping (tungstenite sends the pong) and stays connected
+    let mut ws = connect(&url).await;
+    let info = wait_for(&mut ws, "bridge/info").await;
+    assert_eq!(
+        info["config"]["frontend"]["websocket_ping_interval"],
+        json!(0.3)
+    );
+    let mut pings = 0;
+    let until = tokio::time::Instant::now() + Duration::from_millis(1500);
+    while let Ok(Some(frame)) = tokio::time::timeout_at(until, ws.next()).await {
+        match frame.unwrap() {
+            Message::Ping(_) => pings += 1,
+            Message::Close(_) => panic!("a client answering pings was closed"),
+            _ => {}
+        }
+    }
+    assert!(pings >= 3, "{pings} pings in 1.5 s");
+
+    // a client that doesn't read never answers: the second ping without a pong closes it
+    let mut silent = connect(&url).await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let closed = async {
+        loop {
+            match silent.next().await {
+                Some(Ok(Message::Close(_)) | Err(_)) | None => return,
+                Some(Ok(_)) => {}
+            }
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(2), closed)
+        .await
+        .expect("the silent client was closed");
     let _ = std::fs::remove_dir_all(dir);
 }
 

@@ -1,5 +1,5 @@
 {
- "_comment": "Generated with zigbee2mqtt 2.14.3 by the ha-discovery skill (.claude/skills/ha-discovery)",
+ "_comment": "Generated with zigbee2mqtt 2.14.4 by the ha-discovery skill (.claude/skills/ha-discovery)",
  "messages": {
   "homeassistant/binary_sensor/1221051039810110150109113116116_0x00124b0011223344/connection_state/config": {
    "default_entity_id": "binary_sensor.zigbee2mqtt_bridge_connection_state",
@@ -12,7 +12,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "device_class": "connectivity",
    "entity_category": "diagnostic",
@@ -20,7 +20,7 @@
    "object_id": "zigbee2mqtt_bridge_connection_state",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_off": "offline",
@@ -47,7 +47,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "device_class": "problem",
    "enabled_by_default": false,
@@ -56,7 +56,7 @@
    "object_id": "zigbee2mqtt_bridge_restart_required",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_off": false,
@@ -96,7 +96,7 @@
    "object_id": "0x00158d0000000102_identify",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_press": "identify",
@@ -121,14 +121,14 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "device_class": "restart",
    "name": "Restart",
    "object_id": "zigbee2mqtt_bridge_restart",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_press": "",
@@ -164,7 +164,7 @@
    "object_id": "0x00158d0000000103",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "position_template": "{% if \"position\" in value_json %}{{ value_json[\"position\"] }}{% endif %}",
@@ -200,7 +200,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Group",
     "name": "Covers",
-    "sw_version": "Zigbee2MQTT 2.14.3",
+    "sw_version": "Zigbee2MQTT 2.14.4",
     "via_device": "zigbee2mqtt_bridge_0x00124b0011223344"
    },
    "group": [
@@ -210,7 +210,7 @@
    "object_id": "covers",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "position_template": "{% if \"position\" in value_json %}{{ value_json[\"position\"] }}{% endif %}",
@@ -246,7 +246,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Group",
     "name": "Mixed",
-    "sw_version": "Zigbee2MQTT 2.14.3",
+    "sw_version": "Zigbee2MQTT 2.14.4",
     "via_device": "zigbee2mqtt_bridge_0x00124b0011223344"
    },
    "group": [
@@ -256,7 +256,7 @@
    "object_id": "mixed",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "position_template": "{% if \"position\" in value_json %}{{ value_json[\"position\"] }}{% endif %}",
@@ -315,7 +315,7 @@
    "object_id": "0x00158d0000000100",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "schema": "json",
@@ -369,7 +369,7 @@
    "object_id": "0x00158d0000000101",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "schema": "json",
@@ -403,7 +403,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Group",
     "name": "Lights",
-    "sw_version": "Zigbee2MQTT 2.14.3",
+    "sw_version": "Zigbee2MQTT 2.14.4",
     "via_device": "zigbee2mqtt_bridge_0x00124b0011223344"
    },
    "effect": true,
@@ -427,7 +427,7 @@
    "object_id": "lights",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "schema": "json",
@@ -462,7 +462,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Group",
     "name": "Mixed",
-    "sw_version": "Zigbee2MQTT 2.14.3",
+    "sw_version": "Zigbee2MQTT 2.14.4",
     "via_device": "zigbee2mqtt_bridge_0x00124b0011223344"
    },
    "effect": true,
@@ -485,7 +485,7 @@
    "object_id": "mixed",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "schema": "json",
@@ -538,7 +538,7 @@
    ],
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "unique_id": "0x00158d0000000100_effect_zigbee2mqtt"
@@ -581,7 +581,7 @@
    ],
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/0x00158d0000000100",
@@ -628,7 +628,7 @@
    ],
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "unique_id": "0x00158d0000000101_effect_zigbee2mqtt"
@@ -671,7 +671,7 @@
    ],
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/0x00158d0000000101",
@@ -698,7 +698,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "entity_category": "config",
    "name": "Log level",
@@ -711,7 +711,7 @@
    ],
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/bridge/info",
@@ -751,7 +751,7 @@
    "object_id": "0x00158d0000000100_last_seen",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/0x00158d0000000100",
@@ -790,7 +790,7 @@
    "object_id": "0x00158d0000000100_linkquality",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -832,7 +832,7 @@
    "object_id": "0x00158d0000000101_last_seen",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/0x00158d0000000101",
@@ -871,7 +871,7 @@
    "object_id": "0x00158d0000000101_linkquality",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -910,7 +910,7 @@
    "object_id": "0x00158d0000000102_current_1",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -949,7 +949,7 @@
    "object_id": "0x00158d0000000102_current_2",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -989,7 +989,7 @@
    "object_id": "0x00158d0000000102_device_temperature",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1028,7 +1028,7 @@
    "object_id": "0x00158d0000000102_energy_1",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "total_increasing",
@@ -1067,7 +1067,7 @@
    "object_id": "0x00158d0000000102_energy_2",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "total_increasing",
@@ -1109,7 +1109,7 @@
    "object_id": "0x00158d0000000102_last_seen",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/0x00158d0000000102",
@@ -1148,7 +1148,7 @@
    "object_id": "0x00158d0000000102_linkquality",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1187,7 +1187,7 @@
    "object_id": "0x00158d0000000102_power_1",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1226,7 +1226,7 @@
    "object_id": "0x00158d0000000102_power_2",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1266,7 +1266,7 @@
    "object_id": "0x00158d0000000102_voltage_1",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1306,7 +1306,7 @@
    "object_id": "0x00158d0000000102_voltage_2",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1348,7 +1348,7 @@
    "object_id": "0x00158d0000000103_last_seen",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/0x00158d0000000103",
@@ -1387,7 +1387,7 @@
    "object_id": "0x00158d0000000103_linkquality",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_class": "measurement",
@@ -1414,7 +1414,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "enabled_by_default": false,
    "entity_category": "diagnostic",
@@ -1423,7 +1423,7 @@
    "object_id": "zigbee2mqtt_bridge_coordinator_version",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/bridge/info",
@@ -1448,7 +1448,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "enabled_by_default": false,
    "entity_category": "diagnostic",
@@ -1458,7 +1458,7 @@
    "object_id": "zigbee2mqtt_bridge_network_map",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/bridge/response/networkmap",
@@ -1483,7 +1483,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "entity_category": "diagnostic",
    "icon": "mdi:zigbee",
@@ -1491,7 +1491,7 @@
    "object_id": "zigbee2mqtt_bridge_version",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "state_topic": "zigbee2mqtt/bridge/info",
@@ -1528,7 +1528,7 @@
    "object_id": "0x00158d0000000102_1",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_off": "OFF",
@@ -1567,7 +1567,7 @@
    "object_id": "0x00158d0000000102_2",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_off": "OFF",
@@ -1595,14 +1595,14 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Bridge",
     "name": "Zigbee2MQTT Bridge",
-    "sw_version": "2.14.3"
+    "sw_version": "2.14.4"
    },
    "icon": "mdi:human-greeting-proximity",
    "name": "Permit join",
    "object_id": "zigbee2mqtt_bridge_permit_join",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_off": "{\"time\": 0}",
@@ -1635,7 +1635,7 @@
     "manufacturer": "Zigbee2MQTT",
     "model": "Group",
     "name": "Switches",
-    "sw_version": "Zigbee2MQTT 2.14.3",
+    "sw_version": "Zigbee2MQTT 2.14.4",
     "via_device": "zigbee2mqtt_bridge_0x00124b0011223344"
    },
    "group": [
@@ -1646,7 +1646,7 @@
    "object_id": "switches",
    "origin": {
     "name": "Zigbee2MQTT",
-    "sw": "2.14.3",
+    "sw": "2.14.4",
     "url": "https://www.zigbee2mqtt.io"
    },
    "payload_off": "OFF",

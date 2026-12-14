@@ -129,6 +129,10 @@ pub struct FrontendSettings {
     /// Not in zigbee2mqtt: directory with the built frontend (e.g. zigbee2mqtt-windfront `dist`).
     #[restart]
     pub package_dir: Option<PathBuf>,
+    /// Seconds between WebSocket pings to the frontend's clients; a client that hasn't
+    /// answered the previous ping is dropped. `0` disables them.
+    #[restart]
+    pub websocket_ping_interval: f64,
 }
 
 impl Default for FrontendSettings {
@@ -141,6 +145,7 @@ impl Default for FrontendSettings {
             base_url: "/".into(),
             url: None,
             package_dir: None,
+            websocket_ping_interval: 30.0,
         }
     }
 }

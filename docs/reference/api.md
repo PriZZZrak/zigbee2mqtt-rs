@@ -6,7 +6,7 @@ description: "Which topics and bridge requests of zigbee2mqtt's MQTT and WebSock
 
 What zigbee2mqtt-rs implements of zigbee2mqtt's MQTT / WebSocket API (topics below `base_topic`, the
 WebSocket at `<frontend.base_url>/api` uses the same topics). "UI" marks the topics the bundled web UI
-(windfront 2.15.1) uses.
+(windfront 2.15.5) uses.
 
 Status: ✅ implemented · 🟡 partial (see notes) · ❌ not implemented · ➖ not planned
 

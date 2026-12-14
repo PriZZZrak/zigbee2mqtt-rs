@@ -7,8 +7,8 @@
 #   assets/settings.schema.json   -> published as `config_schema` in bridge/info (Settings page)
 set -euo pipefail
 
-Z2M_VERSION="${Z2M_VERSION:-2.14.3}"
-WINDFRONT_VERSION="${WINDFRONT_VERSION:-2.15.1}"
+Z2M_VERSION="${Z2M_VERSION:-2.14.4}"
+WINDFRONT_VERSION="${WINDFRONT_VERSION:-2.15.5}"
 REGISTRY="https://registry.npmjs.org"
 
 cd "$(dirname "$0")/.."

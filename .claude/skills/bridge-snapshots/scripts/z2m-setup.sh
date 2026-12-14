@@ -7,7 +7,7 @@
 #   { read -r Z2M; read -r NODE_PATH; } < <(.claude/skills/bridge-snapshots/scripts/z2m-setup.sh)
 #   export NODE_PATH
 set -euo pipefail
-VERSION="${Z2M_VERSION:-2.14.3}"
+VERSION="${Z2M_VERSION:-2.14.4}"
 CACHE="${Z2M_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/zigbee2mqtt-rs/z2m-$VERSION}"
 PACKAGE="$CACHE/package"
 DEPS="$CACHE/bridge-deps"

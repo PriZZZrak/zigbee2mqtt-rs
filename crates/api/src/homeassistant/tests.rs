@@ -90,7 +90,7 @@ impl Setup {
     fn spawn(&self) {
         let options = self.app.read(|v| Options {
             timings: TIMINGS,
-            ..Options::from_settings(v.config.settings(), "2.14.3")
+            ..Options::from_settings(v.config.settings(), "2.14.4")
         });
         let ha = HomeAssistant::new(self.bus.clone(), options, &network()).expect("enabled");
         spawn_extension(&self.app, ha);
@@ -191,7 +191,7 @@ async fn devices_and_bridge_are_discovered_after_the_wait() {
     );
     assert_eq!(
         switch["origin"],
-        json!({"name": "Zigbee2MQTT", "sw": "2.14.3", "url": "https://www.zigbee2mqtt.io"})
+        json!({"name": "Zigbee2MQTT", "sw": "2.14.4", "url": "https://www.zigbee2mqtt.io"})
     );
     for (component, object_id) in [
         ("sensor", "power"),
@@ -559,7 +559,7 @@ async fn groups_with_members_are_discovered() {
     assert_eq!(
         switch["device"],
         json!({"identifiers": [format!("zigbee2mqtt_{GROUP1}")], "name": "Plugs",
-            "sw_version": "Zigbee2MQTT 2.14.3", "model": "Group", "manufacturer": "Zigbee2MQTT",
+            "sw_version": "Zigbee2MQTT 2.14.4", "model": "Group", "manufacturer": "Zigbee2MQTT",
             "via_device": format!("zigbee2mqtt_bridge_{COORDINATOR}")})
     );
     assert_eq!(
@@ -770,7 +770,7 @@ async fn dump_discovery_for_comparison() {
     let _ = std::fs::remove_dir_all(&s.dir);
 }
 
-/// What zigbee2mqtt 2.14.3 publishes for the groups of [`groups_match_zigbee2mqtt`], generated
+/// What zigbee2mqtt 2.14.4 publishes for the groups of [`groups_match_zigbee2mqtt`], generated
 /// by running zigbee2mqtt's extension on the test's input (`ha-discovery` skill in
 /// `.claude/skills/`, which also describes how to regenerate it).
 const GROUPS_FIXTURE: &str = include_str!("fixtures/groups_zigbee2mqtt.json");

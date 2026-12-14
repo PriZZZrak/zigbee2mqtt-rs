@@ -70,7 +70,7 @@ mod tests {
         T::requires_restart(&path.split('.').collect::<Vec<_>>())
     }
 
-    /// Every setting zigbee2mqtt 2.14.3's `util/settings.schema.json` flags `requiresRestart`
+    /// Every setting zigbee2mqtt 2.14.4's `util/settings.schema.json` flags `requiresRestart`
     /// (an object's flag covers its settings).
     const Z2M_RESTART: &[&str] = &[
         "homeassistant.enabled",
@@ -113,6 +113,7 @@ mod tests {
         "frontend.ssl_key",
         "frontend.base_url",
         "frontend.disable_ui_serving",
+        "frontend.websocket_ping_interval",
         "advanced.log_rotation",
         "advanced.log_console_json",
         "advanced.log_symlink_current",

@@ -1,6 +1,7 @@
 //! The frontend: static files and the WebSocket API at `<base_url>/api`.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use axum::Router;
@@ -24,6 +25,8 @@ struct WsState {
     bridge: Arc<Bridge>,
     inbound: mpsc::Sender<Inbound>,
     auth_token: Option<String>,
+    /// Between pings to a client (`frontend.websocket_ping_interval`); `None` for no pings
+    ping_interval: Option<Duration>,
     /// Cancelled at shutdown; also tracks the sessions
     stop: Tasks,
 }
@@ -42,6 +45,7 @@ pub async fn serve_frontend(
         bridge,
         inbound,
         auth_token: settings.auth_token.clone(),
+        ping_interval: ping_interval(settings.websocket_ping_interval),
         stop: stop.clone(),
     };
     let base = settings.base_url.trim_end_matches('/').to_string();
@@ -114,8 +118,26 @@ async fn ws_session(socket: WebSocket, state: WsState) {
             return;
         }
     }
+    let mut pings = state.ping_interval.map(|every| {
+        let mut pings = tokio::time::interval_at(tokio::time::Instant::now() + every, every);
+        pings.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        pings
+    });
+    // answered the last ping (zigbee2mqtt `aliveClients`)
+    let mut alive = true;
     loop {
         tokio::select! {
+            () = next_ping(pings.as_mut()) => {
+                // zigbee2mqtt `pingWebSocketClients`: no pong since the last ping ends the session
+                if !alive {
+                    tracing::debug!("WebSocket client didn't answer a ping, closing it");
+                    break;
+                }
+                alive = false;
+                if sink.send(Message::Ping(Default::default())).await.is_err() {
+                    break;
+                }
+            }
             () = state.stop.cancelled() => {
                 let offline = json!({"topic": "bridge/state", "payload": {"state": "offline"}});
                 let _ = sink.send(Message::Text(stable_stringify(&offline).into())).await;
@@ -151,10 +173,29 @@ async fn ws_session(socket: WebSocket, state: WsState) {
                     }
                     _ => tracing::error!("Received invalid message from WebSocket: {text}"),
                 },
+                Some(Ok(Message::Pong(_))) => alive = true,
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
                 Some(Ok(_)) => {}
             },
         }
+    }
+}
+
+/// `frontend.websocket_ping_interval` (seconds) as the time between pings; `0` (or less)
+/// disables them, as in zigbee2mqtt.
+fn ping_interval(seconds: f64) -> Option<Duration> {
+    (seconds > 0.0)
+        .then(|| Duration::try_from_secs_f64(seconds).ok())
+        .flatten()
+}
+
+/// The next ping of a session, never when it has no pings.
+async fn next_ping(pings: Option<&mut tokio::time::Interval>) {
+    match pings {
+        Some(pings) => {
+            pings.tick().await;
+        }
+        None => std::future::pending().await,
     }
 }
 
@@ -170,4 +211,17 @@ fn initial_frames(state: &WsState) -> Vec<String> {
             .map(|(topic, payload)| stable_stringify(&json!({"topic": topic, "payload": payload}))),
     );
     frames
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_ping_interval_of_zero_or_less_disables_pings() {
+        assert_eq!(ping_interval(30.0), Some(Duration::from_secs(30)));
+        assert_eq!(ping_interval(0.5), Some(Duration::from_millis(500)));
+        assert_eq!(ping_interval(0.0), None);
+        assert_eq!(ping_interval(-1.0), None);
+    }
 }
