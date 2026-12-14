@@ -2,8 +2,6 @@
 
 const MANUFACTURER_CODE = 4466;
 
-fn is_number(v) { type_of(v) == "i64" || type_of(v) == "f64" }
-
 // fzLocal.plugwise_thermostat: fz.thermostat, plus the valve's own attributes
 fn fz_thermostat() {
     #{ cluster: "hvacThermostat", types: ["attributeReport", "readResponse"],

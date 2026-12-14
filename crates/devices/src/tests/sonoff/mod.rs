@@ -6,6 +6,7 @@ mod power;
 mod remote_source;
 mod sensors;
 mod siren;
+mod soil;
 mod switch;
 mod thermostat;
 mod valves;

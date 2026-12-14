@@ -32,6 +32,7 @@ mod imports;
 mod legacy;
 mod legacy_converters;
 mod legrand;
+mod librasoft;
 mod lidl;
 mod light_reads;
 mod lights;

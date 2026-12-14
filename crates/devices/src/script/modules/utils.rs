@@ -119,6 +119,8 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("to_number", |value: Dynamic| -> RhaiResult<f64> {
         number(&value, None, utils::to_number)
     });
+    // JavaScript's `typeof v === "number"`: an integer or a float (NaN included)
+    engine.register_fn("is_number", |v: Dynamic| v.is_int() || v.is_float());
     // utils.isDummyDevice(device): the device of an exposes function is herdsman's dummy device
     engine.register_fn("is_dummy_device", |device: Map| {
         device.contains_key("is_dummy_device")

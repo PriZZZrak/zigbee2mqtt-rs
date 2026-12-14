@@ -193,11 +193,17 @@ impl SetRequest {
 
     /// The request's [`SetMeta`] with `meta`.
     pub(crate) fn set_meta<'a>(&'a self, meta: Meta<'a>) -> SetMeta<'a> {
+        self.set_meta_with(meta, &self.message)
+    }
+
+    /// The request's [`SetMeta`] with `meta` and another `message` (herdsman's
+    /// `convertSet(entity, key, value, {...meta, message})`).
+    pub(crate) fn set_meta_with<'a>(&'a self, meta: Meta<'a>, message: &'a Payload) -> SetMeta<'a> {
         let target = match &self.target {
             OwnedTarget::Endpoint(ep) => ConvertTarget::Endpoint(*ep),
             OwnedTarget::Group(group) => ConvertTarget::Group(group),
         };
-        meta.for_set(&self.message)
+        meta.for_set(message)
             .with_endpoint(self.endpoint_name.as_deref())
             .with_target(target)
     }

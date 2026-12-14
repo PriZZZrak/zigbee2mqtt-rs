@@ -658,11 +658,14 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
 * `utils.assertString(value, property)` / `utils.assertNumber(value, property)` →
   `assert_string(value, property)` / `assert_number(value, property)` (herdsman's error).
   `utils.assertObject(value, property)` → `assert_object(value, property)`.
+* `typeof v === "number"` (also `utils.isNumber(v)`) → `is_number(v)` (an integer or a float).
 * A local converter that wraps a native one (`fz.humidity.convert(model, msg, publish, options,
   meta)`, `legacy.toZigbee.tuya_cover_control.convertSet(entity, key, value, meta)`) calls it as a
   method: `fz::humidity().convert(msg, meta)` (a payload or `()`),
   `tz::x().convert_set(key, value, meta)` (`#{ actions, state }`, return it or add to it) and
-  `tz::x().convert_get(key, meta)` (actions). A native extend of one converter and its
+  `tz::x().convert_get(key, meta)` (actions). A changed `meta.message` reaches the native `convert_set` (herdsman's
+  `convertSet(entity, key, value, {...meta, message})`: `let m = meta; m.message.on_time = 5;`,
+  `crates/devices/definitions/librasoft/visspoint_io4.rhai`). A native extend of one converter and its
   responders (`fz::occupancy_with_timeout()`) is called the same way, and a script responder gets
   its timers with `fz::occupancy_with_timeout().respond(msg, meta)` (actions). herdsman's
   `{...msg, type: "attributeReport", data: {occupancy: 1}}` is

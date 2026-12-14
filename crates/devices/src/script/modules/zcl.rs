@@ -298,6 +298,10 @@ pub(in crate::script) fn zcl_module() -> Module {
     );
     FuncRegistration::new("optional")
         .set_into_module(&mut m, |a: Action| Action::Optional(Box::new(a)));
+    // `throw new Error(message)` after the actions before it ran (a converter that publishes or
+    // sends first, then fails)
+    FuncRegistration::new("fail")
+        .set_into_module(&mut m, |message: &str| Action::Fail(message.to_string()));
     // `await utils.sleep(ms)`: the next action waits
     FuncRegistration::new("wait").set_into_module(&mut m, |ms: i64| Action::Wait {
         ms: u64::try_from(ms).unwrap_or(0),

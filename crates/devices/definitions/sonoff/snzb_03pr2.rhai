@@ -32,7 +32,7 @@ device(#{
             convert: |msg, meta| {
                 for key in ["pirOToUDelay", "16", "15360"] {
                     let v = msg.data[key];
-                    if type_of(v) == "i64" || type_of(v) == "f64" {
+                    if is_number(v) {
                         return #{ pir_occupied_to_unoccupied_delay: v };
                     }
                 }

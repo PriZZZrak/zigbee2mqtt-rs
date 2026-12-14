@@ -110,8 +110,6 @@ fn is_integer(v) {
     t == "i64" || (t == "f64" && v.is_finite() && v == v.floor())
 }
 
-fn is_number(v) { let t = type_of(v); t == "i64" || t == "f64" }
-
 // the received bytes in hex: `last_received_command` (IR, RS485 / RS232)
 fn fz_tunnel_hex(key) {
     #{ cluster: "seTunneling", types: ["commandTransferData"],

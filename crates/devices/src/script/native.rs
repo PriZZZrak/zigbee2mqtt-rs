@@ -114,10 +114,13 @@ impl Context {
     }
 
     fn set_meta<'a>(&'a self, store: &'a DeviceStore, caller: &str) -> RhaiResult<SetMeta<'a>> {
-        let Some(set) = &self.set else {
-            return Err(format!("{caller}: only inside a toZigbee converter").into());
-        };
-        Ok(set.set_meta(self.meta(store)))
+        Ok(self.request(caller)?.set_meta(self.meta(store)))
+    }
+
+    fn request(&self, caller: &str) -> RhaiResult<&SetRequest> {
+        self.set
+            .as_ref()
+            .ok_or_else(|| format!("{caller}: only inside a toZigbee converter").into())
     }
 }
 
@@ -210,17 +213,29 @@ fn respond(store: &DeviceStore, extend: &Extend, msg: &Map) -> RhaiResult<Array>
     Ok(actions)
 }
 
-fn convert_set(store: &DeviceStore, tz: &ToZigbee, key: &str, value: &Dynamic) -> RhaiResult<Map> {
+/// `tz::x().convert_set(key, value, meta)`: the native converter gets the caller's request, with
+/// `meta.message` as the script passes it (herdsman's `{...meta, message}`).
+fn convert_set(
+    store: &DeviceStore,
+    tz: &ToZigbee,
+    key: &str,
+    value: &Dynamic,
+    meta: &Map,
+) -> RhaiResult<Map> {
     let f = tz
         .native_set()
         .ok_or("convert_set: only native converters can be called")?;
     let context = current("convert_set")?;
-    let result = f(
-        key,
-        &to_json(value),
-        &context.set_meta(store, "convert_set")?,
-    )
-    .map_err(|e| e.to_string())?;
+    let message = match meta.get("message").map(to_json) {
+        Some(Json::Object(m)) => Some(m),
+        _ => None,
+    };
+    let request = context.request("convert_set")?;
+    let set = match &message {
+        Some(m) => request.set_meta_with(context.meta(store), m),
+        None => request.set_meta(context.meta(store)),
+    };
+    let result = f(key, &to_json(value), &set).map_err(|e| e.to_string())?;
     let actions: Array = result.actions.into_iter().map(Dynamic::from).collect();
     Ok(Map::from_iter([
         ("actions".into(), actions.into()),
@@ -253,7 +268,8 @@ fn cluster_attribute_value(cluster: &str, attribute: &str) -> RhaiResult<Dynamic
 
 /// Registers `convert`, `convert_set`, `convert_get` and `cluster_attribute_value`. Volatile: what they return depends on
 /// the converter's context, not only their arguments. The `meta` argument mirrors herdsman's
-/// call; the native converter gets the caller's own meta.
+/// call; the native converter gets the caller's own meta (`convert_set`: with the `message` of
+/// the `meta` argument).
 pub(super) fn register(engine: &mut Engine, store: &Arc<DeviceStore>) {
     let s = store.clone();
     FuncRegistration::new("convert")
@@ -278,8 +294,8 @@ pub(super) fn register(engine: &mut Engine, store: &Arc<DeviceStore>) {
         .with_volatility(true)
         .register_into_engine(
             engine,
-            move |tz: &mut ToZigbee, key: &str, value: Dynamic, _meta: Map| {
-                convert_set(&s, tz, key, &value)
+            move |tz: &mut ToZigbee, key: &str, value: Dynamic, meta: Map| {
+                convert_set(&s, tz, key, &value, &meta)
             },
         );
     let s = store.clone();

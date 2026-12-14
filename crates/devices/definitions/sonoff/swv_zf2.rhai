@@ -35,7 +35,7 @@ device(#{
                 if msg.endpoint != 1 || !("measuredValue" in msg.data) { return (); }
                 // Null reports interleave with measured values; do not turn unknown flow into zero.
                 let v = msg.data.measuredValue;
-                let ok = (type_of(v) == "i64" || type_of(v) == "f64") && v >= 0 && v < 0xffff;
+                let ok = is_number(v) && v >= 0 && v < 0xffff;
                 #{ flow: if ok { v / 10.0 } else { () } }
             },
         }] }),

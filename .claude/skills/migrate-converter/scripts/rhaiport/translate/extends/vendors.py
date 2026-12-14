@@ -47,6 +47,14 @@ VENDOR_EXTENDS = {
     "sunricher.motorControl": "sunricher::motor_control()",
     "lumi.lumiZigbeeOTA": "lumi::zigbee_ota()",
     "lumi.lumiIndicatorLight": "lumi::indicator_light()",
+    # sonoff.ts SS-Z2N: a new measurement on request
+    "sonoff.sonoffExtend.ssZ2nRefreshMeasurements": (
+        'extend(#{ exposes: [e::enum_("refresh_measurements", access::SET, ["refresh"]).with_description('
+        '"Click Refresh to take new soil temperature and moisture measurements. The device will report the latest '
+        'readings once the measurements are complete.")], to_zigbee: [#{ key: ["refresh_measurements"], '
+        'convert_set: |key, value, meta| #{ actions: [zcl::command("customClusterEwelink", "refreshMeasurements", #{})], '
+        "state: #{ refresh_measurements: value } } }] })"
+    ),
     "ikea.ikeaBattery": "ikea::battery()",
     "ikea.ikeaConfigureGenPollCtrl": "ikea::configure_gen_poll_ctrl()",
     "ikea.ikeaConfigureRemote": "ikea::configure_remote()",

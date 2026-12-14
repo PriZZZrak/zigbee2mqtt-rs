@@ -275,7 +275,7 @@ fn fz_knob() {
     #{ cluster: global::ADURO_SMART_CLUSTER, types: ["attributeReport", "readResponse"],
        convert: |msg, meta| {
            let rotation = msg.data.terncyRotation;
-           if type_of(rotation) == "i64" || type_of(rotation) == "f64" {
+           if is_number(rotation) {
                let direction = if rotation > 0 { "clockwise" } else { "counterclockwise" };
                return #{ action: "rotate", action_direction: direction, action_number: abs(rotation) / 12.0 };
            }
