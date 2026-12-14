@@ -27,6 +27,7 @@ rustls = { version = "0.23.48", default-features = false, features = ["ring", "s
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value"] }
 serde_yaml = "0.9.34"
+md-5 = "0.11"
 sha2 = "0.11.2"
 thiserror = "2.0.21"
 tokio = "1.54.1"

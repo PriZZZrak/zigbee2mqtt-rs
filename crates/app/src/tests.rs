@@ -83,9 +83,14 @@ async fn changed_poll_interval_restarts_the_poll() {
             .unwrap()
             .clone()
     };
-    c.set_device_options(ieee, &options(json!(-1))).unwrap();
+    c.set_device_options(ieee, &options(json!(-1)))
+        .await
+        .unwrap();
     assert_eq!(polls(), 0, "-1 disables the poll");
-    let change = c.set_device_options(ieee, &options(json!(10))).unwrap();
+    let change = c
+        .set_device_options(ieee, &options(json!(10)))
+        .await
+        .unwrap();
     assert_eq!(polls(), 1);
     assert!(!change.restart, "measurement_poll_interval is live");
 }

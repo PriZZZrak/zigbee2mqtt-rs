@@ -6,7 +6,7 @@ use serde_json::{Map, Value as Json};
 use super::App;
 use crate::AppEvent;
 use protocol::types::Ieee;
-use zigbee::{Changed, CoreResult};
+use zigbee::{Changed, CoreError, CoreResult};
 
 /// How [`App::remove_device`] removes a device.
 #[derive(Debug, Clone, Copy, Default)]
@@ -91,12 +91,33 @@ impl App {
     }
 
     /// Changes device options in configuration.yaml (zigbee2mqtt `device/options`) and restarts
-    /// the device's polls with them (herdsman-converters' `deviceOptionsChanged`).
-    pub fn set_device_options(
+    /// the device's polls with them (herdsman-converters' `deviceOptionsChanged`). An `icon`
+    /// given as a base64 image is saved in `device_icons/` and the option is its path.
+    pub async fn set_device_options(
         &self,
         ieee: Ieee,
         options: &Map<String, Json>,
     ) -> CoreResult<EntityOptions> {
+        let icon = options.get("icon").and_then(Json::as_str);
+        let saved = match icon.and_then(crate::device_icon::match_base64) {
+            Some(icon) => {
+                let data_dir = self.zigbee.data_dir();
+                let setting = crate::device_icon::save(data_dir, &icon)
+                    .await
+                    .map_err(|e| CoreError::Other(e.into()))?;
+                tracing::debug!("Saved base64 image as file to '{setting}'");
+                Some(setting)
+            }
+            None => None,
+        };
+        let options = &match saved {
+            Some(setting) => {
+                let mut options = options.clone();
+                options.insert("icon".into(), Json::String(setting));
+                std::borrow::Cow::Owned(options)
+            }
+            None => std::borrow::Cow::Borrowed(options),
+        };
         let change = {
             let mut inner = self.lock();
             let from = Json::Object(inner.config.device(ieee).options.clone());

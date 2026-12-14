@@ -157,7 +157,7 @@ impl Request for Options {
 
     async fn handle(self, b: &Bridge) -> Result<EntityOptionsResponse> {
         let ieee = b.device_by_name(&self.id)?;
-        let change = b.app.set_device_options(ieee, &self.options)?;
+        let change = b.app.set_device_options(ieee, &self.options).await?;
         Ok(b.entity_options_response("device", &self.id, change))
     }
 }

@@ -326,10 +326,13 @@ impl Built {
         }
         if frontend.enabled {
             let (bus, bridge, tx) = (bus.clone(), bridge.clone(), inbound_tx);
+            let data_dir = app.zigbee().data_dir().to_path_buf();
             let stop = tasks.frontend.clone();
             // not cancelled: it ends after telling the clients that the bridge is offline
             (tasks.frontend).spawn_to_end(async move {
-                if let Err(e) = websocket::serve_frontend(frontend, bus, bridge, tx, stop).await {
+                if let Err(e) =
+                    websocket::serve_frontend(frontend, &data_dir, bus, bridge, tx, stop).await
+                {
                     tracing::error!("Frontend stopped: {e:#}");
                 }
             });

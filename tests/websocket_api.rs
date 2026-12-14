@@ -435,6 +435,19 @@ async fn websocket_clients_are_pinged_and_dropped_when_silent() {
 /// A light no definition knows (its color capabilities and temperature range cached).
 const UNKNOWN_LIGHT: &str = r#"{"id":4,"type":"Router","ieeeAddr":"0x00124b0033333333","nwkAddr":13107,"manufId":4660,"manufName":"Acme","powerSource":"Mains (single phase)","modelId":"ACME-LIGHT","epList":[1],"endpoints":{"1":{"profId":260,"epId":1,"devId":258,"inClusterList":[0,3,6,8,768],"outClusterList":[],"clusters":{"lightingColorCtrl":{"attributes":{"colorCapabilities":16,"colorTempPhysicalMin":153,"colorTempPhysicalMax":454}}},"binds":[],"configuredReportings":[],"meta":{}}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{"configured":1},"lastSeen":1700000000000}"#;
 
+/// The whole answer of the frontend's HTTP server to `GET path`.
+async fn http_get(port: u16, path: &str) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
+        .await
+        .unwrap();
+    let head = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    stream.write_all(head.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).await.unwrap();
+    answer
+}
+
 async fn request(ws: &mut Ws, name: &str, payload: Json) -> Json {
     request_and(ws, name, payload, &[]).await.0
 }
@@ -731,6 +744,22 @@ async fn options_health_networkmap_and_bindings() {
     assert_eq!(
         log.unwrap(),
         "z2m: New config for device plug requires restart to take effect"
+    );
+    // an icon sent as a base64 image is saved as a file, served by the frontend
+    let r = request(
+        &mut ws,
+        "device/options",
+        json!({"id": "plug", "options": {"icon": "data:image/png;base64,aGVsbG8="}}),
+    )
+    .await;
+    // md5 of "aGVsbG8=", as zigbee2mqtt names the file
+    let icon = "device_icons/0733351879b2fa9bd05c7ca3061529c0.png";
+    assert_eq!(r["data"]["to"]["icon"], icon, "{r}");
+    assert_eq!(std::fs::read(dir.join(icon)).unwrap(), b"hello");
+    let served = http_get(port, &format!("/{icon}")).await;
+    assert!(
+        served.starts_with("HTTP/1.1 200") && served.ends_with("\r\n\r\nhello"),
+        "{served}"
     );
     let plug = got["bridge/devices"]
         .as_array()

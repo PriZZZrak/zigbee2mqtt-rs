@@ -39,6 +39,7 @@
 pub mod availability;
 mod backup;
 pub mod config;
+mod device_icon;
 pub mod events;
 mod extension;
 mod groups;

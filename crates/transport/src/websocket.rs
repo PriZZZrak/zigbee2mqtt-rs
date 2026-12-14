@@ -32,9 +32,11 @@ struct WsState {
 }
 
 /// Serves the frontend until `stop` is cancelled; then every client gets `bridge/state`
-/// offline and is closed (zigbee2mqtt frontend `stop`).
+/// offline and is closed (zigbee2mqtt frontend `stop`). `device_icons/` is served from the
+/// data directory's (icons saved by `device/options`).
 pub async fn serve_frontend(
     settings: FrontendSettings,
+    data_dir: &std::path::Path,
     bus: Arc<Bus>,
     bridge: Arc<Bridge>,
     inbound: mpsc::Sender<Inbound>,
@@ -52,7 +54,8 @@ pub async fn serve_frontend(
     let api = Router::new()
         .route("/api", get(ws_handler))
         .with_state(state);
-    let mut app = Router::new();
+    let icons = tower_http::services::ServeDir::new(data_dir.join("device_icons"));
+    let mut app = Router::new().nest_service("/device_icons", icons);
     if let Some(dir) = &settings.package_dir {
         let index = dir.join("index.html");
         let files = tower_http::services::ServeDir::new(dir)
