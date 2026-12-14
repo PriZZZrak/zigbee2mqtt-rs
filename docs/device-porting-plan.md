@@ -1,11 +1,24 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.125.0). **4,231 of 4,619** definitions are
-ported (91.6 %); **388** are left, in 124 of herdsman's vendor files (2026-12-12; the batches below
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,342 of 4,739** definitions are
+ported (91.6 %); **397** are left, in 125 of herdsman's vendor files (2026-12-14; the batches below
 were sized when 788 were left). This plan sorts them into batches by what each needs, with an
 approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
 what to port in which order and what has to be built first.
+
+New in 26.139.0 and not ported yet (the batches below don't include them yet):
+
+| Device | Needs |
+| --- | --- |
+| Salus SQ610NH (and the older SQ610RFNH, KL08RF) | iT600 protocol: genBasic read answers from custom cluster defaults, server-to-client commands from scripts, an `onEvent` payload built when the event fires (the time), a store shared by devices (the wiring centre's address) |
+| Sygonix SY-6872860 | a converters' store for scripts (the favorite position the motor reported, cleared on announce) |
+| Aqara FP400 | `fp400*` extends of `lib/lumi.ts` (zones, areas, room settings, reporting per zone in `device.meta`) |
+| Intelbras IFR 7001 | the lock's encrypted session (key exchange, credential enrollment state machine) |
+| Control4 C4-SR260 | `customReadResponse` and the Control4 interview quirk |
+| EDF Lab ZIGBEE_ERL | its electricity meter clusters (`edflab.ts`) |
+| Sensor Unit T1 Z, Sensor Unit TP1 Z | `overrideHaDiscoveryPayload` |
+| Tuya T000R_ZG | the definition's `meta.timeout` (30 s response timeout; also 07703L, HT-10, SA12IZL, R7049) |
 
 Contents:
 

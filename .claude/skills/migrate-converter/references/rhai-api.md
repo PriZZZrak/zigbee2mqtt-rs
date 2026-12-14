@@ -203,7 +203,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `m.binary({name, cluster, attribute, valueOn: ["ON", 1], valueOff: ["OFF", 0], description, access, entityCategory, label, reporting, zigbeeCommandOptions: {manufacturerCode}})` | `binary(#{ name, cluster, attribute, value_on: ["ON", 1], value_off: ["OFF", 0], description, access: "ALL", entity_category: "config", label, reporting: #{min, max, change}, manufacturer_code: 0x1286 })`. `endpointName(s)` → `endpoint_name` (one or an array): an expose per endpoint (`<name>_<endpoint>`), reports only from those endpoints. The same `endpoint_names` exists for `numeric` / `enum_lookup` |
 | `cluster: 0xfc11, attribute: {ID: 0x2000, type: 0x20}` (an attribute by ID) | `cluster: 0xfc11, attribute: #{ id: 0x2000, type: 0x20 }` (`type` as number or name, used for writes); reports carry the ID as key (`"8192"`) |
 | `fzConvert: (model, msg, ...) => {...}` of `m.numeric` & co | herdsman's `fzConvert` replaces the extend's converter: `without_from_zigbee(numeric(...))` keeps exposes / toZigbee / configure, then a local `extend(#{ from_zigbee: [#{ cluster, types: ["attributeReport", "readResponse"], convert: |msg, meta| .. }] })` after it (rhaiport writes this from the hand translations in `scripts/rhaiport/translations/`); `fzConvert: () => {}` → `without_from_zigbee(numeric(...))`; `without_to_zigbee(ext)` drops an extend's toZigbee (`fromZigbee: [tuya.fz.datapoints]` without `tuya.tz.datapoints`) |
-| `m.numeric({name, cluster, attribute, unit, valueMin, valueMax, valueStep, scale, precision, ...})` | `numeric(#{ name, cluster, attribute, description, unit, value_min, value_max, value_step, scale, precision, access, entity_category, reporting, manufacturer_code })` (a `scale` function of a read-only numeric is a closure `scale: |v, meta| ..`, herdsman's `scale(value, "from")`; of a writable one a map of two closures, `scale: #{ from: |v, meta| .., to: |v, meta| .. }`, herdsman's `"from"` and `"to"` directions, `to` returning a number) |
+| `m.numeric({name, cluster, attribute, unit, valueMin, valueMax, valueStep, scale, precision, ...})` | `numeric(#{ name, cluster, attribute, description, unit, value_min, value_max, value_step, scale, precision, access, entity_category, reporting, manufacturer_code })` (a `scale` function of a read-only numeric is a closure `scale: |v, meta| ..`, herdsman's `scale(value, "from")`; of a writable one a map of two closures, `scale: #{ from: |v, meta| .., to: |v, meta| .. }`, herdsman's `"from"` and `"to"` directions, `to` returning a number). `tzConvertSet: (entity, key, value, meta) => ..` → `tz_convert_set: |key, value, meta| ..` returning `#{ actions, state }` (actions or `()`), `tzConvertGet` → `tz_convert_get: |key, meta| [actions]`; they replace the extend's own (also on `binary` / `enum_lookup`). A `description` list with `endpoint_names` is one description per endpoint |
 | `m.enumLookup({name, cluster, attribute, lookup: {celsius: 0, fahrenheit: 1}, ...})` | `enum_lookup(#{ name, cluster, attribute, description, lookup: [["celsius", 0], ["fahrenheit", 1]], ... })`. Use the array form to keep herdsman's order (a map is sorted by name) |
 | `m.deviceAddCustomCluster("name", {ID: 0xfc11, attributes: {x: {ID: 0x0007, type: Zcl.DataType.UINT16, manufacturerCode}}})` | `custom_cluster("name", 0xfc11, #{ x: #{ id: 0x0007, type: "uint16", manufacturer_code: 0x1286 } })`; the cluster's own `manufacturerCode` goes in a 4th argument, `#{ manufacturer_code: 0x115f }`: reads, writes, reportings and commands to the cluster without a code of their own get it (also attribute IDs the cluster doesn't name). Commands go in the same options: `commands: #{ press: #{ id: 0x01, parameters: [#{ name: "button", type: "uint8" }], response: 0x02 } }`, `commands_response: #{ ack: #{ id: 0x02, parameters: [..] } }` (herdsman's shape, `ID` written `id`, type names or numbers; `buffer`, `list_uint8` and `list_miboxer_zones` too). A cluster named like one of herdsman's (`genOnOff`) adds to it, as in herdsman |
 | `m.onOff({endpointNames: ["l1", "l2"]})` | `on_off(#{ endpoint_names: ["l1", "l2"] })` (switch per endpoint, `tz.on_off` limited to them; configure covers every endpoint with genOnOff) |
@@ -215,7 +215,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `m.electricityMeter({producedEnergy, acFrequency, configureReporting, endpointNames, power: {change}})` | `electricity_meter(#{ produced_energy: false, ac_frequency: false, configure_reporting: true, endpoint_names: [...], power: #{ change: 6 } })` (cluster `both`, AC, single phase; reporting change scaled by the device's divisor / multiplier unless forced with `#{ change }` for `power`, `voltage`, `current`, `energy`, `ac_frequency`, `produced_energy`; an object for `ac_frequency` / `produced_energy` enables it; configure covers every endpoint with the cluster). A fixed scale `current: #{ divisor: 1000, multiplier: 1 }` is saved instead of read; `fzElectricalMeasurement` → `fz_electrical_measurement: <extend>` |
 | `m.deviceEndpoints({endpoints, multiEndpointSkip})` | `device_endpoints(#{ endpoints: [["l1", 1]], multi_endpoint_skip: [...] })` (see 1.) |
 | `m.bindCluster({cluster: "genPollCtrl"})` | `bind_cluster("genPollCtrl")` |
-| `m.thermostat({localTemperature, localTemperatureCalibration, setpoints, systemMode, runningState, runningMode, piHeatingDemand, ctrlSeqeOfOper})` | `thermostat(#{ local_temperature: #{ configure: #{ reporting: #{ min, max, change } } }, local_temperature_calibration: #{ values: #{ min, max, step } }, setpoints: #{ values: #{ occupiedHeatingSetpoint: #{ min, max, step } } }, system_mode: #{ values: [..] }, running_state: #{ values: [..] }, running_mode: #{ values: [..] }, pi_heating_demand: #{ .. }, ctrl_seqe_of_oper: #{ values: [..] } })`; each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and `configure.access`; `endpoint: "3"` puts the climate expose and configure on that endpoint. Fan mode, louver, setpoint hold and limits, programming mode, setpoint change source and weekly schedule are not ported: the script fails with "thermostat: option '..' is not supported yet" |
+| `m.thermostat({localTemperature, localTemperatureCalibration, setpoints, systemMode, runningState, runningMode, piHeatingDemand, ctrlSeqeOfOper})` | `thermostat(#{ local_temperature: #{ configure: #{ reporting: #{ min, max, change } } }, local_temperature_calibration: #{ values: #{ min, max, step } }, setpoints: #{ values: #{ occupiedHeatingSetpoint: #{ min, max, step } } }, system_mode: #{ values: [..] }, running_state: #{ values: [..] }, running_mode: #{ values: [..] }, pi_heating_demand: #{ .. }, ctrl_seqe_of_oper: #{ values: [..] } })`; each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and `configure.access`; `endpoint: "3"` puts the climate expose and configure on that endpoint. `setpointsLimit: {minHeatSetpointLimit: {min, max, step}, ..}` → `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list: herdsman's key order is the exposes' order), `programming_operation_mode: #{ values: [..] }`, `weekly_schedule: #{ values: [..] }`. Fan mode, louver, setpoint hold, setpoint change source are not ported: the script fails with "thermostat: option '..' is not supported yet" |
 | `m.forcePowerSource({powerSource: "Battery"})` | `force_power_source("Battery")` |
 | `m.quirkCheckinInterval("1_HOUR")` | `quirk_checkin_interval("1_HOUR")` (or seconds) |
 | `m.quirkAddEndpointCluster({endpointID, inputClusters, outputClusters})` | `quirk_add_endpoint_cluster(#{ endpoint_id: 1, input_clusters: [..], output_clusters: [..] })` |
@@ -237,7 +237,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
 
 ## 4. Vendor modules
 
-* **Tuya**: `tuya::weather_forecast(#{ include_current_weather, number_of_forecast_days, correct_for_negative_values, weather_condition_map: #{ sunny: 100, .. } })` (`tuyaWeatherForecast`: `temperature_N` / `humidity_N` / `condition_N` sets and the answer to `tuyaWeatherRequest`; herdsman's buffer fits only 3 days),
+* **Tuya**: `tuya::weather_forecast(#{ include_current_weather, number_of_forecast_days, correct_for_negative_values, weather_condition_map: #{ sunny: 100, .. } })` (`tuyaWeatherForecast`: `temperature_N` / `humidity_N` / `condition_N` sets and the answer to `tuyaWeatherRequest`; herdsman's buffer fits only 3 days; `reply_format: "requestSequence"` echoes the request's sequence prefix, as `replyFormat`),
   `tuya::base(#{ time_start: "1970" | "2000" | "off", force_time_updates, query_on_configure, bind_basic_on_configure })`
   (`tuya.modernExtend.tuyaBase`: time sync, gateway status, configure steps, `tuyaFirmwareId` /
   `tuya.fz.mcu_version`; `query_on_device_announce`, `query_interval_seconds` below),
@@ -259,7 +259,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   system_mode, preset } }, to: #{ eco: tuya::enum_(3) } } }`, `inverse` is `"trueFalseInvert"`,
   `valueConverterBasic.divideBy(n)` → `#{ divide_by: n }`, `multiplyBy(n)` → `#{ multiply_by: n }`,
   `scale(a, b, c, d)` → `#{ scale: [a, b, c, d] }`, `trueFalse(n)` → `#{ true_false: n }`,
-  `valueConverter.static(v)` → `#{ static_value: v }`, the inline hex UTF-8 name pair of the M8Pro / M9Pro
+  `valueConverter.static(v)` → `#{ static_value: v }`, `valueConverterBasic.thresholdBlocks([[4, "leakage"], ..])` → `#{ threshold_blocks: [[4, "leakage"], ..] }`, `valueConverter.utf8String` → `"utf8String"`, the inline hex UTF-8 name pair of the M8Pro / M9Pro
   switches → `#{ hex_utf8: true }` (`#{ hex_utf8: 8 }` when written truncated), Zemismart's inline
   `TextDecoder` / `TextEncoder` name pair → `#{ utf8_bytes: 12 }` and its `fromCharCode` / `charCodeAt`
   pair → `#{ char_codes: 12 }` (12 is the `slice(0, n)` length). Inline `from` / `to` functions that are
@@ -335,7 +335,8 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   (`tuyaLight`; `endpoint_names` and `homeassistant` as for `light`), `tuya::tz_do_not_disturb()`.
   TS110E dimmers: `tuya::fz_ts110e()`, `tuya::fz_ts110e_light_type()`, `tuya::fz_ts110e_switch_type()`,
   `tuya::tz_ts110e_onoff_brightness()`, `tuya::tz_ts110e_options()`, `tuya::tz_ts110e_light_onoff_brightness()`.
-  LED controllers: `tuya::fz_led_controller()`, `tuya::tz_led_controller()`, `tuya::tz_led_control()`;
+  LED controllers: `tuya::fz_led_controller()`, `tuya::tz_led_controller()`, `tuya::tz_led_control()`,
+  `tuya::tz_local_led_control()` (`tzLocal.led_control` of `devices/tuya.ts`, WZ5_dim_2);
   TS0504B's white handling `tuya::tz_ts0504b_color()`. Covers: `tuya::cover_cluster()`
   (`addTuyaClosuresWindowCoveringCluster`), `tuya::cover_switch_type()` (`tuyaCoverSwitchType`),
   `tuya::fz_cover_options()`, `tuya::fz_cover_options_2()`, `tuya::fz_backlight_mode_off_on()`,
@@ -419,7 +420,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   value_max, value_step, scale: [a, b, c, d] | n, .. })`, `dpLight({state, brightness, min, max,
   colorTemp, endpoint})` → `tuya::dp_light(#{ state: #{ dp, type, value_on, value_off, skip }, brightness:
   #{ dp, type, scale }, min, max, color_temp: #{ range: [a, b], dp, type, scale }, endpoint })`; the presets
-  `dpOnOff`, `dpBattery`, `dpTemperature`, ... are these with herdsman's arguments.
+  `dpOnOff`, `dpBattery`, `dpTemperature`, ... are these with herdsman's arguments. A device file's own
+  `getHandlersForDP(name, dp, type, {from, to}, readOnly, skip, endpoint)` with its expose →
+  `tuya::dp_handlers(#{ name, dp, type, endpoint, expose, from: |v, meta| .., to: |v, meta| .., read_only, skip })`
+  (closures as in a datapoint table entry; `crates/devices/definitions/zemismart/zmd_208_2.rhai`).
   `tuya.combineActions([..])` → `tuya::combine_actions([..])` (one `action` expose of every action).
   `tuya.tuyaOnOffActionLegacy({actions, endpointNames})` → `tuya::on_off_action_legacy(#{ actions,
   endpoint_names })`. Converters: `tuya.fz.operation_mode` / `tuya.tz.operation_mode` →
@@ -484,6 +488,9 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   the clusters to bind), `local::fz_ymc_action()`, `fz_solis_action()`, `fz_lia_action()`
   (`fzLocal.*`), `local::fz_yayrd256_alarm()` (YAYRD256HA2619's alarm converter, with the read of
   an unknown code). Not ported: the `manuSpecificAssaDoorLock` converters (ZYA-C4-MOD-S, needs B8)
+* **Control4**: `control4_vibrant_light(#{..})` (`control4.ts` `vibrantLight(args)`: herdsman's light,
+  `m.light`'s map, with the 0-100 `genLevelCtrl` of the Vibrant bulbs; `brightness_percent` mapped,
+  a plain ON keeps the previous brightness).
 * **Somfy**: `somfy::glydea_window_covering()` (`glydeaWindowCovering`: `m.windowCovering({controls:
   ["lift"]})` whose converters drop the Glydea motor's spurious position 0 after a stop)
 * **Sunricher**: `sunricher::external_switch_type()`, `sunricher::minimum_pwm()`, `sunricher::motor_control()` (`sunricher.extend.*`; `motorControl`: `calibrate` reads `windowCoveringMode` and writes bit 1), `sunricher::tz_set_model()` (`sunricher.tz.setModel`: writes `genBasic.modelId`), `sunricher::MANUFACTURER_CODE`; the Green Power switches' converter is the base module `crates/devices/definitions/sunricher/base/green_power.rhai`
@@ -523,7 +530,8 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
     `lumi::slider()`, `lumi::knob_rotation(#{ with_button_state, pressed_endpoint })`,
     `lumi::command_mode(#{ set_event_mode })`; smart panel: `lumi::fz_smart_panel()`,
     `lumi::tz_smart_panel()`; `lumi::manu_specific_cluster()` (`addManuSpecificLumiCluster`),
-    FP1E buttons `lumi::fp1e_spatial_learning()`, `lumi::fp1e_restart_device()`.
+    FP1E buttons `lumi::fp1e_spatial_learning()`, `lumi::fp1e_restart_device()`. `lumi::indicator_light()`
+    (`lumiIndicatorLight()`).
   * Curtains (ZNCLDJ11LM / 12LM / 14LM, ZNGZDJ11LM / 16LM; they branch on the model like
     herdsman): `lumi::fz_curtain_position()`, `fz_curtain_position_tilt()`, `fz_curtain_status()`,
     `fz_curtain_options()`, `lumi::tz_curtain_position_state()`, `tz_curtain_options()`,
@@ -703,7 +711,8 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
     variable: `buffer::write_uint8(buf, ..)` would change a copy.
   * `Buffer.from(s, "base64")` → `buffer::from_base64(s)`, `buf.toString("base64")` → `buf.to_base64()`.
   * `Buffer.from(s, "hex")` → `buffer::from_hex(s)` (pairs up to the first that is not hex), `buf.toString("hex")` →
-    `buf.to_hex()`, `Buffer.from(s, "utf-8")` → `buffer::from_utf8(s)`.
+    `buf.to_hex()`, `Buffer.from(s, "utf-8")` → `buffer::from_utf8(s)`. `Buffer.from(s, "latin1")` → `buffer::from_latin1(s)` (the low byte of each
+    character), `buf.toString("latin1")` → `buf.to_latin1()`.
   * `v[1] | (v[0] << 8)` on a raw array → `v.byte(1) | (v.byte(0) << 8)`: `byte(i)` is 0 past the
     end (or when `v` isn't an array), as JavaScript's `undefined` in bit operations, where
     `v[i]` would throw.
@@ -783,7 +792,8 @@ device(#{ .., from_zigbee: [local::humidity10()] });
 
 `zcl::wait(ms)`: `await utils.sleep(ms)`, a pause the next action waits for (the `/set` answers
 after it). `zcl::delayed(ms, action)`: `setTimeout(() => action, ms)`, sent later and not waited
-for (its failure is only logged).
+for (its failure is only logged). `zcl::fail(message)`: `throw new Error(message)` after the actions
+before it ran (a `/set` that publishes, waits, then fails: SS-Z2N's threshold checks).
 
 `zcl::write_local_time(cluster, attribute, type, options)`: `zcl::write` of the local time in
 seconds since 2000 when the write is sent (`Math.round(Date.now() / 1000 -

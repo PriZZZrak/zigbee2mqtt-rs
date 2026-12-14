@@ -33,7 +33,7 @@ Replace the Docker image `koenkk/zigbee2mqtt` with
   [Docker](https://founek2.github.io/zigbee2mqtt-rs/guide/docker)
 * [Supported coordinators](https://founek2.github.io/zigbee2mqtt-rs/guide/coordinators):
   EmberZNet (EZSP v13+, e.g. Sonoff ZBDongle-E) and Z-Stack 3.x (e.g. Sonoff ZBDongle-P)
-* [Supported devices](https://founek2.github.io/zigbee2mqtt-rs/devices): 4250 definitions from 393
+* [Supported devices](https://founek2.github.io/zigbee2mqtt-rs/devices): 4361 definitions from 408
   brands
 * [Adding a device that isn't supported yet](https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices)
 * [Compatibility with zigbee2mqtt](https://founek2.github.io/zigbee2mqtt-rs/reference/compatibility)

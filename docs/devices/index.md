@@ -1,5 +1,5 @@
 ---
-description: "The 4250 Zigbee device definitions of zigbee2mqtt-rs, ported from zigbee-herdsman-converters: search by vendor, model or description."
+description: "The 4361 Zigbee device definitions of zigbee2mqtt-rs, ported from zigbee-herdsman-converters: search by vendor, model or description."
 title: Supported devices
 ---
 
@@ -10,7 +10,7 @@ Devices whose zigbee-herdsman-converters definition is ported to a Rhai script i
 how it is recognized, its exposes and options.
 
 - **State:** ✅ fully ported (same exposes, options and converters as zigbee-herdsman-converters
-  26.125.0), 🟡 partially ported (the device's page says what is left out).
+  26.139.0), 🟡 partially ported (the device's page says what is left out).
 - **Verified:** tested on real hardware. `paired` means joined and interviewed, control and
   reporting not yet confirmed. `no` means tested only in `cargo test` (exposes compared with
   zigbee2mqtt, converter tests).
@@ -27,12 +27,12 @@ import DeviceList from './DeviceList.vue'
 
 ## Not ported yet
 
-The remaining Shelly definition of zigbee-herdsman-converters 26.125.0 needs building blocks that
+The remaining Shelly definition of zigbee-herdsman-converters 26.139.0 needs building blocks that
 scripts don't have yet:
 
 | Device | Missing |
 | --- | --- |
-| Shelly SBTR-001AEU (BLU TRV) | writable setpoint limits in the `m.thermostat` extend, attribute reports sent by the coordinator, external temperature / occupancy requests confirmed with retries |
+| Shelly SBTR-001AEU (BLU TRV) | attribute reports sent by the coordinator, external temperature / occupancy requests confirmed with retries |
 
 The remaining Xiaomi / Aqara definitions (`src/devices/lumi.ts`):
 
