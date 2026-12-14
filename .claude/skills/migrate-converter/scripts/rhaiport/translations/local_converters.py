@@ -52,6 +52,8 @@ LOCAL = [
     ("53280", "tz::", "local::tz_ts0726_switch_mode()"),
     # TS0504B: white turns the RGB channels off
     ("const enableWhite = (color.isRGB()", "tz::", "tuya::tz_ts0504b_color()"),
+    # WZ5_dim_2: the color temperature switches to the white LEDs, a color to the color LEDs
+    ("The color mode encodes whether the light is using its white LEDs", "tz::", "tuya::tz_local_led_control()"),
     # TS0502B: color temperature of _TZB210_ue01a0s2 from the last two bytes of raw frames
     (
         "raw = msg.data.readUInt16LE(msg.data.length - 2)",

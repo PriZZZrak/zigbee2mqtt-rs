@@ -5,8 +5,8 @@ use anyhow::{Result, anyhow};
 use serde_json::{Map, Value as Json, json};
 
 use crate::number::number_json;
-use crate::utils::get_from_lookup;
-use crate::{Meta, PayloadExt};
+use crate::utils::{get_from_lookup, not_a_number, to_number};
+use crate::{Meta, PayloadExt, SetMeta};
 use protocol::js;
 use protocol::js::buffer::{self, Endian, IntFormat};
 use protocol::types::OnOff;
@@ -163,6 +163,59 @@ impl Thresholds {
     }
 }
 
+/// `valueConverterBasic.thresholdBlocks(alarms)`: per `[code, name]`, 4 bytes `code, breaker,
+/// threshold (uint16 BE)` published as `<name>_breaker` and `<name>_threshold`.
+pub fn blocks_from(v: &Json, alarms: &[(u8, String)]) -> Map<String, Json> {
+    // `Buffer.from(v, "base64")`: a raw datapoint is a buffer already
+    let data = match v {
+        Json::String(s) => buffer::base64_decode(s),
+        v => v
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|b| b.as_u64().and_then(|b| u8::try_from(b).ok()))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    let mut result = Map::new();
+    for [code, breaker, hi, lo] in data.as_chunks::<4>().0 {
+        if let Some((_, name)) = alarms.iter().find(|(c, _)| c == code) {
+            result.insert(format!("{name}_breaker"), OnOff::from(*breaker == 1).into());
+            result.insert(
+                format!("{name}_threshold"),
+                json!(u16::from_be_bytes([*hi, *lo])),
+            );
+        }
+    }
+    result
+}
+
+/// `thresholdBlocks(alarms).to`: every block, from `{...meta.state, ...meta.message}`.
+pub fn blocks_to(alarms: &[(u8, String)], set: &SetMeta) -> Result<Vec<u8>> {
+    let value = |k: &str| {
+        set.message
+            .get(k)
+            .or_else(|| set.meta.state.get(k))
+            .cloned()
+            .unwrap_or(Json::Null)
+    };
+    let mut payload = vec![];
+    for (code, name) in alarms {
+        let breaker =
+            *get_from_lookup(&value(&format!("{name}_breaker")), &[("OFF", 0), ("ON", 1)])?;
+        let key = format!("{name}_threshold");
+        let threshold = match set.message.get(&key).or_else(|| set.meta.state.get(&key)) {
+            Some(v) => to_number(v, Some(&key))?,
+            None => return Err(not_a_number("undefined", "undefined", Some(&key))),
+        };
+        let threshold = js::to_int32(threshold);
+        let [.., hi, lo] = threshold.to_be_bytes();
+        payload.extend([*code, breaker, hi, lo]);
+    }
+    Ok(payload)
+}
+
 fn parse(b: &[u8], definitions: Definitions) -> Result<Map<String, Json>> {
     let mut result = Map::new();
     for chunk in (0..b.len()).step_by(4) {
@@ -235,5 +288,21 @@ mod tests {
                    "custom_data_reporting_interval": "ON", "data_reporting_interval": 60})
         );
         assert_eq!(encode(&p, &Map::new(), SET_2).unwrap(), raw);
+    }
+
+    #[test]
+    fn blocks_parse_the_listed_codes() {
+        // EAYCBM-Z-1P's DP 18 (hc 26.139.0): over current 63 A on, code 2 unknown, under
+        // voltage 160 V off
+        let alarms = vec![
+            (1, "over_current".to_string()),
+            (4, "under_voltage".to_string()),
+        ];
+        let raw = json!([1, 1, 0, 63, 2, 1, 0, 9, 4, 0, 0, 160, 7]);
+        let expected = json!({"over_current_breaker": "ON", "over_current_threshold": 63,
+                              "under_voltage_breaker": "OFF", "under_voltage_threshold": 160});
+        assert_eq!(Json::Object(blocks_from(&raw, &alarms)), expected);
+        let base64 = json!(buffer::base64(&[1, 1, 0, 63, 2, 1, 0, 9, 4, 0, 0, 160]));
+        assert_eq!(Json::Object(blocks_from(&base64, &alarms)), expected);
     }
 }

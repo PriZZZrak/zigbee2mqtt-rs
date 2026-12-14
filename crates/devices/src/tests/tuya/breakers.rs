@@ -110,3 +110,51 @@ fn breaker_threshold_errors_like_herdsman() {
         [vec![18, 0, 0, 8, 0, 0, 0, 0, 3, 0, 0, 250]]
     );
 }
+
+/// EAYCBM-Z-1P: `thresholdBlocks` (hc 26.139.0) sends every block, the message over the state.
+#[test]
+fn threshold_blocks_like_herdsman() {
+    let reg = registry();
+    let dev = tuya_device("TS0601", "_TZE204_davzgqq0");
+    let def = reg.find_device(&dev).expect("EAYCBM-Z-1P");
+    let report_dp =
+        json!({"dp": 18, "datatype": 0, "data": [1, 1, 0, 40, 3, 0, 1, 14, 4, 1, 0, 180, 9]});
+    let state = data(json!({}));
+    let shared = Arc::new(dev.test_copy());
+    let meta = Meta::new(&def, &shared, reg.store(), &EMPTY, &state);
+    assert_eq!(
+        Json::Object(reg.convert_from_zigbee(&def, &report(json!([report_dp])), &meta)),
+        json!({"over_current_breaker": "ON", "over_current_threshold": 40,
+               "over_voltage_breaker": "OFF", "over_voltage_threshold": 270,
+               "under_voltage_breaker": "ON", "under_voltage_threshold": 180})
+    );
+    let state = json!({"over_current_breaker": "ON", "over_current_threshold": 63,
+                       "over_voltage_breaker": "OFF", "over_voltage_threshold": 270,
+                       "under_voltage_breaker": "ON", "under_voltage_threshold": 180});
+    let r = set_with(
+        &reg,
+        &def,
+        &dev,
+        state,
+        json!({"over_current_threshold": 40}),
+        "over_current_threshold",
+    )
+    .expect("set");
+    assert_eq!(
+        frames(&r.actions),
+        [vec![18, 0, 0, 12, 1, 1, 0, 40, 3, 0, 1, 14, 4, 1, 0, 180]]
+    );
+    let e = set_with(
+        &reg,
+        &def,
+        &dev,
+        json!({}),
+        json!({"over_current_breaker": "ON"}),
+        "over_current_breaker",
+    )
+    .expect_err("no threshold");
+    assert_eq!(
+        format!("{e:#}"),
+        "'over_current_threshold' is not a number, got undefined (undefined)"
+    );
+}

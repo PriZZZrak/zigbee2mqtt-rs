@@ -110,6 +110,12 @@ pub(super) fn register_light(engine: &mut Engine) {
             flag(&m, "gradient", false),
         ))
     });
+    // control4.ts vibrantLight: a 0-100 genLevelCtrl
+    engine.register_fn("control4_vibrant_light", |m: Map| -> RhaiResult<Extend> {
+        Ok(crate::vendors::control4::vibrant_light(&light_args(
+            &m, true, false,
+        )?))
+    });
     engine.register_fn("gledopto_light", |m: Map| -> RhaiResult<Extend> {
         Ok(crate::vendors::gledopto::gledopto_light(&light_args(
             &m, true, false,

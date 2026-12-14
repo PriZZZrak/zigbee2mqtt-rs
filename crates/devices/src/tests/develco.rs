@@ -198,3 +198,41 @@ fn develco_custom_pulse_trigger() {
     );
     assert_eq!(set(json!({}), "trigger_l11", json!("other")).actions, []);
 }
+
+/// ZHOT201 (hc 26.139.0): the truncated zone status change notification of a raw frame.
+#[test]
+fn zhot201_truncated_zone_status() {
+    let reg = registry();
+    let def = reg.find(Some("ZHOT201"), None).expect("ZHOT201");
+    let dev = device("ZHOT201");
+    // frame control, tsn, command 0, zone status 0x000c (tamper, battery low), 1 byte
+    let raw = raw_msg("ssIasZone", &[0x09, 7, 0, 0x0c, 0, 0]);
+    assert_eq!(
+        convert(&reg, &def, &dev, raw),
+        json!({"tamper": true, "battery_low": true})
+    );
+    let raw = raw_msg("ssIasZone", &[0x09, 7, 0, 0x04, 0, 0]);
+    assert_eq!(
+        convert(&reg, &def, &dev, raw),
+        json!({"tamper": true, "battery_low": false})
+    );
+    // another command, or a full frame
+    assert_eq!(
+        convert(
+            &reg,
+            &def,
+            &dev,
+            raw_msg("ssIasZone", &[0x09, 7, 1, 0x0c, 0, 0])
+        ),
+        json!({})
+    );
+    assert_eq!(
+        convert(
+            &reg,
+            &def,
+            &dev,
+            raw_msg("ssIasZone", &[0x09, 7, 0, 0x0c, 0, 0, 0])
+        ),
+        json!({})
+    );
+}

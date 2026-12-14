@@ -1,5 +1,5 @@
 //! `tuya::weather_forecast(#{ include_current_weather, number_of_forecast_days,
-//! correct_for_negative_values, weather_condition_map: #{ name: number } })`
+//! correct_for_negative_values, weather_condition_map: #{ name: number }, reply_format })`
 //! (`tuya.modernExtend.tuyaWeatherForecast(args)`).
 
 use rhai::{FuncRegistration, Map, Module};
@@ -34,5 +34,18 @@ fn args(a: &Map) -> RhaiResult<WeatherArgs> {
         days: opt_int(a, "number_of_forecast_days", "tuya::weather_forecast")?.unwrap_or(3),
         correct_negative: flag(a, "correct_for_negative_values", false),
         conditions,
+        request_sequence: match a
+            .get("reply_format")
+            .map(rhai::Dynamic::to_string)
+            .as_deref()
+        {
+            None | Some("default") => false,
+            Some("requestSequence") => true,
+            Some(other) => {
+                return Err(
+                    format!("tuya::weather_forecast: unknown reply_format '{other}'").into(),
+                );
+            }
+        },
     })
 }

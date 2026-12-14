@@ -60,7 +60,14 @@ pub struct WeatherArgs {
     pub correct_negative: bool,
     /// `weatherConditionMap`: condition name → the device's number
     pub conditions: Vec<(String, Json)>,
+    /// `replyFormat: "requestSequence"`: a reply starts with the first two bytes of the
+    /// device's request (kept for the replies to a `/set`) and has no trailing 0
+    pub request_sequence: bool,
 }
+
+/// herdsman's `weatherSequencePrefix` in the `globalStore`
+const SEQUENCE_PREFIX: &str = "weatherSequencePrefix";
+type Prefix = Option<[u8; 2]>;
 
 /// `tuya.modernExtend.tuyaWeatherForecast()`
 pub fn weather_forecast(args: WeatherArgs) -> Extend {
@@ -80,11 +87,36 @@ pub fn weather_forecast(args: WeatherArgs) -> Extend {
         // herdsman `meta.state[key] = value`, then the payload from the state
         let mut state = set.meta.state.clone();
         state.insert(key.to_string(), value.clone());
-        let payload = sync_payload(&set_args, &state, set_args.days, set_args.include_current)?;
+        let result_state = Payload::from_iter([(key.to_string(), value.clone())]);
+        let prefix = if set_args.request_sequence {
+            let meta = &set.meta;
+            match meta
+                .store
+                .with(meta.device.ieee_addr, SEQUENCE_PREFIX, |p: &mut Prefix| *p)
+            {
+                // nothing to echo yet: the device asks for the weather on its own
+                None => {
+                    return Ok(SetResult {
+                        actions: vec![],
+                        state: result_state,
+                    });
+                }
+                prefix => prefix,
+            }
+        } else {
+            None
+        };
+        let payload = sync_payload(
+            &set_args,
+            &state,
+            set_args.days,
+            set_args.include_current,
+            prefix,
+        )?;
         Ok(SetResult {
             // not awaited; a failure isn't even logged
             actions: vec![Action::Optional(Box::new(sync(payload)))],
-            state: Payload::from_iter([(key.to_string(), value.clone())]),
+            state: result_state,
         })
     });
     let responder = Responder {
@@ -92,8 +124,14 @@ pub fn weather_forecast(args: WeatherArgs) -> Extend {
         types: command_types(["tuyaWeatherRequest"]).to_vec(),
         respond: RespondImpl::Native(Arc::new(move |msg, meta| {
             let bytes: Vec<u8> = msg.data.get("payload").map(byte_array).unwrap_or_default();
+            let prefix = request_prefix(&args, &bytes);
+            if prefix.is_some() {
+                let ieee = meta.device.ieee_addr;
+                meta.store
+                    .with(ieee, SEQUENCE_PREFIX, |p: &mut Prefix| *p = prefix);
+            }
             let payload = parse_request(&bytes)
-                .and_then(|(days, current)| sync_payload(&args, meta.state, days, current));
+                .and_then(|(days, current)| sync_payload(&args, meta.state, days, current, prefix));
             match payload {
                 Ok(payload) => vec![Action::Optional(Box::new(sync(payload)))],
                 Err(e) => {
@@ -124,6 +162,15 @@ fn byte_array(v: &Json) -> Vec<u8> {
         .unwrap_or_default()
 }
 
+/// The first two bytes of a request, which a `requestSequence` reply starts with: only a
+/// request whose next bytes are `0x11` and 0 or 1.
+fn request_prefix(args: &WeatherArgs, buf: &[u8]) -> Prefix {
+    match buf {
+        [a, b, 0x11, 0 | 1, ..] if args.request_sequence => Some([*a, *b]),
+        _ => None,
+    }
+}
+
 /// The forecast days and whether the current weather is wanted, from a `tuyaWeatherRequest`
 /// payload: length (u16), version, location type, the requested fields up to `0x12` (then the
 /// days and a flag) or `0x13`, and the current weather flag.
@@ -151,17 +198,25 @@ fn parse_request(buf: &[u8]) -> Result<(u8, bool)> {
 }
 
 /// `_prepareTuyaWeatherSyncPayload`: the values of `days` days from `state` (0 for those not
-/// set), day 0 too when `current`. herdsman's buffer fits only 3 days with the current weather
-/// and 3 without: other counts overflow it (a `RangeError`).
-fn sync_payload(args: &WeatherArgs, state: &Payload, days: u8, current: bool) -> Result<Vec<u8>> {
-    let mut buf = vec![0; 6 + if current { 6 } else { 1 } + usize::from(days) * 6];
+/// set), day 0 too when `current`; with a `prefix` (`requestSequence`) it replaces the
+/// `0x11 0` header and the trailing 0 is left out.
+fn sync_payload(
+    args: &WeatherArgs,
+    state: &Payload,
+    days: u8,
+    current: bool,
+    prefix: Prefix,
+) -> Result<Vec<u8>> {
+    let values = usize::from(current) + usize::from(days);
+    let mut buf = vec![0; 2 + 4 + 3 * (1 + values * 2) - values + usize::from(prefix.is_none())];
     let mut offset = 0;
     let mut write = |v: &Json, format: IntFormat| -> Result<()> {
         write_int(&mut buf, v, offset, format)?;
         offset += i64::try_from(format.len())?;
         Ok(())
     };
-    for b in [0x11, 0, 0x12, days, 0x13, u8::from(current)] {
+    let [h0, h1] = prefix.unwrap_or([0x11, 0]);
+    for b in [h0, h1, 0x12, days, 0x13, u8::from(current)] {
         write(&Json::from(b), U8)?;
     }
     let first = u8::from(!current);
@@ -182,7 +237,9 @@ fn sync_payload(args: &WeatherArgs, state: &Payload, days: u8, current: bool) ->
             write(&v.unwrap_or(Json::from(0)), format)?;
         }
     }
-    write(&Json::from(0), U8)?;
+    if prefix.is_none() {
+        write(&Json::from(0), U8)?;
+    }
     Ok(buf)
 }
 
@@ -216,6 +273,7 @@ mod tests {
             days: 3,
             correct_negative,
             conditions: vec![("sunny".into(), json!(100)), ("rain".into(), json!(118))],
+            request_sequence: false,
         }
     }
 
@@ -224,7 +282,7 @@ mod tests {
         let state = json!({"temperature_0": -3, "humidity_0": 55, "condition_0": "rain",
                            "temperature_2": 21, "condition_1": "unknown"});
         let state = state.as_object().cloned().unwrap();
-        let payload = sync_payload(&args(true), &state, 3, true).unwrap();
+        let payload = sync_payload(&args(true), &state, 3, true, None).unwrap();
         #[rustfmt::skip]
         let expected = [0x11, 0, 0x12, 3, 0x13, 1,
             1, 0xff, 0xfc, 0, 0, 0, 21, 0, 0,
@@ -233,7 +291,7 @@ mod tests {
             0];
         assert_eq!(payload, expected);
         // without the current weather, nor the correction
-        let payload = sync_payload(&args(false), &state, 3, false).unwrap();
+        let payload = sync_payload(&args(false), &state, 3, false, None).unwrap();
         #[rustfmt::skip]
         let expected = [0x11, 0, 0x12, 3, 0x13, 0,
             1, 0, 0, 0, 21, 0, 0,
@@ -241,13 +299,24 @@ mod tests {
             3, 0, 0, 0,
             0];
         assert_eq!(payload, expected);
-        // a value out of range (writeInt16BE), a buffer too short for 2 days
+        // a value out of range (writeInt16BE)
         let hot = json!({"temperature_1": 40000})
             .as_object()
             .cloned()
             .unwrap();
-        assert!(sync_payload(&args(false), &hot, 3, false).is_err());
-        assert!(sync_payload(&args(false), &state, 2, true).is_err());
+        assert!(sync_payload(&args(false), &hot, 3, false, None).is_err());
+        // hc 26.139.0 sizes the buffer for any number of days
+        let payload = sync_payload(&args(false), &state, 2, true, None).unwrap();
+        #[rustfmt::skip]
+        let expected = [0x11, 0, 0x12, 2, 0x13, 1,
+            1, 0xff, 0xfd, 0, 0, 0, 21,
+            2, 0, 55, 0, 0, 0, 0,
+            3, 118, 0, 0,
+            0];
+        assert_eq!(payload, expected);
+        // requestSequence: the request's first two bytes, no trailing 0
+        let payload = sync_payload(&args(false), &state, 1, false, Some([0x0b, 0])).unwrap();
+        assert_eq!(payload, [0x0b, 0, 0x12, 1, 0x13, 0, 1, 0, 0, 2, 0, 0, 3, 0]);
     }
 
     #[test]
@@ -262,5 +331,15 @@ mod tests {
             (0, false)
         );
         assert!(parse_request(&[9, 0, 1, 0, 1, 2]).is_err());
+        let sequence = WeatherArgs {
+            request_sequence: true,
+            ..args(false)
+        };
+        assert_eq!(
+            request_prefix(&sequence, &[0x0b, 0, 0x11, 1]),
+            Some([0x0b, 0])
+        );
+        assert_eq!(request_prefix(&sequence, &[0x0b, 0, 0x11, 2]), None);
+        assert_eq!(request_prefix(&args(false), &[0x0b, 0, 0x11, 1]), None);
     }
 }

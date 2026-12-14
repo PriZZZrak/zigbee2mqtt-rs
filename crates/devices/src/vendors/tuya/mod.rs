@@ -61,7 +61,7 @@ pub use datapoints::{
 };
 pub use dp_extends::{
     DpConvert, DpHandler, DpLight, LightDp, NumericExpose, combine_actions, dp_binary,
-    dp_enum_lookup, dp_light, dp_numeric,
+    dp_enum_lookup, dp_extend, dp_light, dp_numeric,
 };
 pub use led::{fz_led_controller, tz_led_control, tz_led_controller};
 pub use legacy::thermostat::*;
@@ -73,7 +73,7 @@ pub use legacy::{
     tz_zb006x_settings,
 };
 pub use light::{MinBrightness, TuyaLightArgs, tuya_light, tz_do_not_disturb};
-pub use local::tz_ts0504b_color;
+pub use local::{tz_local_led_control, tz_ts0504b_color};
 pub use lookups::{ConditionalLookup, LookupCase, LookupTable};
 pub use metering::{PollWhen, electricity_measurement_poll, ts011f_electrical_measurement};
 pub use qs_zigbee_c03::qs_zigbee_c03_cover;

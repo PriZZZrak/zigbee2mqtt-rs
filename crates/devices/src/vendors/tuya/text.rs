@@ -32,6 +32,13 @@ pub(super) fn char_codes_encode(v: &Json, n: usize) -> Vec<u8> {
 }
 
 /// The UTF-8 bytes of the first `truncate` UTF-16 code units as 4 hex digits each.
+/// `Buffer.from(v, "latin1").toString("utf8")`: the low byte of each UTF-16 code unit, read
+/// as UTF-8 (an invalid sequence is U+FFFD).
+pub(super) fn latin1_to_utf8(v: &str) -> String {
+    let bytes: Vec<u8> = v.encode_utf16().map(|u| u.to_le_bytes()[0]).collect();
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
 pub(super) fn hex_utf8_encode(v: &Json, truncate: Option<usize>) -> String {
     let s = match truncate {
         Some(_) => utf16_prefix(v, truncate),

@@ -60,6 +60,22 @@ fn orvibo_raw_buttons() {
         convert(&reg, &def, &dev, raw_msg("23", &[25, 0, 8, 11, 0, 3])),
         json!({"action": "button_2_release"})
     );
+
+    // T30S3Z (hc 26.139.0): byte 3 the button, only clicks
+    let dev = device("d0d2422bbf3a4982b31ea843bfedb559");
+    let def = def_of(&reg, &dev, "T30S3Z");
+    let frame = |raw: &[u8]| convert(&reg, &def, &dev, raw_msg("23", raw));
+    assert_eq!(
+        frame(&[0x19, 4, 8, 2, 0, 0]),
+        json!({"action": "middle_click"})
+    );
+    assert_eq!(
+        frame(&[0x19, 4, 8, 3, 0, 0]),
+        json!({"action": "bottom_click"})
+    );
+    assert_eq!(frame(&[0x19, 4, 8, 4, 0, 0]), json!({}));
+    assert_eq!(frame(&[0x19, 4, 8, 0, 0, 0]), json!({}));
+    assert_eq!(frame(&[0x19, 4, 8, 1, 0, 2]), json!({}));
 }
 
 /// Status change notifications: Heiman's doorbell (`pressed` for 32768 / 32772 only), zunzunbee

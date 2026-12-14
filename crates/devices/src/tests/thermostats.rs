@@ -330,3 +330,46 @@ fn os_thermostat_limits_and_brightness() {
     let err = set("OS_Thermostat_r01", "brightness", json!("x")).unwrap_err();
     assert!(err.to_string().contains("brightness"), "{err}");
 }
+
+/// Atlantic 100050072300 / 100040070400 (hc 26.139.0): running_state from the heating duty
+/// cycle (the device's runningState is unsupported). Herdsman's payloads, run through node.
+#[test]
+fn atlantic_running_state_from_heating_demand() {
+    let reg = registry();
+    for model in ["100050072300", "100040070400"] {
+        let dev = device(model);
+        let def = def_of(&reg, &dev, model);
+        let report = |demand: u8| {
+            msg(
+                "hvacThermostat",
+                "attributeReport",
+                json!({ "heatingDemand": demand }),
+            )
+        };
+        assert_eq!(
+            convert(&reg, &def, &dev, report(30)),
+            json!({"running_state": "heat", "pi_heating_demand": 30})
+        );
+        assert_eq!(
+            convert(&reg, &def, &dev, report(0)),
+            json!({"running_state": "idle", "pi_heating_demand": 0})
+        );
+        let get = reg.convert_get(
+            &def,
+            "running_state",
+            &Meta::new(
+                &def,
+                &Arc::new(dev.test_copy()),
+                reg.store(),
+                &EMPTY,
+                &EMPTY,
+            )
+            .for_set(&EMPTY),
+        );
+        assert_eq!(
+            get.unwrap(),
+            [native_read("hvacThermostat", &["heatingDemand"])],
+            "{model}"
+        );
+    }
+}

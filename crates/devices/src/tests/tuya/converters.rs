@@ -305,3 +305,40 @@ fn tuya_schedule_with_transition_count() {
     assert_eq!(payload[6..11], [0, 6, 0, 0, 210]);
     assert_eq!(payload[27..], [22, 0, 0, 165]);
 }
+
+/// 07P4: `utf8String` (hc 26.139.0) names are UTF-8 bytes in a string datapoint.
+#[test]
+fn utf8_string_names() {
+    let reg = registry();
+    let dev = tuya_device("TS0601", "_TZE284_0or4eirj");
+    let def = reg.find_device(&dev).expect("07P4");
+    // "Kuchyň €"
+    let bytes = [75, 117, 99, 104, 121, 197, 136, 32, 226, 130, 172];
+    let r = set_with(
+        &reg,
+        &def,
+        &dev,
+        json!({}),
+        json!({"switch_name_l2": "Kuchyň €"}),
+        "switch_name_l2",
+    )
+    .expect("set");
+    let mut frame = vec![104, 3, 0, 11];
+    frame.extend(bytes);
+    assert_eq!(frames(&r.actions), [frame]);
+    let state = data(json!({}));
+    let shared = Arc::new(dev.test_copy());
+    let meta = Meta::new(&def, &shared, reg.store(), &EMPTY, &state);
+    let from = |data: &[u8]| {
+        let dp = json!({"dp": 104, "datatype": 3, "data": data});
+        let msg = msg(
+            "manuSpecificTuya",
+            "commandDataReport",
+            json!({"seq": 1, "dpValues": [dp]}),
+        );
+        Json::Object(reg.convert_from_zigbee(&def, &msg, &meta))
+    };
+    assert_eq!(from(&bytes), json!({"switch_name_l2": "Kuchyň €"}));
+    assert_eq!(from(&[]), json!({"switch_name_l2": ""}));
+    assert_eq!(from(&[0xff]), json!({"switch_name_l2": "\u{fffd}"}));
+}

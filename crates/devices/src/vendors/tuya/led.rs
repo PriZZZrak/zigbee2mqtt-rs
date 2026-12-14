@@ -20,9 +20,9 @@ use protocol::types::OnOff;
 use protocol::zcl::specific::{WithOptions, gen_level_ctrl, gen_on_off, lighting_color_ctrl};
 
 /// `constants.colorModeLookup`
-const HS: &str = "hs";
-const COLOR_TEMP: &str = "color_temp";
-const TUYA_RGB_MODE: u8 = 0xf0;
+pub(super) const HS: &str = "hs";
+pub(super) const COLOR_TEMP: &str = "color_temp";
+pub(super) const TUYA_RGB_MODE: u8 = 0xf0;
 const TUYA_MOVE_TO_HUE_SATURATION_BRIGHTNESS: u8 = 0x06;
 
 fn map(v: f64, from: (f64, f64), to: (f64, f64)) -> f64 {
@@ -144,7 +144,7 @@ pub fn tz_led_controller() -> ToZigbee {
     clippy::cast_sign_loss,
     reason = "uint8 command parameters, saturating like the ZCL encoder"
 )]
-fn u8_of(v: f64) -> u8 {
+pub(super) fn u8_of(v: f64) -> u8 {
     v as u8
 }
 
@@ -153,7 +153,7 @@ fn u8_of(v: f64) -> u8 {
     clippy::cast_sign_loss,
     reason = "uint16 command parameters, saturating like the ZCL encoder"
 )]
-fn u16_of(v: f64) -> u16 {
+pub(super) fn u16_of(v: f64) -> u16 {
     v as u16
 }
 
@@ -204,7 +204,7 @@ fn stored_brightness(meta: &Meta, set: Option<f64>) -> Option<f64> {
     )
 }
 
-fn synced(set: &SetMeta, new: &Payload) -> Payload {
+pub(super) fn synced(set: &SetMeta, new: &Payload) -> Payload {
     let mut state = new.clone();
     state.extend(ColorState::of(new).synced(
         set.meta.state,

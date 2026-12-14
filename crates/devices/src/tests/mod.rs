@@ -23,6 +23,7 @@ mod generate;
 mod generic;
 mod green_power;
 mod green_power_devices;
+mod heatzy;
 mod heiman;
 mod ias;
 mod ias_ace;

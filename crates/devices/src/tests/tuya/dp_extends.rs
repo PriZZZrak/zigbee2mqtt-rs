@@ -208,3 +208,49 @@ fn ers_10tzbvk_aa_hue_stop() {
         json!({})
     );
 }
+
+/// ZMD-208-2's `zmd208ScreenName` (hc 26.139.0, `tuya::dp_handlers`): the gang's name as NUL
+/// terminated latin1 in a raw datapoint, 1-12 printable ASCII characters.
+#[test]
+fn zmd_208_2_screen_names() {
+    let reg = registry();
+    let dev = with_endpoints(
+        tuya_device("TS0601", "_TZE28C1000000_gheewd2t"),
+        &[(1, &[], &[])],
+    );
+    let def = def_of(&reg, &dev, "ZMD-208-2");
+    let set = |endpoint: &str, name: Json| {
+        let message = data(json!({ "name": name }));
+        set_routed_with(&reg, &def, &dev, Some(endpoint), &EMPTY, &message, "name")
+    };
+    let (r, _) = set("l2", json!("Hall")).unwrap();
+    assert_eq!(
+        frames(&r.actions),
+        [vec![107, 0, 0, 5, 72, 97, 108, 108, 0]]
+    );
+    assert_eq!(r.state, data(json!({"name": "Hall"})));
+    for bad in [json!(""), json!("Thirteen char"), json!("Kuchyň")] {
+        let e = set("l1", bad).unwrap_err();
+        assert!(
+            format!("{e:#}").contains("Name must be 1-12 printable ASCII characters"),
+            "{e:#}"
+        );
+    }
+    // a number is its text
+    let (r, _) = set("l1", json!(12)).unwrap();
+    assert_eq!(frames(&r.actions), [vec![106, 0, 0, 3, 49, 50, 0]]);
+    let dp = |data: Json| json!({"dp": 106, "datatype": 0, "data": data});
+    assert_eq!(
+        convert(
+            &reg,
+            &def,
+            &dev,
+            report(json!([dp(json!([72, 105, 0, 88]))]))
+        ),
+        json!({"name_l1": "Hi"})
+    );
+    assert_eq!(
+        convert(&reg, &def, &dev, report(json!([dp(json!([233]))]))),
+        json!({"name_l1": "é"})
+    );
+}

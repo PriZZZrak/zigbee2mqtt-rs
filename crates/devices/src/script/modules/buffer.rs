@@ -158,6 +158,17 @@ pub(in crate::script) fn buffer_module() -> Module {
         });
     FuncRegistration::new("from_utf8")
         .set_into_module(&mut m, |s: &str| -> Array { to_array(s.as_bytes()) });
+    // `Buffer.from(s, "latin1")`: the low byte of each UTF-16 code unit
+    FuncRegistration::new("from_latin1").set_into_module(&mut m, |s: &str| -> Array {
+        let bytes: Vec<u8> = s.encode_utf16().map(|u| u.to_le_bytes()[0]).collect();
+        to_array(&bytes)
+    });
+    // `buf.toString("latin1")`: a character per byte
+    FuncRegistration::new("to_latin1")
+        .in_global_namespace()
+        .set_into_module(&mut m, |data: &mut Array| -> String {
+            wrapped_bytes(data).into_iter().map(char::from).collect()
+        });
     // `data[i]` in a bit operation: 0 past the end, or when the data isn't an array
     FuncRegistration::new("byte")
         .in_global_namespace()

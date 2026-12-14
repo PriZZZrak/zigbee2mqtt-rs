@@ -22,8 +22,12 @@ use crate::converters::fz;
 use crate::exposes::{Expose, access};
 use crate::light::map_number_range;
 use crate::number::number_json;
+use crate::script::ScriptTo;
 use crate::utils::{get_from_lookup, get_from_lookup_by_value};
-use crate::{Extend, FromZigbee, Payload, SetMeta, SetResult, ToZigbee, command_types};
+use crate::{
+    Extend, FromZigbee, Meta, Payload, ScriptClosure, SetMeta, SetResult, ToZigbee, ZclMessage,
+    command_types,
+};
 use protocol::js;
 
 /// The `{from, to}` of a datapoint extend.
@@ -42,12 +46,18 @@ pub enum DpConvert {
         on: Box<[Json; 2]>,
         off: Box<[Json; 2]>,
     },
+    /// A converter written in the script (`from: |v, meta| ..`, `to: |v, meta| ..`), the
+    /// `converter` of a `getHandlersForDP` call
+    Script {
+        from: ScriptClosure,
+        to: Option<ScriptClosure>,
+    },
 }
 
 impl DpConvert {
-    /// `converter.from(getDataValue(dpValue))`
-    fn from(&self, v: &Json) -> Result<Json> {
-        Ok(match self {
+    /// `converter.from(getDataValue(dpValue))`; `None` is `undefined`
+    fn from(&self, v: &Json, meta: &Meta, msg: &ZclMessage) -> Result<Option<Json>> {
+        Ok(Some(match self {
             Self::Raw => v.clone(),
             Self::DivideBy(n) => number_json(js::number(v) / n),
             Self::Scale([a, b, c, d]) => {
@@ -72,12 +82,13 @@ impl DpConvert {
                     off[0].clone()
                 }
             }
-        })
+            Self::Script { from, .. } => return from.call_value_from(v, meta, Some(msg)),
+        }))
     }
 
     /// `converter.to(value, meta)`
-    fn to(&self, v: &Json) -> Result<Json> {
-        Ok(match self {
+    fn to(&self, v: &Json, set: &SetMeta) -> Result<ScriptTo> {
+        Ok(ScriptTo::Value(match self {
             Self::Raw => v.clone(),
             Self::DivideBy(n) => number_json(js::number(v) * n),
             Self::Scale([a, b, c, d]) => {
@@ -92,7 +103,9 @@ impl DpConvert {
                     off[1].clone()
                 }
             }
-        })
+            Self::Script { to: Some(to), .. } => return to.call_value_to(v, set),
+            Self::Script { to: None, .. } => bail!("No datapoint converter to set"),
+        }))
     }
 }
 
@@ -140,8 +153,10 @@ impl DpHandler {
                     .as_array()?
                     .iter()
                     .find(|d| d["dp"].as_u64() == Some(u64::from(fz_this.dp)))?;
-                match fz_this.convert.from(&data_value(dp_value)) {
-                    Ok(v) => Some(Payload::from_iter([(fz_this.key_name(), v)])),
+                match fz_this.convert.from(&data_value(dp_value), meta, msg) {
+                    Ok(Some(v)) => Some(Payload::from_iter([(fz_this.key_name(), v)])),
+                    // `{[keyName]: undefined}` publishes nothing
+                    Ok(None) => Some(Payload::new()),
                     Err(e) => {
                         tracing::error!(
                             "{}: datapoint {}: {e:#}",
@@ -182,10 +197,11 @@ impl DpHandler {
             if converted_key != key_name || self.skip.is_some_and(|s| s.applies(set)) {
                 continue;
             }
-            let converted = self.convert.to(value)?;
-            // `undefined`: the conversion was done inside the converter
-            if !converted.is_null() {
-                result.actions.push(self.send(&converted)?);
+            match self.convert.to(value, set)? {
+                // `undefined`: the conversion was done inside the converter
+                ScriptTo::Value(Json::Null) | ScriptTo::Nothing => {}
+                ScriptTo::Value(converted) => result.actions.push(self.send(&converted)?),
+                ScriptTo::Actions(actions) => result.actions.extend(actions),
             }
             result.state.insert(key.to_string(), value.clone());
         }
@@ -206,8 +222,9 @@ impl DpHandler {
     }
 }
 
-/// The extend of one datapoint: its expose (with the endpoint) and its converters.
-fn dp_extend(handler: DpHandler, expose: Expose) -> Extend {
+/// The extend of one datapoint: its expose (with the endpoint) and its converters; with a
+/// [`DpConvert::Script`], a device file's own `getHandlersForDP` call and expose.
+pub fn dp_extend(handler: DpHandler, expose: Expose) -> Extend {
     let expose = match &handler.endpoint {
         Some(ep) => expose.with_endpoint(ep),
         None => expose,

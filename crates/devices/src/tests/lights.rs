@@ -290,3 +290,74 @@ fn legacy_light_converters_in_scripts() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Control4's `vibrantLight` (hc 26.139.0): genLevelCtrl on a 0-100 scale, the state on
+/// zigbee2mqtt's 0-254; a plain ON keeps the previous brightness. Herdsman's commands and state
+/// for the same messages, run through node.
+#[test]
+fn control4_vibrant_brightness_scale() {
+    let reg = registry();
+    let dev = device("C4-VB-FTW-A19");
+    let def = def_of(&reg, &dev, "VB-FTW-A19");
+    let set = |state: serde_json::Value, message: serde_json::Value| {
+        let key = message.as_object().unwrap().keys().next().unwrap().clone();
+        let r = set_with(&reg, &def, &dev, state, message, &key).unwrap();
+        let commands: Vec<(String, u8, Vec<u8>)> = r
+            .actions
+            .iter()
+            .map(command_of)
+            .map(|(c, id, p)| (c.to_string(), id, p.to_vec()))
+            .collect();
+        (commands, serde_json::Value::Object(r.state))
+    };
+    let level = |l: u8| ("genLevelCtrl".to_string(), 4, vec![l, 0, 0, 0, 0]);
+    let check = |(commands, state): (Vec<(String, u8, Vec<u8>)>, Json),
+                 expected: (String, u8, Vec<u8>),
+                 expected_state: Json| {
+        assert_eq!(commands, [expected]);
+        assert_eq!(state, expected_state);
+    };
+    check(
+        set(json!({}), json!({"brightness": 254})),
+        level(100),
+        json!({"brightness": 254, "state": "ON"}),
+    );
+    check(
+        set(
+            json!({"state": "OFF", "brightness": 127}),
+            json!({"state": "ON"}),
+        ),
+        level(50),
+        json!({"brightness": 127, "state": "ON"}),
+    );
+    check(
+        set(
+            json!({"state": "OFF", "brightness": 50}),
+            json!({"state": "TOGGLE"}),
+        ),
+        level(20),
+        json!({"brightness": 51, "state": "ON"}),
+    );
+    check(
+        set(json!({}), json!({"brightness_percent": 50})),
+        level(50),
+        json!({"brightness": 127, "state": "ON"}),
+    );
+    check(
+        set(
+            json!({"state": "ON", "brightness": 200}),
+            json!({"state": "OFF"}),
+        ),
+        ("genOnOff".to_string(), 0, vec![]),
+        json!({"state": "OFF"}),
+    );
+    let report = msg(
+        "genLevelCtrl",
+        "attributeReport",
+        json!({"currentLevel": 50}),
+    );
+    assert_eq!(
+        convert(&reg, &def, &dev, report),
+        json!({"brightness": 127})
+    );
+}

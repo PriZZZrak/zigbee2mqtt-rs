@@ -297,3 +297,52 @@ fn tuya_weather_forecast() {
         0];
     assert_eq!(reg.respond(&def, &request, &meta), [sync(payload)]);
 }
+
+/// `tuyaWeatherForecast({replyFormat: "requestSequence"})` (07P4, hc 26.139.0): a reply starts
+/// with the first two bytes of the device's request, without the trailing 0, and a set sends
+/// nothing before the device has asked once.
+#[test]
+fn tuya_weather_forecast_request_sequence() {
+    use protocol::zcl::specific::manu_specific_tuya::TuyaWeatherSync;
+    let reg = registry();
+    let dev = tuya_device("TS0601", "_TZE284_0or4eirj");
+    let def = reg.find_device(&dev).expect("07P4");
+    let sync = |payload: Vec<u8>| {
+        Action::Optional(Box::new(Action::Zcl(ZclAction::cluster_command(
+            &TuyaWeatherSync { payload },
+        ))))
+    };
+    let set = |reg: &Registry| {
+        set_with(
+            reg,
+            &def,
+            &dev,
+            json!({}),
+            json!({"humidity_0": 40}),
+            "humidity_0",
+        )
+        .unwrap()
+    };
+    let r = set(&reg);
+    assert_eq!(Json::Object(r.state), json!({"humidity_0": 40}));
+    assert!(r.actions.is_empty());
+
+    let shared = Arc::new(dev.test_copy());
+    let state = data(json!({"temperature_0": 21, "condition_0": "sunny"}));
+    let meta = Meta::new(&def, &shared, reg.store(), &EMPTY, &state);
+    let request = json!({"payload": [0x0b, 0, 0x11, 1, 0x12, 1, 0x13, 1]});
+    let request = msg("manuSpecificTuya", "commandTuyaWeatherRequest", request);
+    #[rustfmt::skip]
+    let payload = vec![0x0b, 0, 0x12, 1, 0x13, 1,
+        1, 0, 21, 0, 0,
+        2, 0, 0, 0, 0,
+        3, 120, 0];
+    assert_eq!(reg.respond(&def, &request, &meta), [sync(payload)]);
+    // the prefix is kept for a set: the current weather and 3 days
+    #[rustfmt::skip]
+    let payload = vec![0x0b, 0, 0x12, 3, 0x13, 1,
+        1, 0, 0, 0, 0, 0, 0, 0, 0,
+        2, 0, 40, 0, 0, 0, 0, 0, 0,
+        3, 0, 0, 0, 0];
+    assert_eq!(set(&reg).actions, [sync(payload)]);
+}

@@ -124,6 +124,7 @@ WEATHER_KEYS = {
     "numberOfForecastDays": "number_of_forecast_days",
     "correctForNegativeValues": "correct_for_negative_values",
     "weatherConditionMap": "weather_condition_map",
+    "replyFormat": "reply_format",
 }
 
 

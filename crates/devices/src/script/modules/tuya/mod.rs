@@ -176,6 +176,7 @@ pub(in crate::script) fn tuya_module() -> Module {
         ),
         ("tz_led_control", vendors::tuya::tz_led_control),
         ("tz_ts0504b_color", vendors::tuya::tz_ts0504b_color),
+        ("tz_local_led_control", vendors::tuya::tz_local_led_control),
         (
             "tz_ts110e_light_onoff_brightness",
             vendors::tuya::tz_ts110e_light_onoff_brightness,
@@ -477,6 +478,25 @@ fn conditional_lookup(map: &Map, cases: &Dynamic) -> RhaiResult<vendors::tuya::C
 /// `#{ true_false: n }`, `#{ static_value: v }`, `#{ phase_variant2_with_phase: "a" }`,
 /// `#{ divide_by_with_limits: [value, min, max] }`,
 /// `#{ lookup: #{..}, fallback: v }`, `#{ lookup: #{..}, when: [..] }`, `#{ mode_map: #{ from, to } }`, `#{ utf8_bytes: n }`,
+/// `#{ threshold_blocks: [[code, name], ..] }`
+fn threshold_blocks(blocks: &Dynamic) -> RhaiResult<Vec<(u8, String)>> {
+    const SHAPE: &str = "threshold_blocks must be [[code, name], ..]";
+    let blocks = blocks.clone().into_array().map_err(|_| SHAPE)?;
+    blocks
+        .into_iter()
+        .map(|b| {
+            let b = b.into_array().map_err(|_| SHAPE)?;
+            match &b[..] {
+                [code, name] if name.is_string() => {
+                    let code = code.as_int().ok().and_then(|c| u8::try_from(c).ok());
+                    Ok((code.ok_or(SHAPE)?, name.to_string()))
+                }
+                _ => Err(SHAPE.into()),
+            }
+        })
+        .collect()
+}
+
 /// `#{ char_codes: n }` and `#{ from: converter, to: converter }` (the sides of inline functions;
 /// a side may be a closure, `from: |v, meta| ..` / `to: |v, meta| ..`).
 fn value_converter(c: &Dynamic) -> RhaiResult<vendors::tuya::ValueConverter> {
@@ -527,6 +547,9 @@ fn value_converter(c: &Dynamic) -> RhaiResult<vendors::tuya::ValueConverter> {
             return err("divide_by_with_limits must be [value, min, max]".to_string());
         };
         return Ok(ValueConverter::DivideByWithLimits { value, min, max });
+    }
+    if let Some(blocks) = map.get("threshold_blocks") {
+        return threshold_blocks(blocks).map(ValueConverter::ThresholdBlocks);
     }
     if let Some(p) = map.get("phase_variant2_with_phase") {
         return Ok(ValueConverter::PhaseVariant2WithPhase(p.to_string()));

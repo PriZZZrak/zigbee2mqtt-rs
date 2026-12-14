@@ -17,7 +17,7 @@ use super::thermostat_values::{
     tv02_frost_protection_to, tv02_system_mode_from, tv02_system_mode_to, zwt198_schedule_from,
     zwt198_schedule_to,
 };
-use super::thresholds::Thresholds;
+use super::thresholds::{self, Thresholds};
 use crate::extends::invert_cover;
 use crate::light::map_number_range;
 use crate::number::number_json;
@@ -170,6 +170,9 @@ pub enum ValueConverter {
         negative_power: bool,
     },
     Threshold(Thresholds),
+    /// `valueConverterBasic.thresholdBlocks([[code, name], ..])`: `<name>_breaker` and
+    /// `<name>_threshold` per code (keyless when read)
+    ThresholdBlocks(Vec<(u8, String)>),
     /// `threshold` (read only), `threshold_2`, `threshold_3`
     Breakers(Breakers),
     /// `reset`, `dismiss`, `refresh`, `autoAdjustment`, `switchStates`, `energyBalanceAdd`:
@@ -205,6 +208,8 @@ pub enum ValueConverter {
     HexUtf8 {
         truncate: Option<usize>,
     },
+    /// `utf8String`: a string datapoint holding UTF-8 bytes
+    Utf8String,
     /// `utf16BEHexString`: a string as the hex of its UTF-16BE code units
     Utf16BeHex,
     /// Zemismart's button names: the bytes as UTF-8 (`TextDecoder`), written as the UTF-8 of the
@@ -358,6 +363,7 @@ impl ValueConverter {
             "circuitBreakerFaults1" => Self::CircuitBreakerFaults {
                 negative_power: true,
             },
+            "utf8String" => Self::Utf8String,
             "threshold" => Self::Breakers(Breakers::Threshold),
             "threshold_2" => Self::Breakers(Breakers::Threshold2),
             "threshold_3" => Self::Breakers(Breakers::Threshold3),
@@ -500,6 +506,9 @@ impl ValueConverter {
                 circuit_breaker_faults(v, *negative_power).into()
             }
             Self::Threshold(t) => Json::Object(t.parse(&bytes(v))?).into(),
+            Self::ThresholdBlocks(alarms) => {
+                Json::Object(thresholds::blocks_from(v, alarms)).into()
+            }
             Self::Breakers(b) => Json::Object(b.parse(&bytes(v))).into(),
             Self::Command(CommandKind::EnergyBalanceAdd) => json!(0).into(),
             Self::Command(_) => json!("idle").into(),
@@ -540,6 +549,13 @@ impl ValueConverter {
             Self::HexUtf8 { .. } => json!(text::hex_utf8_decode(&js::string(v))).into(),
             Self::Utf16BeHex => json!(text::utf16_be_hex_decode(v)?).into(),
             Self::Utf8Bytes(_) => json!(String::from_utf8_lossy(&bytes(v))).into(),
+            // `v ? Buffer.from(v, "latin1").toString("utf8") : ""`
+            Self::Utf8String => json!(if js::truthy(v) {
+                text::latin1_to_utf8(&js::string(v))
+            } else {
+                String::new()
+            })
+            .into(),
             Self::CharCodes(_) => {
                 json!(bytes(v).into_iter().map(char::from).collect::<String>()).into()
             }
@@ -657,6 +673,7 @@ impl ValueConverter {
                 DpValue::Number(limited * value)
             }
             Self::Threshold(t) => DpValue::Raw(t.encode(v, meta)?),
+            Self::ThresholdBlocks(alarms) => DpValue::Raw(thresholds::blocks_to(alarms, set)?),
             Self::Breakers(b) => match b.encode(set)? {
                 Some(raw) => DpValue::Raw(raw),
                 None => return Ok(None),
@@ -755,6 +772,8 @@ impl ValueConverter {
             ),
             Self::HexUtf8 { truncate } => DpValue::Str(text::hex_utf8_encode(v, *truncate)),
             Self::Utf8Bytes(limit) => DpValue::Raw(text::utf8_bytes_encode(v, *limit)),
+            // `Buffer.from(String(v), "utf8").toString("latin1")`: a character per byte
+            Self::Utf8String => DpValue::Str(js::string(v).bytes().map(char::from).collect()),
             Self::CharCodes(limit) => DpValue::Raw(text::char_codes_encode(v, *limit)),
             Self::Split { to: Some(to), .. } => return to.encode(v, set),
             Self::Script(f) => match f.call_value_to(v, set)? {

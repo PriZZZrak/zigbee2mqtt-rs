@@ -109,6 +109,8 @@ def value_converter(c):
             return f"#{{ mode_map: #{{ from: #{{ {from_map} }}, to: #{{ {to_map} }} }} }}"
         if name == "basic.divideByWithLimits" and len(args) == 3:
             return f"#{{ divide_by_with_limits: {json.dumps(args)} }}"
+        if name == "basic.thresholdBlocks" and len(args) == 1:
+            return f"#{{ threshold_blocks: {json.dumps(args[0])} }}"
         if name == "basic.raw" and not args:
             return q("raw")
         if name == "basic.divideBy" and len(args) == 1:

@@ -1,5 +1,6 @@
 //! `tuya::dp_enum_lookup`, `dp_binary`, `dp_numeric`, `dp_light`, `combine_actions`: herdsman's
-//! datapoint extends (`tuya.modernExtend.dp*`, `vendors::tuya::dp_extends`).
+//! datapoint extends (`tuya.modernExtend.dp*`, `vendors::tuya::dp_extends`); `dp_handlers`, a
+//! device file's own `getHandlersForDP` (`from` / `to` closures) with its `expose`.
 //!
 //! The arguments are herdsman's, in snake case: `#{ name, dp, type, lookup, value_on, value_off,
 //! scale, description, read_only, endpoint, unit, value_min, value_max, value_step, expose,
@@ -59,6 +60,26 @@ pub(super) fn register(m: &mut Module) {
         Ok(tuya::dp_numeric(h, &n, expose(&a)?))
     });
     FuncRegistration::new("dp_light").set_into_module(m, |a: Map| dp_light(&a));
+    // `getHandlersForDP(name, dp, type, {from, to}, readOnly, skip, endpoint)` with the expose
+    // the device file builds
+    FuncRegistration::new("dp_handlers").set_into_module(m, |a: Map| -> RhaiResult<Extend> {
+        let closure = |key: &str| -> RhaiResult<Option<crate::ScriptClosure>> {
+            match a.get(key) {
+                Some(f) if f.is_fnptr() => Ok(Some(crate::script::load::closure(
+                    f.clone().cast::<rhai::FnPtr>(),
+                )?)),
+                None => Ok(None),
+                Some(_) => Err(format!("tuya::dp_handlers: {key} must be a closure").into()),
+            }
+        };
+        let convert = DpConvert::Script {
+            from: closure("from")?.ok_or("tuya::dp_handlers: needs from")?,
+            to: closure("to")?,
+        };
+        let h = handler(&a, "dp_handlers", convert)?;
+        let e = expose(&a)?.ok_or("tuya::dp_handlers: needs an expose")?;
+        Ok(tuya::dp_extend(h, e))
+    });
     FuncRegistration::new("combine_actions").set_into_module(m, |actions: Array| {
         let actions = actions
             .into_iter()

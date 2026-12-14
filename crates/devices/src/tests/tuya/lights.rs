@@ -344,3 +344,73 @@ fn tuya_led_control_color_temp_in_mireds() {
     // mapNumberRange(300, 500, 154, 0, 254) = 147
     assert_eq!(sent("TS0505A", "_TZ3000_sosdczdl"), [147, 0]);
 }
+
+/// WZ5_dim_2's `tzLocal.led_control` (hc 26.139.0): herdsman's commands and state for the same
+/// messages, run through node.
+#[test]
+fn wz5_dim_2_led_control() {
+    use crate::converters::{cluster_command, command};
+    use protocol::zcl::specific::{WithOptions, gen_level_ctrl, lighting_color_ctrl};
+    let reg = registry();
+    let dev = tuya_device("TS0505B", "_TZB210_3zfp8mki");
+    let def = reg.find_device(&dev).expect("WZ5_dim_2");
+    assert_eq!(def.model, "WZ5_dim_2");
+    let set = |state: Json, message: Json| {
+        let key = message.as_object().unwrap().keys().next().unwrap().clone();
+        set_with(&reg, &def, &dev, state, message, &key).unwrap()
+    };
+    let rgb_mode = |on: u8| command("lightingColorCtrl", 0xf0, vec![on]);
+    // white LEDs: the level, no transition (0.1 written as 0)
+    let r = set(
+        json!({"color_mode": "color_temp"}),
+        json!({"brightness": 100}),
+    );
+    let level = gen_level_ctrl::MoveToLevel {
+        level: 100,
+        ..Default::default()
+    };
+    assert_eq!(r.actions, [cluster_command(level.with_options())]);
+    assert_eq!(
+        Json::Object(r.state),
+        json!({"brightness": 100, "color_mode": "color_temp"})
+    );
+    // the color temperature switches to the white LEDs
+    let r = set(json!({}), json!({"color_temp": 300, "transition": 2}));
+    let temp = lighting_color_ctrl::MoveToColorTemp {
+        colortemp: 300,
+        transtime: 20,
+        ..Default::default()
+    };
+    assert_eq!(
+        r.actions,
+        [rgb_mode(0), cluster_command(temp.with_options())]
+    );
+    assert_eq!(
+        Json::Object(r.state),
+        json!({"color_mode": "color_temp", "color_temp": 300})
+    );
+    // a color switches to the color LEDs: hue 120, saturation 1000, brightness 127 -> 500
+    let r = set(
+        json!({"brightness": 127, "color_mode": "color_temp"}),
+        json!({"color": {"hex": "#00ff00"}}),
+    );
+    let hsb = |h: u16, s: u16, b: u16| {
+        let payload = [h, s, b].iter().flat_map(|v| v.to_le_bytes()).collect();
+        command("lightingColorCtrl", 0xe1, payload)
+    };
+    assert_eq!(r.actions, [rgb_mode(1), hsb(120, 1000, 500)]);
+    assert_eq!(
+        Json::Object(r.state),
+        json!({"color_mode": "hs", "color": {"hue": 120.000_002_013_303_5, "saturation": 99.999_944_485_434_43}})
+    );
+    // the brightness of the color LEDs keeps the state's color
+    let r = set(
+        json!({"color_mode": "hs", "color": {"hue": 200, "saturation": 50}}),
+        json!({"brightness": 50}),
+    );
+    assert_eq!(r.actions, [hsb(200, 500, 197)]);
+    assert_eq!(
+        Json::Object(r.state),
+        json!({"brightness": 50, "color_mode": "hs", "color": {"hue": 200, "saturation": 50}})
+    );
+}

@@ -240,3 +240,28 @@ fn configure_branches_on_the_firmware() {
     assert!(!actions.is_empty());
     assert!(otherwise.is_empty());
 }
+
+/// SA-T2 (hc 26.139.0): indicator_mode only for the revision with seMetering on endpoint 1, and
+/// for the dummy device.
+#[test]
+fn sa_t2_indicator_mode_by_revision() {
+    let reg = registry();
+    let plain = with_endpoints(
+        tuya_device("TS011F", "_TZ3210_z1kba38n"),
+        &[(1, &[0, 6], &[]), (2, &[6], &[])],
+    );
+    let def = def_of(&reg, &plain, "SA-T2");
+    assert!(!has(&def, Some(&plain), "indicator_mode"));
+    let metering = with_endpoints(
+        tuya_device("TS011F", "_TZ3210_z1kba38n"),
+        &[(1, &[0, 6, 0x0702], &[]), (2, &[6], &[])],
+    );
+    assert!(has(&def, Some(&metering), "indicator_mode"));
+    // only endpoint 1 counts
+    let other = with_endpoints(
+        tuya_device("TS011F", "_TZ3210_z1kba38n"),
+        &[(1, &[0, 6], &[]), (2, &[6, 0x0702], &[])],
+    );
+    assert!(!has(&def, Some(&other), "indicator_mode"));
+    assert!(has(&def, None, "indicator_mode"));
+}
