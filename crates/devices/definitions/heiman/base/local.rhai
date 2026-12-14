@@ -357,7 +357,7 @@ fn device_fault_state() {
             convert: |msg, meta| {
                 if msg.data.sensorFaultState == () { return (); }
                 let v = js_number(msg.data.sensorFaultState);
-                let text = if v >= 0 && v < names.len() && v == v.floor() { names[v.to_int()] } else { "unknown" };
+                let text = if v >= 0 && v < names.len() && is_integer(v) { names[v.to_int()] } else { "unknown" };
                 #{ fault_state: text }
             } }] }),
     ]

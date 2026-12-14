@@ -121,6 +121,12 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     });
     // JavaScript's `typeof v === "number"`: an integer or a float (NaN included)
     engine.register_fn("is_number", |v: Dynamic| v.is_int() || v.is_float());
+    // JavaScript's `Number.isInteger(v)`: an integer, or a finite float without a fraction
+    engine.register_fn("is_integer", |v: Dynamic| {
+        v.is_int()
+            || v.as_float()
+                .is_ok_and(|f| f.is_finite() && f.fract() == 0.0)
+    });
     // utils.isDummyDevice(device): the device of an exposes function is herdsman's dummy device
     engine.register_fn("is_dummy_device", |device: Map| {
         device.contains_key("is_dummy_device")
@@ -250,6 +256,24 @@ mod tests {
             err.contains("Value is not a number, got string (x)"),
             "{err}"
         );
+    }
+
+    /// `typeof v === "number"` and `Number.isInteger(v)`
+    #[test]
+    fn number_checks() {
+        let check = |f: &str, v: &str| eval(&format!("{f}({v})"));
+        for v in ["1", "1.5", "js_number(\"x\")"] {
+            assert_eq!(check("is_number", v), Ok(json!(true)), "{v}");
+        }
+        for v in ["\"1\"", "()", "true"] {
+            assert_eq!(check("is_number", v), Ok(json!(false)), "{v}");
+        }
+        for v in ["1", "-3", "2.0"] {
+            assert_eq!(check("is_integer", v), Ok(json!(true)), "{v}");
+        }
+        for v in ["1.5", "js_number(\"x\")", "1.0 / 0.0", "\"1\"", "()"] {
+            assert_eq!(check("is_integer", v), Ok(json!(false)), "{v}");
+        }
     }
 
     #[test]

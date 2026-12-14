@@ -667,6 +667,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   `assert_string(value, property)` / `assert_number(value, property)` (herdsman's error).
   `utils.assertObject(value, property)` → `assert_object(value, property)`.
 * `typeof v === "number"` (also `utils.isNumber(v)`) → `is_number(v)` (an integer or a float).
+* `Number.isInteger(v)` → `is_integer(v)` (an integer, or a finite float without a fraction).
 * A local converter that wraps a native one (`fz.humidity.convert(model, msg, publish, options,
   meta)`, `legacy.toZigbee.tuya_cover_control.convertSet(entity, key, value, meta)`) calls it as a
   method: `fz::humidity().convert(msg, meta)` (a payload or `()`),

@@ -28,11 +28,6 @@ fn rtsp_text(value, what) {
     }
 }
 
-// `Number.isInteger(value)`
-fn is_integer(v) {
-    switch type_of(v) { "i64" => true, "f64" => v == v.floor(), _ => false }
-}
-
 device(#{
     zigbee_model: ["HS9MS-E"],
     model: "HS9MS-E",

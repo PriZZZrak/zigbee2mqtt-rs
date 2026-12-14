@@ -29,8 +29,7 @@ device(#{
                 from: |v, meta| v,
                 to: |v, meta| {
                     assert_number(v);
-                    let integer = type_of(v) == "i64" || (type_of(v) == "f64" && v.fraction() == 0.0);
-                    if !integer || v < 0 || v > 1800 {
+                    if !is_integer(v) || v < 0 || v > 1800 {
                         throw "presence_delay must be an integer between 0 and 1800";
                     }
                     v
