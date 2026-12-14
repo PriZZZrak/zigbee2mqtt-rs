@@ -6,6 +6,7 @@ device(#{
         #{ model_id: "TS0002", manufacturer_name: "_TZ3000_fisb3ajo" },
         #{ model_id: "TS0002", manufacturer_name: "_TZ3000_5gey1ohx" },
         #{ model_id: "TS0002", manufacturer_name: "_TZ3000_mtnpt6ws" },
+        #{ model_id: "TS0002", manufacturer_name: "_TZ3000_sjb7pafq" },
         #{ model_id: "TS0002", manufacturer_name: "_TZ3000_mufwv0ry" },
         #{ model_id: "TS0002", manufacturer_name: "_TZ3000_54hjn4vs" },
         #{ model_id: "TS0002", manufacturer_name: "_TZ3000_aa5t61rh" },
@@ -18,7 +19,7 @@ device(#{
     vendor: "Tuya",
     description: "2 gang switch module",
     white_label: [
-        #{ vendor: "AVATTO", model: "ZWSM16-2", description: "2 gang switch module", fingerprint: [#{ manufacturer_name: "_TZ3000_mtnpt6ws" }] },
+        #{ vendor: "AVATTO", model: "ZWSM16-2", description: "2 gang switch module", fingerprint: [#{ manufacturer_name: "_TZ3000_mtnpt6ws" }, #{ manufacturer_name: "_TZ3000_sjb7pafq" }] },
         #{ vendor: "PSMART", model: "T442", description: "2 gang switch module", fingerprint: [#{ manufacturer_name: "_TZ3000_mufwv0ry" }] },
         #{ vendor: "Lonsonho", model: "X702A", description: "2 gang switch with backlight", fingerprint: [#{ manufacturer_name: "_TZ3000_54hjn4vs" }, #{ manufacturer_name: "_TZ3000_aa5t61rh" }] },
         #{ vendor: "Homeetec", model: "37022463-1", description: "2 Gang switch with backlight", fingerprint: [#{ manufacturer_name: "_TZ3000_in5qxhtt" }] },
@@ -30,7 +31,7 @@ device(#{
 
     extend: [
         tuya::base(),
-        tuya::on_off(#{ switch_type: true, on_off_countdown: true, indicator_mode: true, backlight_mode_off_on: #{ unless_manufacturer: ["_TZ3000_dershnvx"] }, power_on_behavior2: #{ if_manufacturer: ["_TZ3000_dershnvx", "_TZ3000_mtnpt6ws"] }, endpoints: ["l1", "l2"] }),
+        tuya::on_off(#{ switch_type: true, on_off_countdown: true, indicator_mode: true, backlight_mode_off_on: #{ unless_manufacturer: ["_TZ3000_dershnvx"] }, power_on_behavior2: #{ if_manufacturer: ["_TZ3000_dershnvx", "_TZ3000_mtnpt6ws", "_TZ3000_sjb7pafq"] }, endpoints: ["l1", "l2"] }),
     ],
 
     configure: [

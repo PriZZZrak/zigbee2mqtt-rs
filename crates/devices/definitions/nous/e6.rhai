@@ -66,6 +66,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_nnrfa68v" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_zppcgbdj" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_wtikaxzs" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE2841000000_s4ihi63r" },
     ],
     model: "E6",
     vendor: "Nous",

@@ -22,9 +22,13 @@ device(#{
     exposes: |device, options| {
         let exposes = [
             e::light().with_brightness().with_min_brightness().with_max_brightness(),
-            e::enum_("light_type", access::ALL, ["led", "incandescent", "halogen"]).with_description("Type of light attached to the device"),
+            // light_type and switch_type share attribute 64514, so expose only the one this device uses
+            if device.manufacturer_name == "_TZ3210_k1msuvg6" {
+                e::enum_("switch_type", access::ALL, ["toggle", "state", "momentary"]).with_description("Type of the switch").with_category("config")
+            } else {
+                e::enum_("light_type", access::ALL, ["led", "incandescent", "halogen"]).with_description("Type of light attached to the device")
+            },
             e::enum_("power_on_behavior", access::ALL, ["off", "previous", "on"]).with_label("Power-on behavior").with_description("Controls the behavior when the device is powered on after power loss").with_category("config"),
-            e::enum_("switch_type", access::ALL, ["toggle", "state", "momentary"]).with_description("Type of the switch").with_category("config"),
         ];
         if device.manufacturer_name == "_TZ3210_ngqk6jia" {
             exposes += [
@@ -38,7 +42,7 @@ device(#{
         exposes
     },
 
-    from_zigbee: [tuya::fz_ts110e(), tuya::fz_ts110e_light_type(), tuya::fz_power_on_behavior_1(), fz::on_off()],
+    from_zigbee: [tuya::fz_ts110e(), tuya::fz_ts110e_light_or_switch_type(), tuya::fz_power_on_behavior_1(), fz::on_off()],
     to_zigbee: [tuya::tz_ts110e_onoff_brightness(), tuya::tz_ts110e_options(), tuya::tz_power_on_behavior_1(), tz::light_brightness_move(), local::tz_ts110e_countdown()],
 
     extend: [

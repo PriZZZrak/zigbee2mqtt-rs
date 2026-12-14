@@ -2,13 +2,17 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-204ZX").
 
 device(#{
-    zigbee_model: ["ZG-204ZX"],
+    zigbee_model: ["ZG-204ZX", "HS204ZX"],
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_w0ap83qu" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZD200_5ziwcyoe" },
     ],
     model: "ZG-204ZX",
     vendor: "HOBEIAN",
     description: "24Ghz millimeter wave and T&H sensor",
+    white_label: [
+        #{ vendor: "HYSYIOT", model: "HS204ZX", description: "24GHz millimeter wave and T&H sensor", fingerprint: [#{ manufacturer_name: "_TZD200_5ziwcyoe" }] },
+    ],
 
     exposes: [
         e::binary("presence", access::STATE, true, false).with_description("Indicates whether the device detected presence"),

@@ -2,10 +2,11 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/sonoff.ts).
 
 device(#{
-    zigbee_model: ["SNZB-02B"],
+    zigbee_model: ["SNZB-02B", "SNZT-02B"],
     model: "SNZB-02B",
     vendor: "SONOFF",
     description: "Temperature and humidity sensor",
+    white_label: [#{ model: "SNZT-02B", vendor: "SONOFF", fingerprint: [#{ model_id: "SNZT-02B" }] }],
     ota: true,
     extend: [
         custom_cluster("customClusterEwelink", 0xfc11, #{

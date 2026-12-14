@@ -24,6 +24,7 @@ device(#{
         #{ vendor: "BSEED", model: "TS011F_plug_3_1", description: "Wall-mounted electrical EU/FR/UK socket with power monitoring", fingerprint: [#{ manufacturer_name: "_TZ3000_2uollq9d" }] },
         #{ vendor: "Nous", model: "A6Z_polling", description: "Outdoor smart socket", fingerprint: [#{ manufacturer_name: "_TZ3000_266azbg3" }] },
         #{ vendor: "Girier", model: "JR-ZPM03", description: "Smart Plug", fingerprint: [#{ manufacturer_name: "_TZ3000_okaz9tjs" }] },
+        #{ vendor: "OURTOP", model: "ATMS1603AZ", description: "Smart energy meter", fingerprint: [#{ manufacturer_name: "_TZ3000_9ni6xxld" }] },
     ],
     ota: true,
 

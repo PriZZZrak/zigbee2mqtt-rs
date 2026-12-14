@@ -158,9 +158,14 @@ const ACTIONS: [(u64, &str); 4] = [
     (5, "switch_off"),
 ];
 
-/// `sonoffExtend.externalSwitchActions()`; `gate` = minimum firmware (and model) for the
-/// extra actions.
-pub fn external_switch_actions(version: &str, model_id: Option<&str>) -> Extend {
+/// `sonoffExtend.externalSwitchActions({endpointNames, gate})`; `gate` = minimum firmware (and
+/// model) for the extra actions; with `endpoint_names`, every action once per endpoint
+/// (`toggle_l1`, `toggle_l2`, ..) and a report's action postfixed with its endpoint.
+pub fn external_switch_actions(
+    version: &str,
+    model_id: Option<&str>,
+    endpoint_names: Option<Vec<String>>,
+) -> Extend {
     let (v1, m1) = (version.to_string(), model_id.map(String::from));
     let (v2, m2) = (v1.clone(), m1.clone());
     let exposes = Arc::new(move |device: Option<&DeviceRecord>, _: &Payload| {
@@ -168,10 +173,17 @@ pub fn external_switch_actions(version: &str, model_id: Option<&str>) -> Extend 
         let Some(device) = device else {
             return vec![];
         };
-        let mut actions = vec![json!("toggle")];
+        let mut actions = vec!["toggle"];
         if firmware_at_least(device, &v1, m1.as_deref()) {
-            actions.extend(ACTIONS.iter().map(|(_, a)| json!(a)));
+            actions.extend(ACTIONS.iter().map(|(_, a)| *a));
         }
+        let actions: Vec<Json> = match &endpoint_names {
+            Some(names) => actions
+                .iter()
+                .flat_map(|a| names.iter().map(move |n| json!(format!("{a}_{n}"))))
+                .collect(),
+            None => actions.into_iter().map(Json::from).collect(),
+        };
         vec![
             Expose::enumeration("action", access::STATE, actions)
                 .with_description("Triggered action (e.g. a button click)"),
@@ -187,7 +199,10 @@ pub fn external_switch_actions(version: &str, model_id: Option<&str>) -> Extend 
             }
             let v = msg.data.get("detachRelayActionEvent")?.as_u64()?;
             let action = ACTIONS.iter().find(|(id, _)| *id == v)?.1;
-            Some(Payload::from_iter([("action".to_string(), json!(action))]))
+            Some(Payload::from_iter([(
+                "action".to_string(),
+                json!(meta.postfix(action, msg)),
+            )]))
         }),
     );
     Extend {

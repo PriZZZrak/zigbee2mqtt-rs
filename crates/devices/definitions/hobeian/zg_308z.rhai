@@ -2,10 +2,18 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-308Z").
 
 device(#{
-    zigbee_model: ["ZG-308Z"],
+    zigbee_model: ["ZG-308Z", "HS308Z"],
+    fingerprint: [
+        #{ model_id: "TS0601", manufacturer_name: "_TZD200_y0rvjm11" },
+        #{ model_id: "HS308Z" },
+        #{ model_id: "HS308Z", manufacturer_name: "HYSYIOT" },
+    ],
     model: "ZG-308Z",
     vendor: "HOBEIAN",
     description: "Water valve",
+    white_label: [
+        #{ vendor: "HYSYIOT", model: "HS308Z", description: "Smart water valve", fingerprint: [#{ manufacturer_name: "_TZD200_y0rvjm11" }, #{ model_id: "HS308Z" }, #{ model_id: "HS308Z", manufacturer_name: "HYSYIOT" }] },
+    ],
 
     exposes: [
         e::binary("switch", access::STATE_SET, "ON", "OFF").with_description("Valve on/off"),

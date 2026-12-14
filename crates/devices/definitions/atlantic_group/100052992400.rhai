@@ -2,13 +2,19 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/atlantic.ts, "100052992400").
 
 device(#{
-    zigbee_model: ["100052992400", "100052992500", "100052992700"],
+    zigbee_model: ["100052992400", "100052992500", "100052992700", "100050312600", "100050312700", "100050312800", "100050312900", "100050313000", "100050313100"],
     model: "100052992400",
     vendor: "Atlantic Group",
     description: "Nirvana+ connected radiator horizontal 750W",
     white_label: [
         #{ vendor: "Atlantic Group", model: "100052992500", description: "Nirvana+ connected radiator horizontal 1000W", fingerprint: [#{ model_id: "100052992500" }, #{ model_id: "100052992500\u0000" }] },
         #{ vendor: "Atlantic Group", model: "100052992700", description: "Nirvana+ connected radiator horizontal 1500W", fingerprint: [#{ model_id: "100052992700" }, #{ model_id: "100052992700\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100050312600", description: "Agilia+ connected radiator horizontal 500W", fingerprint: [#{ model_id: "100050312600" }, #{ model_id: "100050312600\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100050312700", description: "Agilia+ connected radiator horizontal 750W", fingerprint: [#{ model_id: "100050312700" }, #{ model_id: "100050312700\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100050312800", description: "Agilia+ connected radiator horizontal 1000W", fingerprint: [#{ model_id: "100050312800" }, #{ model_id: "100050312800\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100050312900", description: "Agilia+ connected radiator horizontal 1250W", fingerprint: [#{ model_id: "100050312900" }, #{ model_id: "100050312900\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100050313000", description: "Agilia+ connected radiator horizontal 1500W", fingerprint: [#{ model_id: "100050313000" }, #{ model_id: "100050313000\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100050313100", description: "Agilia+ connected radiator horizontal 2000W", fingerprint: [#{ model_id: "100050313100" }, #{ model_id: "100050313100\u0000" }] },
     ],
 
     extend: [

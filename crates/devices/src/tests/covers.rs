@@ -342,3 +342,60 @@ fn nous_h1z_saswell_datapoints() {
     );
     assert!(r.state.is_empty(), "herdsman publishes no state for /set");
 }
+
+/// lonsonho.ts `qsZigbeeC03Tz` / `qsZigbeeC03Fz`: before `_TZ3210_ol1uhvza` moves to an
+/// intermediate position it is told its start position; after it moved (0 / 2) and stopped (1),
+/// the target is written as its position a second later. A repeated target isn't sent.
+#[test]
+fn qs_zigbee_c03_position_correction() {
+    let reg = registry();
+    let dev = tuya_device("TS130F", "_TZ3210_ol1uhvza");
+    let def = reg.find_device(&dev).expect("QS-Zigbee-C03");
+    assert_eq!(def.model, "QS-Zigbee-C03");
+    let none = Payload::new();
+    let state = data(json!({"position": 20}));
+    let dev = &Arc::new(dev.test_copy());
+    let set = |position: u8| {
+        let message = data(json!({ "position": position }));
+        let meta = meta_with(&reg, &def, dev, &message, &state, &none);
+        reg.convert_set(&def, "position", &json!(position), &meta)
+            .unwrap()
+    };
+    let same = set(20);
+    assert!(matches!(&same.actions[..], [Action::CancelTimers { .. }]));
+    assert_eq!(same.state, data(json!({"position": 20})));
+
+    let r = set(60);
+    let timer = "qs_zigbee_c03_position_1".to_string();
+    assert!(matches!(&r.actions[..], [
+        Action::CancelTimers { key },
+        Action::Zcl(ZclAction::Write { attributes, .. }),
+        Action::Zcl(ZclAction::Command(ZclCommand { command: CommandKey::Id(0x05), payload, .. })),
+    ] if key == &timer && attributes[0].0 == "currentPositionLiftPercentage" && attributes[0].2 == json!(20) && payload == &[60]));
+
+    let respond = |moving: u8| {
+        let report = msg(
+            "closuresWindowCovering",
+            "attributeReport",
+            json!({"currentPositionLiftPercentage": 40, "tuyaMovingState": moving}),
+        );
+        let meta = meta_with(&reg, &def, dev, &none, &state, &none);
+        reg.respond(&def, &report, &meta.meta)
+    };
+    assert!(respond(1).is_empty(), "not moved yet");
+    assert!(respond(2).is_empty());
+    assert!(matches!(
+        &respond(1)[..],
+        [Action::Timer { key, ms: 1000, .. }] if key == &timer
+    ));
+    assert!(respond(1).is_empty(), "one timer");
+
+    // other manufacturers: no correction
+    let dev = &Arc::new(tuya_device("TS130F", "_TZ3000_zirycpws").test_copy());
+    let message = data(json!({"position": 60}));
+    let meta = meta_with(&reg, &def, dev, &message, &state, &none);
+    let r = reg
+        .convert_set(&def, "position", &json!(60), &meta)
+        .unwrap();
+    assert_eq!(r.actions.len(), 2);
+}

@@ -37,6 +37,7 @@ device(#{
         custom_cluster(sonoff::CLUSTER, 0xfc11, #{
             childLock: #{ id: 0x0000, type: "boolean" },
             realTimeIrrigationDuration: #{ id: 0x5006, type: "uint32" },
+            realTimeIrrigationVolume: #{ id: 0x5007, type: "uint32" },
             rainDelayEndDatetime: #{ id: 0x5014, type: "uint32" },
             hourIrrigationDuration: #{ id: 0x501c, type: "uint32" },
             manualDefaultSettings: #{ id: 0x501d, type: "array" },

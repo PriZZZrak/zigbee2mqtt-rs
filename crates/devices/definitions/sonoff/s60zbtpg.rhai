@@ -19,8 +19,17 @@ fn fz_zero_when_off(name, attribute) {
     }
 }
 
+// herdsman-converters 26.139.0 names these for Home Assistant
+fn ha_numeric(args) {
+    let ha = switch args.name { "energy_yesterday" => "Energy yesterday", "energy_today" => "Energy today", "energy_month" => "Energy this month" };
+    if ha != () {
+        args.homeassistant = #{ "name": ha };
+    }
+    numeric(args)
+}
+
 fn energy(name, label, attribute, description) {
-    numeric(#{
+    ha_numeric(#{
         name: name,
         label: label,
         cluster: "customClusterEwelink",

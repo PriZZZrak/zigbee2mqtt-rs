@@ -2,7 +2,7 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/sonoff.ts).
 
 fn comfort(name, attribute, description, min, max, unit) {
-    numeric(#{
+    let args = #{
         name: name,
         cluster: "customSonoffSnzb02d",
         attribute: attribute,
@@ -13,7 +13,13 @@ fn comfort(name, attribute, description, min, max, unit) {
         scale: 100,
         value_step: 0.1,
         unit: unit,
-    })
+    };
+    // herdsman-converters 26.139.0 names the temperature ones for Home Assistant
+    if unit == "°C" {
+        let label = if name.ends_with("_min") { "Comfort temperature min" } else { "Comfort temperature max" };
+        args.homeassistant = #{ "name": label };
+    }
+    numeric(args)
 }
 
 device(#{

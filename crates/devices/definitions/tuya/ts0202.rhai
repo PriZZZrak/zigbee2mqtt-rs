@@ -18,7 +18,6 @@ device(#{
         #{ vendor: "Tuya", model: "809WZT", description: "Motion sensor", fingerprint: [#{ manufacturer_name: "_TZ3040_bb6xaihh" }] },
         #{ vendor: "Niceboy", model: "ORBIS Motion Sensor", description: "Motion sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_qomxlryd" }] },
         #{ vendor: "Luminea", model: "ZX-5311", description: "Motion sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_jmrgyl7o" }] },
-        #{ vendor: "Tuya", model: "ZP01", description: "Motion sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_lf56vpxj" }, #{ manufacturer_name: "_TZ3040_o4mkahkc" }] },
         #{ vendor: "Tuya", model: "HW500A", description: "Motion sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_bsvqrxru" }] },
         #{ vendor: "Nedis", model: "ZBSM10WT", description: "Motion sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_nss8amz9" }] },
     ],

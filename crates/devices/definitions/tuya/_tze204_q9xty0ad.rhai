@@ -4,6 +4,7 @@
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_q9xty0ad" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE284_q9xty0ad" },
     ],
     model: "_TZE204_q9xty0ad",
     vendor: "Tuya",

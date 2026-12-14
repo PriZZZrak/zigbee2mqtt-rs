@@ -2,13 +2,14 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/third_reality.ts, "3RCB01057Z").
 
 device(#{
-    zigbee_model: ["3RCB01057Z", "3RCB02070Z", "3RCB1095Z"],
+    zigbee_model: ["3RCB01057Z", "3RCB02070Z", "3RCB1095Z", "3RCB1097Z"],
     model: "3RCB01057Z",
     vendor: "Third Reality",
     description: "Smart Color Bulb ZL1",
     white_label: [
         #{ vendor: "Third Reality", model: "3RCB02070Z", description: "Smart Color Bulb ZL4", fingerprint: [#{ model_id: "3RCB02070Z" }] },
         #{ vendor: "Third Reality", model: "3RCB1095Z", description: "Smart Color Bulb ZL2", fingerprint: [#{ model_id: "3RCB1095Z" }] },
+        #{ vendor: "Third Reality", model: "3RCB1097Z", description: "Smart Color Bulb LZ12", fingerprint: [#{ model_id: "3RCB1097Z" }] },
     ],
     ota: true,
 

@@ -137,6 +137,9 @@ pub enum Action {
     /// Publishes `payload` as new state of the device (herdsman converters calling `publish`
     /// from a timer).
     PublishState(Payload),
+    /// herdsman `meta.deviceExposesChanged()`: the device's exposes depend on something that
+    /// changed (e.g. its `meta`): `bridge/devices` and the Home Assistant discovery are redone.
+    ExposesChanged,
     /// From a responder: published before the converters' payload of the same message (herdsman
     /// converters calling `publish(..)` before returning their own payload). Elsewhere like
     /// [`Action::PublishState`].
@@ -221,10 +224,19 @@ pub enum Action {
     /// Fails with `message` (herdsman converters throwing their own error).
     Fail(String),
     /// The write `action` (a [`ZclAction::Write`], possibly with options) with each attribute set
-    /// to the local time in seconds since 2000 when it runs: `m.writeTimeDaily`'s genTime `time`,
-    /// Sinopé's `currentTimeToDisplay` (herdsman `getTime() / 1000 - getTimezoneOffset() * 60 -
-    /// OneJanuary2000`).
-    WriteLocalTime(Box<Action>),
+    /// to the local time in seconds since the epoch when it runs: `m.writeTimeDaily`'s genTime
+    /// `time`, Sinopé's `currentTimeToDisplay` (herdsman `getTime() / 1000 -
+    /// getTimezoneOffset() * 60 - OneJanuary2000`), RD-250ZG's genTime (since 1970).
+    WriteLocalTime(Box<Action>, TimeEpoch),
+}
+
+/// Where the seconds of [`Action::WriteLocalTime`] count from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeEpoch {
+    /// 2000-01-01 (herdsman `OneJanuary2000`, ZCL `UTCTime`)
+    Y2000,
+    /// 1970-01-01 (`Date.now() / 1000`)
+    Unix,
 }
 
 impl From<ZclAction> for Action {
@@ -602,8 +614,8 @@ impl Action {
                 error,
             },
             Action::ReadThen(r) => Action::ReadThen(Box::new(r.with_default_endpoint(endpoint))),
-            Action::WriteLocalTime(write) => {
-                Action::WriteLocalTime(Box::new(write.with_default_endpoint(endpoint)))
+            Action::WriteLocalTime(write, epoch) => {
+                Action::WriteLocalTime(Box::new(write.with_default_endpoint(endpoint)), epoch)
             }
             // the loop picks the endpoints of its actions itself
             each @ Action::ForEachEndpoint { .. } => each,
@@ -689,6 +701,7 @@ impl Action {
             | Action::ReadResult { .. }
             | Action::PublishState(_)
             | Action::PublishBefore(_)
+            | Action::ExposesChanged
             | Action::ReadThen(_)
             | Action::Wait { .. }
             | Action::CancelTimers { .. }
@@ -696,7 +709,7 @@ impl Action {
             | Action::EnsureIasEnrollment { .. }
             | Action::Restore(_)
             | Action::Fail(_)
-            | Action::WriteLocalTime(_)
+            | Action::WriteLocalTime(..)
             | Action::ReadInBatches { .. }) => leaf,
         }
     }

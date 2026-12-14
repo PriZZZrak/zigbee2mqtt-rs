@@ -68,6 +68,7 @@ device(#{
         sonoff::when_firmware(sonoff::snzb02dr2_remote_source(), "1.0.5", #{ type: "higher" }),
         numeric(#{
             name: "comfort_temperature_min",
+            homeassistant: #{ "name": "Comfort temperature min" },
             cluster: "customSonoffSnzb02dr2",
             attribute: "comfortTemperatureMin",
             entity_category: "config",
@@ -80,6 +81,7 @@ device(#{
         }),
         numeric(#{
             name: "comfort_temperature_max",
+            homeassistant: #{ "name": "Comfort temperature max" },
             cluster: "customSonoffSnzb02dr2",
             attribute: "comfortTemperatureMax",
             entity_category: "config",

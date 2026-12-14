@@ -302,8 +302,8 @@ fn terncy_raw() {
                 let data = msg.data.raw;
                 if data.byte(4) == 0 {
                     let value = data.byte(6);
-                    if value >= 1 && value <= 3 {
-                        return #{ action: ["single", "double", "triple"][value - 1] };
+                    if value >= 1 && value <= 4 {
+                        return #{ action: ["single", "double", "triple", "quadruple"][value - 1] };
                     }
                     return ();
                 }
@@ -321,6 +321,62 @@ fn terncy_raw() {
             respond: |msg, meta| {
                 if motion_side(msg.data.raw) == () { [] }
                 else { fz::occupancy_with_timeout().respond(global::OCCUPANCY, meta) }
+            } }],
+    })
+}
+
+// fzLocal.terncy_pp01_motion: the illuminance (uint16 LE) and the PIR bitmap of a motion message,
+// interrupt / detection bits 0x04 / 0x01 for the right sensor, 0x20 / 0x08 for the left one;
+// each side's occupancy clears after `occupancy_timeout` seconds (default 90, 0: never)
+const PP01_SIDES = [["occupancy_right", 0x04, 0x01], ["occupancy_left", 0x20, 0x08]];
+
+fn pp01_motion_bits(data) {
+    if data.len() < 8 || data.byte(4) != 4 { () } else { data.byte(7) }
+}
+
+fn pp01_timeout(meta) {
+    let t = meta.options.occupancy_timeout;
+    if t == () { 90.0 } else { to_number(t) }
+}
+
+fn terncy_pp01_motion() {
+    extend(#{
+        from_zigbee: [#{ cluster: global::ADURO_SMART_CLUSTER, types: ["raw"],
+            convert: |msg, meta| {
+                let data = msg.data.raw;
+                let bits = pp01_motion_bits(data);
+                if bits == () {
+                    return ();
+                }
+                let payload = #{ illuminance: data.byte(5) | (data.byte(6) << 8) };
+                for side in global::PP01_SIDES {
+                    if (bits & side[1]) != 0 {
+                        payload[side[0]] = (bits & side[2]) != 0;
+                    }
+                }
+                payload
+            } }],
+        responders: [#{ cluster: global::ADURO_SMART_CLUSTER, types: ["raw"],
+            respond: |msg, meta| {
+                let bits = pp01_motion_bits(msg.data.raw);
+                let actions = [];
+                if bits == () {
+                    return actions;
+                }
+                let timeout = pp01_timeout(meta);
+                for side in global::PP01_SIDES {
+                    if (bits & side[1]) == 0 {
+                        continue;
+                    }
+                    let key = `${side[0]}_timer_${msg.endpoint}`;
+                    actions.push(zcl::cancel_timers(key));
+                    if (bits & side[2]) != 0 && timeout != 0 {
+                        let state = #{};
+                        state[side[0]] = false;
+                        actions.push(zcl::timer(key, (timeout * 1000).round().to_int(), zcl::publish_state(state)));
+                    }
+                }
+                actions
             } }],
     })
 }

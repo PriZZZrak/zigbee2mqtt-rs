@@ -6,6 +6,7 @@ device(#{
     model: "4512733",
     vendor: "Namron",
     description: "Zigbee dimmer 2-pol 400W",
+    ota: true,
 
     extend: [
         light(#{ configure_reporting: true }),

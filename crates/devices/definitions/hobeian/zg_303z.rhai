@@ -2,12 +2,17 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-303Z").
 
 device(#{
+    zigbee_model: ["HS303Z"],
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_wqashyqo" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZD200_7khnomgh" },
     ],
     model: "ZG-303Z",
     vendor: "HOBEIAN",
     description: "Soil moisture sensor",
+    white_label: [
+        #{ vendor: "HYSYIOT", model: "HS303Z", description: "Soil moisture sensor", fingerprint: [#{ manufacturer_name: "_TZD200_7khnomgh" }] },
+    ],
 
     exposes: [
         e::enum_("water_warning", access::STATE, ["none", "alarm"]).with_description("Water shortage warning"),

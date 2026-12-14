@@ -76,7 +76,8 @@ def device_for(d: Definition) -> Device | None:
         # fingerprints with endpoints only: compare finds the script by its model
         candidates = [f for f in d["fingerprint"] if f.get("modelID") and f.get("manufacturerName") not in wl]
     elif not candidates:
-        return Device(d["zigbee_model"][0])
+        plain = [z for z in d["zigbee_model"] if "\0" not in z]
+        return Device(plain[0]) if plain else None
     if not candidates:
         return None
     f = candidates[0]

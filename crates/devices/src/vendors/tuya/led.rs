@@ -169,13 +169,19 @@ fn move_to_level(level: f64) -> Action {
     )
 }
 
-/// tuyaRgbMode `enable` then moveToColorTemp (mireds 500..154 mapped to 0..254)
-fn color_temp_commands(mireds: f64) -> [Action; 2] {
+/// tuyaRgbMode `enable` then moveToColorTemp (mireds 500..154 mapped to 0..254, unless
+/// `in_mireds`: `meta.tuyaColorTempInMireds`)
+fn color_temp_commands(mireds: f64, in_mireds: bool) -> [Action; 2] {
+    let colortemp = if in_mireds {
+        mireds
+    } else {
+        map(mireds, (500.0, 154.0), (0.0, 254.0))
+    };
     [
         command("lightingColorCtrl", TUYA_RGB_MODE, vec![0]),
         cluster_command(
             lighting_color_ctrl::MoveToColorTemp {
-                colortemp: u16_of(map(mireds, (500.0, 154.0), (0.0, 254.0))),
+                colortemp: u16_of(colortemp),
                 transtime: 0,
                 ..Default::default()
             }
@@ -270,7 +276,8 @@ fn led_control_set(key: &str, value: &Json, set: &SetMeta) -> Result<SetResult> 
         });
     }
     let color_temp = |level: f64, mireds: &Json| -> Result<SetResult> {
-        let mut actions = color_temp_commands(js::number(mireds)).to_vec();
+        let in_mireds = set.definition_flag(|f| f.tuya_color_temp_in_mireds);
+        let mut actions = color_temp_commands(js::number(mireds), in_mireds).to_vec();
         actions.push(move_to_level(level));
         let new = Payload::from_iter([
             ("brightness".to_string(), number_json(level)),

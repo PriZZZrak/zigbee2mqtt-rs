@@ -85,6 +85,17 @@ pub(crate) fn attribute_extend(kind: &str, m: &Map) -> RhaiResult<Extend> {
                     }
                     scale_fn(m, "numeric")?
                 }
+                // `scale: (value, direction) => ..`
+                Some(s) if s.is_map() => {
+                    let sides = s.read_lock::<Map>().map(|s| s.clone()).unwrap_or_default();
+                    match (
+                        script_closure(&sides, "from")?,
+                        script_closure(&sides, "to")?,
+                    ) {
+                        (Some(from), Some(to)) => Some(extends::Scale::Scripts { from, to }),
+                        _ => return Err("numeric: a scale map needs 'from' and 'to'".into()),
+                    }
+                }
                 _ => opt_f64(m, "scale").map(extends::Scale::Factor),
             };
             let num = |k: &str| m.get(k).map(to_json);

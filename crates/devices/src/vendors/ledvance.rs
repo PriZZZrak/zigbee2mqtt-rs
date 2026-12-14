@@ -4,10 +4,11 @@
 use anyhow::Result;
 use serde_json::Value as Json;
 
+use crate::exposes::{access, presets};
 use crate::light::{LightArgs, light};
-use crate::utils::assert_number;
+use crate::utils::{assert_number, assert_string};
 use crate::{Action, CustomCluster, Extend, Payload, SetResult, ToZigbee, ZclAction, number_json};
-use protocol::zcl::dt;
+use protocol::zcl::{dt, status_name};
 
 /// `Zcl.ManufacturerCode.OSRAM_SYLVANIA`
 const OSRAM: u16 = 0x110c;
@@ -79,4 +80,38 @@ pub fn ledvance_light(args: &LightArgs) -> Extend {
         .push(CustomCluster::new(0xfc0f, "manuSpecificOsram", &[], None));
     ext.to_zigbee.push(tz_ledvance_commands());
     ext
+}
+
+/// `ledvancePowerOnBehavior()`: `power_on_behavior` (`off` / `on`) set with the OSRAM cluster's
+/// `setPowerOnState` (mode 0x01 / 0x03); a failure status of its default response is
+/// `Failed to set 'power_on_behavior' (<status>)`.
+pub fn ledvance_power_on_behavior() -> Extend {
+    let tz = ToZigbee::new(vec!["power_on_behavior".to_string()]).on_set(|key, value, _| {
+        let value = assert_string(value, Some(key))?.to_lowercase();
+        let mode = match value.as_str() {
+            "off" => 0x01,
+            "on" => 0x03,
+            _ => anyhow::bail!("'{key}' must be 'off' or 'on', got '{value}'"),
+        };
+        let command =
+            ZclAction::command("manuSpecificOsram", 0x0c, vec![mode]).manufacturer(Some(OSRAM));
+        let on_status = (1..=u8::MAX)
+            .map(|code| {
+                let message = format!("Failed to set '{key}' ({})", status_name(code));
+                (code, vec![Action::Fail(message)])
+            })
+            .collect();
+        Ok(SetResult {
+            actions: vec![Action::OnStatus {
+                actions: vec![Action::Zcl(command)],
+                on_status,
+            }],
+            state: Payload::from_iter([("power_on_behavior".to_string(), Json::from(value))]),
+        })
+    });
+    Extend {
+        to_zigbee: vec![tz],
+        exposes: vec![presets::power_on_behavior(&["off", "on"]).with_access(access::STATE_SET)],
+        ..Default::default()
+    }
 }

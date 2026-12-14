@@ -27,6 +27,7 @@ device(#{
     configure: [
         zcl::bind("genIdentify", #{ endpoint: 1 }),
         zcl::bind("genBinaryInput", #{ endpoint: 1 }),
-        zcl::bind("lightingBallastCfg", #{ endpoint: 1 }),
+        // non-dimmer units don't support lightingBallastCfg (herdsman ignores only INVALID_EP)
+        zcl::optional(zcl::bind("lightingBallastCfg", #{ endpoint: 1 })),
     ],
 });

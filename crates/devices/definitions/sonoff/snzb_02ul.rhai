@@ -34,6 +34,7 @@ device(#{
         bind_cluster("genPollCtrl"),
         numeric(#{
             name: "comfort_temperature_min",
+            homeassistant: #{ "name": "Comfort temperature min" },
             cluster: CLUSTER,
             attribute: "comfortTemperatureMin",
             entity_category: "config",
@@ -46,6 +47,7 @@ device(#{
         }),
         numeric(#{
             name: "comfort_temperature_max",
+            homeassistant: #{ "name": "Comfort temperature max" },
             cluster: CLUSTER,
             attribute: "comfortTemperatureMax",
             entity_category: "config",

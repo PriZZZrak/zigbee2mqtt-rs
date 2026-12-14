@@ -230,7 +230,7 @@ device(#{
         #{ vendor: "WDYK", model: "ZJSBL7-100Z" },
     ],
 
-    exposes: [
+    exposes: |device, options| [
         e::text("meter_number", access::STATE).with_description("Meter number"),
         e::binary("state", access::STATE_SET, "ON", "OFF").with_description("State"),
         e::text("alarm", access::STATE).with_description("Alarm text"),
@@ -260,7 +260,9 @@ device(#{
         e::numeric("over_voltage_threshold", access::STATE_SET).with_unit("V").with_description("Over voltage threshold").with_category("config").with_value_min(200).with_value_max(300).with_value_step(1),
         e::binary("over_voltage_trip", access::STATE_SET, "ON", "OFF").with_description("Trip on over voltage").with_category("config"),
         e::binary("over_voltage_alarm", access::STATE_SET, "ON", "OFF").with_description("Alarm on over voltage").with_category("config"),
-        e::numeric("under_voltage_threshold", access::STATE_SET).with_unit("V").with_description("Under voltage threshold").with_category("config").with_value_min(100).with_value_max(215).with_value_step(1),
+        e::numeric("under_voltage_threshold", access::STATE_SET).with_unit("V").with_description("Under voltage threshold").with_category("config")
+            // _TZE200_hkdl5fmv has been observed reporting 50 V with under-voltage trip disabled.
+            .with_value_min(if device.manufacturer_name == "_TZE200_hkdl5fmv" { 50 } else { 100 }).with_value_max(215).with_value_step(1),
         e::binary("under_voltage_trip", access::STATE_SET, "ON", "OFF").with_description("Trip on under voltage").with_category("config"),
         e::binary("under_voltage_alarm", access::STATE_SET, "ON", "OFF").with_description("Alarm on under voltage").with_category("config"),
         e::numeric("over_current_threshold", access::STATE_SET).with_unit("A").with_description("Over current threshold").with_category("config").with_value_min(1).with_value_max(100).with_value_step(1),

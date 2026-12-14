@@ -4,7 +4,6 @@
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_t88bjhfu" },
-        #{ model_id: "TS0601", manufacturer_name: "_TZE284_z98viqa6" },
     ],
     model: "SFD02-Z",
     vendor: "Moes",

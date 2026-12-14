@@ -6,15 +6,10 @@ device(#{
     model: "4512763",
     vendor: "Namron",
     description: "Zigbee movement sensor",
-
-    exposes: [
-        e::occupancy(),
-        e::tamper(),
-    ],
-
-    from_zigbee: [fz::ias_occupancy_alarm_1()],
+    ota: true,
 
     extend: [
         battery(#{ voltage: true, low_status: true }),
+        ias_zone_alarm(#{ zone_type: "occupancy", zone_attributes: ["alarm_1", "tamper"] }),
     ],
 });

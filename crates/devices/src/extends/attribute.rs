@@ -171,6 +171,12 @@ pub enum Scale {
     /// A function written in the script, `|v, meta| ..`, as [`From`](Self::From); `()` publishes
     /// nothing.
     Script(crate::ScriptClosure),
+    /// Both sides of `scale(value, direction)` written in the script, `#{ from: |v, meta| ..,
+    /// to: |v, meta| .. }`: `to` gives the written value (it may `throw`, as herdsman's asserts).
+    Scripts {
+        from: crate::ScriptClosure,
+        to: crate::ScriptClosure,
+    },
 }
 
 /// Numeric specifics of `m.numeric()`.
@@ -210,13 +216,15 @@ pub fn numeric(a: AttributeArgs, n: NumericArgs) -> Extend {
             match &scale {
                 Some(Scale::Factor(s)) => v /= s,
                 Some(Scale::From(f)) => v = f(v),
-                Some(Scale::Script(f)) => match f.call_value(&number_json(v), meta) {
-                    Ok(scaled) => v = js::number(&scaled?),
-                    Err(e) => {
-                        tracing::error!("{}: {name}: {e:#}", meta.device.ieee_addr);
-                        return None;
+                Some(Scale::Script(f) | Scale::Scripts { from: f, .. }) => {
+                    match f.call_value(&number_json(v), meta) {
+                        Ok(scaled) => v = js::number(&scaled?),
+                        Err(e) => {
+                            tracing::error!("{}: {name}: {e:#}", meta.device.ieee_addr);
+                            return None;
+                        }
                     }
-                },
+                }
                 None => {}
             }
             if let Some(p) = precision {
@@ -226,12 +234,16 @@ pub fn numeric(a: AttributeArgs, n: NumericArgs) -> Extend {
         }),
     )];
     let w = a.clone();
-    let to_zigbee = a.to_zigbee(move |key, value, _| {
+    let to_zigbee = a.to_zigbee(move |key, value, set| {
         let v = value
             .as_f64()
             .ok_or_else(|| anyhow::anyhow!("'{key}' must be a number, got {value}"))?;
-        let mut payload = match n.scale {
-            Some(Scale::Factor(s)) => (v * s).round(),
+        let mut payload = match &n.scale {
+            Some(Scale::Factor(s)) => js::math_round(v * s),
+            Some(Scale::Scripts { to, .. }) => match to.call_value_to(&number_json(v), set)? {
+                crate::script::ScriptTo::Value(j) => js::number(&j),
+                _ => anyhow::bail!("'{key}': the scale's 'to' must return a number"),
+            },
             Some(Scale::From(_) | Scale::Script(_)) | None => v,
         };
         if let Some(p) = precision {

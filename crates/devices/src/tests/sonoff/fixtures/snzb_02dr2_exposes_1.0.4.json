@@ -84,6 +84,9 @@
   "property": "comfort_temperature_min",
   "description": "Minimum temperature that is considered comfortable. The device will display ❄️ when the temperature is lower than this value. Note: wake up the device by pressing the button on the back before changing this value.",
   "category": "config",
+  "homeassistant": {
+   "name": "Comfort temperature min"
+  },
   "unit": "°C",
   "value_max": 60,
   "value_min": -10,
@@ -97,6 +100,9 @@
   "property": "comfort_temperature_max",
   "description": "Maximum temperature that is considered comfortable. The device will display 🔥 when the temperature is higher than this value. Note: wake up the device by pressing the button on the back before changing this value.",
   "category": "config",
+  "homeassistant": {
+   "name": "Comfort temperature max"
+  },
   "unit": "°C",
   "value_max": 60,
   "value_min": -10,

@@ -120,6 +120,10 @@ pub(super) fn register_light(engine: &mut Engine) {
             &m, true, false,
         )?))
     });
+    engine.register_fn(
+        "ledvance_power_on_behavior",
+        crate::vendors::ledvance::ledvance_power_on_behavior,
+    );
     engine.register_fn("muller_licht_light", |m: Map| -> RhaiResult<Extend> {
         Ok(crate::vendors::muller_licht::muller_licht_light(
             &light_args(&m, true, false)?,

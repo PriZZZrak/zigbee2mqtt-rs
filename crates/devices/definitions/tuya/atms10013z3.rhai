@@ -4,6 +4,7 @@
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_a14rjslz" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE284_73llxjvf" },
     ],
     model: "ATMS10013Z3",
     vendor: "Ourtop",

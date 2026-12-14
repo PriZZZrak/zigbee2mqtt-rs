@@ -2,11 +2,12 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/philips.ts, "929004611002").
 
 device(#{
-    zigbee_model: ["929004611002", "929004611102"],
+    zigbee_model: ["929004610902", "929004611002", "929004611102"],
     model: "929004611002",
     vendor: "Philips",
     description: "Hue Flux Outdoor strip light (6m)",
     white_label: [
+        #{ vendor: "Philips", model: "929004610902", description: "Hue Flux Outdoor strip light (5m)", fingerprint: [#{ model_id: "929004610902" }] },
         #{ vendor: "Philips", model: "929004611102", description: "Hue Flux Outdoor strip light (10m)", fingerprint: [#{ model_id: "929004611102" }] },
     ],
     ota: true,

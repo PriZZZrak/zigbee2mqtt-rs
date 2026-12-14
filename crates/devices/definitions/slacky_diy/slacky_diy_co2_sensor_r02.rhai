@@ -11,7 +11,7 @@ device(#{
     extend: [
         numeric(#{ name: "co2", cluster: "msCO2", label: "CO2", attribute: "measuredValue", reporting: #{ min: 10, max: 300, change: 1e-06 }, description: "Measured value", unit: "ppm", scale: 1e-06, access: "STATE_GET" }),
         numeric(#{ name: "formaldehyde", access: "STATE_GET", cluster: "msFormaldehyde", attribute: "measuredValue", reporting: #{ min: 10, max: 300, change: 1e-06 }, unit: "ppm", scale: 1e-06, precision: 2, description: "Measured Formaldehyde value" }),
-        numeric(#{ name: "voc", access: "STATE_GET", cluster: "genAnalogInput", attribute: "presentValue", reporting: #{ min: 10, max: 300, change: 1e-06 }, unit: "ppm", scale: 1e-06, precision: 2, description: "Measured VOC value" }),
+        numeric(#{ name: "voc", access: "STATE_GET", cluster: "genAnalogInput", attribute: "presentValue", reporting: #{ min: 10, max: 300, change: 1e-06 }, unit: "ppm", scale: 1e-06, precision: 3, description: "Measured VOC value" }),
         temperature(),
         humidity(),
     ],

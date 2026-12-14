@@ -47,6 +47,23 @@ fn fingerprint_match_wins_over_zigbee_model() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// herdsman-converters 26.139.0 `getFromIndex` / `findDefinition`: a modelID padded with a NUL
+/// (and what follows) or whitespace is looked up in its normalized form, and the zigbee models
+/// are compared case-insensitively.
+#[test]
+fn padded_and_mixed_case_model_ids_match() {
+    let reg = registry();
+    let model = |id: &str| reg.find(Some(id), None).map(|d| d.model.clone());
+    assert_eq!(model("100052992500\0").as_deref(), Some("100052992500"));
+    // the definition, without the white label, whose fingerprints list the exact modelIDs
+    assert_eq!(
+        model("100052992500\0\u{1}x").as_deref(),
+        Some("100052992400")
+    );
+    assert_eq!(model(" 100052992500 ").as_deref(), Some("100052992400"));
+    assert_eq!(model("snzb-02b").as_deref(), Some("SNZB-02B"));
+}
+
 #[test]
 fn definitions_are_compiled_lazily_and_indexed_from_cache() {
     let dir = scripts_dir(

@@ -16,7 +16,7 @@ device(#{
     ],
 
     extend: [
-        tuya::base(#{ query_on_configure: true, query_on_device_announce: true, query_interval_seconds: 86400 }),
+        tuya::base(#{ dp: true, query_on_configure: true, query_on_device_announce: true, query_interval_seconds: 86400 }),
         tuya::datapoints([
             [1, "state", "coverAction"],
             [2, "position", "coverPositionInverted"],

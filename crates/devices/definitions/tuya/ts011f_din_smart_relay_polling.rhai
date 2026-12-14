@@ -14,7 +14,7 @@ device(#{
     vendor: "Tuya",
     description: "Din smart relay (with power monitoring via polling)",
     white_label: [
-        #{ vendor: "Tongou", model: "TO-Q-SY1-JZT", description: "Din smart relay (with power monitoring via polling)", fingerprint: [#{ manufacturer_name: "_TZ3000_qeuvnohg" }] },
+        #{ vendor: "Chayo", model: "TO-Q-SY1-JZT", description: "Din smart relay (with power monitoring via polling)", fingerprint: [#{ manufacturer_name: "_TZ3000_qeuvnohg" }] },
         #{ vendor: "TOMZN", model: "TOB9Z-63M", description: "Din smart relay (with power monitoring via polling)", fingerprint: [#{ manufacturer_name: "_TZ3000_6l1pjfqe" }] },
     ],
     ota: true,

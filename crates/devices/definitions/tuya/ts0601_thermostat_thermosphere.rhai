@@ -1,6 +1,48 @@
 // Tuya TS0601_thermostat_thermosphere — ThermoSphere thermostat
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "TS0601_thermostat_thermosphere").
 
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+fn two_digits(n) { if n < 10 { `0${n}` } else { `${n}` } }
+
+// herdsman's thermosphereScheduleDatapoints: datapoint 16 is a day bitmask followed by
+// [slot, hour, minute, temperature (2 bytes)] per transition; a report changes the transitions
+// it names of each day in the mask
+fn schedule_from() {
+    #{ from: |v, meta| {
+        let result = #{};
+        for (day, i) in global::DAYS {
+            if (v[0] & (1 << i)) == 0 {
+                continue;
+            }
+            let key = `schedule_${day}`;
+            let current = meta.state[key];
+            let transitions = (if current == () { "00:00/16.0 00:00/16.0 00:00/16.0 00:00/16.0" } else { current }).split(" ");
+            let o = 1;
+            while o + 4 < v.len() && v[o] < 4 {
+                let temperature = to_fixed(((v[o + 3] << 8) | v[o + 4]) / 10.0, 1);
+                transitions[v[o]] = `${two_digits(v[o + 1])}:${two_digits(v[o + 2])}/${temperature}`;
+                o += 5;
+            }
+            result[key] = transitions.reduce(|s, t, n| if n == 0 { t } else { `${s} ${t}` }, "");
+        }
+        result
+    } }
+}
+
+// the day's schedule sent as one transition per message: `[1 << day, slot, hour, minute, temp]`
+fn schedule_to(i) {
+    #{ to: |v, meta| {
+        let data = tuya::schedule_day_to(v);
+        let actions = [];
+        for slot in 0..4 {
+            let payload = [1 << i, slot] + data.extract(1 + slot * 4, 4).to_array();
+            actions.push(tuya::send_dp(16, tuya::DP_RAW, buffer::from(payload)));
+        }
+        actions
+    } }
+}
+
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_ha0vwoew" },
@@ -26,7 +68,8 @@ device(#{
         e::numeric("open_window_sensing_time", access::STATE_SET).with_unit("minutes").with_description("The duration that the drop in temperature needs to occur over").with_value_min(1).with_value_max(30).with_value_step(1),
         e::numeric("open_window_drop_limit", access::STATE_SET).with_unit("C").with_description("The drop in ambient room temperature that will trigger an open window warning").with_value_min(2).with_value_max(4).with_value_step(1),
         e::numeric("open_window_off_time", access::STATE_SET).with_unit("minutes").with_description("The length of time the drop in temperature must be consistent for to turn the heating off").with_value_min(10).with_value_max(60).with_value_step(5),
-    ],
+    ] + DAYS.map(|day| e::text(`schedule_${day}`, access::STATE_SET).with_description(`Schedule for ${day}, example: "06:00/19.0 09:00/16.0 16:00/25.0 23:30/16.0"`)),
+    publish_duplicate_transaction: true,
 
     extend: [
         tuya::base(#{ time_start: "1970" }),
@@ -49,6 +92,7 @@ device(#{
             [53, "min_temperature_limit", "divideBy10"],
             [54, "switch_delay", #{ divide_by: 1 }],
             [55, "display_brightness", #{ divide_by: 1 }],
-        ]),
+            [16, (), schedule_from()],
+        ] + DAYS.map(|day, i| [16, `schedule_${day}`, schedule_to(i)])),
     ],
 });

@@ -1,4 +1,4 @@
-// Excellux EZ-104UPT — Contact sensor and vibration sensor
+// Excellux EZ-104UPT — 4-in-1 Environmental sensor
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "EZ-104UPT").
 
 device(#{
@@ -7,7 +7,7 @@ device(#{
     ],
     model: "EZ-104UPT",
     vendor: "Excellux",
-    description: "Contact sensor and vibration sensor",
+    description: "4-in-1 Environmental sensor",
 
     exposes: [
         e::enum_("uv_warning", access::STATE, ["Low", "Moderate", "High", "Very High", "Extreme"]).with_description("UV Warning.Low < Moderate < High < Very High < Extreme"),

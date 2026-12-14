@@ -1,4 +1,5 @@
 //! TERNCY (`definitions/terncy/`): expected values from herdsman-converters 26.125.0's terncy.ts
+//! (TERNCY-PP01's motion and clicks: 26.139.0)
 //! converters, run in node on the same messages and `/set` values.
 
 use serde_json::json;
@@ -267,9 +268,23 @@ fn terncy_raw_clicks_motion_and_knob() {
     let motion = raw_from(1, &[13, 40, 18, 105, 4, 167, 0, 7]);
     assert_eq!(
         convert(&reg, &def, &dev, motion.clone()),
-        json!({"occupancy": true, "action_side": "right", "side": "right"})
+        json!({
+            "occupancy": true, "action_side": "right", "side": "right",
+            "illuminance": 167, "occupancy_right": true,
+        })
     );
-    // fz.occupancy_with_timeout's timer: occupancy false after the 90 s default
+    let left = raw_from(1, &[13, 40, 18, 24, 4, 25, 0, 40]);
+    assert_eq!(
+        convert(&reg, &def, &dev, left),
+        json!({
+            "occupancy": true, "action_side": "left", "side": "left",
+            "illuminance": 25, "occupancy_left": true,
+        })
+    );
+    let bright = raw_from(1, &[13, 40, 18, 72, 4, 30, 1, 5]);
+    assert_eq!(convert(&reg, &def, &dev, bright)["illuminance"], json!(286));
+    // fz.occupancy_with_timeout's timer and terncy_pp01_motion's per side: false after the 90 s
+    // default
     let dev_arc = Arc::new(dev.test_copy());
     let meta = Meta::new(&def, &dev_arc, reg.store(), &EMPTY, &EMPTY);
     let timers: Vec<_> = reg
@@ -280,12 +295,23 @@ fn terncy_raw_clicks_motion_and_knob() {
             _ => None,
         })
         .collect();
-    assert_eq!(timers, [("occupancy_timer_1".to_string(), 90_000)]);
+    assert_eq!(
+        timers,
+        [
+            ("occupancy_timer_1".to_string(), 90_000),
+            ("occupancy_right_timer_1".to_string(), 90_000),
+        ]
+    );
     let click = raw_from(1, &[13, 40, 18, 104, 0, 8, 1]);
     assert!(reg.respond(&def, &click, &meta).is_empty());
     assert_eq!(
         convert(&reg, &def, &dev, click),
         json!({"action": "single"})
+    );
+    let quadruple = raw_from(1, &[13, 40, 18, 6, 0, 2, 4]);
+    assert_eq!(
+        convert(&reg, &def, &dev, quadruple),
+        json!({"action": "quadruple"})
     );
 
     let (def, dev) = terncy(&reg, "TERNCY-SD01", None);

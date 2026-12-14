@@ -66,6 +66,7 @@ pub fn data_type_from_name(name: &str) -> Option<u8> {
         "ieee_addr" | "ieee" => dt::IEEE_ADDR,
         "array" => dt::ARRAY,
         "struct" => dt::STRUCT,
+        "utc" => dt::UTC,
         _ => return None,
     })
 }

@@ -5,12 +5,17 @@
 use std::io::Write;
 use std::process::ExitCode;
 
-use zigbee2mqtt_rs::print_definition::{PrintOptions, print_definitions, write_site_devices};
+use std::io::BufRead;
 
-const USAGE: &str = "Usage: print-definition [options] <model ID>...
+use zigbee2mqtt_rs::print_definition::{
+    PrintOptions, load_registry, print_definitions, print_with, write_site_devices,
+};
+
+const USAGE: &str = r#"Usage: print-definition [options] <model ID>...
        print-definition --site <file>
+       print-definition --batch [--devices DIR]
 
-Prints {\"model_id\", \"definition\"} (or {\"model_id\", \"error\"}) per model ID, one JSON line each.
+Prints {"model_id", "definition"} (or {"model_id", "error"}) per model ID, one JSON line each.
 
 Options:
   --manufacturer NAME   manufacturerName of the device (fingerprints)
@@ -19,9 +24,12 @@ Options:
   --model MODEL         definition to use when no device matches (fingerprints with endpoints)
   --devices DIR         *.rhai definitions below DIR instead of the ones built into the binary
   --dummy               exposes for herdsman's dummy device (as in bridge/definitions)
+  --batch               load the definitions once, then read one request per stdin line: a JSON
+                        array of the arguments above (`["<model ID>", "--manufacturer", ..]`);
+                        prints one JSON line per model ID, or `{"error": ..}` for a bad request
   --site FILE           write the supported devices of the documentation site (devices.json)
                         from the bundled definitions and docs/verified.yaml (run in the
-                        repository root)";
+                        repository root)"#;
 
 fn parse(args: &[String]) -> Result<(PrintOptions, Vec<String>), String> {
     let mut options = PrintOptions::default();
@@ -73,6 +81,9 @@ fn main() -> ExitCode {
             }
         };
     }
+    if args.iter().any(|a| a == "--batch") {
+        return batch(&args);
+    }
     let (options, ids) = match parse(&args) {
         Ok(p) => p,
         Err(e) => {
@@ -88,4 +99,43 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+/// `--batch`: one registry, many requests (each a JSON array of arguments on a line of stdin).
+fn batch(args: &[String]) -> ExitCode {
+    let devices = args
+        .iter()
+        .position(|a| a == "--devices")
+        .and_then(|i| args.get(i + 1))
+        .map(std::path::PathBuf::from);
+    let registry = match load_registry(devices.as_deref()) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("error: {e:#}");
+            return ExitCode::from(2);
+        }
+    };
+    let mut out = std::io::stdout().lock();
+    for line in std::io::stdin().lock().lines() {
+        let Ok(line) = line else { break };
+        let request = serde_json::from_str::<Vec<String>>(&line)
+            .map_err(|e| format!("bad request: {e}"))
+            .and_then(|a| parse(&a));
+        let written = match request {
+            Ok((options, ids)) => print_with(&registry, &ids, &options, &mut out)
+                .map(|_| ())
+                .map_err(|e| format!("{e:#}")),
+            Err(e) => Err(e),
+        };
+        let flushed = match written {
+            Ok(()) => out.flush(),
+            Err(e) => {
+                writeln!(out, "{}", serde_json::json!({ "error": e })).and_then(|()| out.flush())
+            }
+        };
+        if flushed.is_err() {
+            break;
+        }
+    }
+    ExitCode::SUCCESS
 }

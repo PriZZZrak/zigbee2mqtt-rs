@@ -460,3 +460,35 @@ fn hz_wt02_countdown() {
         ("manuSpecificTuyaE001", 0xfe, &[11, 0, 0, 7, 8][..])
     );
 }
+
+/// TS011F_5's `ts011f_5_power_outage_memory`: the device answers UNSUPPORTED_ATTRIBUTE but
+/// applies the write, so `utils.ignoreUnsupportedAttribute` swallows that status (and
+/// UNREPORTABLE_ATTRIBUTE); the state is published either way.
+#[test]
+fn ts011f_5_power_outage_memory() {
+    let reg = registry();
+    let (def, dev) = find(&reg, "TS011F", "_TZ3000_gdyjfvgm", "TS011F_5");
+    let context = (json!({}), json!({}), None);
+    let r = set_in(
+        &reg,
+        &def,
+        &dev,
+        context,
+        "power_outage_memory",
+        json!("restore"),
+    )
+    .unwrap();
+    let [Action::OnStatus { actions, on_status }] = r.actions.as_slice() else {
+        panic!("{:?}", r.actions);
+    };
+    let (cluster, (attribute, _, value), _) = write_of(&actions[0]);
+    assert_eq!(
+        (cluster, attribute.as_str(), value),
+        ("genOnOff", "moesStartUpOnOff", &json!(2))
+    );
+    assert_eq!(on_status, &[(0x86, vec![]), (0x8c, vec![])]);
+    assert_eq!(
+        Json::Object(r.state),
+        json!({"power_outage_memory": "restore"})
+    );
+}

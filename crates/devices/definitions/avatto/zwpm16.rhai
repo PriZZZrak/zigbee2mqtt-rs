@@ -5,6 +5,7 @@ device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_goecjd1t" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_goecjd1t" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_goecjd1t" },
     ],
     model: "ZWPM16",
     vendor: "AVATTO",

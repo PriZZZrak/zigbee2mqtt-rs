@@ -7,6 +7,7 @@ device(#{
     fingerprint: [
         #{ model_id: "TS0726", manufacturer_name: "_TZ3002_l8bfzlcd" },
         #{ model_id: "TS0726", manufacturer_name: "_TZ3000_ovbvmhiq" },
+        #{ model_id: "TS0726", manufacturer_name: "_TZ3002_wowrpxxu" },
     ],
     model: "TS0726_1_gang",
     vendor: "Tuya",

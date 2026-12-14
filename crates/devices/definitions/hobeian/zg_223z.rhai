@@ -8,6 +8,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_u6x1zyv2" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_2pddnnrk" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_gt1gge3x" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZD200_gt1gge3x" },
     ],
     model: "ZG-223Z",
     vendor: "HOBEIAN",

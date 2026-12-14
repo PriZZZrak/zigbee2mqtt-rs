@@ -4,6 +4,7 @@
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_sonkaxrd" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE2841000000_sonkaxrd" },
     ],
     model: "E12",
     vendor: "Nous",

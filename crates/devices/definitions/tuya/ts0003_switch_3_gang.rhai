@@ -7,6 +7,7 @@ device(#{
         #{ model_id: "TS0003", manufacturer_name: "_TZ3000_avky2mvc" },
         #{ model_id: "TS0003", manufacturer_name: "_TZ3000_785olaiq" },
         #{ model_id: "TS0003", manufacturer_name: "_TZ3000_qxcnwv26" },
+        #{ model_id: "TS0003", manufacturer_name: "_TZ3000_3hjasqun" },
     ],
     model: "TS0003_switch_3_gang",
     vendor: "Tuya",

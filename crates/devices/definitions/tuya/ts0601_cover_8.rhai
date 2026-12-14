@@ -6,8 +6,6 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_r0jdjrvi" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_g5xqosu7" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_g5xqosu7" },
-        #{ model_id: "TS0601", manufacturer_name: "_TZE200_fzo2pocs" },
-        #{ model_id: "TS0601", manufacturer_name: "_TZE284_fzo2pocs" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_9vpe3fl1" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_alh14edn" },
     ],
@@ -19,7 +17,6 @@ device(#{
         #{ vendor: "Zemismart", model: "ZM90E-DT250N/A400", description: "Window opener", fingerprint: [#{ manufacturer_name: "_TZE204_r0jdjrvi" }] },
         #{ vendor: "Nova Digital", model: "CMR-1", description: "Roller Blind Motor", fingerprint: [#{ manufacturer_name: "_TZE200_9vpe3fl1" }] },
         #{ vendor: "Tuya", model: "TS0601_alh14edn", description: "Smart Blinds Controller", fingerprint: [#{ manufacturer_name: "_TZE28C1000000_alh14edn" }] },
-        #{ vendor: "Zemismart", model: "ZM25TQ", description: "Tubular motor", fingerprint: [#{ manufacturer_name: "_TZE200_fzo2pocs" }] },
     ],
 
     options: [
@@ -31,7 +28,7 @@ device(#{
             e::cover().with_position().set_access("position", access::STATE_SET),
             e::enum_("reverse_direction", access::STATE_SET, ["forward", "back"]).with_description("Reverse the motor direction"),
         ];
-        if is_dummy_device(device) || device.manufacturer_name in ["_TZE200_9vpe3fl1", "_TZE200_fzo2pocs", "_TZE200_g5xqosu7", "_TZE204_g5xqosu7", "_TZE204_r0jdjrvi", "_TZE284_fzo2pocs"] {
+        if is_dummy_device(device) || device.manufacturer_name in ["_TZE200_9vpe3fl1", "_TZE200_g5xqosu7", "_TZE204_g5xqosu7", "_TZE204_r0jdjrvi"] {
             exposes += [
                 e::binary("motor_fault", access::STATE, true, false).with_description("Motor Fault"),
                 e::enum_("upper_stroke_limit", access::STATE_SET, ["SET", "RESET"]).with_description("Set or Reset the upper stroke limit").with_category("config"),

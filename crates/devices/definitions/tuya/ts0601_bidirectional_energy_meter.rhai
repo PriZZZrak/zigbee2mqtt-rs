@@ -5,6 +5,7 @@ device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_ac0fhfiq" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_ac0fhfiq" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_ac0fhfiq" },
     ],
     model: "TS0601_bidirectional_energy meter",
     vendor: "Tuya",

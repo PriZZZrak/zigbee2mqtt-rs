@@ -16,13 +16,15 @@ fn namron_relay_polls_its_temperatures() {
         panic!("one poll: {:?}", def.poll);
     };
     assert_eq!(poll.option.as_deref(), Some("temperature_poll_interval"));
-    assert_eq!(poll.interval(&EMPTY), Some(300));
+    assert_eq!(poll.interval(&EMPTY).unwrap(), Some(300));
     assert_eq!(
-        poll.interval(&data(json!({"temperature_poll_interval": 60}))),
+        poll.interval(&data(json!({"temperature_poll_interval": 60})))
+            .unwrap(),
         Some(60)
     );
     assert_eq!(
-        poll.interval(&data(json!({"temperature_poll_interval": -1}))),
+        poll.interval(&data(json!({"temperature_poll_interval": -1})))
+            .unwrap(),
         None
     );
     let read = |cluster: &str, attrs: &[&str]| native_read(cluster, attrs).with_default_endpoint(1);
@@ -85,7 +87,7 @@ fn tuya_presence_sensor_polls_with_a_data_query() {
         panic!("one poll: {:?}", def.poll);
     };
     assert_eq!(poll.option.as_deref(), Some("measurement_poll_interval"));
-    assert_eq!(poll.interval(&EMPTY), Some(60));
+    assert_eq!(poll.interval(&EMPTY).unwrap(), Some(60));
     let [action] = poll.actions.as_slice() else {
         panic!("one action: {:?}", poll.actions);
     };
@@ -112,7 +114,8 @@ fn gledopto_switch_polls_its_state() {
     };
     assert_eq!(poll.option, None);
     assert_eq!(
-        poll.interval(&data(json!({"interval_poll_interval": 60}))),
+        poll.interval(&data(json!({"interval_poll_interval": 60})))
+            .unwrap(),
         Some(5)
     );
     assert_eq!(
@@ -122,4 +125,26 @@ fn gledopto_switch_polls_its_state() {
             &["onOff"]
         )))]
     );
+}
+
+/// herdsman-converters 26.139.0 `m.poll`: an interval beyond 20 days, or an option that isn't
+/// a number, is an error
+#[test]
+fn poll_intervals_are_bounded() {
+    let poll = Poll {
+        interval_secs: 60,
+        option: Some("measurement_poll_interval".into()),
+        actions: vec![],
+    };
+    let at = |v: serde_json::Value| poll.interval(&data(json!({ "measurement_poll_interval": v })));
+    assert_eq!(at(json!(1_728_000)).unwrap(), Some(1_728_000));
+    assert_eq!(
+        at(json!(1_728_001)).unwrap_err().to_string(),
+        "measurement_poll_interval must be finite and no greater than 1728000 seconds"
+    );
+    assert_eq!(
+        at(json!("abc")).unwrap_err().to_string(),
+        "'measurement_poll_interval' is not a number, got string (abc)"
+    );
+    assert_eq!(at(serde_json::Value::Null).unwrap(), Some(60));
 }

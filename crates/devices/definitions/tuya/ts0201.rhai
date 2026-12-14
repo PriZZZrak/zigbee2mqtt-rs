@@ -33,6 +33,7 @@ device(#{
         #{ vendor: "Tuya", model: "TH09Z", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_isw9u95y" }, #{ manufacturer_name: "_TZ3000_yupc0pb7" }] },
         #{ vendor: "Tuya", model: "ZTH05_1", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_bgsigers" }] },
         #{ vendor: "Tuya", model: "TS0201_2", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_yujem9ee" }] },
+        #{ vendor: "Shenzhen Forever Young Technology", model: "UZ-05T", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "Wing" }] },
     ],
     ota: true,
 

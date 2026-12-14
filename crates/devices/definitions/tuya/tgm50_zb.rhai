@@ -6,6 +6,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_mwomyz5n" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_cvub6xbb" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_cvub6xbb" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_cvub6xbb" },
     ],
     model: "TGM50-ZB",
     vendor: "Tuya",

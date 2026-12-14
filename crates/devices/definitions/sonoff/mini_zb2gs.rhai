@@ -1,7 +1,5 @@
 // SONOFF MINI-ZB2GS — Zigbee dual-channel smart switch
 // Port of the zigbee-herdsman-converters definition (src/devices/sonoff.ts).
-// herdsman's configure reads the delayed power on attributes of channel 2 from endpoint 1
-// (as written there); kept as is.
 
 fn delayed_power_on_state(channel, endpoint) {
     binary(#{
@@ -25,7 +23,7 @@ device(#{
     ota: true,
     extend: [
         device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2]] }),
-        commands_on_off(#{ commands: ["toggle"], endpoint_names: ["l1", "l2"] }),
+        sonoff::external_switch_actions(#{ min_version: "1.1.2", model_id: "MINI-ZB2GS", endpoint_names: ["l1", "l2"] }),
         on_off(#{ endpoint_names: ["l1", "l2"] }),
         sonoff::ewelink_cluster(),
         sonoff::external_switch_trigger_mode(#{ endpoint_names: ["l1", "l2"] }),
@@ -77,7 +75,7 @@ device(#{
         zcl::bind(sonoff::CLUSTER, #{ endpoint: 2 }),
         zcl::report("genOnOff", "onOff", 1, 1800, 0, #{ endpoint: 2 }),
         zcl::read("genOnOff", [0x0000, 0x4003], #{ endpoint: 2 }),
-        zcl::read(sonoff::CLUSTER, [0x0014, 0x0015, 0x0016], #{ endpoint: 1 }),
+        zcl::read(sonoff::CLUSTER, [0x0014, 0x0015, 0x0016], #{ endpoint: 2 }),
         zcl::report(sonoff::CLUSTER, "externalTriggerMode", 0, 3600, 1, #{ endpoint: 2 }),
     ],
 });

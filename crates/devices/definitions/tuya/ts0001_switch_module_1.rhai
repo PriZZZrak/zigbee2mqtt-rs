@@ -6,6 +6,7 @@ device(#{
         #{ model_id: "TS0001", manufacturer_name: "_TZ3000_myaaknbq" },
         #{ model_id: "TS0001", manufacturer_name: "_TZ3000_cpozgbrx" },
         #{ model_id: "TS0001", manufacturer_name: "_TZ3000_drc9tuqb" },
+        #{ model_id: "TS0001", manufacturer_name: "_TZ3000_hk5bqzvk" },
     ],
     model: "TS0001_switch_module_1",
     vendor: "Tuya",
@@ -14,6 +15,7 @@ device(#{
         #{ vendor: "PSMART", model: "T441", description: "1 gang switch module", fingerprint: [#{ manufacturer_name: "_TZ3000_myaaknbq" }] },
         #{ vendor: "PSMART", model: "T461", description: "1 gang switch module", fingerprint: [#{ manufacturer_name: "_TZ3000_cpozgbrx" }] },
         #{ vendor: "Mercator Ikuü", model: "SSWM10-ZB", description: "1 gang switch module", fingerprint: [#{ manufacturer_name: "_TZ3000_drc9tuqb" }] },
+        #{ vendor: "Nova Digital", model: "ZTS-1B", description: "1 gang Zigbee touch switch", fingerprint: [#{ manufacturer_name: "_TZ3000_hk5bqzvk" }] },
     ],
 
     extend: [

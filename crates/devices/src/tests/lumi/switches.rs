@@ -358,3 +358,31 @@ fn wxkg01lm_click_hold_release() {
         json!({"action": "many"})
     );
 }
+
+/// `llkzmk12lmReportsEnergyInKwh`: LLKZMK12LM firmware 33 (date code 20250917) and newer report
+/// energy (0x95) in kWh, older firmware in Wh.
+#[test]
+fn llkzmk12lm_energy_unit_by_firmware() {
+    let reg = registry();
+    let (def, dev) = lumi(&reg, "lumi.switch.acn047");
+    let energy = |app_version: Option<u64>, date_code: Option<&str>| {
+        let mut dev = dev.test_copy();
+        dev.app_version = app_version;
+        dev.date_code = date_code.map(str::to_string);
+        let report = cmd(
+            "manuSpecificLumi",
+            "attributeReport",
+            1,
+            1,
+            json!({"149": 1500}),
+        );
+        convert(&reg, &def, &dev, report)
+    };
+    let wh = json!({"energy": 1.5, "consumption": 1.5});
+    let kwh = json!({"energy": 1500, "consumption": 1500});
+    assert_eq!(energy(Some(27), Some("20230606")), wh);
+    assert_eq!(energy(None, None), wh);
+    assert_eq!(energy(Some(33), None), kwh);
+    assert_eq!(energy(Some(27), Some("20250917-ota")), kwh);
+    assert_eq!(energy(Some(27), Some("2025091")), wh);
+}

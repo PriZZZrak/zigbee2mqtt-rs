@@ -51,15 +51,34 @@ impl ModeMap {
     }
 }
 
-/// `thermostatScheduleDayMultiDPWithTransitionCount(n).from`
-pub(super) fn schedule_from(v: &[u8], transitions: usize) -> String {
+/// The `{scale, minTemperature, maxTemperature}` of
+/// `thermostatScheduleDayMultiDPWithTransitionCount(n, ..)`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScheduleRange {
+    pub scale: f64,
+    pub min: f64,
+    pub max: f64,
+}
+
+impl Default for ScheduleRange {
+    fn default() -> Self {
+        Self {
+            scale: 10.0,
+            min: 5.0,
+            max: 35.0,
+        }
+    }
+}
+
+/// `thermostatScheduleDayMultiDPWithTransitionCount(n, {scale}).from`
+pub(crate) fn schedule_from(v: &[u8], transitions: usize, range: ScheduleRange) -> String {
     let at = |i: usize| v.get(i).map(|b| f64::from(*b));
     (0..transitions)
         .map(|k| {
             let i = 1 + 4 * k;
             let two = |x: Option<f64>| x.map_or_else(|| "NaN".to_string(), |n| format!("{n:02}"));
             let temp = match (at(i + 2), at(i + 3)) {
-                (Some(h), Some(l)) => format!("{:.1}", (h * 256.0 + l) / 10.0),
+                (Some(h), Some(l)) => js::to_fixed((h * 256.0 + l) / range.scale, 1),
                 _ => "NaN".to_string(),
             };
             format!("{}:{}/{temp}", two(at(i)), two(at(i + 1)))
@@ -68,13 +87,14 @@ pub(super) fn schedule_from(v: &[u8], transitions: usize) -> String {
         .join(" ")
 }
 
-/// `thermostatScheduleDayMultiDPWithTransitionCount(n).to`: `[0, hour, minute, temp_hi, temp_lo] * n`
+/// `thermostatScheduleDayMultiDPWithTransitionCount(n, range).to`: `[0, hour, minute, temp_hi,
+/// temp_lo] * n`
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "validated hours, minutes and temperatures (50..350)"
+    reason = "validated hours, minutes and temperatures (within the range)"
 )]
-pub(super) fn schedule_to(v: &str, transitions: usize) -> Result<Vec<u8>> {
+pub(crate) fn schedule_to(v: &str, transitions: usize, range: ScheduleRange) -> Result<Vec<u8>> {
     let parts: Vec<&str> = v.split(' ').collect();
     if parts.len() != transitions {
         bail!("Invalid schedule: there should be {transitions} transitions");
@@ -87,9 +107,10 @@ pub(super) fn schedule_to(v: &str, transitions: usize) -> Result<Vec<u8>> {
         let (hour, min) = time.split_once(':').unwrap_or((time, ""));
         let int = |s: &str| js::parse_float(&json!(s)).trunc();
         let (hour, min) = (int(hour), int(min));
-        let temperature = (js::parse_float(&json!(temp)) * 10.0).floor();
+        let temperature = (js::parse_float(&json!(temp)) * range.scale).floor();
         let bad = |x: f64, lo: f64, hi: f64| x.is_nan() || x < lo || x > hi;
-        if bad(hour, 0.0, 24.0) || bad(min, 0.0, 60.0) || bad(temperature, 50.0, 350.0) {
+        let (lo, hi) = (range.min * range.scale, range.max * range.scale);
+        if bad(hour, 0.0, 24.0) || bad(min, 0.0, 60.0) || bad(temperature, lo, hi) {
             bail!("Invalid hour, minute or temperature of: {t}");
         }
         let temperature = temperature as u16;
@@ -214,10 +235,6 @@ pub(super) fn tv02_datapoint(frost_protection: bool, v: &DpValue) -> u8 {
         _ => TV02_SYSTEM_MODE_DP,
     }
 }
-
-/// The datapoint `ZWT198_schedule.to` sends to, whichever its entry has (Moes ZHT-S03 maps it
-/// to 67 and 68).
-pub(super) const ZWT198_SCHEDULE_DP: u8 = 109;
 
 /// `ZWT198_schedule.from`: 8 transitions `[hour, minute, temp * 10 (u16 BE)]`, 6 weekday
 /// and 2 holiday ones, as `hh:mm/t.t°C`.

@@ -33,6 +33,15 @@ fn fz_current() {
     }
 }
 
+// herdsman-converters 26.139.0 names these for Home Assistant
+fn ha_numeric(args) {
+    let ha = switch args.name { "energy_today" => "Energy today", "output_energy_today" => "Export energy today", "energy_month" => "Energy this month", "output_energy_month" => "Export energy this month", "total_energy" => "Total energy", "total_output_energy" => "Total export energy" };
+    if ha != () {
+        args.homeassistant = #{ "name": ha };
+    }
+    numeric(args)
+}
+
 fn measurement(name, label, attribute, description, unit, scale) {
     let args = #{
         name: name,
@@ -46,7 +55,7 @@ fn measurement(name, label, attribute, description, unit, scale) {
     if label != () {
         args.label = label;
     }
-    numeric(args)
+    ha_numeric(args)
 }
 
 device(#{

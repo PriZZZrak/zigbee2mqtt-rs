@@ -6,20 +6,10 @@ device(#{
     model: "4512762",
     vendor: "Namron",
     description: "Zigbee Door Sensor",
+    ota: true,
 
-    exposes: [
-        e::contact(),
-        e::battery(),
-        e::battery_voltage(),
-    ],
-
-    from_zigbee: [fz::ias_contact_alarm_1(), fz::battery(), fz::ias_contact_alarm_1_report()],
-
-    configure: [
-        zcl::bind("genPowerCfg", #{ endpoint: 1 }),
-        zcl::report("genPowerCfg", "batteryPercentageRemaining", 3600, 65000, 0, #{ endpoint: 1 }),
-        zcl::read("genPowerCfg", ["batteryPercentageRemaining"], #{ endpoint: 1 }),
-        zcl::report("genPowerCfg", "batteryVoltage", 3600, 65000, 0, #{ endpoint: 1 }),
-        zcl::read("genPowerCfg", ["batteryVoltage"], #{ endpoint: 1 }),
+    extend: [
+        battery(#{ voltage: true, voltage_reporting: true }),
+        ias_zone_alarm(#{ zone_type: "contact", zone_attributes: ["alarm_1"] }),
     ],
 });

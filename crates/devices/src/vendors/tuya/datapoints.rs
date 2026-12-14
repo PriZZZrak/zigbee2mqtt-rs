@@ -8,7 +8,7 @@ use serde_json::{Value as Json, json};
 
 use std::sync::Arc;
 
-use super::value_converters::{DpValue, ValueConverter};
+use super::value_converters::{DpValue, ToDevice, ValueConverter};
 use super::{CLUSTER, dp_type, tuya_command};
 use crate::converters::{fz, msg_processed};
 use crate::{
@@ -243,6 +243,17 @@ pub fn datapoints(table: Vec<Datapoint>) -> Extend {
 
 /// [`datapoints`] written with `send_command` (`meta.tuyaSendCommand`).
 pub fn datapoints_with(table: Vec<Datapoint>, send_command: SendCommand) -> Extend {
+    build(table, send_command, false)
+}
+
+/// [`datapoints`] with `tzLocal.dualRailDatapoints` (TS0301_dual_rail) instead of
+/// `tuya.tz.datapoints`: the rails' positions must be 0 - 100, and a message with both of them
+/// sends the top rail's first.
+pub fn dual_rail_datapoints(table: Vec<Datapoint>) -> Extend {
+    build(table, SendCommand::DataRequest, true)
+}
+
+fn build(table: Vec<Datapoint>, send_command: SendCommand, dual_rail: bool) -> Extend {
     let table = Arc::new(table);
     let keys: Vec<String> = table
         .iter()
@@ -255,16 +266,20 @@ pub fn datapoints_with(table: Vec<Datapoint>, send_command: SendCommand) -> Exte
         command_types([
             "dataResponse",
             "dataReport",
+            "dataReportAlt",
             "activeStatusReport",
             "activeStatusReportAlt",
         ]),
         vec![],
         Arc::new(move |msg, meta| from_datapoints(&fz_table, msg, meta)),
     )];
-    let to_zigbee = vec![
-        ToZigbee::new(keys)
-            .on_set(move |key, _, set| to_datapoints(&table, key, set, send_command)),
-    ];
+    let to_zigbee = vec![ToZigbee::new(keys).on_set(move |key, _, set| {
+        if dual_rail {
+            dual_rail_set(&table, key, set, send_command)
+        } else {
+            to_datapoints(&table, key, set, send_command)
+        }
+    })];
     Extend {
         from_zigbee,
         to_zigbee,
@@ -296,7 +311,7 @@ fn from_datapoints(table: &[Datapoint], msg: &ZclMessage, meta: &Meta) -> Option
             );
             continue;
         };
-        let converted = match converter.decode(&value, meta) {
+        let converted = match converter.decode_in(&value, meta, Some(msg)) {
             Ok(c) => c,
             Err(e) => {
                 tracing::error!("{}: datapoint {dp}: {e:#}", meta.device.ieee_addr);
@@ -352,15 +367,60 @@ fn to_datapoints(
         if entry.skip.is_some_and(|s| s.applies(set)) {
             continue;
         }
-        if let Some(v) = converter.encode(value, set)? {
-            let dp = converter.datapoint(&v).unwrap_or(entry.dp);
-            actions.push(send(send_command, dp, &v));
+        match converter.encode(value, set)? {
+            Some(ToDevice::Value(v)) => {
+                let dp = converter.datapoint(&v).unwrap_or(entry.dp);
+                actions.push(send(send_command, dp, &v));
+            }
+            Some(ToDevice::Sent(sent)) => actions.extend(sent),
+            None => {}
         }
         if entry.optimistic {
             state.insert(attr.clone(), value.clone());
         }
     }
     Ok(SetResult { actions, state })
+}
+
+/// `tzLocal.dualRailDatapoints.convertSet`
+fn dual_rail_set(
+    table: &[Datapoint],
+    key: &str,
+    set: &SetMeta,
+    send_command: SendCommand,
+) -> Result<SetResult> {
+    // `position` addressed to an endpoint is that rail's
+    let position_key = |attr: &str| match set.endpoint_name {
+        Some(ep) if attr == "position" => format!("position_{ep}"),
+        _ => attr.to_string(),
+    };
+    for (attr, target) in set.message {
+        if matches!(
+            position_key(attr).as_str(),
+            "position_top" | "position_bottom"
+        ) {
+            let v = crate::utils::assert_number(target, Some("position"))?;
+            if !v.is_finite() || !(0.0..=100.0).contains(&v) {
+                bail!("Position must be between 0 and 100");
+            }
+        }
+    }
+    let find = |rail: &str| set.message.iter().find(|(a, _)| position_key(a) == rail);
+    if set.message.len() == 2
+        && let (Some(top), Some(bottom)) = (find("position_top"), find("position_bottom"))
+    {
+        // Zigbee2MQTT can put the selected endpoint's position last; send top first regardless.
+        let message: Payload = [top, bottom]
+            .into_iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        let set = SetMeta {
+            message: &message,
+            ..*set
+        };
+        return to_datapoints(table, key, &set, send_command);
+    }
+    to_datapoints(table, key, set, send_command)
 }
 
 /// `sendDataPoint*` with sequence 1, as `tuya.tz.datapoints` sends.

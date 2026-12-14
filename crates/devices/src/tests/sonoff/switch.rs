@@ -419,3 +419,53 @@ fn sonoff_wall_switches_detach_relay_and_inching() {
                "step_4": {"enable_step": false, "relay_outlet_1": false, "relay_outlet_2": false}})
     );
 }
+
+/// MINI-ZB2GS (herdsman-converters 26.139.0 `externalSwitchActions({endpointNames})`): firmware
+/// 1.1.2 and later reports the external switch actions, postfixed with the channel; every
+/// action is exposed once per channel.
+#[test]
+fn mini_zb2gs_external_switch_actions() {
+    let reg = registry();
+    let mut dev = DeviceRecord {
+        sw_build_id: Some("1.1.2".into()),
+        ..device("MINI-ZB2GS")
+    };
+    let def = def_of(&reg, &dev, "MINI-ZB2GS");
+    let event = |endpoint: u8, value: u8| ZclMessage {
+        endpoint,
+        ..msg(
+            "customClusterEwelink",
+            "attributeReport",
+            json!({"detachRelayActionEvent": value}),
+        )
+    };
+    assert_eq!(
+        convert(&reg, &def, &dev, event(2, 4)),
+        json!({"action": "switch_on_l2"})
+    );
+    let exposes = def.payload(Some(&dev))["exposes"].clone();
+    let action = exposes
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["name"] == "action")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        action["values"],
+        json!([
+            "toggle_l1",
+            "toggle_l2",
+            "double_click_l1",
+            "double_click_l2",
+            "long_press_l1",
+            "long_press_l2",
+            "switch_on_l1",
+            "switch_on_l2",
+            "switch_off_l1",
+            "switch_off_l2"
+        ])
+    );
+    dev.sw_build_id = Some("1.1.1".into());
+    assert_eq!(convert(&reg, &def, &dev, event(1, 2)), json!({}));
+}

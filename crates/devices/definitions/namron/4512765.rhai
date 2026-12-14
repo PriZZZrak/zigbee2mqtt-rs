@@ -6,12 +6,11 @@ device(#{
     model: "4512765",
     vendor: "Namron",
     description: "Zigbee humidity and temperature Sensor",
+    ota: true,
 
-    exposes: [
-        e::battery(),
-        e::temperature(),
-        e::humidity(),
+    extend: [
+        battery(),
+        temperature(),
+        humidity(),
     ],
-
-    from_zigbee: [fz::battery(), fz::temperature(), fz::humidity()],
 });

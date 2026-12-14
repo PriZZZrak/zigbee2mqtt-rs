@@ -199,6 +199,11 @@ impl Zigbee {
                 self.host().publish_state(target.entity(), payload.clone());
                 Ok(())
             }
+            // zigbee2mqtt `emitExposesAndDevicesChanged`
+            Action::ExposesChanged => {
+                self.changed(crate::Changed::Devices);
+                Ok(())
+            }
             // not reached: `execute_boxed` runs control flow itself and lowers derived actions
             Action::ReadThen(_)
             | Action::ForEachEndpoint { .. }
@@ -208,7 +213,7 @@ impl Zigbee {
             | Action::ReadInBatches { .. }
             | Action::EnsureIasEnrollment { .. }
             | Action::Restore(_)
-            | Action::WriteLocalTime(_)
+            | Action::WriteLocalTime(..)
             | Action::Optional(_)
             | Action::IfFirmware { .. }
             | Action::IfDevice { .. }

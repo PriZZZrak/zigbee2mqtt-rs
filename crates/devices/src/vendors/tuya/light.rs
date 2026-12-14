@@ -170,7 +170,7 @@ fn config_exposes() -> (Expose, Expose) {
         json!(false),
     )
     .with_description(
-        "Controls state after power outage: false = on, true = restore previous state",
+        "Controls state after power outage: false = on, true = restore previous state. Power-cycle twice to ignore this setting and force on",
     )
     .with_category("config");
     let color_pob = Expose::enumeration(

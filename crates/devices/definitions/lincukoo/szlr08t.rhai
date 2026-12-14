@@ -34,7 +34,7 @@ device(#{
             [102, "radar_switch", "onOff"],
             [101, "indicator", "onOff"],
             [104, "relay_switch", "onOff"],
-            [106, "relay_mode", #{ lookup: #{ "auto": tuya::enum_(0), "manual": tuya::enum_(1) } }],
+            [106, "relay_mode", #{ lookup: #{ "manual": tuya::enum_(0), "auto": tuya::enum_(1) } }],
             [107, "radar_mode", #{ lookup: #{ "people_on": tuya::enum_(0), "people_off": tuya::enum_(1) } }],
         ]),
     ],

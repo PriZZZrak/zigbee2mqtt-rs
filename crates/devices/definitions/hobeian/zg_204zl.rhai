@@ -2,7 +2,7 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-204ZL").
 
 device(#{
-    zigbee_model: ["ZG-204ZL"],
+    zigbee_model: ["ZG-204ZL", "HS204ZL"],
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_3towulqd" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_1ibpyhdc" },
@@ -13,12 +13,14 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_jxyhl4eq" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_qxyh4r7g" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_na5qlzow" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZD200_gfng0whq" },
     ],
     model: "ZG-204ZL",
     vendor: "HOBEIAN",
     description: "Luminance motion sensor",
     white_label: [
         #{ vendor: "Nedis", model: "ZBSM20WT", description: "Nedis motion sensor", fingerprint: [#{ manufacturer_name: "_TZE200_s6hzw8g2" }] },
+        #{ vendor: "HYSYIOT", model: "HS204ZL", description: "Luminance motion sensor", fingerprint: [#{ manufacturer_name: "_TZD200_gfng0whq" }] },
     ],
 
     exposes: [

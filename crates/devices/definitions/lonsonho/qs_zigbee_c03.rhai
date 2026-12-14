@@ -18,10 +18,10 @@ device(#{
         e::numeric("calibration_time", access::STATE).with_unit("s").with_description("Calibration time"),
     ],
 
-    from_zigbee: [fz::cover_position_tilt(#{ cover_inverted: true }), tuya::fz_cover_options()],
-    to_zigbee: [tz::cover_state(), tz::cover_position_tilt(#{ cover_inverted: true }), tuya::tz_cover_calibration(), tuya::tz_cover_reversal()],
-
+    // qsZigbeeC03Fz.cover_position_tilt, qsZigbeeC03Tz.cover_state / cover_position_tilt
     extend: [
+        tuya::qs_zigbee_c03_cover(#{ cover_inverted: true }),
+        extend(#{ from_zigbee: [tuya::fz_cover_options()], to_zigbee: [tuya::tz_cover_calibration(), tuya::tz_cover_reversal()] }),
         tuya::cover_cluster(),
         tuya::cover_switch_type(),
     ],

@@ -2,15 +2,20 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-205ZL").
 
 device(#{
-    zigbee_model: ["ZG-205ZL"],
+    zigbee_model: ["ZG-205ZL", "HS205ZL"],
     fingerprint: [
         #{ model_id: "TS0225", manufacturer_name: "_TZE200_hl0ss9oa" },
         #{ model_id: "CK-BL702-MWS-01(7016)", manufacturer_name: "ZGAF-205L" },
         #{ model_id: "TS0225", manufacturer_name: "_TZE200_y4mdop0b" },
+        #{ model_id: "HS205ZL" },
+        #{ model_id: "HS205ZL", manufacturer_name: "HYSYIOT" },
     ],
     model: "ZG-205ZL",
     vendor: "HOBEIAN",
     description: "24Ghz/5.8GHz human presence sensor",
+    white_label: [
+        #{ vendor: "HYSYIOT", model: "HS205ZL", description: "24Ghz/5.8GHz human presence sensor", fingerprint: [#{ model_id: "HS205ZL" }, #{ model_id: "HS205ZL", manufacturer_name: "HYSYIOT" }] },
+    ],
 
     exposes: [
         e::binary("presence", access::STATE, true, false).with_description("Indicates whether the device detected presence"),

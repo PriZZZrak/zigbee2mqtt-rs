@@ -34,7 +34,8 @@ pub fn temperature_humidity_calculated_values() -> Extend {
         exposes: vec![
             Expose::numeric("dew_point", access::STATE)
                 .with_unit("°C")
-                .with_description("Calculated dew point temperature"),
+                .with_description("Calculated dew point temperature")
+                .with_homeassistant(json!({"name": "Dew point"})),
             Expose::numeric("vpd", access::STATE)
                 .with_unit("kPa")
                 .with_description("Calculated vapor pressure deficit"),

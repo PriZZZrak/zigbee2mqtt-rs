@@ -25,7 +25,7 @@ use model::database::DeviceRecord;
 use protocol::types::OpenClose;
 use protocol::zcl::dt;
 
-const COVER: &str = "closuresWindowCovering";
+pub(super) const COVER: &str = "closuresWindowCovering";
 /// The B4Z (`_TZ3000_yruungrl`) reports a stale position after some movements.
 const STALE_POSITION_MODEL: &str = "_TZ3000_yruungrl";
 
@@ -171,7 +171,7 @@ pub fn tz_switch_type_curtain() -> ToZigbee {
     )
 }
 
-fn write(attribute: &str, value: Json, endpoint: Option<u8>) -> Action {
+pub(super) fn write(attribute: &str, value: Json, endpoint: Option<u8>) -> Action {
     let a = ZclAction::write(COVER, vec![(attribute.into(), None, value)]);
     Action::Zcl(match endpoint {
         Some(ep) => a.endpoint(ep),

@@ -19,6 +19,7 @@ use crate::{
     Action, DeviceCondition, DeviceField, Fields, Meta, Payload, PayloadExt, ReadThen, SetMeta,
     SetResult, ToZigbee, ZclAction, number_json,
 };
+use protocol::js;
 use protocol::types::OnOff;
 use protocol::zcl::specific::gen_level_ctrl;
 
@@ -275,8 +276,22 @@ pub(super) fn level_actions(
 
 /// `tz.light_onoff_brightness`; with `transition_fix` herdsman's `TS0505B_1_transitionFixesOnOffBrightness`
 /// (Tuya TS0505B: transition 0 behaves like 1 s, a transition to off overrides a later on).
-pub fn tz_light_onoff_brightness(lm: LightMeta, transition_fix: bool) -> ToZigbee {
-    tz_light_onoff_brightness_when(lm, None, transition_fix)
+pub fn tz_light_onoff_brightness(lm: LightMeta, fix: OnOffBrightnessFix) -> ToZigbee {
+    tz_light_onoff_brightness_when(lm, None, fix)
+}
+
+/// Device specific variants of `tz.light_onoff_brightness`'s `convertSet`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OnOffBrightnessFix {
+    #[default]
+    None,
+    /// herdsman's `TS0505B_1_transitionFixesOnOffBrightness` (Tuya TS0505B: transition 0
+    /// behaves like 1 s, a transition to off overrides a later on)
+    Ts0505bTransition,
+    /// awox.ts `tzLocal.light_onoff_brightness` (EGLO / AwoX, zigbee2mqtt issue #31956): off with
+    /// a transition ends at level 1 with the light on, so it dims to 1, waits for the
+    /// transition, then turns off
+    DimBeforeOff,
 }
 
 /// `tz.light_onoff_brightness` for a definition whose `moveToLevelWithOnOffDisable` is a function
@@ -284,7 +299,7 @@ pub fn tz_light_onoff_brightness(lm: LightMeta, transition_fix: bool) -> ToZigbe
 pub fn tz_light_onoff_brightness_when(
     lm: LightMeta,
     move_disable_when: Option<DeviceCondition>,
-    transition_fix: bool,
+    fix: OnOffBrightnessFix,
 ) -> ToZigbee {
     ToZigbee::new(
         [
@@ -305,8 +320,10 @@ pub fn tz_light_onoff_brightness_when(
                     .is_some_and(|c| c.matches(set.meta.device)),
             ..lm
         };
-        if !transition_fix {
-            return onoff_brightness_set(lm, set);
+        match fix {
+            OnOffBrightnessFix::None => return onoff_brightness_set(lm, set),
+            OnOffBrightnessFix::DimBeforeOff => return dim_before_off(lm, set),
+            OnOffBrightnessFix::Ts0505bTransition => {}
         }
         let (time, _) = brightness_transition(set)?;
         let mut seconds = f64::from(time) / 10.0;
@@ -339,6 +356,34 @@ pub fn tz_light_onoff_brightness_when(
         })
     })
     .with_options(vec![presets::transition()])
+}
+
+/// [`OnOffBrightnessFix::DimBeforeOff`]: turning off (or toggling) an `ON` light with a
+/// transition: Move to Level 1 over the transition, wait for it, then Off; the next on restores
+/// the brightness it had. Anything else is `light_onoff_brightness`.
+fn dim_before_off(lm: LightMeta, set: &SetMeta) -> Result<SetResult> {
+    let (time, _) = brightness_transition(set)?;
+    // `String(meta.message.state).toLowerCase()`
+    let state = set
+        .message
+        .get("state")
+        .map(|s| js::string(s).to_lowercase());
+    let turning_off = matches!(state.as_deref(), Some("off" | "toggle"));
+    if !(turning_off && time > 0 && state_str(&set.meta) == Some("ON")) {
+        return onoff_brightness_set(lm, set);
+    }
+    let brightness = set.meta.state.get_f64("brightness");
+    memory(&set.meta, |m| {
+        m.brightness = brightness;
+        m.turned_off_with_transition = Some(true);
+    });
+    let mut off = on_off_set(Some(&json!("off")), set)?;
+    let wait = Action::Wait {
+        ms: u64::from(time) * 100,
+    };
+    off.actions
+        .splice(0..0, [level_command(set, false, 1, time), wait]);
+    Ok(off)
 }
 
 /// The state after `brightness_move: stop`, read: `onOff`, then `currentLevel`, from the

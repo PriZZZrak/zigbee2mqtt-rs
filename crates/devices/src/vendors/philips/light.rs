@@ -343,10 +343,18 @@ fn philips_set(inner: &Inner, key: &str, value: &Json, set: &SetMeta) -> Result<
 pub fn philips_light_tz(inner: Inner) -> ToZigbee {
     let inner = Arc::new(inner);
     let get_inner = inner.clone();
-    let keys = NATIVE_KEYS
+    // `nativeKeys`: only the keys this light's standard converters handle (a white-only bulb
+    // claims no color keys)
+    let keys: Vec<String> = NATIVE_KEYS
         .iter()
+        .filter(|k| {
+            inner
+                .iter()
+                .any(|(keys, _, _)| keys.iter().any(|x| x == *k))
+        })
         .chain(PHILIPS2_KEYS.iter())
-        .map(|k| (*k).to_string());
+        .map(|k| (*k).to_string())
+        .collect();
     let options = vec![
         Expose::binary("hue_native_control", access::SET, json!(true), json!(false))
             .with_description("Control this light using a Philips-specific protocol instead of standard Zigbee commands. When enabled, on/off, brightness, color, and color temperature are combined into single atomic commands. This is required to use the Effect color update mode. When disabled (default), standard Zigbee commands are used, which preserves the usual behavior, including simulating on/off transitions."),

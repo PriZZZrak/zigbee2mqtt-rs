@@ -3,7 +3,6 @@
 
 device(#{
     fingerprint: [
-        #{ model_id: "TS0505B", manufacturer_name: "_TZB210_3zfp8mki" },
         #{ model_id: "TS0505B", manufacturer_name: "_TZB210_gj0ccsar" },
         #{ model_id: "TS0505B", manufacturer_name: "_TZ3210_jaap6jeb" },
     ],
@@ -11,7 +10,6 @@ device(#{
     vendor: "Tuya",
     description: "Zigbee RGB+CCT light",
     white_label: [
-        #{ vendor: "Skydance", model: "WZ5_dim_2", description: "Zigbee & RF 5 in 1 LED controller (DIM mode)", fingerprint: [#{ manufacturer_name: "_TZB210_3zfp8mki" }] },
         #{ vendor: "QA", model: "QADZC5", description: "5 in 1 LED controller", fingerprint: [#{ manufacturer_name: "_TZB210_gj0ccsar" }] },
         #{ vendor: "LEDEPLY", model: "SG45-E26", description: "Zigbee A15 5W Smart Bulbs", fingerprint: [#{ manufacturer_name: "_TZ3210_jaap6jeb" }] },
     ],

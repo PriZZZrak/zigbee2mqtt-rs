@@ -35,7 +35,7 @@ device(#{
         e::numeric("power_factor_a", access::STATE).with_unit("%").with_description("Instantaneous measured power factor (phase A)"),
         e::numeric("power_factor_b", access::STATE).with_unit("%").with_description("Instantaneous measured power factor (phase B)"),
         e::numeric("power_factor_c", access::STATE).with_unit("%").with_description("Instantaneous measured power factor (phase C)"),
-        e::numeric("update_frequency", access::STATE_SET).with_unit("s").with_description("Update frequency").with_value_min(30).with_value_max(3600).with_preset("default", 10, "Default value"),
+        e::numeric("update_frequency", access::STATE_SET).with_unit("s").with_description("Update frequency").with_value_min(5).with_value_max(3600).with_preset("default", 30, "Default value"),
         e::binary("device_locating", access::SET, "ON", "OFF").with_description("Locate device"),
     ],
 

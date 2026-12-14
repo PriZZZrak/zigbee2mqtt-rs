@@ -515,3 +515,33 @@ fn sonoff_radar_zones_and_spatial_learning() {
         json!({"spatial_learning_state": "Failed"})
     );
 }
+
+/// SNZB-03's configure ends with reading the IAS `zoneType`: an eWeLink SNZB-05 (water leak,
+/// zone type 0x002a) reporting modelID SNZB-03 gets its model ID changed.
+#[test]
+fn snzb_03_configure_tells_snzb_05_apart() {
+    let reg = registry();
+    let dev = device("SNZB-03");
+    let def = def_of(&reg, &dev, "SNZB-03");
+    let Some(Action::ReadThen(read)) = flat_configure(&def).pop() else {
+        panic!("the configure ends with a read of zoneType")
+    };
+    let action = Action::ReadThen(read);
+    let then = |zone_type: u64| {
+        continue_with(
+            &reg,
+            &def,
+            &dev,
+            json!({}),
+            &action,
+            json!({ "zoneType": zone_type }),
+        )
+        .unwrap()
+        .actions
+    };
+    assert_eq!(
+        then(0x002a),
+        [Action::set_device_field(DeviceField::ModelId, "SNZB-05")]
+    );
+    assert_eq!(then(0x000d), []);
+}

@@ -99,6 +99,8 @@ def _render(d, meta, options, exposes_closure, fz, tz, exts, cfg) -> str:
         L.append("    disable_action_group: true,")
     if _bool(meta.raw, "separateWhite"):
         L.append("    separate_white: true,")
+    if _bool(meta.raw, "tuyaColorTempInMireds"):
+        L.append("    tuya_color_temp_in_mireds: true,")
     if d["white_label"]:
         L += ["    white_label: ["] + [f"        {white_label(w, d['vendor'])}," for w in d["white_label"]] + ["    ],"]
     if d["ota"]:

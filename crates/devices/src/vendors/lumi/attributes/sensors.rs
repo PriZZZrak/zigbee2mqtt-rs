@@ -46,11 +46,13 @@ pub(super) fn key_100(cx: &Cx, v: &Json, p: &mut Payload) -> Result<()> {
         "RTCGQ14LM",
         "ZNJLBL01LM",
         "PS-S04D",
+        "TH-S04D",
         "RTCGQ11LM",
         "SJCGQ11LM",
     ]) {
         // unknown or unreliable on these (zigbee2mqtt#11126, #12279, #33001, #12018); RTCGQ11LM
-        // occupancy comes from a timer; PS-S04D presence from 0x0142
+        // occupancy comes from a timer; PS-S04D presence from 0x0142; TH-S04D's temperature
+        // x 100 comes from msTemperatureMeasurement too
     } else if cx.is(&["RTCGQ15LM"]) {
         set("occupancy", v.clone());
     } else if cx.is(&["WSDCGQ01LM", "WSDCGQ11LM", "WSDCGQ12LM", "VOCKQJK11LM"]) {
@@ -238,11 +240,23 @@ fn density(cx: &Cx, v: &Json, p: &mut Payload) -> Result<()> {
 
 const GAS_SMOKE: [&str; 2] = ["JT-BZ-01AQ/A", "JY-GZ-01AQ"];
 
+/// `llkzmk12lmReportsEnergyInKwh`: firmware 33 (date code 20250917) and newer report energy in
+/// kWh, older firmware in Wh. The date code is re-read after an OTA update, the application
+/// version only at the interview.
+fn llkzmk12lm_reports_energy_in_kwh(device: &model::database::DeviceRecord) -> bool {
+    let date = device
+        .date_code
+        .as_deref()
+        .and_then(|d| d.get(..8))
+        .filter(|d| d.bytes().all(|b| b.is_ascii_digit()));
+    device.app_version.unwrap_or(0) >= 33 || date.is_some_and(|d| d >= "20250917")
+}
+
 pub(super) fn power_keys(cx: &Cx, k: u32, v: &Json, p: &mut Payload) -> Result<()> {
     match k {
         149 => {
             let mut energy = assert_number(v, None)?;
-            if cx.is(&["LLKZMK12LM"]) {
+            if cx.is(&["LLKZMK12LM"]) && !llkzmk12lm_reports_energy_in_kwh(cx.meta.device) {
                 energy /= 1000.0;
             }
             p.set("energy", number_json(energy));

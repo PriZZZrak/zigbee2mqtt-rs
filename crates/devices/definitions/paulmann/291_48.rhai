@@ -5,12 +5,13 @@ device(#{
     fingerprint: [
         #{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC5401" },
         #{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC5405" },
+        #{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC540B" },
     ],
     model: "291.48",
     vendor: "Paulmann",
     description: "Smart Home Zigbee LED Reflector GU10 4.8W RGBWW",
     white_label: [
-        #{ vendor: "Paulmann", model: "291.53" },
+        #{ vendor: "Paulmann", model: "291.53", fingerprint: [#{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC540B" }] },
     ],
 
     extend: [

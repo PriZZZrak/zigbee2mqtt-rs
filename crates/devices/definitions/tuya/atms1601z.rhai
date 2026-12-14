@@ -10,7 +10,7 @@ device(#{
     vendor: "Tuya",
     description: "Din smart relay (without power monitoring)",
     white_label: [
-        #{ vendor: "Tongou", model: "TO-Q-SY1-ZT", description: "Din smart relay (without power monitoring)", fingerprint: [#{ manufacturer_name: "_TZ3000_gzvniqjb" }] },
+        #{ vendor: "Chayo", model: "TO-Q-SY1-ZT", description: "Din smart relay (without power monitoring)", fingerprint: [#{ manufacturer_name: "_TZ3000_gzvniqjb" }] },
     ],
 
     exposes: [

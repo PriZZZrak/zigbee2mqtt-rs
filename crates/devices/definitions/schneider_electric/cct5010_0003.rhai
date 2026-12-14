@@ -14,9 +14,20 @@ device(#{
         e::numeric("ballast_minimum_level", access::ALL).with_description("Specifies the minimum light output of the ballast").with_value_min(1).with_value_max(254),
         e::numeric("ballast_maximum_level", access::ALL).with_description("Specifies the maximum light output of the ballast").with_value_min(1).with_value_max(254),
         e::enum_("dimmer_mode", access::ALL, ["auto", "rc", "rl", "rl_led"]).with_description("Sets dimming mode to autodetect or fixed RC/RL/RL_LED mode (max load is reduced in RL_LED)"),
+        e::enum_("action_l1", access::STATE, ["single", "hold"]).with_label("Last Action L1").with_description("Only relevant when Switch action L1 is set to scene. Triggered action on input L1 (single or hold)."),
+        e::enum_("action_l2", access::STATE, ["single", "hold"]).with_label("Last Action L2").with_description("Only relevant when Switch action L2 is set to scene. Triggered action on input L2 (single or hold)."),
     ],
 
-    from_zigbee: [local::fz_wiser_lighting_ballast_configuration()],
+    from_zigbee: [
+        local::fz_wiser_lighting_ballast_configuration(),
+        // scene recall (single) / store (hold) of input L1 (endpoint 21) or L2 (endpoint 22)
+        #{ cluster: "genScenes", types: ["commandRecall", "commandStore"],
+           convert: |msg, meta| {
+               let action = switch msg.type { "commandRecall" => "single", "commandStore" => "hold" };
+               if action == () { return; }
+               switch msg.endpoint { 21 => #{ action_l1: action }, 22 => #{ action_l2: action } }
+           } },
+    ],
     to_zigbee: [tz::ballast_config(), local::tz_wiser_dimmer_mode()],
 
     extend: [

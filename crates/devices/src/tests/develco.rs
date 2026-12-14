@@ -144,7 +144,10 @@ fn develco_air_quality() {
             msg("manuSpecificDevelcoAirQuality", "attributeReport", data),
         )
     };
-    assert_eq!(report(65), json!({"air_quality": "excellent", "voc": 293}));
+    assert_eq!(
+        report(65),
+        json!({"air_quality": "excellent", "voc": 292.5})
+    );
     assert_eq!(report(66)["air_quality"], "good");
     assert_eq!(report(2200)["air_quality"], "poor");
     assert_eq!(report(5501)["air_quality"], "out_of_range");

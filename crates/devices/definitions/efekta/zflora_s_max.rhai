@@ -13,6 +13,7 @@ device(#{
         battery(#{ percentage: true, low_status: true, voltage: true, percentage_reporting: true, voltage_reporting: true, percentage_reporting_config: #{ min: 3600, max: 21600, change: 1 }, voltage_reporting_config: #{ min: 3600, max: 21600, change: 1 } }),
         numeric(#{ name: "temperature", cluster: "msTemperatureMeasurement", attribute: "measuredValue", reporting: #{ min: 120, max: 3600, change: 25 }, description: "Measured temperature value", unit: "°C", scale: 100, access: "STATE" }),
         numeric(#{ name: "humidity", cluster: "msRelativeHumidity", attribute: "measuredValue", reporting: #{ min: 300, max: 3600, change: 50 }, description: "Measured relative humidity", unit: "%", scale: 100, access: "STATE" }),
+        numeric(#{ name: "vpd", unit: "kPa", cluster: "msSoilMoisture", attribute: #{ id: 832, type: 41 }, description: "Vapor Pressure Deficit (VPD) from built-in sensor", scale: 100, access: "STATE" }),
         illuminance(#{ reporting: #{ min: 120, max: 3600, change: 25 }, access: "STATE" }),
         numeric(#{ name: "lux_factor", value_min: 0.1, value_max: 30, value_step: 0.1, cluster: "msIlluminanceMeasurement", attribute: #{ id: 784, type: 57 }, description: "Lux factor", access: "STATE_SET" }),
         numeric(#{ name: "reading_interval", unit: "min", value_min: 1, value_max: 360, cluster: "genPowerCfg", attribute: #{ id: 513, type: 33 }, description: "Setting the time in minutes, by default 3 minutes", access: "STATE_SET" }),

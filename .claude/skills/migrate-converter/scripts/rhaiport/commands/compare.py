@@ -1,16 +1,20 @@
 """compare: diff a Rhai definition with zigbee-herdsman-converters.
 
 Runs js/hc-definition.js (herdsman-converters, needs NODE_PATH, see hc-setup.sh) and the
-`print-definition` binary (the Rhai script), then diffs model / vendor / description, ota,
+`print-definition --batch` binary (the Rhai script; one process per run loads the scripts once), then diffs model / vendor / description, ota,
 exposes and options the way zigbee2mqtt publishes them in `bridge/devices`. Exit code 0 means
 identical."""
 
 import argparse
+import contextlib
 import json
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
+from typing import IO
 
 from ..paths import DEVICES, JS, ROOT
 from . import command
@@ -94,35 +98,62 @@ def hc_definition(model: str, device: Device) -> dict:
     return json.loads(out.stdout)
 
 
+@cache
+def _printer(devices: Path) -> tuple[subprocess.Popen, IO[str]]:
+    """A `print-definition --batch` process for the scripts below `devices`: it loads them once
+    (seconds) and then answers each request on a line of its stdin."""
+    build = subprocess.run(
+        ["cargo", "build", "--quiet", "--bin", "print-definition", "--message-format=json"],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+    exe = next(
+        (m["executable"] for m in map(json.loads, build.stdout.splitlines()) if m.get("executable")),
+        None,
+    )
+    if build.returncode != 0 or exe is None:
+        raise CompareError(f"print-definition could not be built:\n{build.stderr[-3000:]}")
+    errors = tempfile.TemporaryFile("w+")
+    proc = subprocess.Popen(
+        [exe, "--batch", "--devices", str(devices)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=errors,
+        text=True,
+        cwd=ROOT,
+    )
+    return proc, errors
+
+
 def rhai_definition(model: str, device: Device, devices: Path) -> dict:
     # --model: found by model when no device matches (fingerprints with endpoints)
-    cmd = [
-        "cargo",
-        "run",
-        "--quiet",
-        "--bin",
-        "print-definition",
-        "--",
-        str(device.model_id),
-        "--model",
-        model,
-        "--devices",
-        str(devices),
-    ]
+    request = [str(device.model_id), "--model", model]
     if device.manufacturer:
-        cmd += ["--manufacturer", device.manufacturer]
+        request += ["--manufacturer", device.manufacturer]
     if device.app_version is not None:
-        cmd += ["--app-version", str(device.app_version)]
+        request += ["--app-version", str(device.app_version)]
     if device.sw_build_id is not None:
-        cmd += ["--sw-build-id", device.sw_build_id]
+        request += ["--sw-build-id", device.sw_build_id]
     if device.dummy:
-        cmd += ["--dummy"]
-    out = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
-    for line in out.stdout.splitlines():
-        result = json.loads(line)
-        if "definition" in result:
-            return result["definition"]
-    raise CompareError(f"the Rhai definition could not be loaded:\n{out.stdout[-3000:]}\n{out.stderr[-3000:]}")
+        request += ["--dummy"]
+    proc, errors = _printer(devices)
+    assert proc.stdin and proc.stdout
+    try:
+        proc.stdin.write(json.dumps(request) + "\n")
+        proc.stdin.flush()
+        line = proc.stdout.readline()
+    except BrokenPipeError:
+        line = ""
+    if not line:
+        with contextlib.suppress(BrokenPipeError):
+            proc.stdin.close()
+        errors.seek(0)
+        raise CompareError(f"the Rhai definitions could not be loaded:\n{errors.read()[-3000:]}")
+    result = json.loads(line)
+    if "definition" in result:
+        return result["definition"]
+    raise CompareError(f"the Rhai definition could not be loaded:\n{line[-3000:]}")
 
 
 def diff(path: str, a, b, out: list[str]) -> None:

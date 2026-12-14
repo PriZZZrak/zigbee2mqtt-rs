@@ -2,15 +2,25 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-205Z/A").
 
 device(#{
+    zigbee_model: ["ZG-205Z/A", "HS205Z/A", "HS205Z"],
     fingerprint: [
         #{ model_id: "TS0225", manufacturer_name: "_TZE200_2aaelwxk" },
         #{ model_id: "TS0225", manufacturer_name: "_TZE200_crq3r3la" },
         #{ model_id: "CK-BL702-MWS-01(7016)", manufacturer_name: "HOBEIAN" },
         #{ model_id: "CK-BL702-MWS-01(7016)", manufacturer_name: "_TZE200_crq3r3la" },
+        #{ model_id: "TS0225", manufacturer_name: "_TZD200_sjq0qok6" },
+        #{ model_id: "TS0225", manufacturer_name: "_TZD200_1a9lu9iy" },
+        #{ model_id: "HS205Z/A" },
+        #{ model_id: "HS205Z/A", manufacturer_name: "HYSYIOT" },
+        #{ model_id: "HS205Z" },
+        #{ model_id: "HS205Z", manufacturer_name: "HYSYIOT" },
     ],
     model: "ZG-205Z/A",
     vendor: "HOBEIAN",
     description: "5.8Ghz/24Ghz Human presence sensor",
+    white_label: [
+        #{ vendor: "HYSYIOT", model: "HS205Z/A", description: "5.8Ghz/24Ghz human presence sensor", fingerprint: [#{ model_id: "TS0225", manufacturer_name: "_TZD200_sjq0qok6" }, #{ model_id: "TS0225", manufacturer_name: "_TZD200_1a9lu9iy" }, #{ model_id: "HS205Z/A" }, #{ model_id: "HS205Z/A", manufacturer_name: "HYSYIOT" }, #{ model_id: "HS205Z" }, #{ model_id: "HS205Z", manufacturer_name: "HYSYIOT" }] },
+    ],
 
     exposes: [
         e::binary("presence", access::STATE, true, false).with_description("Indicates whether the device detected presence"),

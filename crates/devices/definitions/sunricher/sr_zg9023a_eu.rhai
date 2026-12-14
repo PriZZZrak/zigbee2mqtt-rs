@@ -2,7 +2,7 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/sunricher.ts, "SR-ZG9023A-EU").
 
 device(#{
-    zigbee_model: ["SR-ZG9023A-EU"],
+    zigbee_model: ["SR-ZG9023A-EU", "HK-LN-SOCKET-EU"],
     model: "SR-ZG9023A-EU",
     vendor: "Sunricher",
     description: "4 ports switch with 2 usb ports (no metering)",

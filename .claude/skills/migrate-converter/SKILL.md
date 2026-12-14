@@ -192,6 +192,10 @@ per model ID: the matched definition's `bridge/devices` payload, or an error.
 cargo run -q --bin print-definition -- <modelID>... [--manufacturer NAME] [--app-version N] [--sw-build-id ID] [--model MODEL] [--devices DIR] [--dummy]
 ```
 
+Loading the scripts takes a few seconds. `--batch [--devices DIR]` loads them once, then reads one
+request per stdin line: a JSON array of the arguments above. `rhaiport compare` / `cmp` keep one
+such process per run.
+
 Matching exposes don't prove the converters right. Add a test to `crates/devices/src/tests/<brand>.rs`
 (or `tests/<brand>/<area>.rs` for brands with a test directory, like `tests/sonoff/`) next to
 the existing device tests (`snzb02ld_custom_cluster_numeric_and_enum`, `qt06_2_tuya_datapoints`,

@@ -192,3 +192,19 @@ pub fn philips_light(args: &LightArgs, hue_effect: bool, gradient: bool) -> Exte
     ext.custom_clusters.extend(custom_clusters());
     ext
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// herdsman-converters 26.139.0: `philipsLightTz` claims only the core keys of the light's
+    /// standard converters
+    #[test]
+    fn a_white_light_claims_no_color_keys() {
+        let ext = philips_light(&LightArgs::default(), true, false);
+        let keys = &ext.to_zigbee[0].keys;
+        assert!(keys.iter().any(|k| k == "brightness"));
+        assert!(keys.iter().any(|k| k == "effect_speed"));
+        assert!(!keys.iter().any(|k| k.starts_with("color")));
+    }
+}

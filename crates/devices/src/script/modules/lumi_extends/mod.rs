@@ -58,17 +58,21 @@ fn on_off(args: &Map) -> RhaiResult<Extend> {
     if flag(args, "power_outage_count", true) {
         ext.exposes.push(presets::power_outage_count(true));
     }
-    let mut add = |sub: Extend| {
+    let mut add = |sub: Extend, from_zigbee: bool| {
+        if from_zigbee {
+            ext.from_zigbee.extend(sub.from_zigbee);
+        }
         ext.to_zigbee.extend(sub.to_zigbee);
         ext.exposes.extend(sub.exposes);
     };
+    // herdsman-converters adds the `fromZigbee` of the enum, not of the binary
     match args
         .get("power_outage_memory")
         .map(ToString::to_string)
         .as_deref()
     {
-        Some("binary") => add(sub_extend("power_outage_memory", json!({}))?),
-        Some("enum") => add(sub_extend("power_on_behavior", json!({}))?),
+        Some("binary") => add(sub_extend("power_outage_memory", json!({}))?, false),
+        Some("enum") => add(sub_extend("power_on_behavior", json!({}))?, true),
         _ => {}
     }
     for (key, name, all, per) in [
@@ -92,14 +96,17 @@ fn on_off(args: &Map) -> RhaiResult<Extend> {
             Some(eps) => {
                 for ep in eps {
                     let description = per.replace("{}", ep);
-                    add(sub_extend(
-                        name,
-                        json!({"description": description, "endpoint_name": ep}),
-                    )?);
+                    add(
+                        sub_extend(
+                            name,
+                            json!({"description": description, "endpoint_name": ep}),
+                        )?,
+                        false,
+                    );
                 }
             }
-            None if all.is_empty() => add(sub_extend(name, json!({}))?),
-            None => add(sub_extend(name, json!({"description": all}))?),
+            None if all.is_empty() => add(sub_extend(name, json!({}))?, false),
+            None => add(sub_extend(name, json!({"description": all}))?, false),
         }
     }
     Ok(ext)

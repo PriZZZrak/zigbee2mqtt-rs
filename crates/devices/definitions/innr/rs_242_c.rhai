@@ -9,6 +9,6 @@ device(#{
     ota: true,
 
     extend: [
-        light(#{ color_temp: #{ range: [153, 556] }, color: #{ modes: ["xy", "hs"], enhanced_hue: true } }),
+        light(#{ color_temp: #{ range: [50, 1000] }, color: #{ modes: ["xy", "hs"], enhanced_hue: true } }),
     ],
 });

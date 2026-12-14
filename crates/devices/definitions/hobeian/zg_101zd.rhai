@@ -2,17 +2,23 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-101ZD").
 
 device(#{
-    zigbee_model: ["ZG-101ZD"],
+    zigbee_model: ["ZG-101ZD", "HS101ZD", "HS101Z_D_1"],
     fingerprint: [
         #{ model_id: "TS004F", manufacturer_name: "_TZ3000_abrsvsou" },
         #{ model_id: "TS004F", manufacturer_name: "_TZ3000_402vrq2i" },
         #{ model_id: "TS004F", manufacturer_name: "_TZ3000_gwkzibhs" },
+        #{ model_id: "HS101ZD" },
+        #{ model_id: "HS101ZD", manufacturer_name: "HYSYIOT" },
+        #{ model_id: "HS101Z_D_1" },
+        #{ model_id: "HS101Z_D_1", manufacturer_name: "HYSYIOT" },
     ],
     model: "ZG-101ZD",
     vendor: "HOBEIAN",
     description: "Smart knob",
     white_label: [
         #{ vendor: "HOBEIAN", model: "ZG-101Z_D_1", description: "Smart knob", fingerprint: [#{ manufacturer_name: "_TZ3000_402vrq2i" }] },
+        #{ vendor: "HYSYIOT", model: "HS101ZD", description: "Smart knob", fingerprint: [#{ model_id: "HS101ZD" }, #{ model_id: "HS101ZD", manufacturer_name: "HYSYIOT" }] },
+        #{ vendor: "HYSYIOT", model: "HS101Z_D_1", description: "Smart knob", fingerprint: [#{ model_id: "HS101Z_D_1" }, #{ model_id: "HS101Z_D_1", manufacturer_name: "HYSYIOT" }] },
     ],
 
     exposes: [
@@ -36,7 +42,7 @@ device(#{
     configure: [
         zcl::optional(zcl::read("genBasic", ["manufacturerName", "zclVersion", "appVersion", "modelId", "powerSource", 0xfffe])),
         zcl::optional(zcl::write("genOnOff", "tuyaOperationMode", "enum8", 1, #{ endpoint: 1 })),
-        zcl::read("genOnOff", ["tuyaOperationMode"], #{ endpoint: 1 }),
+        zcl::optional(zcl::read("genOnOff", ["tuyaOperationMode"], #{ endpoint: 1 })),
         zcl::optional(zcl::read("manuSpecificTuya3", [0xd011], #{ endpoint: 1 })),
         zcl::read("genPowerCfg", ["batteryVoltage", "batteryPercentageRemaining"], #{ endpoint: 1 }),
         zcl::bind("genPowerCfg", #{ endpoint: 1 }),

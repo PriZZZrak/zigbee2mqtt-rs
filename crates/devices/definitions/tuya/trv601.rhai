@@ -40,9 +40,9 @@ device(#{
     extend: [
         tuya::base(#{ force_time_updates: true, time_start: "1970" }),
         tuya::datapoints([
-            [1, (), #{ system_mode_and_preset: "system_mode" }],
-            [1, "system_mode", #{ system_mode_and_preset: "system_mode" }],
-            [1, "preset", #{ system_mode_and_preset: "preset" }],
+            [1, (), #{ mode_map: #{ from: #{ "0": #{ running_mode: "auto", system_mode: "auto", preset: "auto" }, "1": #{ running_mode: "manual", system_mode: "heat", preset: "manual" }, "2": #{ running_mode: "off", system_mode: "off", preset: "off" }, "3": #{ running_mode: "on", system_mode: "heat", preset: "on" } }, to: #{  } } }],
+            [1, "system_mode", #{ mode_map: #{ from: #{  }, to: #{ "auto": tuya::enum_(0), "heat": tuya::enum_(1), "off": tuya::enum_(2) } } }],
+            [1, "preset", #{ mode_map: #{ from: #{  }, to: #{ "auto": tuya::enum_(0), "manual": tuya::enum_(1), "off": tuya::enum_(2), "on": tuya::enum_(3) } } }],
             [2, "current_heating_setpoint", "divideBy10"],
             [3, "local_temperature", "divideBy10"],
             [6, "running_state", #{ lookup: #{ "heat": 1, "idle": 0 } }],

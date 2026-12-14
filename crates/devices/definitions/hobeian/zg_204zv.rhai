@@ -2,17 +2,19 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/hobeian.ts, "ZG-204ZV").
 
 device(#{
-    zigbee_model: ["ZG-204ZV", "AY204T"],
+    zigbee_model: ["ZG-204ZV", "AY204T", "HS204ZV"],
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_uli8wasj" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_grgol3xp" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_rhgsbacq" },
+        #{ model_id: "TS0202", manufacturer_name: "_TZD200_vfh3tuo1" },
     ],
     model: "ZG-204ZV",
     vendor: "HOBEIAN",
     description: "Millimeter wave motion detection",
     white_label: [
         #{ vendor: "AOYAN", model: "AY204T", description: "Millimeter wave motion detection", fingerprint: [#{ model_id: "AY204T", manufacturer_name: "AOYAN" }] },
+        #{ vendor: "HYSYIOT", model: "HS204ZV", description: "10G millimeter wave motion detection", fingerprint: [#{ manufacturer_name: "_TZD200_vfh3tuo1" }] },
     ],
 
     exposes: [

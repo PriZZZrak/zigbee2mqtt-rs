@@ -10,5 +10,6 @@ device(#{
 
     extend: [
         ledvance_light(#{ power_on_behavior: false }),
+        ledvance_power_on_behavior(),
     ],
 });

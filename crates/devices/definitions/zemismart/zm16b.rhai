@@ -19,11 +19,12 @@ device(#{
         e::enum_("motor_direction", access::STATE_SET, ["normal", "reversed"]).with_description("Motor rotation direction").with_category("config"),
         e::enum_("cover_limit", access::STATE_SET, ["set_up", "set_down", "delete_up", "delete_down", "delete_both"]).with_description("Set current position as the limit position").with_category("config"),
         e::battery().with_access(access::STATE_GET),
+        e::enum_("click_control", access::STATE_SET, ["up", "down"]).with_description("Step control"),
     ],
     to_zigbee: [#{ key: ["battery"], convert_get: |key, meta| [zcl::command("manuSpecificTuya", "dataQuery", #{})] }],
 
     extend: [
-        tuya::base(#{ query_on_configure: true, query_on_device_announce: true, query_interval_seconds: 43200 }),
+        tuya::base(#{ dp: true, query_on_configure: true, query_on_device_announce: true, query_interval_seconds: 43200 }),
         tuya::datapoints([
             [1, "state", "coverAction"],
             [9, "position", "coverPosition"],
@@ -31,6 +32,7 @@ device(#{
             [11, "motor_direction", "tubularMotorDirection"],
             [13, "battery", "raw"],
             [16, "cover_limit", "coverLimit"],
+            [20, "click_control", "clickControl"],
         ]),
     ],
 });

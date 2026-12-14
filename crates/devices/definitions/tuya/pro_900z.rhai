@@ -30,7 +30,7 @@ device(#{
         e::text("schedule_friday", access::STATE_SET).with_label("Schedule for friday").with_description("Default: 06:00/20.0 11:30/20.0 13:30/20.0 17:30/20.0"),
         e::text("schedule_saturday", access::STATE_SET).with_label("Schedule for saturday").with_description("Default: 06:00/20.0 11:30/20.0 13:30/20.0 17:30/20.0"),
         e::text("schedule_sunday", access::STATE_SET).with_label("Schedule for sunday").with_description("Default: 06:00/20.0 11:30/20.0 13:30/20.0 17:30/20.0"),
-        e::enum_("factory_reset", access::STATE_SET, ["factory reset"]).with_description("Reset all settings to factory ones"),
+        e::enum_("factory_reset", access::STATE_SET, ["factory_reset"]).with_description("Reset all settings to factory ones"),
     ],
 
     extend: [

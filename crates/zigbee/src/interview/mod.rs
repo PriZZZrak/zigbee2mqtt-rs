@@ -274,7 +274,13 @@ impl Zigbee {
         for (i, poll) in def.poll.iter().enumerate() {
             let key = format!("#poll{i}");
             self.timers.cancel(EntityId::Device(ieee), &key);
-            let interval = poll.interval(options).filter(|_| !settings.disabled());
+            let interval = match poll.interval(options) {
+                Ok(interval) => interval.filter(|_| !settings.disabled()),
+                Err(e) => {
+                    tracing::error!("Not polling {ieee}: {e:#}");
+                    continue;
+                }
+            };
             let Some(secs) = interval else {
                 tracing::debug!("Not polling {ieee}, poll interval is <= 0 or disabled");
                 continue;

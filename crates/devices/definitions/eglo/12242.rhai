@@ -6,8 +6,11 @@ device(#{
     model: "12242",
     vendor: "EGLO",
     description: "ST64 adjustable white filament bulb",
+    white_label: [
+        #{ vendor: "EGLO", model: "12245", description: "G125 globe adjustable white filament bulb" },
+    ],
 
     extend: [
-        light(#{ color_temp: #{ range: [153, 454] } }),
+        light(#{ color_temp: #{ range: [153, 454] }, level_config: #{ features: ["current_level_startup"] } }),
     ],
 });

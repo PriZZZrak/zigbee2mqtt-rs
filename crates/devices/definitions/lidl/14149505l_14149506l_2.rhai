@@ -8,6 +8,7 @@ device(#{
     model: "14149505L/14149506L_2",
     vendor: "Lidl",
     description: "Livarno Lux light bar RGB+CCT (black/white)",
+    tuya_color_temp_in_mireds: true,
 
     from_zigbee: [fz::on_off(), tuya::fz_led_controller(), fz::brightness()],
     to_zigbee: [tz::on_off(), tuya::tz_led_control()],

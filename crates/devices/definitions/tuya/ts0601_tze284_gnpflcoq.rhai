@@ -15,20 +15,20 @@ device(#{
         e::temperature(),
         e::humidity(),
         e::battery(),
-        e::numeric("sensitivity", access::STATE_SET).with_description("Radar sensitivity").with_value_min(0).with_value_max(10),
-        e::numeric("fading_time", access::STATE_SET).with_unit("s").with_description("Delay before vacant").with_value_min(0).with_value_max(1000),
+        e::enum_("sensitivity", access::STATE_SET, ["low", "middle", "high"]).with_description("Radar sensitivity"),
+        e::numeric("fading_time", access::STATE_SET).with_unit("s").with_description("Delay before vacant").with_value_min(10).with_value_max(180),
     ],
 
     extend: [
         tuya::base(),
         tuya::datapoints([
             [1, "presence", "trueFalse0"],
-            [2, "sensitivity", "raw"],
             [4, "battery", "raw"],
             [7, "temperature", "divideBy10"],
             [8, "humidity", "raw"],
+            [9, "sensitivity", #{ lookup: #{ "low": tuya::enum_(0), "middle": tuya::enum_(1), "high": tuya::enum_(2) } }],
             [11, "illuminance", "raw"],
-            [102, "fading_time", "raw"],
+            [12, "fading_time", "raw"],
         ]),
     ],
 });

@@ -1,4 +1,4 @@
-// Tongou TO-Q-SYS-JZT — Din rail smart meter
+// Chayo TO-Q-SYS-JZT — Din rail smart meter
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "TO-Q-SYS-JZT").
 
 device(#{
@@ -6,7 +6,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_6ocnqlhn" },
     ],
     model: "TO-Q-SYS-JZT",
-    vendor: "Tongou",
+    vendor: "Chayo",
     description: "Din rail smart meter",
 
     exposes: [
@@ -39,7 +39,7 @@ device(#{
     ],
 
     extend: [
-        tuya::base(#{ query_on_configure: true, query_interval_seconds: 10 }),
+        tuya::base(#{ dp: true, query_on_configure: true, query_interval_seconds: 10 }),
         tuya::datapoints([
             [1, "energy", "divideBy100"],
             [6, (), "phaseVariant2"],
@@ -62,7 +62,7 @@ device(#{
             [131, "temperature", "divideBy10"],
             [140, "lcd_brightness", #{ from: |v, meta| v * 20, to: |v, meta| math_round(v / 20.0) }],
             [141, "lcd_backlight_off", "onOff"],
-            [143, "lcd_rotation", #{ lookup: #{ "FWD": tuya::enum_(0), "RWD": tuya::enum_(1) } }],
+            [143, "lcd_rotation", #{ lookup: #{ "FWD": tuya::enum_(0), "REV": tuya::enum_(1) } }],
             [144, "current_recloser", "onOff"],
             [145, "power_recloser", "onOff"],
             [146, "voltage_recloser", "onOff"],

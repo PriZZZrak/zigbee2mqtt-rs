@@ -1,7 +1,8 @@
 //! Tuya schedule value converters of single devices (lib/tuya.ts `valueConverter`):
 //! `thermostatScheduleDaySingleDP` (TV02), `thermostatScheduleDayMultiDP_TRV602Z_WithDayNumber`,
 //! `thermostatScheduleDayMultiDP_TRV603WZ`, `thermostatHolidayStartStopUnixTS` and
-//! `thermostatSchedule`. Expected values worked out from herdsman's code.
+//! `thermostatSchedule`. Expected values worked out from herdsman's code (the thermosphere
+//! schedules: herdsman-converters 26.139.0 run in node).
 
 use serde_json::{Value as Json, json};
 
@@ -182,4 +183,110 @@ fn thermostat_schedules_base64() {
     let mut expected = vec![7, 3, 0, 16];
     expected.extend(text.as_bytes());
     assert_eq!(request(&r).1, expected);
+}
+
+/// TS0601_thermostat_thermosphere (herdsman-converters 26.139.0 `thermosphereScheduleDatapoints`):
+/// datapoint 16 changes the transitions it names of every day in its mask; a day's schedule is
+/// sent as one transition per message.
+#[test]
+fn thermosphere_schedules() {
+    let reg = registry();
+    let (def, dev) = tuya(&reg, "TS0601", "_TZE200_ha0vwoew");
+    let monday = "08:00/20.0 09:00/16.0 16:00/25.0 23:30/16.0";
+    let report = report(json!([raw_dp(
+        16,
+        &[3, 0, 6, 0, 0, 190, 2, 16, 30, 0, 250]
+    )]));
+    let state = json!({ "schedule_monday": monday });
+    assert_eq!(
+        convert_in(&reg, &def, &dev, state, report),
+        json!({
+            "schedule_monday": "06:00/19.0 09:00/16.0 16:30/25.0 23:30/16.0",
+            "schedule_tuesday": "06:00/19.0 00:00/16.0 16:30/25.0 00:00/16.0",
+        })
+    );
+
+    let schedule = "06:00/19.0 09:00/16.0 16:00/25.0 23:30/16.0";
+    let r = set(&reg, (&def, &dev), "schedule_wednesday", json!(schedule)).unwrap();
+    assert_eq!(
+        frames(&r.actions),
+        [
+            vec![16, 0, 0, 6, 4, 0, 6, 0, 0, 190],
+            vec![16, 0, 0, 6, 4, 1, 9, 0, 0, 160],
+            vec![16, 0, 0, 6, 4, 2, 16, 0, 0, 250],
+            vec![16, 0, 0, 6, 4, 3, 23, 30, 0, 160],
+        ]
+    );
+    assert_eq!(
+        Json::Object(r.state),
+        json!({ "schedule_wednesday": schedule })
+    );
+}
+
+/// `hhst001Schedule(day)` (HHST001): the schedule's unit is datapoint 46 of the same message
+/// (1 = fahrenheit, whole degrees in 32..104), else the state's `temperature_scale`
+/// (celsius, tenths in 5..45); a schedule can't be set before the unit is known.
+#[test]
+fn hhst001_schedules() {
+    let reg = registry();
+    let (def, dev) = tuya(&reg, "TS0601", "_TZE284_6l44ypoc");
+    let bytes = [1, 6, 0, 0, 68, 12, 0, 0, 72, 18, 0, 0, 200, 22, 0, 1, 194];
+    let celsius = json!({ "temperature_scale": "celsius" });
+    let report_in = |dps: Json, state: Json| convert_in(&reg, &def, &dev, state, report(dps));
+    assert_eq!(
+        report_in(json!([raw_dp(112, &bytes)]), celsius.clone()),
+        json!({ "schedule_monday": "06:00/6.8 12:00/7.2 18:00/20.0 22:00/45.0" })
+    );
+    assert_eq!(
+        report_in(
+            json!([enum_dp(46, 1), raw_dp(112, &bytes)]),
+            celsius.clone()
+        ),
+        json!({
+            "temperature_scale": "fahrenheit",
+            "schedule_monday": "06:00/68.0 12:00/72.0 18:00/200.0 22:00/450.0",
+        })
+    );
+
+    // `hhst001DeadzoneScale` 10 for this manufacturer; the limits come in degrees or tenths
+    assert_eq!(
+        report_in(
+            json!([value_dp(104, 15), value_dp(19, 400), value_dp(26, 12)]),
+            json!({})
+        ),
+        json!({ "deadzone_temperature": 1.5, "max_temperature": 40, "min_temperature": 12 })
+    );
+
+    let def = (&*def, &dev);
+    let r = set(&reg, def, "deadzone_temperature", json!(1.5)).unwrap();
+    assert_eq!(request(&r).1, [104, 2, 0, 4, 0, 0, 0, 15]);
+    let monday = |text: &str, state: Json| {
+        set_with_state(&reg, def, "schedule_monday", json!(text), state).map(|r| request(&r).1)
+    };
+    assert_eq!(
+        monday(
+            "06:00/68 12:00/72 18:00/70 22:00/104",
+            json!({ "temperature_scale": "fahrenheit" })
+        )
+        .unwrap(),
+        [
+            112, 0, 0, 17, 1, 6, 0, 0, 68, 12, 0, 0, 72, 18, 0, 0, 70, 22, 0, 0, 104
+        ]
+    );
+    assert_eq!(
+        monday("06:00/20 12:00/21.5 18:00/5 22:00/45", celsius.clone()).unwrap(),
+        [
+            112, 0, 0, 17, 1, 6, 0, 0, 200, 12, 0, 0, 215, 18, 0, 0, 50, 22, 0, 1, 194
+        ]
+    );
+    let err = |text: &str, state: Json| monday(text, state).unwrap_err().to_string();
+    assert!(
+        err("06:00/46 12:00/21.5 18:00/5 22:00/45", celsius)
+            .contains("Invalid hour, minute or temperature of: 06:00/46")
+    );
+    assert!(
+        err("06:00/20 12:00/21.5 18:00/5 22:00/45", json!({})).contains(
+            "Select a temperature unit and wait for its report before editing a schedule"
+        )
+    );
 }

@@ -6,6 +6,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_dsagrkvg" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_zm8zpwas" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_sdvbnmj5" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE2841000000_zm8zpwas" },
     ],
     model: "ZPV-01",
     vendor: "Novato",

@@ -34,6 +34,7 @@ mod light;
 mod local;
 mod lookups;
 mod metering;
+mod qs_zigbee_c03;
 mod schedule_values;
 mod siren;
 mod switch;
@@ -55,8 +56,8 @@ pub use cover::{
     tz_ts130f_cover_position,
 };
 pub use datapoints::{
-    Datapoint, SendCommand, Skip, data_value, datapoints, datapoints_with, parse_datapoints,
-    send_datapoint_with,
+    Datapoint, SendCommand, Skip, data_value, datapoints, datapoints_with, dual_rail_datapoints,
+    parse_datapoints, send_datapoint_with,
 };
 pub use dp_extends::{
     DpConvert, DpHandler, DpLight, LightDp, NumericExpose, combine_actions, dp_binary,
@@ -75,6 +76,7 @@ pub use light::{MinBrightness, TuyaLightArgs, tuya_light, tz_do_not_disturb};
 pub use local::tz_ts0504b_color;
 pub use lookups::{ConditionalLookup, LookupCase, LookupTable};
 pub use metering::{PollWhen, electricity_measurement_poll, ts011f_electrical_measurement};
+pub use qs_zigbee_c03::qs_zigbee_c03_cover;
 pub use siren::{fz_ts0216_siren, tz_ts0216_alarm, tz_ts0216_duration, tz_ts0216_volume};
 pub use switch::{
     ElectricalMeasurements, Feature, OnOffOptions, fz_backlight_mode_low_medium_high,
@@ -84,12 +86,13 @@ pub use switch::{
     tz_power_on_behavior_2, tz_relay_din_led_indicator, tz_switch_type,
 };
 pub use thermostat_values::{ModeMap, ModeState};
+pub(crate) use thermostat_values::{ScheduleRange, schedule_from, schedule_to};
 pub use ts110e::{
-    fz_ts110e, fz_ts110e_light_type, fz_ts110e_switch_type, tz_ts110e_light_onoff_brightness,
-    tz_ts110e_onoff_brightness, tz_ts110e_options,
+    fz_ts110e, fz_ts110e_light_or_switch_type, fz_ts110e_light_type, fz_ts110e_switch_type,
+    tz_ts110e_light_onoff_brightness, tz_ts110e_onoff_brightness, tz_ts110e_options,
 };
 #[cfg(test)]
-pub use value_converters::DpValue;
+pub use value_converters::{DpValue, ToDevice};
 pub use value_converters::{ENUM_KEY, LookupValue, ValueConverter, enum_of};
 pub use weather::{M8PRO_WEATHER_CONDITIONS, WeatherArgs, weather_forecast};
 
@@ -312,6 +315,8 @@ pub struct BaseOptions {
     pub query_on_device_announce: PollWhen,
     /// `queryIntervalSeconds`: a `dataQuery` this often
     pub query_interval_secs: Option<i64>,
+    /// `dp`: the query interval is the device option `data_query_interval`
+    pub dp: bool,
 }
 
 /// `tuya.modernExtend.tuyaBase()`: time sync / gateway status replies, `time_start` option,
@@ -330,7 +335,14 @@ pub fn base(o: &BaseOptions) -> Extend {
         "activeStatusReportAlt",
     ]);
     Extend {
-        options: vec![time_start_option(time_start)],
+        options: [time_start_option(time_start)]
+            .into_iter()
+            .chain(
+                o.query_interval_secs
+                    .filter(|_| o.dp)
+                    .map(data_query_interval_option),
+            )
+            .collect(),
         responders: vec![
             Responder {
                 cluster: CLUSTER.into(),
@@ -352,7 +364,7 @@ pub fn base(o: &BaseOptions) -> Extend {
             .query_interval_secs
             .map(|interval_secs| Poll {
                 interval_secs,
-                option: None,
+                option: o.dp.then(|| "data_query_interval".into()),
                 actions: vec![data_query()],
             })
             .into_iter()
@@ -389,6 +401,14 @@ pub fn base(o: &BaseOptions) -> Extend {
         ],
         ..Default::default()
     }
+}
+
+/// `tuya.options.dataQueryInterval(defaultSeconds)`
+fn data_query_interval_option(default_seconds: i64) -> Expose {
+    Expose::numeric("data_query_interval", access::SET)
+        .with_unit("s")
+        .with_value_max(json!(20 * 24 * 60 * 60))
+        .with_description(&format!("Interval between Tuya datapoint queries (useful if your device does not automatically report data). Set to 0 or a negative value to disable polling. Default for this device: {default_seconds}"))
 }
 
 /// `tuyaMagicPacket()`: only `configureMagicPacket`.

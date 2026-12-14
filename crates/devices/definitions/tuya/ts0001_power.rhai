@@ -25,6 +25,7 @@ device(#{
         #{ model_id: "TS0001", manufacturer_name: "_TZ3000_gsat0axs" },
         #{ model_id: "TS0001", manufacturer_name: "_TZ3000_olo5jhjk" },
         #{ model_id: "TS0001", manufacturer_name: "_TZ3000_ahvrgyac" },
+        #{ model_id: "TS0001", manufacturer_name: "_TZ3000_g5pzotdr" },
     ],
     model: "TS0001_power",
     vendor: "Tuya",
@@ -36,6 +37,7 @@ device(#{
         #{ vendor: "Tuya", model: "XSH01A", description: "1 gang switch", fingerprint: [#{ manufacturer_name: "_TZ3000_x3ewpzyr" }] },
         #{ vendor: "Moes", model: "ZM-104-M-16AM", description: "1 gang switch with power monitoring", fingerprint: [#{ manufacturer_name: "_TZ3000_x8mbwtsz" }] },
         #{ vendor: "Nous", model: "B5Z", description: "1 gang switch with power monitoring", fingerprint: [#{ manufacturer_name: "_TZ3000_iktiy8ue" }] },
+        #{ vendor: "MoveSmart", model: "MS-M2Z", description: "1 Gang Switch with Power Monitoring", fingerprint: [#{ manufacturer_name: "_TZ3000_g5pzotdr" }] },
     ],
     ota: true,
 

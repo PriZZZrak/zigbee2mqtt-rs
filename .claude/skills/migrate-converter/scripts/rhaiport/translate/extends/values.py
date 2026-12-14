@@ -106,8 +106,10 @@ def manufacturer_zone_attributes(v):
 
 
 def illuminance_scale(v):
-    """`scale: (v) => v` (the attribute is lux already) → `scale: "raw"`; another function →
-    its closure (translations.scales)."""
+    """`scale: (v) => v` or `scale: 1` (the attribute is lux already) → `scale: "raw"`; another
+    function → its closure (translations.scales)."""
+    if v == 1 and not isinstance(v, bool):
+        return q("raw")
     if isinstance(v, dict) and re.fullmatch(r"\((\w+)\)\s*=>\s*\1", v.get("fn", "").strip()):
         return q("raw")
     if isinstance(v, dict) and SCALES.get(v.get("fn", "")):

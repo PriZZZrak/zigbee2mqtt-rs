@@ -359,6 +359,7 @@ fn definition_flags(m: &Map) -> crate::DefinitionFlags {
         disable_action_group: flag(m, "disable_action_group", false),
         pin_code_count: opt_u16(m, "pin_code_count"),
         separate_white: flag(m, "separate_white", false),
+        tuya_color_temp_in_mireds: flag(m, "tuya_color_temp_in_mireds", false),
     }
 }
 

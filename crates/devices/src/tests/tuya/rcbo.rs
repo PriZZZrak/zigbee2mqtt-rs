@@ -1,6 +1,7 @@
 //! TS0601_rcbo (definitions/tuya/ts0601_rcbo.rhai): herdsman's `legacy.fz.hoch_din` /
 //! `legacy.tz.hoch_din` and the local threshold converter, written as script closures; the
-//! `send_dp(.., #{ send_command: "sendData" })` overload and `to_number`.
+//! `send_dp(.., #{ send_command: "sendData" })` overload and `to_number`; SPM02's thresholds
+//! datapoint.
 
 use serde_json::{Value as Json, json};
 
@@ -145,4 +146,93 @@ fn rcbo_thresholds() {
             .contains("'over_current_threshold' is not a number, got string (x)"),
         "{err}"
     );
+}
+
+/// SPM02's `spm02Thresholds`: datapoint 18 holds every alarm as `[id, enabled, value (BE)]`; a
+/// set resends all of them, from the message, else the state, else herdsman's defaults.
+#[test]
+fn spm02_thresholds() {
+    let reg = registry();
+    let dev = tuya_device("TS0601", "_TZE204_ves1ycwx");
+    let def = reg.find_device(&dev).expect("SPM02");
+    let dp = json!({"dp": 18, "datatype": 0, "data": [1, 1, 0, 63, 4, 0, 0, 190, 5, 1, 0, 0]});
+    let message = json!({"seq": 1, "dpValues": [dp]});
+    let report = cmd("manuSpecificTuya", "commandDataReport", 1, 1, message);
+    assert_eq!(
+        convert(&reg, &def, &dev, report),
+        json!({
+            "over_current_alarm": "ON", "over_current_threshold": 63,
+            "under_voltage_alarm": "OFF", "under_voltage_threshold": 190,
+            "phase_loss_alarm": "ON",
+        })
+    );
+
+    let state = json!({"over_voltage_threshold": 260, "device_locating": "ON"});
+    let message = json!({"over_current_threshold": 50});
+    let r = set_with(&reg, &def, &dev, state, message, "over_current_threshold").unwrap();
+    #[rustfmt::skip]
+    let data = vec![
+        18, 0, 0, 28,
+        1, 1, 0, 50,
+        2, 0, 0, 10,
+        3, 1, 1, 4,
+        4, 0, 0, 180,
+        5, 1, 0, 0,
+        7, 1, 0, 0,
+        9, 1, 0, 0,
+    ];
+    assert_eq!(sent(&r.actions), [(DATA_REQUEST, data)]);
+}
+
+/// SDM01 (herdsman-converters 26.139.0 `sdm01Variant` / `sdm01V2Only`): the V2 firmware reports
+/// datapoints of its own (phase C, totals) and moves phase A / B values to other datapoints.
+/// The first V2 datapoint is remembered in `device.meta.sdm01V2`, and counts for the datapoints
+/// after it in the same message.
+#[test]
+fn sdm01_firmware_variants() {
+    let reg = registry();
+    let (def, dev) = tuya(&reg, "TS0601", "_TZE204_ugekduaj");
+    let v1 = convert_in(
+        &reg,
+        &def,
+        &dev,
+        json!({}),
+        report(json!([value_dp(103, 1500), value_dp(112, 1234)])),
+    );
+    assert_eq!(v1, json!({ "current_a": 1.5, "energy_a": 12.34 }));
+    // a V2 datapoint first: the variants after it are V2 values
+    let mixed = report(json!([
+        value_dp(103, 2301),
+        value_dp(121, 2290),
+        value_dp(112, 2310)
+    ]));
+    assert_eq!(
+        convert_in(&reg, &def, &dev, json!({}), mixed.clone()),
+        json!({ "current_a": 2.301, "voltage_c": 229, "voltage_b": 231 })
+    );
+    let empty = Payload::new();
+    let dev_arc = Arc::new(dev.test_copy());
+    let meta = tuya_meta(&reg, &def, &dev_arc, &empty, None);
+    assert_eq!(
+        reg.respond(&def, &mixed, &meta.meta),
+        [Action::set_device_field(
+            DeviceField::Meta("sdm01V2".into()),
+            true
+        )]
+    );
+    let mut v2 = dev.test_copy();
+    v2.meta.insert("sdm01V2".into(), json!(true));
+    assert_eq!(
+        convert_in(
+            &reg,
+            &def,
+            &v2,
+            json!({}),
+            report(json!([value_dp(103, 2301), value_dp(118, 520)]))
+        ),
+        json!({ "voltage_a": 230.1, "energy_b": 5.2 })
+    );
+    let v2 = Arc::new(v2);
+    let meta = tuya_meta(&reg, &def, &v2, &empty, None);
+    assert!(reg.respond(&def, &mixed, &meta.meta).is_empty());
 }

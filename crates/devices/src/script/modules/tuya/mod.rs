@@ -45,6 +45,7 @@ pub(in crate::script) fn tuya_module() -> Module {
                         .map_err(|_| "query_interval_seconds must be an integer")
                 })
                 .transpose()?,
+            dp: flag(&args, "dp", false),
         }))
     });
     register_datapoints(&mut m);
@@ -121,6 +122,10 @@ pub(in crate::script) fn tuya_module() -> Module {
         (
             "fz_ts110e_switch_type",
             vendors::tuya::fz_ts110e_switch_type,
+        ),
+        (
+            "fz_ts110e_light_or_switch_type",
+            vendors::tuya::fz_ts110e_light_or_switch_type,
         ),
     ] {
         FuncRegistration::new(name).set_into_module(&mut m, f);
@@ -203,6 +208,10 @@ pub(in crate::script) fn tuya_module() -> Module {
     FuncRegistration::new("tz_ts130f_cover_position").set_into_module(&mut m, |o: Map| {
         vendors::tuya::tz_ts130f_cover_position(crate::script::extend_fns::cover_meta(&o))
     });
+    // lonsonho.ts `qsZigbeeC03Fz` / `qsZigbeeC03Tz`
+    FuncRegistration::new("qs_zigbee_c03_cover").set_into_module(&mut m, |o: Map| {
+        vendors::tuya::qs_zigbee_c03_cover(crate::script::extend_fns::cover_meta(&o))
+    });
     FuncRegistration::new("light").set_into_module(&mut m, || tuya_light(Map::new()));
     // datapoints
     for (name, v) in [
@@ -215,6 +224,34 @@ pub(in crate::script) fn tuya_module() -> Module {
     ] {
         m.set_var(name, i64::from(v));
     }
+    // `tuya.valueConverter.thermostatScheduleDayMultiDP.to(v)`: `[0, hour, minute, temp_hi,
+    // temp_lo] * 4` of "06:00/19.0 09:00/16.0 16:00/25.0 23:30/16.0"
+    FuncRegistration::new("schedule_day_to")
+        .set_into_module(&mut m, |v: Dynamic| -> RhaiResult<rhai::Blob> {
+            schedule_day_to(&v, &Map::new())
+        });
+    // `thermostatScheduleDayMultiDPWithDayNumber(day, transitions, {scale, minTemperature,
+    // maxTemperature}).to(v)`, options `#{ day, transitions, scale, min_temperature,
+    // max_temperature }`: the bytes as an array, which a converter's `to` returns as it is
+    FuncRegistration::new("schedule_day_to").set_into_module(
+        &mut m,
+        |v: Dynamic, options: Map| -> RhaiResult<rhai::Array> {
+            let data = schedule_day_to(&v, &options)?;
+            Ok(data
+                .into_iter()
+                .map(|b| Dynamic::from_int(i64::from(b)))
+                .collect())
+        },
+    );
+    // `thermostatScheduleDayMultiDPWithTransitionCount(transitions, {scale}).from(v)`
+    FuncRegistration::new("schedule_day_from").set_into_module(
+        &mut m,
+        |v: rhai::Array, options: Map| -> RhaiResult<String> {
+            let (_, transitions, range) = schedule_day_options(&options)?;
+            let v = crate::script::convert::wrapped_bytes(&v);
+            Ok(vendors::tuya::schedule_from(&v, transitions, range))
+        },
+    );
     FuncRegistration::new("dp_value").set_into_module(&mut m, |dp: Dynamic| {
         to_dyn(&vendors::tuya::data_value(&to_json(&dp)))
     });
@@ -283,6 +320,13 @@ fn register_datapoints(m: &mut Module) {
         m,
         |table: rhai::Array| -> RhaiResult<Extend> {
             Ok(vendors::tuya::datapoints(entries(table)?))
+        },
+    );
+    // TS0301_dual_rail: `tzLocal.dualRailDatapoints` instead of `tuya.tz.datapoints`
+    FuncRegistration::new("dual_rail_datapoints").set_into_module(
+        m,
+        |table: rhai::Array| -> RhaiResult<Extend> {
+            Ok(vendors::tuya::dual_rail_datapoints(entries(table)?))
         },
     );
     // `meta.tuyaSendCommand`: #{ send_command: "sendData" }
@@ -493,11 +537,13 @@ fn value_converter(c: &Dynamic) -> RhaiResult<vendors::tuya::ValueConverter> {
             .ok_or_else(|| format!("{what} must be a number").into())
     };
     if let Some(day) = map.get("schedule_day") {
-        let n = |v: Option<&Dynamic>, d: i64| v.and_then(|x| x.as_int().ok()).unwrap_or(d);
+        let mut options = map.clone();
+        options.insert("day".into(), day.clone());
+        let (day, transitions, range) = schedule_day_options(&options)?;
         return Ok(ValueConverter::ScheduleDay {
-            day: u8::try_from(n(Some(day), 0)).map_err(|_| "schedule_day must be 0..255")?,
-            transitions: usize::try_from(n(map.get("transitions"), 4))
-                .map_err(|_| "transitions must be positive")?,
+            day,
+            transitions,
+            range,
         });
     }
     if let Some(day) = map.get("trv602z_schedule_day") {
@@ -688,4 +734,36 @@ fn tuya_light(args: Map) -> RhaiResult<Extend> {
         switch_type: flag(&args, "switch_type", false),
         min_brightness,
     }))
+}
+
+/// `#{ day, transitions, scale, min_temperature, max_temperature }` of
+/// `thermostatScheduleDayMultiDPWithDayNumber(day, transitions, {scale, minTemperature,
+/// maxTemperature})`, herdsman's defaults for those not given.
+fn schedule_day_options(options: &Map) -> RhaiResult<(u8, usize, vendors::tuya::ScheduleRange)> {
+    let int = |k: &str, d: i64| options.get(k).and_then(|x| x.as_int().ok()).unwrap_or(d);
+    let float = |k: &str, d: f64| {
+        options
+            .get(k)
+            .and_then(|x| to_json(x).as_f64())
+            .unwrap_or(d)
+    };
+    let default = vendors::tuya::ScheduleRange::default();
+    Ok((
+        u8::try_from(int("day", 0)).map_err(|_| "schedule_day must be 0..255")?,
+        usize::try_from(int("transitions", 4)).map_err(|_| "transitions must be positive")?,
+        vendors::tuya::ScheduleRange {
+            scale: float("scale", default.scale),
+            min: float("min_temperature", default.min),
+            max: float("max_temperature", default.max),
+        },
+    ))
+}
+
+fn schedule_day_to(v: &Dynamic, options: &Map) -> RhaiResult<rhai::Blob> {
+    let (day, transitions, range) = schedule_day_options(options)?;
+    let mut data =
+        vendors::tuya::schedule_to(&protocol::js::string(&to_json(v)), transitions, range)
+            .map_err(|e| e.to_string())?;
+    data[0] = day;
+    Ok(data)
 }

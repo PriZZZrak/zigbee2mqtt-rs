@@ -8,6 +8,7 @@ device(#{
     model: "ZB-SW08",
     vendor: "easyiot",
     description: "Zigbee 8-channel relay",
+    ota: true,
 
     extend: [
         device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2], ["l3", 3], ["l4", 4], ["l5", 5], ["l6", 6], ["l7", 7], ["l8", 8]] }),

@@ -19,7 +19,7 @@ device(#{
 
     extend: [
         device_endpoints(#{ endpoints: [["1", 1], ["5", 5]] }),
-        electricity_meter(#{ cluster: "metering", power: false, status: true, endpoint_names: ["1"] }),
+        electricity_meter(#{ cluster: "metering", power: false, endpoint_names: ["1"] }),
         occupancy(#{ endpoint_names: ["1"] }),
     ],
 

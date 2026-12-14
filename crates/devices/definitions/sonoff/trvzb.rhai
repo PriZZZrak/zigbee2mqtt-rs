@@ -55,6 +55,7 @@ device(#{
             externalTemperatureInput: #{ id: 0x600d, type: "int16" },
             temperatureSensorSelect: #{ id: 0x600e, type: "uint8" },
             smartTempControl: #{ id: 0x6017, type: "bitmap8" },
+            screenDirection: #{ id: 0x0021, type: "uint8" },
         }),
         without_from_zigbee(trvzb_numeric(#{
             name: "timer_mode_target_temp",
@@ -180,6 +181,16 @@ device(#{
             value_on: [true, 0x02],
             value_off: [false, 0x00],
         }),
+        // featureGates.trvzb_support_screen_orientation
+        sonoff::when_firmware(enum_lookup(#{
+            name: "screen_orientation",
+            label: "Screen orientation",
+            lookup: [["standard", 2], ["flipped", 0]],
+            cluster: "customSonoffTrvzb",
+            attribute: "screenDirection",
+            entity_category: "config",
+            description: "Select the display orientation.",
+        }), "1.4.0", #{ type: "higher", model_id: "TRVZB" }),
     ],
 
     configure: [

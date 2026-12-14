@@ -10,5 +10,6 @@ device(#{
 
     extend: [
         ledvance_light(#{ power_on_behavior: false, color_temp: #{ range: [150, 370], startup: false } }),
+        ledvance_power_on_behavior(),
     ],
 });

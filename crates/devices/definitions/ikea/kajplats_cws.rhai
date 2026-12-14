@@ -12,7 +12,7 @@ device(#{
     white_label: [
         #{ vendor: "IKEA", model: "LED2405G8", description: "KAJPLATS E27 bulb, color/white spectrum, globe, opal, 1055 lm (Matter)", fingerprint: [#{ model_id: "KAJPLATS E27 CWS globe 1055lm" }] },
         #{ vendor: "IKEA", model: "LED2409G6", description: "KAJPLATS E14 bulb, color/white spectrum, globe, opal, 806 lm (Matter)", fingerprint: [#{ model_id: "KAJPLATS E14 CWS globe 806lm" }] },
-        #{ vendor: "IKEA", model: "LED2410R5/LED2410R5NA", description: "KAJPLATS GU10 bulb, color/white spectrum, 470/575 lm (Matter)", fingerprint: [#{ model_id: "KAJPLATS GU10 CWS 575lm" }] },
+        #{ vendor: "IKEA", model: "LED2410R5/LED2410R5NA/LED2410R5JP", description: "KAJPLATS GU10 bulb, color/white spectrum, 470/575 lm (Matter)", fingerprint: [#{ model_id: "KAJPLATS GU10 CWS 575lm" }] },
         #{ vendor: "IKEA", model: "LED2405G8NA", description: "KAJPLATS E26 bulb, color/white spectrum, globe, opal, 1100 lm (Matter)", fingerprint: [#{ model_id: "KAJPLATS E26 CWS globe 1100lm" }] },
         #{ vendor: "IKEA", model: "LED2409G6NA", description: "KAJPLATS E12 bulb, color/white spectrum, globe, opal, 800 lm (Matter)", fingerprint: [#{ model_id: "KAJPLATS E12 CWS globe 800lm" }] },
     ],

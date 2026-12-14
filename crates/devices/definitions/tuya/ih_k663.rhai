@@ -12,7 +12,7 @@ device(#{
     exposes: [
         e::battery(),
         e::battery_voltage(),
-        e::action(["single", "double"]),
+        e::action(["single", "double", "hold"]),
     ],
 
     from_zigbee: [tuya::fz_on_off_action(), fz::battery()],

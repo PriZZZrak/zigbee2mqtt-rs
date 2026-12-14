@@ -36,6 +36,7 @@ fn device_json(device: Option<&DeviceRecord>) -> Json {
         "zcl_version": d.zcl_version,
         "date_code": d.date_code,
         "sw_build_id": d.sw_build_id,
+        "meta": d.meta,
         "endpoints": d.ep_list.iter().map(|&id| {
             let ep = d.endpoint(id);
             serde_json::json!({
@@ -47,6 +48,16 @@ fn device_json(device: Option<&DeviceRecord>) -> Json {
             })
         }).collect::<Vec<_>>(),
     })
+}
+
+/// What a Tuya value converter's script `to` returned.
+pub enum ScriptTo {
+    /// `()`: nothing to send (herdsman `undefined`)
+    Nothing,
+    /// the datapoint value
+    Value(Json),
+    /// actions that send it (herdsman's `to` sending itself)
+    Actions(Vec<Action>),
 }
 
 /// The `meta` map of a `fromZigbee` converter or responder.
@@ -263,6 +274,42 @@ impl ScriptClosure {
     pub fn call_value(&self, value: &Json, meta: &Meta) -> Result<Option<Json>> {
         let out = self.call(vec![to_dyn(value), meta_dyn(meta)])?;
         Ok((!out.is_unit()).then(|| to_json(&out)))
+    }
+
+    /// Calls the `from` side of a Tuya value converter, `|value, meta|`, with the message it came
+    /// in as `meta.msg` (herdsman's `msg` argument); `()` is `None`.
+    pub fn call_value_from(
+        &self,
+        value: &Json,
+        meta: &Meta,
+        msg: Option<&ZclMessage>,
+    ) -> Result<Option<Json>> {
+        let mut map = meta_map(meta);
+        if let Some(msg) = msg {
+            map.insert("msg".into(), to_json(&msg_dyn(msg, meta)));
+        }
+        let out = self.call(vec![to_dyn(value), to_dyn(&Json::Object(map))])?;
+        Ok((!out.is_unit()).then(|| to_json(&out)))
+    }
+
+    /// Calls the `to` side of a Tuya value converter, `|value, meta|`, with the `/set` meta
+    /// (`message`, `endpoint_name`), as herdsman's `to(value, meta)`. A list of actions
+    /// (`tuya::send_dp(..)`) is sent as it is, instead of a value.
+    pub fn call_value_to(&self, value: &Json, set: &SetMeta) -> Result<ScriptTo> {
+        let out = self.call(vec![to_dyn(value), set_meta_dyn(set)])?;
+        if out.is_unit() {
+            return Ok(ScriptTo::Nothing);
+        }
+        let is_actions = out
+            .read_lock::<rhai::Array>()
+            .is_some_and(|a| !a.is_empty() && a.iter().all(Dynamic::is::<Action>));
+        if is_actions {
+            let list = out
+                .into_array()
+                .map_err(|t| anyhow!("expected an array, got {t}"))?;
+            return Ok(ScriptTo::Actions(cast_all(list, "Action")?));
+        }
+        Ok(ScriptTo::Value(to_json(&out)))
     }
 
     /// Calls an exposes function, `|device, options|`, which returns a list of exposes.

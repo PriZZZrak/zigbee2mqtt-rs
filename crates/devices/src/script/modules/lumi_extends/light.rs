@@ -62,6 +62,7 @@ pub(super) fn light(args: &Map) -> RhaiResult<Extend> {
                 "power_on_behavior",
                 json!({"lookup": [["on", 0], ["previous", 1], ["off", 2]]}),
             )?;
+            ext.from_zigbee.extend(sub.from_zigbee);
             ext.to_zigbee.extend(sub.to_zigbee);
             ext.exposes.extend(sub.exposes);
         }

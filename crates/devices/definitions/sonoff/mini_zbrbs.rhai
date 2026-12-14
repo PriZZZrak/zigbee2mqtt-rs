@@ -42,8 +42,19 @@ device(#{
             access: "STATE_GET",
         }),
         sonoff::external_switch_trigger_mode(),
+        // featureGates.zbrbs_single_switch_mode
+        sonoff::when_firmware(binary(#{
+            name: "single_switch_mode",
+            cluster: "customClusterEwelink",
+            attribute: "singleSwitchMode",
+            description: "Single-button pulse mode: both external switch inputs toggle open/close on a short press, and move the curtain until the switch is released on a long press. Only effective while the external trigger mode is pulse.",
+            value_on: [true, 1],
+            value_off: [false, 0],
+            entity_category: "config",
+        }), "1.2.0", #{ type: "higher", model_id: "MINI-ZBRBS" }),
     ],
 
+    // `version: "0.0.1"` (re-configure when the definition version changes) isn't supported yet
     configure: [
         zcl::optional(zcl::read("customClusterEwelink", ["radioPower", 0x0016, 0x5012, 0x5013], #{ endpoint: 1 })),
     ],

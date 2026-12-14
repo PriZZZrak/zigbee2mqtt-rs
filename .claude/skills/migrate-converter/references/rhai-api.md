@@ -203,7 +203,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `m.binary({name, cluster, attribute, valueOn: ["ON", 1], valueOff: ["OFF", 0], description, access, entityCategory, label, reporting, zigbeeCommandOptions: {manufacturerCode}})` | `binary(#{ name, cluster, attribute, value_on: ["ON", 1], value_off: ["OFF", 0], description, access: "ALL", entity_category: "config", label, reporting: #{min, max, change}, manufacturer_code: 0x1286 })`. `endpointName(s)` → `endpoint_name` (one or an array): an expose per endpoint (`<name>_<endpoint>`), reports only from those endpoints. The same `endpoint_names` exists for `numeric` / `enum_lookup` |
 | `cluster: 0xfc11, attribute: {ID: 0x2000, type: 0x20}` (an attribute by ID) | `cluster: 0xfc11, attribute: #{ id: 0x2000, type: 0x20 }` (`type` as number or name, used for writes); reports carry the ID as key (`"8192"`) |
 | `fzConvert: (model, msg, ...) => {...}` of `m.numeric` & co | herdsman's `fzConvert` replaces the extend's converter: `without_from_zigbee(numeric(...))` keeps exposes / toZigbee / configure, then a local `extend(#{ from_zigbee: [#{ cluster, types: ["attributeReport", "readResponse"], convert: |msg, meta| .. }] })` after it (rhaiport writes this from the hand translations in `scripts/rhaiport/translations/`); `fzConvert: () => {}` → `without_from_zigbee(numeric(...))`; `without_to_zigbee(ext)` drops an extend's toZigbee (`fromZigbee: [tuya.fz.datapoints]` without `tuya.tz.datapoints`) |
-| `m.numeric({name, cluster, attribute, unit, valueMin, valueMax, valueStep, scale, precision, ...})` | `numeric(#{ name, cluster, attribute, description, unit, value_min, value_max, value_step, scale, precision, access, entity_category, reporting, manufacturer_code })` (a `scale` function of a read-only numeric is a closure `scale: |v, meta| ..`, herdsman's `scale(value, "from")`) |
+| `m.numeric({name, cluster, attribute, unit, valueMin, valueMax, valueStep, scale, precision, ...})` | `numeric(#{ name, cluster, attribute, description, unit, value_min, value_max, value_step, scale, precision, access, entity_category, reporting, manufacturer_code })` (a `scale` function of a read-only numeric is a closure `scale: |v, meta| ..`, herdsman's `scale(value, "from")`; of a writable one a map of two closures, `scale: #{ from: |v, meta| .., to: |v, meta| .. }`, herdsman's `"from"` and `"to"` directions, `to` returning a number) |
 | `m.enumLookup({name, cluster, attribute, lookup: {celsius: 0, fahrenheit: 1}, ...})` | `enum_lookup(#{ name, cluster, attribute, description, lookup: [["celsius", 0], ["fahrenheit", 1]], ... })`. Use the array form to keep herdsman's order (a map is sorted by name) |
 | `m.deviceAddCustomCluster("name", {ID: 0xfc11, attributes: {x: {ID: 0x0007, type: Zcl.DataType.UINT16, manufacturerCode}}})` | `custom_cluster("name", 0xfc11, #{ x: #{ id: 0x0007, type: "uint16", manufacturer_code: 0x1286 } })`; the cluster's own `manufacturerCode` goes in a 4th argument, `#{ manufacturer_code: 0x115f }`: reads, writes, reportings and commands to the cluster without a code of their own get it (also attribute IDs the cluster doesn't name). Commands go in the same options: `commands: #{ press: #{ id: 0x01, parameters: [#{ name: "button", type: "uint8" }], response: 0x02 } }`, `commands_response: #{ ack: #{ id: 0x02, parameters: [..] } }` (herdsman's shape, `ID` written `id`, type names or numbers; `buffer`, `list_uint8` and `list_miboxer_zones` too). A cluster named like one of herdsman's (`genOnOff`) adds to it, as in herdsman |
 | `m.onOff({endpointNames: ["l1", "l2"]})` | `on_off(#{ endpoint_names: ["l1", "l2"] })` (switch per endpoint, `tz.on_off` limited to them; configure covers every endpoint with genOnOff) |
@@ -269,9 +269,12 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   state value (a map for a keyless entry), `to: |v, meta| ..` the datapoint value (bool, number, string,
   byte array, or `tuya::enum_(n)` for an enum); `()` is `undefined` (nothing published / nothing sent,
   the optimistic state still is). herdsman's `options` is `meta.options`, `meta.state` the device state;
-  a `throw` fails the message or request. A closure can't call native converters (`fz::x().convert`), nor
-  `publish` or send other datapoints (`await tuya.sendDataPoint*`): such a datapoint stays a script
-  `from_zigbee` / `to_zigbee` as below. A keyless `from` returning another converter's value under a
+  a `throw` fails the message or request. A `from` closure sees the message as `meta.msg`
+  (`meta.msg.data.dpValues`, entries `#{ dp, datatype, data }`, `tuya::dp_value(entry)` for the
+  value), for a datapoint that depends on another one of the same message. A `to` closure may
+  return a list of actions (`[tuya::send_dp(..), ..]`) instead of a value, for a `to` that sends
+  its datapoints itself. A closure can't call native converters (`fz::x().convert`), nor
+  `publish`: such a datapoint stays a script `from_zigbee` / `to_zigbee` as below. A keyless `from` returning another converter's value under a
   key, `(v, meta, options, publish) => ({position: tuya.valueConverter.coverPosition.from(v, ..)})`,
   is `#{ from: "coverPosition", result_key: "position" }` (it publishes what the converter does, and
   can't be set). The Tuya translator takes the closures from its hand translations,
@@ -339,7 +342,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `tuya::fz_switch_type_curtain()`, `tuya::tz_cover_calibration()`, `tuya::tz_cover_reversal()`,
   `tuya::tz_moes_cover_calibration()`, `tuya::tz_switch_type_curtain()`; TS130F:
   `tuya::ts130f()`, `tuya::fz_ts130f_cover_position(#{ cover_inverted: true })`,
-  `tuya::tz_ts130f_cover_position(#{ cover_inverted: true })`. The legacy datapoint cover
+  `tuya::tz_ts130f_cover_position(#{ cover_inverted: true })`; QS-Zigbee-C03's position
+  correction (lonsonho.ts `qsZigbeeC03Fz` / `qsZigbeeC03Tz`) `tuya::qs_zigbee_c03_cover(#{ .. })`
+  in `extend`. TS0301_dual_rail's `tzLocal.dualRailDatapoints` is `tuya::dual_rail_datapoints([..])`,
+  in place of `tuya::datapoints`. The legacy datapoint cover
   (`fromZigbee: [legacy.fromZigbee.tuya_cover]`, `toZigbee: [legacy.toZigbee.tuya_cover_control,
   legacy.toZigbee.tuya_cover_options]`, with its 3 s `running` timer) is `tuya::legacy_cover()`
   in `extend`; `crates/devices/definitions/tuya/ts0601_cover_1.rhai` is an example. Its parts, for definitions listing
@@ -388,7 +394,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   `..._WithDayNumber(n)`), `thermostatScheduleDayMultiDP_TRV603WZ`, `thermostatSchedule` (base64
   in a string datapoint), `thermostatHolidayStartStopUnixTS`, `ZWT198_schedule` (sends datapoint 109 whatever its entry's,
   as herdsman's `to`), `waterConsumption`, `errorOrBatteryLow`) and `#{ schedule_day: n,
-  transitions: 4 }` (also `thermostatScheduleDayMultiDPWithTransitionCount(n)` with day 0), `#{ system_mode_and_preset:
+  transitions: 4 }` (also `thermostatScheduleDayMultiDPWithTransitionCount(n)` with day 0; herdsman's
+  `{scale, minTemperature, maxTemperature}` are `scale`, `min_temperature`, `max_temperature` in
+  the same map; inside a closure `tuya::schedule_day_to(v, #{ day, transitions, scale, .. })`
+  returns the bytes and `tuya::schedule_day_from(bytes, #{ .. })` the text, as HHST001 does), `#{ system_mode_and_preset:
   "preset" | "system_mode" }`, `#{ tv02_preset: true }`. Light definition meta goes into the light's arguments:
   `move_to_level_with_on_off_disable` (a bool, or a device condition such as
   `#{ manufacturer_name: [..] }` when herdsman's meta is a function of the device),
@@ -775,7 +784,8 @@ for (its failure is only logged).
 
 `zcl::write_local_time(cluster, attribute, type, options)`: `zcl::write` of the local time in
 seconds since 2000 when the write is sent (`Math.round(Date.now() / 1000 -
-getTimezoneOffset() * 60 - 946684800)`, Sinopé's `currentTimeToDisplay`).
+getTimezoneOffset() * 60 - 946684800)`, Sinopé's `currentTimeToDisplay`); `epoch: 1970` in the
+options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 
 | herdsman | Rhai |
 |---|---|
@@ -791,6 +801,9 @@ getTimezoneOffset() * 60 - 946684800)`, Sinopé's `currentTimeToDisplay`).
 | `ep.write(..)` / `ep.command(..)` with `{disableResponse}` / `{disableDefaultResponse}` | `disable_response: true` / `disable_default_response: true`. Keep herdsman's name: `disableResponse` doesn't wait for the response (a write is still a Write, never a Write No Response); `disableDefaultResponse` changes nothing in a read or write (herdsman's default for them) and makes a command not waited for |
 | `ep.command("genLevelCtrl", "moveToLevel", {level, transtime}, opts)` | `zcl::command("genLevelCtrl", "moveToLevel", #{ level: 254, transtime: 0 }, #{ manufacturer_code, disable_response })`: any command of herdsman's cluster table by name, the parameters encoded like herdsman (missing parameter / out of range errors as herdsman words them). Clusters the table doesn't know: `zcl::command(cluster, 0x42, [payload bytes], opts)` |
 | `device.powerSource = "Battery"; device.save()` | `zcl::set_power_source("Battery")` |
+| `device.meta.openingMode = mode; device.save()` | `zcl::set_device_meta("openingMode", mode)`; read back as `meta.device.meta.openingMode` (also `device.meta` in an exposes function) |
+| `meta.deviceExposesChanged()` | `zcl::exposes_changed()` (zigbee2mqtt republishes `bridge/devices` and the Home Assistant discovery) |
+| `utils.ignoreErrors(() => ..., ["UNSUPPORTED_ATTRIBUTE"])` | `zcl::ignore_status([actions], ["UNSUPPORTED_ATTRIBUTE"])`: a response with a listed ZCL status skips the rest of the actions and isn't an error |
 | `device.modelID = "70E838TY"; device.save()` | `zcl::set_model_id("70E838TY")` (the definition is looked up again right away; zigbee2mqtt keeps its definition until it resolves the device again) |
 | `if (device.powerSource === "Unknown") { device.powerSource = "Mains (single phase)"; device.save(); }` | `zcl::set_power_source_when_unknown("Mains (single phase)")` |
 | `try { await ep.read(...) } catch {}` / `.catch(...)` | `zcl::optional(zcl::read(...))` |

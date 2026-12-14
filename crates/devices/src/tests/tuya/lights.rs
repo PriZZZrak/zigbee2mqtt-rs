@@ -48,18 +48,37 @@ fn ts0726_scenes_and_on_off_options() {
         convert(&reg, &def, &dev, report),
         json!({"switch_mode_l2": "scene"})
     );
-    // powerOnBehavior3: manuSpecificTuya 0x4002 per endpoint
-    let (def, dev) = tdev("TS0004", "_TZ3210_iymfxdis");
+    // powerOnBehavior3: manuSpecificTuya 0x4002 per endpoint (no definition of herdsman-converters
+    // 26.139.0 uses it, so a script of the test's own)
+    let dir = scripts_dir(
+        "tuya-power-on-behavior3",
+        &[(
+            "acme/pob3.rhai",
+            r#"device(#{
+                fingerprint: [#{ model_id: "TS0004", manufacturer_name: "_TZ3210_pob3" }],
+                model: "POB3", vendor: "Acme", description: "Test",
+                extend: [
+                    tuya::base(),
+                    device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2]] }),
+                    tuya::on_off(#{ power_on_behavior3: true, endpoints: ["l1", "l2"] }),
+                ],
+            });"#,
+        )],
+    );
+    let pob3 = Registry::load_dir(&dir).unwrap();
+    let dev = tuya_device("TS0004", "_TZ3210_pob3");
+    let def = pob3.find_device(&dev).expect("definition");
     let message = data(json!({"power_on_behavior": "previous"}));
     let dev = &Arc::new(dev.test_copy());
-    let m = tuya_meta(&reg, &def, dev, &message, Some("l1"));
-    let r = reg
+    let m = tuya_meta(&pob3, &def, dev, &message, Some("l1"));
+    let r = pob3
         .convert_set(&def, "power_on_behavior", &json!("previous"), &m)
         .unwrap();
     assert!(
         matches!(&r.actions[0], Action::Zcl(ZclAction::Write { cluster, attributes, .. })
         if cluster == "manuSpecificTuya" && attributes[0] == ("16386".into(), Some(0x30), json!(2)))
     );
+    let _ = std::fs::remove_dir_all(&dir);
     // backlightModeLowMediumHigh
     let (def, dev) = tdev("TS011F", "_TZ3000_mvn6jl7x");
     let report = msg(
@@ -190,6 +209,26 @@ fn ts110e_dimmer_converters() {
     );
 }
 
+/// TS110E_1gang_2: attribute 64514 is the switch type on `_TZ3210_k1msuvg6` (postfixed, as
+/// `tuya.fz.TS110E_switch_type`), the light type on the others.
+#[test]
+fn ts110e_1gang_2_type_attribute() {
+    let reg = registry();
+    let report = || msg("genLevelCtrl", "attributeReport", json!({"64514": 1}));
+    let dev = tuya_device("TS110E", "_TZ3210_k1msuvg6");
+    let def = def_of(&reg, &dev, "TS110E_1gang_2");
+    assert_eq!(
+        convert(&reg, &def, &dev, report()),
+        json!({"switch_type": "toggle"})
+    );
+    let dev = tuya_device("TS110E", "_TZ3210_o235agwx");
+    let def = def_of(&reg, &dev, "TS110E_1gang_2");
+    assert_eq!(
+        convert(&reg, &def, &dev, report()),
+        json!({"light_type": "incandescent"})
+    );
+}
+
 #[test]
 fn tuya_led_controllers() {
     let reg = registry();
@@ -273,4 +312,35 @@ fn tuya_dimmer_datapoints_scale_and_skip() {
     // 127 / 254 * 1000 = 500
     assert_eq!(sent, vec![(2, vec![0, 0, 1, 244])]);
     assert_eq!(r.state, data(json!({"brightness": 127})));
+}
+
+/// lidl.ts 14149505L/14149506L_2 (`meta.tuyaColorTempInMireds`, herdsman-converters 26.139.0):
+/// `tuya.tz.led_control` sends the color temperature in mireds, other lights map 500..154 to
+/// 0..254
+#[test]
+fn tuya_led_control_color_temp_in_mireds() {
+    let reg = registry();
+    let sent = |model_id: &str, manufacturer: &str| {
+        let dev = tuya_device(model_id, manufacturer);
+        let def = reg.find_device(&dev).expect("a definition");
+        let message = data(json!({"color_temp": 300}));
+        let dev = &Arc::new(dev.test_copy());
+        let m = tuya_meta(&reg, &def, dev, &message, None);
+        let r = reg
+            .convert_set(&def, "color_temp", &message["color_temp"], &m)
+            .unwrap();
+        let Action::Zcl(ZclAction::Command(ZclCommand {
+            command: CommandKey::Id(0x0a),
+            payload,
+            ..
+        })) = &r.actions[1]
+        else {
+            panic!("{:?}", r.actions);
+        };
+        payload.as_bytes().expect("encoded")[..2].to_vec()
+    };
+    // 300 mireds
+    assert_eq!(sent("TS0505B", "_TZ3210_iystcadi"), [44, 1]);
+    // mapNumberRange(300, 500, 154, 0, 254) = 147
+    assert_eq!(sent("TS0505A", "_TZ3000_sosdczdl"), [147, 0]);
 }

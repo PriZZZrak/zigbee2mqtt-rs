@@ -16,7 +16,7 @@ device(#{
         lumi::action(#{ action_lookup: [["hold", 0], ["single", 1], ["double", 2], ["release", 255]] }),
         lumi::knob_rotation(),
         lumi::electricity_meter(),
-        lumi::power(),
+        lumi::power(#{ reporting: false }),
         lumi::zigbee_ota(),
     ],
 });

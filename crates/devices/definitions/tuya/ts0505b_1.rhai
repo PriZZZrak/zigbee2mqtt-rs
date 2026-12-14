@@ -67,10 +67,10 @@ device(#{
         #{ vendor: "Ledisons", model: "LDN22-RGBWW5", description: "RGB+CCT LED Downlight", fingerprint: [#{ manufacturer_name: "_TZ3210_o4vasvef" }] },
         #{ vendor: "ECODO", model: "PSL-24V/RGBCW/ECD", description: "All in one 240 W power supply for RGBCW or RGBCCT LED strip", fingerprint: [#{ manufacturer_name: "_TZ3210_8etggm4u" }] },
     ],
-    to_zigbee: [tz::light_onoff_brightness(#{ transition_fix: true, move_to_level_with_on_off_disable: #{ manufacturer_name: ["_TZB210_uoiqhjqe", "_TZB210_417ikxay", "_TZB210_qzsxaqqe", "_TZB210_u3ri0968", "_TZB210_rs0ufzwg", "_TZ3210_mja6r5ix"] } })],
+    to_zigbee: [tz::light_onoff_brightness(#{ transition_fix: true, move_to_level_with_on_off_disable: #{ manufacturer_name: ["_TZB210_uoiqhjqe", "_TZB210_417ikxay", "_TZB210_qzsxaqqe", "_TZB210_u3ri0968", "_TZB210_rs0ufzwg", "_TZ3210_mja6r5ix", "_TZB210_yatkpuha", "_TZB210_wy1pyu1q"] } })],
 
     extend: [
-        tuya::light(#{ color_temp: #{ range: [153, 500] }, color: #{ apply_red_fix: true }, move_to_level_with_on_off_disable: #{ manufacturer_name: ["_TZB210_uoiqhjqe", "_TZB210_417ikxay", "_TZB210_qzsxaqqe", "_TZB210_u3ri0968", "_TZB210_rs0ufzwg", "_TZ3210_mja6r5ix"] } }),
+        tuya::light(#{ color_temp: #{ range: [153, 500] }, color: #{ apply_red_fix: true }, move_to_level_with_on_off_disable: #{ manufacturer_name: ["_TZB210_uoiqhjqe", "_TZB210_417ikxay", "_TZB210_qzsxaqqe", "_TZB210_u3ri0968", "_TZB210_rs0ufzwg", "_TZ3210_mja6r5ix", "_TZB210_yatkpuha", "_TZB210_wy1pyu1q"] } }),
     ],
 
     configure: [

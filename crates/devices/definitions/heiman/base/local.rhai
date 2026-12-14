@@ -352,7 +352,7 @@ fn device_fault_state() {
         "radar_fault", "dust_pollution_fault"];
     [
         without_from_zigbee(text(#{ name: "fault_state", cluster: "heimanClusterSpecial",
-            attribute: #{ id: 0x0002, type: "uint16" }, description: "device fault state", access: "STATE_GET" })),
+            attribute: #{ id: 0x0002, type: "uint16" }, description: "device fault state", access: "STATE_GET", entity_category: "diagnostic" })),
         extend(#{ from_zigbee: [#{ cluster: "heimanClusterSpecial", types: ["attributeReport", "readResponse"],
             convert: |msg, meta| {
                 if msg.data.sensorFaultState == () { return (); }
@@ -361,37 +361,6 @@ fn device_fault_state() {
                 #{ fault_state: text }
             } }] }),
     ]
-}
-
-// heimanExtend.heimanClusterSensorWifiExposure: Wi-Fi and server settings as char strings
-fn sensor_wifi_exposure() {
-    let keys = [
-        ["wifi_ssid", "wifiSsid", 0x2000, "Current WiFi SSID"],
-        ["wifi_password", "wifiPassword", 0x2001, "Current WiFi Password"],
-        ["wifi_ssid_candidate", "wifiSsidCandidate", 0x2002, "Candidate WiFi SSID"],
-        ["wifi_password_candidate", "wifiPasswordCandidate", 0x2003, "Candidate WiFi Password"],
-        ["server_url", "serverUrl", 0x2006, "Current Server URL"],
-        ["server_url_candidate", "serverUrlCandidate", 0x2007, "Candidate WiFi Server URL"],
-    ];
-    let of = |key| { for k in keys { if k[0] == key { return k; } } () };
-    extend(#{
-        exposes: keys.map(|k| e::text(k[0], access::ALL).with_description(k[3])),
-        from_zigbee: [#{ cluster: "heimanClusterSpecial", types: ["attributeReport", "readResponse"],
-            convert: |msg, meta| {
-                let result = #{};
-                for k in keys {
-                    if msg.data[k[1]] != () { result[k[0]] = msg.data[k[1]]; }
-                }
-                result
-            } }],
-        to_zigbee: [#{ key: keys.map(|k| k[0]),
-            convert_set: |key, value, meta| {
-                let state = #{};
-                state[key] = value;
-                #{ actions: [zcl::write("heimanClusterSpecial", of.call(key)[2], "char_str", value)], state: state }
-            },
-            convert_get: |key, meta| [zcl::read("heimanClusterSpecial", [of.call(key)[2]])] }],
-    })
 }
 
 // A camera trigger of heimanClusterSpecial: command `id` (manufacturer 0x120b) on `/set`

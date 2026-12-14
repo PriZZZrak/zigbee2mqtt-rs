@@ -70,7 +70,7 @@ impl Action {
                 Some(ias::ensure_enrollment(self, *endpoint))
             }
             Action::Restore(what) => Some(restore::restore(self, *what)),
-            Action::WriteLocalTime(write) => Some(time::write_local_time(write)),
+            Action::WriteLocalTime(write, epoch) => Some(time::write_local_time(write, *epoch)),
             _ => None,
         }
     }

@@ -20,8 +20,17 @@ fn fz_zero_when_off(name, attribute, alias) {
     }
 }
 
+// herdsman-converters 26.139.0 names these for Home Assistant
+fn ha_numeric(args) {
+    let ha = switch args.name { "total_energy_consumption" => "Total energy consumption", "energy_today" => "Energy today", "energy_month" => "Energy month", "energy_yesterday" => "Energy yesterday" };
+    if ha != () {
+        args.homeassistant = #{ "name": ha };
+    }
+    numeric(args)
+}
+
 fn energy(name, attribute, description) {
-    numeric(#{
+    ha_numeric(#{
         name: name,
         cluster: "customClusterEwelink",
         attribute: attribute,
@@ -135,6 +144,7 @@ device(#{
             description: "CurrentSummationDelivered",
             unit: "kWh",
             access: "STATE_GET",
+            homeassistant: #{ "name": "Total energy consumption" },
         })),
         extend(#{ from_zigbee: [sonoff::fz_total_energy_consumption()] }),
         energy("energy_today", "energyToday", "Electricity consumption for the day"),

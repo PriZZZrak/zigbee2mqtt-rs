@@ -315,3 +315,39 @@ fn shelly_momentary_toggle_binding_checks_the_switch_type() {
         Action::ForEachEndpoint { endpoints: EndpointSelector::Ids(ids), actions } if ids == &[1, 2, 3, 4] && actions.len() == 3
     ));
 }
+
+/// S4DM-0A101WWL (herdsman-converters 26.139.0): SW1 / SW2 are endpoints 2 / 3 and report presses
+/// as genScenes recalls (scene 4: hold); configure binds genScenes of the inputs it has.
+#[test]
+fn shelly_dimmer_gen4_input_scene_events() {
+    let reg = registry();
+    let dev = DeviceRecord {
+        manuf_name: Some("Shelly".into()),
+        ..device("Dimmer")
+    };
+    let endpoints: [(u8, &[u16], &[u16]); 3] =
+        [(1, &[6, 8], &[]), (2, &[7], &[5, 6]), (3, &[7], &[5, 6])];
+    let dev = with_endpoints(dev, &endpoints);
+    let def = def_of(&reg, &dev, "S4DM-0A101WWL");
+    let recall = |endpoint, sceneid| {
+        let data = json!({"groupid": 0, "sceneid": sceneid});
+        cmd("genScenes", "commandRecall", endpoint, sceneid, data)
+    };
+    assert_eq!(
+        convert(&reg, &def, &dev, recall(2, 1)),
+        json!({"action": "input_1_single"})
+    );
+    assert_eq!(
+        convert(&reg, &def, &dev, recall(3, 4)),
+        json!({"action": "input_2_hold"})
+    );
+    // the definition's configure runs before the extends' (herdsman `configures`)
+    let Some(Action::ForEachEndpoint { endpoints, actions }) = def.configure.first() else {
+        panic!("{:?}", def.configure);
+    };
+    assert_eq!(format!("{endpoints:?}"), "Ids([2, 3])");
+    assert!(
+        matches!(actions.as_slice(), [Action::Zcl(ZclAction::Bind { cluster, .. })] if cluster == "genScenes"),
+        "{actions:?}"
+    );
+}

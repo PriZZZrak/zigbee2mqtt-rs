@@ -22,7 +22,7 @@ device(#{
 
     extend: [
         tuya::base(),
-        light(#{ power_on_behavior: false, configure_reporting: true, effect: false }),
+        light(#{ power_on_behavior: false, configure_reporting: false, effect: false }),
         tuya::magic_packet(),
     ],
 

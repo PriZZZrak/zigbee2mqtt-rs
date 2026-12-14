@@ -41,6 +41,7 @@ def yale_lock_extend(args):
 
 # vendor extends without arguments -> their native / inline equivalent
 VENDOR_EXTENDS = {
+    "ledvance.ledvancePowerOnBehavior": "ledvance_power_on_behavior()",
     "sunricher.externalSwitchType": "sunricher::external_switch_type()",
     "sunricher.minimumPWM": "sunricher::minimum_pwm()",
     "sunricher.motorControl": "sunricher::motor_control()",

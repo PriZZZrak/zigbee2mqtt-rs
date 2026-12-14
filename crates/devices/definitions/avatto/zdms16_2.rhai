@@ -9,10 +9,14 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_fjms2pi9" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_fjms2pi9" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_jtbgusdc" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_fjms2pi9" },
     ],
     model: "ZDMS16-2",
     vendor: "AVATTO",
     description: "Zigbee Module 2 channels Dimmer",
+    white_label: [
+        #{ vendor: "Nova Digital", model: "MS-DM-ZB-2", description: "Zigbee Module 2 channels Dimmer", fingerprint: [#{ manufacturer_name: "_TZE28C1000000_fjms2pi9" }] },
+    ],
     endpoints: #{ l1: 1, l2: 1 },
     multi_endpoint: true,
 

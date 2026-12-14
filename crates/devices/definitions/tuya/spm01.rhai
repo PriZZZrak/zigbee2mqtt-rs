@@ -16,6 +16,7 @@ device(#{
         e::current(),
         e::energy().with_description("Total forward active energy"),
         e::produced_energy().with_description("Total reverse active energy"),
+        e::list("faults", access::STATE, e::enum_("fault", access::STATE, ["short_circuit", "surge", "overload", "leakage_current", "temperature", "fire", "high_power", "self_test", "over_current", "unbalance", "over_voltage", "under_voltage", "miss_phase", "outage", "magnetism", "credit", "no_balance"])).with_description("List of current faults").with_category("diagnostic"),
     ],
 
     extend: [
@@ -24,6 +25,7 @@ device(#{
             [1, "energy", "divideBy100"],
             [2, "produced_energy", "divideBy100"],
             [6, (), "phaseVariant4"],
+            [9, "faults", "circuitBreakerFaults1"],
         ]),
     ],
 });

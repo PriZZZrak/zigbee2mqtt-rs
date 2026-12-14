@@ -15,6 +15,7 @@ device(#{
         #{ model_id: "TS0003", manufacturer_name: "_TZ3000_aknpkt02" },
         #{ model_id: "TS0003", manufacturer_name: "_TZ3000_nwidmc4n" },
         #{ model_id: "TS0003", manufacturer_name: "_TZ3000_pfc7i3kt" },
+        #{ model_id: "TS0003", manufacturer_name: "_TZ3210_xfbmf71h" },
     ],
     model: "TS0003_switch_3_gang_with_backlight",
     vendor: "Tuya",
@@ -29,6 +30,7 @@ device(#{
         #{ vendor: "Tuya", model: "M10Z", description: "2 gang switch with 20A power socket", fingerprint: [#{ manufacturer_name: "_TZ3000_lubfc1t5" }] },
         #{ vendor: "Zemismart", model: "ZMO-606-S2", description: "Smart 2 gangs switch with outlet", fingerprint: [#{ manufacturer_name: "_TZ3000_aknpkt02" }] },
         #{ vendor: "Nova Digital", model: "NTZB-02", description: "2 switches and 1 socket with backlight", fingerprint: [#{ manufacturer_name: "_TZ3210_ok0ggpk7" }] },
+        #{ vendor: "Nova Digital", model: "SA-WK-2C", description: "Safira smart light switch - 2 gang + socket", fingerprint: [#{ manufacturer_name: "_TZ3210_xfbmf71h" }] },
     ],
 
     extend: [

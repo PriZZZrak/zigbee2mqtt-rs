@@ -1,4 +1,4 @@
-// Tongou TOWSMR1 — Single-phase multifunction RCBO (DIN Module)
+// Chayo TOWSMR1 — Single-phase multifunction RCBO (DIN Module)
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "TOWSMR1").
 
 device(#{
@@ -13,12 +13,12 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_tuhfx7tf" },
     ],
     model: "TOWSMR1",
-    vendor: "Tongou",
+    vendor: "Chayo",
     description: "Single-phase multifunction RCBO (DIN Module)",
     white_label: [
-        #{ vendor: "Tongou", model: "TOWSMR1-40A-AC", description: "Single-phase multifunction RCBO (DIN Module)", fingerprint: [#{ manufacturer_name: "_TZE284_432zhuwe" }, #{ manufacturer_name: "_TZE204_432zhuwe" }, #{ manufacturer_name: "_TZE204_kobbcyum" }] },
-        #{ vendor: "Tongou", model: "TOWSMR1-40A-A", description: "Single-phase multifunction RCBO (DIN Module)", fingerprint: [#{ manufacturer_name: "_TZE284_s5vuaadg" }] },
-        #{ vendor: "Tongou", model: "TOWSMR1-20A-AC", description: "Single-phase multifunction RCBO (DIN Module)", fingerprint: [#{ manufacturer_name: "_TZE284_tuhfx7tf" }, #{ manufacturer_name: "_TZE204_tuhfx7tf" }] },
+        #{ vendor: "Chayo", model: "TOWSMR1-40A-AC", description: "Single-phase multifunction RCBO (DIN Module)", fingerprint: [#{ manufacturer_name: "_TZE284_432zhuwe" }, #{ manufacturer_name: "_TZE204_432zhuwe" }, #{ manufacturer_name: "_TZE204_kobbcyum" }] },
+        #{ vendor: "Chayo", model: "TOWSMR1-40A-A", description: "Single-phase multifunction RCBO (DIN Module)", fingerprint: [#{ manufacturer_name: "_TZE284_s5vuaadg" }] },
+        #{ vendor: "Chayo", model: "TOWSMR1-20A-AC", description: "Single-phase multifunction RCBO (DIN Module)", fingerprint: [#{ manufacturer_name: "_TZE284_tuhfx7tf" }, #{ manufacturer_name: "_TZE204_tuhfx7tf" }] },
     ],
 
     exposes: |device, options| {
@@ -70,7 +70,7 @@ device(#{
     },
 
     extend: [
-        tuya::base(#{ query_on_configure: true, query_interval_seconds: 10 }),
+        tuya::base(#{ dp: true, query_on_configure: true, query_interval_seconds: 10 }),
         tuya::datapoints([
             [1, "energy", "divideBy100"],
             [6, (), "phaseVariant2"],

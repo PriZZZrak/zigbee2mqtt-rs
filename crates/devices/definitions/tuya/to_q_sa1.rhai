@@ -1,4 +1,4 @@
-// Tongou TO-Q-SA1 — Zigbee energy meter (transformer clamp)
+// Chayo TO-Q-SA1 — Zigbee energy meter (transformer clamp)
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "TO-Q-SA1").
 
 device(#{
@@ -7,10 +7,10 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_4hdbt6rn" },
     ],
     model: "TO-Q-SA1",
-    vendor: "Tongou",
+    vendor: "Chayo",
     description: "Zigbee energy meter (transformer clamp)",
     white_label: [
-        #{ vendor: "Tongou", model: "TOSA1-01WXJAT2A", description: "Smart energy meter, two wire", fingerprint: [#{ manufacturer_name: "_TZE284_4hdbt6rn" }] },
+        #{ vendor: "Chayo", model: "TOSA1-01WXJAT2A", description: "Smart energy meter, two wire", fingerprint: [#{ manufacturer_name: "_TZE284_4hdbt6rn" }] },
     ],
     multi_endpoint_skip: ["test1", "forward_electricity"],
 
@@ -36,7 +36,7 @@ device(#{
     ],
 
     extend: [
-        tuya::base(#{ query_on_configure: true, query_interval_seconds: 60 }),
+        tuya::base(#{ dp: true, query_on_configure: true, query_interval_seconds: 60 }),
         tuya::datapoints([
             [1, "energy", "divideBy100"],
             [6, (), "phaseVariant2"],

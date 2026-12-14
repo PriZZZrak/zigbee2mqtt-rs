@@ -12,7 +12,7 @@ device(#{
     extend: [
         tuya::base(),
         device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2], ["l3", 3], ["l4", 4]] }),
-        tuya::on_off(#{ backlight_mode_off_on: true, power_on_behavior3: true, endpoints: ["l1", "l2", "l3", "l4"] }),
+        tuya::on_off(#{ power_on_behavior: true, backlight_mode_off_on: true, indicator_mode: true, on_off_countdown: true, endpoints: ["l1", "l2", "l3", "l4"] }),
     ],
 
     configure: [

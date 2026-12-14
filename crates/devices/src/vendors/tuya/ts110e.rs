@@ -64,13 +64,20 @@ pub fn fz_ts110e() -> FromZigbee {
     )
 }
 
-/// `tuya.fz.TS110E_light_type` / `TS110E_switch_type` (postfixed): attribute `0xFC02`.
-fn fz_type(key: &'static str, names: [&'static str; 3], postfix: bool) -> FromZigbee {
+/// Which type attribute `0xFC02` holds: `(key, names, postfixed)`.
+type TypeKind = (&'static str, [&'static str; 3], bool);
+const LIGHT_TYPE: TypeKind = ("light_type", LIGHT_TYPES, false);
+const SWITCH_TYPE: TypeKind = ("switch_type", SWITCH_TYPES, true);
+
+/// `tuya.fz.TS110E_light_type` / `TS110E_switch_type` (postfixed): attribute `0xFC02`, read as
+/// what `kind` returns for the device.
+fn fz_type(kind: fn(Option<&str>) -> TypeKind) -> FromZigbee {
     fz(
         "genLevelCtrl",
         REPORT,
         vec![],
         Arc::new(move |msg, meta| {
+            let (key, names, postfix) = kind(meta.device.manuf_name.as_deref());
             let mut p = Payload::new();
             if let Some(v) = msg.data.get(TYPE) {
                 let property = if postfix {
@@ -91,11 +98,23 @@ fn fz_type(key: &'static str, names: [&'static str; 3], postfix: bool) -> FromZi
 }
 
 pub fn fz_ts110e_light_type() -> FromZigbee {
-    fz_type("light_type", LIGHT_TYPES, false)
+    fz_type(|_| LIGHT_TYPE)
 }
 
 pub fn fz_ts110e_switch_type() -> FromZigbee {
-    fz_type("switch_type", SWITCH_TYPES, true)
+    fz_type(|_| SWITCH_TYPE)
+}
+
+/// TS110E_1gang_2's inline converter: attribute `0xFC02` is the switch type on
+/// `_TZ3210_k1msuvg6`, the light type on the others.
+pub fn fz_ts110e_light_or_switch_type() -> FromZigbee {
+    fz_type(|manufacturer| {
+        if manufacturer == Some("_TZ3210_k1msuvg6") {
+            SWITCH_TYPE
+        } else {
+            LIGHT_TYPE
+        }
+    })
 }
 
 fn onoff_brightness_set(set: &SetMeta) -> Result<SetResult> {
@@ -234,7 +253,11 @@ pub fn tz_ts110e_options() -> ToZigbee {
 /// `tuya.tz.TS110E_light_onoff_brightness`: `tz.light_onoff_brightness`, preceded by an On
 /// when turning on (the device doesn't turn off by a press after only moveToLevelWithOnOff).
 pub fn tz_ts110e_light_onoff_brightness() -> ToZigbee {
-    crate::light::tz_light_onoff_brightness(LightMeta::default(), false).on_set(|_, _, set| {
+    crate::light::tz_light_onoff_brightness(
+        LightMeta::default(),
+        crate::light::OnOffBrightnessFix::None,
+    )
+    .on_set(|_, _, set| {
         let message = set.message;
         let turn_on = message.get("state") == Some(&json!("ON"))
             || message.get_f64("brightness").is_some_and(|b| b > 1.0);

@@ -17,7 +17,7 @@ device(#{
     ],
 
     extend: [
-        tuya::base(),
+        tuya::base(#{ time_start: "1970" }),
         tuya::datapoints([
             [16, "local_temperature", "divideBy10"],
             [50, "occupied_heating_setpoint", "divideBy10"],

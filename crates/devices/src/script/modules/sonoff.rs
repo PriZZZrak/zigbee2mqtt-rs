@@ -154,6 +154,7 @@ pub(in crate::script) fn sonoff_module() -> Module {
             Ok(vendors::sonoff::external_switch_actions(
                 &version,
                 model.as_deref(),
+                args.get("endpoint_names").map(strings),
             ))
         },
     );

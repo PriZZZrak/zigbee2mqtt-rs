@@ -13,7 +13,7 @@ device(#{
     description: "Smart Home Zigbee LED bulb 4.9W Matt E14 RGBWW",
     white_label: [
         #{ vendor: "Paulmann", model: "291.52", fingerprint: [#{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC5800" }] },
-        #{ vendor: "Paulmann", model: "291.50", fingerprint: [#{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC51104" }] },
+        #{ vendor: "Paulmann", model: "291.50", fingerprint: [#{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC51104" }, #{ model_id: "RGBWW", manufacturer_name: "Paulmann Licht GmbH", sw_build_id: "PIIC51109" }] },
     ],
 
     extend: [

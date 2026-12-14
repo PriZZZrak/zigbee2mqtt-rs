@@ -1,6 +1,29 @@
 // Tuya SDM01 — Smart energy monitor for 3P+N system
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "SDM01").
 
+// The datapoints only the V2 firmware reports (`sdm01V2Only`)
+const V2_ONLY = [23, 29, 32, 50, 121, 122, 123, 126, 127, 128];
+
+// `meta.device.meta.sdm01V2`, set by the first datapoint of `V2_ONLY`: herdsman sets it while
+// converting, so one earlier in the same message counts too.
+fn is_v2(meta, dp) {
+    if meta.device.meta.sdm01V2 ?? false { return true; }
+    for entry in meta.msg?.data?.dpValues ?? [] {
+        if entry.dp == dp { break; }
+        if entry.dp in global::V2_ONLY { return true; }
+    }
+    false
+}
+
+// `sdm01Variant(v1Key, v1, v2Key, v2)`: the datapoint's meaning depends on the firmware
+fn variant(dp, v1_key, v1, v2_key, v2) {
+    #{ from: |v, meta| {
+        let result = #{};
+        if is_v2(meta, dp) { result[v2_key] = v2.call(v); } else { result[v1_key] = v1.call(v); }
+        result
+    } }
+}
+
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_ugekduaj" },
@@ -52,24 +75,44 @@ device(#{
             } }],
             [101, "ac_frequency", "divideBy100"],
             [102, "voltage_a", "divideBy10"],
-            [103, "current_a", "divideBy1000"],
-            [104, "power_a", "raw"],
-            [105, "voltage_b", "divideBy10"],
+            [103, (), variant(103, "current_a", |v| v / 1000.0, "voltage_a", |v| v / 10.0)],
+            [104, (), variant(104, "power_a", |v| v, "current_a", |v| v / 1000.0)],
+            [105, (), variant(105, "voltage_b", |v| v / 10.0, "power_a", |v| v)],
             [106, "current_b", "divideBy1000"],
             [107, "power_b", "raw"],
-            [108, "voltage_c", "divideBy10"],
-            [109, "current_c", "divideBy1000"],
-            [110, "power_c", "raw"],
+            [108, (), variant(108, "voltage_c", |v| v / 10.0, "power_factor_a", |v| v)],
+            [109, (), variant(109, "current_c", |v| v / 1000.0, "energy_a", |v| v / 100.0)],
+            [110, (), variant(110, "power_c", |v| v, "energy_produced_a", |v| v / 100.0)],
             [111, "power", "raw"],
-            [112, "energy_a", "divideBy100"],
-            [114, "energy_b", "divideBy100"],
+            [112, (), variant(112, "energy_a", |v| v / 100.0, "voltage_b", |v| v / 10.0)],
+            [114, (), variant(114, "energy_b", |v| v / 100.0, "power_b", |v| v)],
             [116, "energy_c", "divideBy100"],
-            [113, "energy_produced_a", "divideBy100"],
+            [113, (), variant(113, "energy_produced_a", |v| v / 100.0, "current_b", |v| v / 1000.0)],
             [115, "energy_produced_b", "divideBy100"],
-            [117, "energy_produced_c", "divideBy100"],
-            [118, "power_factor_a", "raw"],
-            [119, "power_factor_b", "raw"],
+            [117, (), variant(117, "energy_produced_c", |v| v / 100.0, "power_factor_b", |v| v)],
+            [118, (), variant(118, "power_factor_a", |v| v, "energy_b", |v| v / 100.0)],
+            [119, (), variant(119, "power_factor_b", |v| v, "energy_produced_b", |v| v / 100.0)],
             [120, "power_factor_c", "raw"],
+            [23, "produced_energy", "divideBy100"],
+            [29, "power", "raw"],
+            [32, "ac_frequency", "divideBy100"],
+            [50, "power_factor", "raw"],
+            [121, "voltage_c", "divideBy10"],
+            [122, "current_c", "divideBy1000"],
+            [123, "power_c", "raw"],
+            [126, "power_factor_c", "raw"],
+            [127, "energy_c", "divideBy100"],
+            [128, "energy_produced_c", "divideBy100"],
         ]),
+        // sdm01V2Only: `device.meta.sdm01V2 = true; device.save()`
+        extend(#{ responders: [#{ cluster: "manuSpecificTuya",
+            types: ["commandDataReport", "commandDataResponse", "commandActiveStatusReport"],
+            respond: |msg, meta| {
+                if meta.device.meta.sdm01V2 ?? false { return []; }
+                for entry in msg.data.dpValues ?? [] {
+                    if entry.dp in global::V2_ONLY { return [zcl::set_device_meta("sdm01V2", true)]; }
+                }
+                []
+            } }] }),
     ],
 });

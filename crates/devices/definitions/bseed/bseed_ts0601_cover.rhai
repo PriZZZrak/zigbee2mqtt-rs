@@ -6,6 +6,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_yenbr4om" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_bdblidq3" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_bdblidq3" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE28C1000000_uqfph8ah" },
     ],
     model: "BSEED_TS0601_cover",
     vendor: "BSEED",

@@ -2,12 +2,15 @@
 // Port of the zigbee-herdsman-converters definition (src/devices/atlantic.ts, "100052994200").
 
 device(#{
-    zigbee_model: ["100052994200", "100052994300"],
+    zigbee_model: ["100052994200", "100052994300", "100051841900", "100051842100", "100051842200"],
     model: "100052994200",
     vendor: "Atlantic Group",
     description: "Nirvana+ connected radiator vertical 1500W",
     white_label: [
         #{ vendor: "Atlantic Group", model: "100052994300", description: "Nirvana+ connected radiator vertical 2000W", fingerprint: [#{ model_id: "100052994300" }, #{ model_id: "100052994300\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100051841900", description: "Agilia+ connected radiator vertical 1000W", fingerprint: [#{ model_id: "100051841900" }, #{ model_id: "100051841900\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100051842100", description: "Agilia+ connected radiator vertical 1500W", fingerprint: [#{ model_id: "100051842100" }, #{ model_id: "100051842100\u0000" }] },
+        #{ vendor: "Atlantic Group", model: "100051842200", description: "Agilia+ connected radiator vertical 1800W", fingerprint: [#{ model_id: "100051842200" }, #{ model_id: "100051842200\u0000" }] },
     ],
 
     extend: [

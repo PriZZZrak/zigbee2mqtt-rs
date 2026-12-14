@@ -12,7 +12,7 @@ use super::lookups::ConditionalLookup;
 use super::schedule_values;
 use super::text;
 use super::thermostat_values::{
-    ModeMap, ZWT198_SCHEDULE_DP, holiday_start_stop_from, holiday_start_stop_to, schedule_from,
+    ModeMap, ScheduleRange, holiday_start_stop_from, holiday_start_stop_to, schedule_from,
     schedule_to, system_mode_and_preset_from, tv02_datapoint, tv02_frost_protection_from,
     tv02_frost_protection_to, tv02_system_mode_from, tv02_system_mode_to, zwt198_schedule_from,
     zwt198_schedule_to,
@@ -21,11 +21,21 @@ use super::thresholds::Thresholds;
 use crate::extends::invert_cover;
 use crate::light::map_number_range;
 use crate::number::number_json;
+use crate::script::ScriptTo;
 use crate::utils::get_from_lookup;
-use crate::{Fields, Meta, ScriptClosure, SetMeta};
+use crate::{Fields, Meta, ScriptClosure, SetMeta, ZclMessage};
 use protocol::js;
 use protocol::js::buffer::base64_decode;
 use protocol::types::{OnOff, OpenClose};
+
+/// What `to(value, meta)` gives `tuya.tz.datapoints`: a value it sends, or the actions of a
+/// converter that sends itself (herdsman's `to` awaiting `sendDataPoint*` and returning
+/// `undefined`).
+#[derive(Clone, Debug)]
+pub enum ToDevice {
+    Value(DpValue),
+    Sent(Vec<crate::Action>),
+}
 
 /// A converted state value, as the type decides how `tuya.tz.datapoints` sends it.
 #[derive(Clone, Debug, PartialEq)]
@@ -240,6 +250,7 @@ pub enum ValueConverter {
     ScheduleDay {
         day: u8,
         transitions: usize,
+        range: ScheduleRange,
     },
     /// `thermostatScheduleDaySingleDP` (TV02): "HH:MM/T" periods of a day, sent for the days
     /// the state's `working_day` groups
@@ -254,8 +265,7 @@ pub enum ValueConverter {
     Schedules,
     /// `thermostatHolidayStartStopUnixTS`: "YYYY/MM/DD HH:MM | YYYY/MM/DD HH:MM" as two Unix times
     HolidayUnixTs,
-    /// `ZWT198_schedule`: `schedule_weekday` and `schedule_holiday` in one raw datapoint, which
-    /// it sends to datapoint 109 ([`ValueConverter::datapoint`])
+    /// `ZWT198_schedule`: `schedule_weekday` and `schedule_holiday` in one raw datapoint
     Zwt198Schedule,
     /// `thermostatSystemModeAndPreset(toKey)`: one datapoint for `preset` and `system_mode`
     SystemModeAndPreset {
@@ -408,6 +418,7 @@ impl ValueConverter {
             "thermostatScheduleDayMultiDP" => Self::ScheduleDay {
                 day: 0,
                 transitions: 4,
+                range: ScheduleRange::default(),
             },
             other => return super::value_lookups::named_lookup(other).map(lookup),
         })
@@ -422,7 +433,6 @@ impl ValueConverter {
     /// (a `to` sending a datapoint of its own).
     pub fn datapoint(&self, v: &DpValue) -> Option<u8> {
         match self {
-            Self::Zwt198Schedule => Some(ZWT198_SCHEDULE_DP),
             Self::Tv02SystemMode => Some(tv02_datapoint(false, v)),
             Self::Tv02FrostProtection => Some(tv02_datapoint(true, v)),
             _ => None,
@@ -455,6 +465,12 @@ impl ValueConverter {
 
     /// `from(value, meta)`: the state value of a datapoint value (`getDataValue`).
     pub fn decode(&self, v: &Json, meta: &Meta) -> Result<Converted> {
+        self.decode_in(v, meta, None)
+    }
+
+    /// [`Self::decode`] of a datapoint of `msg` (herdsman's `from(value, meta, options, publish,
+    /// msg)`; a script `from` finds it as `meta.msg`).
+    pub fn decode_in(&self, v: &Json, meta: &Meta, msg: Option<&ZclMessage>) -> Result<Converted> {
         Ok(match self {
             Self::Raw => v.clone().into(),
             Self::TrueFalse(t) => json!(v.as_f64() == Some(*t)).into(),
@@ -529,10 +545,10 @@ impl ValueConverter {
             }
             Self::Split {
                 from: Some(from), ..
-            } => return from.decode(v, meta),
+            } => return from.decode_in(v, meta, msg),
             Self::Split { from: None, .. } => bail!("No datapoint converter from the device"),
             Self::Keyed { key, from } => {
-                let inner = from.decode(v, meta)?;
+                let inner = from.decode_in(v, meta, msg)?;
                 let mut value = Map::new();
                 value.extend(inner.value.map(|v| (key.clone(), v)));
                 Converted {
@@ -541,7 +557,7 @@ impl ValueConverter {
                 }
             }
             Self::Script(f) => Converted {
-                value: f.call_value(v, meta)?,
+                value: f.call_value_from(v, meta, msg)?,
                 extra: Map::new(),
             },
             Self::CoverPosition { inverted } => {
@@ -574,9 +590,9 @@ impl ValueConverter {
                 })
                 .into()
             }
-            Self::ScheduleDay { transitions, .. } => {
-                json!(schedule_from(&bytes(v), *transitions)).into()
-            }
+            Self::ScheduleDay {
+                transitions, range, ..
+            } => json!(schedule_from(&bytes(v), *transitions, *range)).into(),
             Self::Zwt198Schedule => zwt198_schedule_from(&bytes(v))?.into(),
             Self::ScheduleDaySingleDp => json!(schedule_values::single_dp_from(&bytes(v))).into(),
             Self::Trv602zSchedule { .. } => json!(schedule_values::trv602z_from(&bytes(v))).into(),
@@ -620,9 +636,9 @@ impl ValueConverter {
 
     /// `to(value, meta)`: the datapoint value to send; `None` sends nothing (herdsman
     /// `undefined`, "conversion done inside converter").
-    pub fn encode(&self, v: &Json, set: &SetMeta) -> Result<Option<DpValue>> {
+    pub fn encode(&self, v: &Json, set: &SetMeta) -> Result<Option<ToDevice>> {
         let meta = &set.meta;
-        Ok(Some(match self {
+        Ok(Some(ToDevice::Value(match self {
             Self::Raw => DpValue::from_json(v)?,
             Self::TrueFalseInvert => DpValue::Bool(!js::truthy(v)),
             Self::Lookup { table, .. } => get_from_lookup(v, table)?.encode(),
@@ -645,7 +661,7 @@ impl ValueConverter {
                 Some(raw) => DpValue::Raw(raw),
                 None => return Ok(None),
             },
-            Self::Command(kind) => return command_to(*kind, v, meta),
+            Self::Command(kind) => return Ok(command_to(*kind, v, meta)?.map(ToDevice::Value)),
             Self::OnOffWithZeros | Self::OnOffFingerbot => match v.as_str() {
                 Some("OFF") => DpValue::Bool(false),
                 Some("ON") => DpValue::Bool(true),
@@ -679,8 +695,12 @@ impl ValueConverter {
                 let n = js::number(v);
                 DpValue::Number(if n < 0.0 { wrap + n } else { n })
             }
-            Self::ScheduleDay { day, transitions } => {
-                let mut data = schedule_to(&js::string(v), *transitions)?;
+            Self::ScheduleDay {
+                day,
+                transitions,
+                range,
+            } => {
+                let mut data = schedule_to(&js::string(v), *transitions, *range)?;
                 data[0] = *day;
                 DpValue::Raw(data)
             }
@@ -737,12 +757,13 @@ impl ValueConverter {
             Self::Utf8Bytes(limit) => DpValue::Raw(text::utf8_bytes_encode(v, *limit)),
             Self::CharCodes(limit) => DpValue::Raw(text::char_codes_encode(v, *limit)),
             Self::Split { to: Some(to), .. } => return to.encode(v, set),
-            Self::Script(f) => match f.call_value(v, meta)? {
-                Some(v) => DpValue::from_json(&v)?,
-                None => return Ok(None),
+            Self::Script(f) => match f.call_value_to(v, set)? {
+                ScriptTo::Value(v) => DpValue::from_json(&v)?,
+                ScriptTo::Nothing => return Ok(None),
+                ScriptTo::Actions(actions) => return Ok(Some(ToDevice::Sent(actions))),
             },
             _ => bail!("No datapoint converter to set"),
-        }))
+        })))
     }
 }
 

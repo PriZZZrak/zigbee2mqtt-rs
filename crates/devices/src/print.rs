@@ -27,6 +27,14 @@ pub struct PrintOptions {
     pub dummy: bool,
 }
 
+/// The definitions `print-definition` matches against: the scripts below `devices`, or the bundled ones.
+pub fn load_registry(devices: Option<&std::path::Path>) -> Result<Registry> {
+    match devices {
+        Some(dir) => Registry::load_dirs(&[(Location::Dir(dir), Source::Native)], None),
+        None => Registry::load_dirs(&[(Location::Bundled, Source::Native)], None),
+    }
+}
+
 /// Prints `{"model_id": .., "definition": <payload with zigbee_model>}` per model ID, one per line;
 /// an unmatched model ID prints `{"model_id": .., "error": ..}`. Returns whether all matched.
 pub fn print_definitions(
@@ -34,10 +42,18 @@ pub fn print_definitions(
     options: &PrintOptions,
     out: &mut impl std::io::Write,
 ) -> Result<bool> {
-    let registry = match &options.devices {
-        Some(dir) => Registry::load_dirs(&[(Location::Dir(dir), Source::Native)], None)?,
-        None => Registry::load_dirs(&[(Location::Bundled, Source::Native)], None)?,
-    };
+    let registry = load_registry(options.devices.as_deref())?;
+    print_with(&registry, model_ids, options, out)
+}
+
+/// [`print_definitions`] with a registry already loaded (`print-definition --batch`, one request
+/// per line); `options.devices` is ignored.
+pub fn print_with(
+    registry: &Registry,
+    model_ids: &[String],
+    options: &PrintOptions,
+    out: &mut impl std::io::Write,
+) -> Result<bool> {
     let mut all = true;
     for model_id in model_ids {
         let dev = DeviceRecord {

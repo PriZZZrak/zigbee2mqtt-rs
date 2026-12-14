@@ -12,4 +12,8 @@ device(#{
     ],
 
     from_zigbee: [fz::command_on(), fz::command_off(), fz::command_move_to_level()],
+
+    extend: [
+        battery(#{ voltage: true, voltage_reporting: true }),
+    ],
 });

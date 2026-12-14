@@ -44,6 +44,7 @@ device(#{
         #{ vendor: "NEO Coolcam", model: "PLUG-001SPB2", description: "Smart plug (with power monitoring)", fingerprint: [#{ manufacturer_name: "_TZ3000_zloso4jk" }] },
         #{ vendor: "Haozee", model: "HT-SP-ZB-01", description: "Smart plug (with power monitoring)", fingerprint: [#{ manufacturer_name: "_TZ3210_w0qqde0g" }] },
         #{ vendor: "EIGHTREE", model: "EIGHTREE Socket", description: "Smart plug (with power monitoring)", fingerprint: [#{ manufacturer_name: "_TZ3008_tary5dvv" }, #{ manufacturer_name: "_TZ3210_iooniers" }, #{ manufacturer_name: "_TZ3008_iooniers" }, #{ manufacturer_name: "_TZ3008_xvfd3nkp" }, #{ manufacturer_name: "_TZ3008_qziabvzj" }] },
+        #{ vendor: "EMOS", model: "IP-3010S", description: "Outdoor smart plug (with power monitoring)", fingerprint: [#{ manufacturer_name: "_TZ3000_npg02xft" }] },
         // Nous A7Z, A10Z: their own scripts
     ],
     ota: true,
@@ -55,7 +56,7 @@ device(#{
             indicator_mode: #{ unless_manufacturer: ["_TZ3000_ww6drja5"] },
             child_lock: #{ unless_manufacturer: ["_TZ3000_cicwjqth"] },
             on_off_countdown: #{ unless_manufacturer: ["_TZ3000_cicwjqth"] },
-            switch_type_button: #{ unless_manufacturer: ["_TZ3000_w0qqde0g", "_TZ3000_typdpbpg"] },
+            switch_type_button: #{ unless_manufacturer: ["_TZ3000_w0qqde0g", "_TZ3000_typdpbpg", "_TZ3008_reatplte"] },
         }),
         identify(),
     ],

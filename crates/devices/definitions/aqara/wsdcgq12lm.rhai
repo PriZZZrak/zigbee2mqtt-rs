@@ -21,7 +21,8 @@ device(#{
         humidity(),
         // the more precise scaledValue when the device reports it
         pressure(#{ reporting: #{ min: "10_SECONDS", max: "1_HOUR", change: 5 }, from_zigbee: lumi::fz_pressure() }),
-        battery(#{ voltage: true, voltage_reporting: true, voltage_to_percentage: #{ min: 2850, max: 3000 } }),
+        // Device doesn't support batteryPercentageRemaining, percentage is calculated from voltage
+        battery(#{ voltage: true, voltage_reporting: true, percentage_reporting: false, voltage_to_percentage: #{ min: 2850, max: 3000 } }),
         quirk_checkin_interval("1_HOUR"),
         lumi::zigbee_ota(),
     ],

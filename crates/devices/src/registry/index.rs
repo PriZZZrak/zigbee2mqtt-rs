@@ -60,15 +60,22 @@ pub struct EntryDetails {
     pub description: Box<str>,
 }
 
+/// herdsman `normalizeModelID`: some devices pad their modelID with NUL bytes or whitespace;
+/// cut at the first NUL and trimmed.
+pub(super) fn normalize_model_id(model_id: &str) -> &str {
+    model_id.split('\0').next().unwrap_or_default().trim()
+}
+
 impl IndexEntry {
     /// herdsman's fallback after the fingerprints: a zigbee model equal to the modelID, or to
-    /// its normalized form (`normalizeModelID`: cut at a NUL, trimmed). Case sensitive, unlike
-    /// the candidate lookup.
+    /// its normalized form, compared case-insensitively like the candidate lookup.
     pub(super) fn matches_zigbee_model(&self, model_id: &str) -> bool {
-        let normalized = model_id.split('\0').next().unwrap_or_default().trim();
-        self.zigbee_model
-            .iter()
-            .any(|z| &**z == model_id || &**z == normalized)
+        let model_id = model_id.to_lowercase();
+        let normalized = normalize_model_id(&model_id);
+        self.zigbee_model.iter().any(|z| {
+            let z = z.to_lowercase();
+            z == model_id || z == normalized
+        })
     }
 
     /// Highest priority of a matching fingerprint.

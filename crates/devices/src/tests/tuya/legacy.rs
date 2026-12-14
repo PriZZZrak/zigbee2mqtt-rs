@@ -126,10 +126,10 @@ fn legacy_air_quality() {
     assert_eq!(state(housekeeper, value_dp(2, 1200)), json!({}));
     assert_eq!(state(housekeeper, value_dp(22, 640)), json!({"co2": 640}));
 
-    // 0.55 and 1.5, rounded by the default precision 0 of formaldehyd and voc
+    // 0.55 rounded by the default precision 0 of formaldehyd; voc keeps 3 decimals (hc 26.139.0)
     let ryfmq5rl = "_TZE200_ryfmq5rl";
     assert_eq!(state(ryfmq5rl, value_dp(2, 55)), json!({"formaldehyd": 1}));
-    assert_eq!(state(ryfmq5rl, value_dp(21, 15)), json!({"voc": 2}));
+    assert_eq!(state(ryfmq5rl, value_dp(21, 15)), json!({"voc": 1.5}));
 }
 
 /// `tuya_dinrail_switch`: state and the power meter.

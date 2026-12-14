@@ -102,9 +102,17 @@ impl Registry {
         self.details.as_ref()?.get(i)
     }
 
-    /// Index entries listing `model_id` (lower case) as zigbee model or in a fingerprint.
+    /// Index entries listing `model_id` (lower case) as zigbee model or in a fingerprint, else
+    /// its normalized form (herdsman `getFromIndex`).
     fn candidates(&self, model_id: &str) -> impl Iterator<Item = usize> + '_ {
-        let m = model_id.to_lowercase();
+        let mut m = model_id.to_lowercase();
+        let listed = |m: &str| {
+            let start = self.by_model.partition_point(|(k, _)| **k < *m);
+            self.by_model.get(start).is_some_and(|(k, _)| **k == *m)
+        };
+        if !listed(&m) {
+            m = index::normalize_model_id(&m).to_string();
+        }
         let start = self.by_model.partition_point(|(k, _)| **k < *m);
         self.by_model[start..]
             .iter()

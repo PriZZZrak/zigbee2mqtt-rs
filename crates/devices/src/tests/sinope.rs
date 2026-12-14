@@ -135,7 +135,7 @@ fn display_settings_and_time() {
     );
     // "": the local time when the write is sent
     let r = set(&reg, &def, &dev, "thermostat_time", json!("")).unwrap();
-    let Action::WriteLocalTime(write) = &r.actions[0] else {
+    let Action::WriteLocalTime(write, _) = &r.actions[0] else {
         panic!("not the local time: {:?}", r.actions);
     };
     assert_eq!(write_of(write).0, "manuSpecificSinope");

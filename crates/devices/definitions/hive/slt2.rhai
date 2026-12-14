@@ -13,6 +13,10 @@ device(#{
 
     from_zigbee: [fz::battery(#{ voltage_to_percentage: "3V_2100" })],
 
+    extend: [
+        temperature(),
+    ],
+
     configure: [
         zcl::bind("genPowerCfg", #{ endpoint: 9 }),
         zcl::report("genPowerCfg", "batteryVoltage", 3600, 65000, 0, #{ endpoint: 9 }),

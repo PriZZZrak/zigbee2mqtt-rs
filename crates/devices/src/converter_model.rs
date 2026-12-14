@@ -767,6 +767,9 @@ pub struct DefinitionFlags {
     /// `meta.separateWhite`: `tuya_light_wz5` keeps the white channel's brightness apart
     /// (`white_brightness`)
     pub separate_white: bool,
+    /// `meta.tuyaColorTempInMireds`: `tuya.tz.led_control` sends the color temperature in
+    /// mireds instead of mapping 500..154 to 0..254
+    pub tuya_color_temp_in_mireds: bool,
 }
 
 /// A [`DefinitionFlags`] flag that a definition sets for the devices matching a condition
@@ -794,6 +797,8 @@ impl DefinitionFlags {
             // the first extend's value wins (`{...ext.meta, ...meta}`)
             pin_code_count: self.pin_code_count.or(other.pin_code_count),
             separate_white: self.separate_white || other.separate_white,
+            tuya_color_temp_in_mireds: self.tuya_color_temp_in_mireds
+                || other.tuya_color_temp_in_mireds,
         }
     }
 
@@ -884,23 +889,33 @@ pub struct Poll {
     pub actions: Vec<Action>,
 }
 
+/// herdsman-converters `MAX_POLL_INTERVAL_SECONDS` (20 days)
+const MAX_POLL_INTERVAL_SECONDS: f64 = 20.0 * 24.0 * 60.0 * 60.0;
+
 impl Poll {
-    /// Interval in seconds for a device with `options`, `None` when polling is disabled.
+    /// Interval in seconds for a device with `options`, `None` when polling is disabled; an
+    /// option that isn't a number, or beyond 20 days, is herdsman's error (no poll then).
     #[expect(
         clippy::cast_possible_truncation,
         reason = "poll intervals are whole seconds"
     )]
-    pub fn interval(&self, options: &Payload) -> Option<u64> {
-        let secs = self
-            .option
-            .as_deref()
-            .and_then(|o| options.get(o))
-            .and_then(|v| {
-                v.as_f64()
-                    .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
-            })
-            .map_or(self.interval_secs, |v| v as i64);
-        u64::try_from(secs).ok().filter(|s| *s > 0)
+    pub fn interval(&self, options: &Payload) -> Result<Option<u64>> {
+        #[expect(clippy::cast_precision_loss, reason = "a default interval in seconds")]
+        let default = self.interval_secs as f64;
+        let secs = match self.option.as_deref() {
+            Some(o) => match options.get(o).filter(|v| !v.is_null()) {
+                Some(v) => crate::utils::to_number(v, Some(o))?,
+                None => default,
+            },
+            None => default,
+        };
+        if !secs.is_finite() || secs > MAX_POLL_INTERVAL_SECONDS {
+            let name = self.option.as_deref().unwrap_or("undefined");
+            anyhow::bail!(
+                "{name} must be finite and no greater than {MAX_POLL_INTERVAL_SECONDS} seconds"
+            );
+        }
+        Ok(u64::try_from(secs as i64).ok().filter(|s| *s > 0))
     }
 }
 

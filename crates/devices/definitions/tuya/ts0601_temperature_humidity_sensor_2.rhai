@@ -26,6 +26,7 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_1wnh8bqp" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_1wnh8bqp" },
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_ksz749x8" },
+        #{ model_id: "TS0601", manufacturer_name: "_TZE204_kwi6bbk4" },
     ],
     model: "TS0601_temperature_humidity_sensor_2",
     vendor: "Tuya",
@@ -37,6 +38,7 @@ device(#{
         #{ vendor: "Tuya", model: "ZTH05", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZE204_upagmta9" }, #{ manufacturer_name: "_TZE200_upagmta9" }, #{ manufacturer_name: "_TZE284_upagmta9" }] },
         #{ vendor: "Tuya", model: "ZTH08-E", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZE200_cirvgep4" }, #{ manufacturer_name: "_TZE204_cirvgep4" }] },
         #{ vendor: "Tuya", model: "ZTH08", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZE204_d7lpruvi" }, #{ manufacturer_name: "_TZE284_d7lpruvi" }, #{ manufacturer_name: "_TZE284_hdyjyqjm" }] },
+        #{ vendor: "Tuya", model: "ZTH13", description: "Temperature and humidity sensor", fingerprint: [#{ manufacturer_name: "_TZE204_kwi6bbk4" }] },
     ],
 
     exposes: [

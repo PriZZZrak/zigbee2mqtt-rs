@@ -4,13 +4,14 @@
 // Nous E4 (`_TZ3000_0s9gukzt`) is `crates/devices/definitions/nous/e4.rhai`.
 
 device(#{
-    zigbee_model: ["TS0207", "FNB54-WTS08ML1.0", "AY222Z"],
+    zigbee_model: ["TS0207", "FNB54-WTS08ML1.0", "AY222Z", "HS222Z"],
     model: "TS0207_water_leak_detector",
     vendor: "Tuya",
     description: "Water leak detector",
     white_label: [
         #{ vendor: "CR Smart Home", model: "TS0207" },
         #{ vendor: "AOYAN", model: "AY222Z", description: "Water leak detector", fingerprint: [#{ model_id: "AY222Z", manufacturer_name: "AOYAN" }, #{ model_id: "AY222Z", manufacturer_name: "AOYAN  " }] },
+        #{ vendor: "HYSYIOT", model: "HS222Z", description: "Water leak detector", fingerprint: [#{ model_id: "HS222Z", manufacturer_name: "HYSYIOT" }, #{ model_id: "TS0207", manufacturer_name: "HYSYIOT" }] },
         #{ vendor: "Meian", model: "SW02", description: "Water leak sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_kyb656no" }] },
         #{ vendor: "Aubess", model: "IH-K665", description: "Water leak sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_kstbkt6a" }] },
         #{ vendor: "HOBEIAN", model: "ZG-222ZA", description: "Water leak sensor", fingerprint: [#{ manufacturer_name: "_TZ3000_k4ej3ww2" }, #{ manufacturer_name: "_TZ3000_abaplimj" }] },

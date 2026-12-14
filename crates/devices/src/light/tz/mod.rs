@@ -13,7 +13,8 @@ use crate::{Action, SetResult, ToZigbee, ZclAction};
 pub(crate) use brightness::onoff_brightness_set;
 pub(crate) use brightness::tz_brightness_step;
 pub use brightness::{
-    tz_brightness_move, tz_light_onoff_brightness, tz_light_onoff_brightness_when,
+    OnOffBrightnessFix, tz_brightness_move, tz_light_onoff_brightness,
+    tz_light_onoff_brightness_when,
 };
 pub(crate) use color::{
     color_set, tz_color, tz_color_mode, tz_color_options, tz_color_via_color,

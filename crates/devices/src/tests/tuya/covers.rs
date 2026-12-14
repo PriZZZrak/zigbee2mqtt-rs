@@ -153,3 +153,123 @@ fn ts0601_cover_1_tilt_like_herdsman() {
             .contains("'tilt' is not a number, got string (abc)")
     );
 }
+
+/// TS0301_dual_rail (herdsman-converters 26.139.0): the current positions (top 3, bottom 102)
+/// come from the last raw report of a number of 4 bytes up to 100; set positions must be
+/// 0 - 100, and both rails in one message send the top rail first.
+#[test]
+fn ts0301_dual_rail_positions() {
+    let reg = registry();
+    let dev = tuya_device("TS0301", "_TZE210_inpjmc0h");
+    let def = reg.find_device(&dev).expect("TS0301_dual_rail");
+    let report = |dps: Json| convert(&reg, &def, &dev, report(dps));
+    assert_eq!(
+        report(json!([
+            value_dp(3, 30),
+            value_dp(102, 40),
+            value_dp(102, 250)
+        ])),
+        json!({"state_top": "OPEN", "position_top": 30, "state_bottom": "OPEN", "position_bottom": 60})
+    );
+    // a STATUS (enum) report of the same datapoint isn't a position
+    assert_eq!(report(json!([enum_dp(3, 1)])), json!({}));
+    assert_eq!(
+        report(json!([value_dp(102, 100)])),
+        json!({"state_bottom": "CLOSE", "position_bottom": 0})
+    );
+
+    let dev = Arc::new(dev.test_copy());
+    let set = |message: Json| {
+        let message = data(message);
+        let meta = tuya_meta(&reg, &def, &dev, &message, None);
+        let key = message.keys().next().cloned().unwrap();
+        let value = message[&key].clone();
+        reg.convert_set(&def, &key, &value, &meta)
+    };
+    let r = set(json!({"position_bottom": 30, "position_top": 70})).unwrap();
+    assert_eq!(
+        frames(&r.actions),
+        [
+            vec![2, 2, 0, 4, 0, 0, 0, 70],
+            vec![101, 2, 0, 4, 0, 0, 0, 70]
+        ]
+    );
+    assert!(r.state.is_empty(), "not optimistic");
+    let e = set(json!({"position_top": 120})).unwrap_err().to_string();
+    assert_eq!(e, "Position must be between 0 and 100");
+    let r = set(json!({"state_top": "open"})).unwrap();
+    assert_eq!(frames(&r.actions), [vec![1, 4, 0, 1, 1]]);
+}
+
+/// TS0601_cover_4 (herdsman-converters 26.139.0): in tilt mode (datapoint 101 = 0, kept in
+/// `device.meta.openingMode`) the position is published, and exposed, as the tilt; a mode change
+/// carries the current position over and changes the exposes.
+#[test]
+fn ts0601_cover_4_tilt_mode() {
+    let reg = registry();
+    let (def, dev) = cover(&reg, "_TZE200_zah67ekd");
+    let lift = json!({"position": 40});
+    assert_eq!(
+        convert_in(
+            &reg,
+            &def,
+            &dev,
+            lift.clone(),
+            report(json!([enum_dp(101, 0)]))
+        ),
+        json!({"opening_mode": "tilt", "tilt": 40})
+    );
+    // datapoint 101 before the position in the same message counts; the carried-over tilt stays
+    // (herdsman merges `{...from(), ...result}`)
+    assert_eq!(
+        convert_in(
+            &reg,
+            &def,
+            &dev,
+            lift,
+            report(json!([enum_dp(101, 0), value_dp(2, 30)]))
+        ),
+        json!({"opening_mode": "tilt", "tilt": 40, "state": "OPEN"})
+    );
+    let empty = Payload::new();
+    let lift_dev = Arc::new(dev.test_copy());
+    let meta = tuya_meta(&reg, &def, &lift_dev, &empty, None);
+    assert_eq!(
+        reg.respond(&def, &report(json!([enum_dp(101, 0)])), &meta.meta),
+        [
+            Action::set_device_field(DeviceField::Meta("openingMode".into()), "tilt"),
+            Action::ExposesChanged,
+        ]
+    );
+
+    let mut tilt = dev.test_copy();
+    tilt.meta.insert("openingMode".into(), json!("tilt"));
+    assert_eq!(
+        convert_in(
+            &reg,
+            &def,
+            &tilt,
+            json!({}),
+            report(json!([value_dp(3, 0)]))
+        ),
+        json!({"tilt": 0, "state": "CLOSE"})
+    );
+    let cover_features = |dev: &DeviceRecord| {
+        let exposes = def.exposes_for_with(Some(dev), &empty);
+        let cover = exposes.into_iter().find(|e| e.kind == "cover").unwrap();
+        cover
+            .features
+            .unwrap()
+            .iter()
+            .map(|f| f.name.clone().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(cover_features(&tilt), ["state", "tilt"]);
+    assert_eq!(cover_features(&dev), ["state", "position"]);
+    let tilt = Arc::new(tilt);
+    let meta = tuya_meta(&reg, &def, &tilt, &empty, None);
+    assert!(
+        reg.respond(&def, &report(json!([enum_dp(101, 0)])), &meta.meta)
+            .is_empty()
+    );
+}

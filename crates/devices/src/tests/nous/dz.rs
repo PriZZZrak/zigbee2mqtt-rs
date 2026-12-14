@@ -80,13 +80,14 @@ fn nous_dz_polling_follows_option() {
     let def = reg.find(Some("TS011F"), Some("_TZ3000_2iiimqs9")).unwrap();
     assert_eq!(def.poll.len(), 1);
     let poll = &def.poll[0];
-    assert_eq!(poll.interval(&Payload::new()), Some(60));
+    assert_eq!(poll.interval(&Payload::new()).unwrap(), Some(60));
     assert_eq!(
         poll.interval(
             json!({"measurement_poll_interval": 10})
                 .as_object()
                 .unwrap()
-        ),
+        )
+        .unwrap(),
         Some(10)
     );
     assert_eq!(
@@ -94,7 +95,8 @@ fn nous_dz_polling_follows_option() {
             json!({"measurement_poll_interval": -1})
                 .as_object()
                 .unwrap()
-        ),
+        )
+        .unwrap(),
         None
     );
     assert_eq!(

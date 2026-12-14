@@ -11,7 +11,7 @@ device(#{
     vendor: "HOBEIAN",
     description: "24Ghz human presence sensor",
     white_label: [
-        #{ vendor: "AOYAN", model: "AY-204ZX", description: "24Ghz millimeter wave and T&H sensor", fingerprint: [#{ model_id: "AY-204ZX", manufacturer_name: "AOYAN" }] },
+        #{ vendor: "AOYAN", model: "AY-204ZX", description: "24Ghz human presence sensor", fingerprint: [#{ model_id: "AY-204ZX", manufacturer_name: "AOYAN" }] },
     ],
 
     exposes: [

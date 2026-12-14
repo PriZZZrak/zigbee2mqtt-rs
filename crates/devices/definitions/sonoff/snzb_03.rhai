@@ -23,5 +23,9 @@ device(#{
     extend: [
         sonoff::ewelink_battery(),
         ias_zone_alarm(#{ zone_type: "occupancy", zone_attributes: ["alarm_1", "battery_low"] }),
+        // Some eWeLink SNZB-05 (water leak sensors) report modelID SNZB-03, they can only be
+        // told apart by their IAS zoneType.
+        extend(#{ configure: [zcl::read_then(zcl::read("ssIasZone", ["zoneType"], #{ endpoint: 1 }),
+            |values, meta| if values.zoneType == 0x002a { [zcl::set_model_id("SNZB-05")] })] }),
     ],
 });

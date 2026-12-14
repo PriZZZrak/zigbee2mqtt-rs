@@ -29,6 +29,7 @@ KNOWN = {
     "supportsEnhancedHue",
     "pinCodeCount",
     "separateWhite",
+    "tuyaColorTempInMireds",
     "tuyaThermostatPreset",
     "tuyaThermostatSystemMode",
     "tuyaThermostatPresetToSystemMode",

@@ -60,7 +60,7 @@ fn tuya_name_converters() {
         json!("Ab")
     );
     assert!(
-        matches!(c.encode(&json!(" Ab "), &m).unwrap(), Some(vendors::tuya::DpValue::Str(s)) if s == "00410062")
+        matches!(c.encode(&json!(" Ab "), &m).unwrap(), Some(vendors::tuya::ToDevice::Value(vendors::tuya::DpValue::Str(s))) if s == "00410062")
     );
     // M8Pro names: every UTF-8 byte as 4 hex digits; "ä" is c3 a4
     let c = ValueConverter::HexUtf8 { truncate: Some(2) };
@@ -72,7 +72,7 @@ fn tuya_name_converters() {
         json!("ä")
     );
     assert!(
-        matches!(c.encode(&json!("Light"), &m).unwrap(), Some(vendors::tuya::DpValue::Str(s)) if s == "004c0069")
+        matches!(c.encode(&json!("Light"), &m).unwrap(), Some(vendors::tuya::ToDevice::Value(vendors::tuya::DpValue::Str(s))) if s == "004c0069")
     );
 }
 
@@ -127,7 +127,9 @@ fn tuya_lookup_fallback_mode_map_and_inverse() {
     assert!(modes.decode(&json!(4), &m.meta).is_err());
     assert!(matches!(
         modes.encode(&json!("eco"), &m).unwrap(),
-        Some(vendors::tuya::DpValue::Enum(3))
+        Some(vendors::tuya::ToDevice::Value(
+            vendors::tuya::DpValue::Enum(3)
+        ))
     ));
 
     let inverse = ValueConverter::named("inverse").unwrap();
@@ -141,7 +143,9 @@ fn tuya_lookup_fallback_mode_map_and_inverse() {
     );
     assert!(matches!(
         inverse.encode(&json!(false), &m).unwrap(),
-        Some(vendors::tuya::DpValue::Bool(true))
+        Some(vendors::tuya::ToDevice::Value(
+            vendors::tuya::DpValue::Bool(true)
+        ))
     ));
 }
 
@@ -200,11 +204,11 @@ fn tuya_enum_marker() {
     assert!(enum_of(&json!(3)).is_none());
 }
 
-/// `tuya.valueConverter.ZWT198_schedule` on Moes ZHT-S03 (datapoints 67 and 68): a report of
-/// datapoint 67 publishes both schedules; a set sends both, the other from the state, always
-/// to datapoint 109, as herdsman's `to` hard-codes it.
+/// `tuya.valueConverter.ZWT198_schedule` on Moes ZHT-S03 (datapoint 67): a report publishes
+/// both schedules; a set sends both, the other from the state, to the entry's datapoint
+/// (herdsman-converters 26.139.0; before, `to` sent to datapoint 109 itself).
 #[test]
-fn zwt198_schedule_goes_to_datapoint_109() {
+fn zwt198_schedule_goes_to_its_datapoint() {
     let reg = registry();
     let dev = tuya_device("TS0601", "_TZE204_zxkwaztm");
     let def = reg.find_device(&dev).expect("ZHT-S03");
@@ -226,7 +230,7 @@ fn zwt198_schedule_goes_to_datapoint_109() {
     };
     let (_, _, payload) = command_of(action);
     // [seq (2), dp, type raw, length (2)]
-    assert_eq!(payload[2..6], [109, 0, 0, 32]);
+    assert_eq!(payload[2..6], [67, 0, 0, 32]);
     assert_eq!(payload[6..10], [6, 0, 0, 200]);
 }
 

@@ -34,7 +34,7 @@ device(#{
             [31, "working_day", #{ lookup: #{ "mon_fri": tuya::enum_(0), "mon_sat": tuya::enum_(1), "mon_sun": tuya::enum_(2) } }],
             [67, (), "ZWT198_schedule"],
             [67, "schedule_weekday", "ZWT198_schedule"],
-            [68, "schedule_holiday", "ZWT198_schedule"],
+            [67, "schedule_holiday", "ZWT198_schedule"],
         ]),
     ],
 });

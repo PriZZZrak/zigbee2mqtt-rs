@@ -20,7 +20,7 @@ device(#{
     vendor: "Tuya",
     description: "Din rail switch with power monitoring and threshold settings",
     white_label: [
-        #{ vendor: "Tongou", model: "TO-Q-SY2-163JZT", description: "Smart circuit breaker", fingerprint: [#{ manufacturer_name: "_TZ3000_cayepv1a" }, #{ manufacturer_name: "_TZ3000_yi0n4xfd" }] },
+        #{ vendor: "Chayo", model: "TO-Q-SY2-163JZT", description: "Smart circuit breaker", fingerprint: [#{ manufacturer_name: "_TZ3000_cayepv1a" }, #{ manufacturer_name: "_TZ3000_yi0n4xfd" }] },
         #{ vendor: "EARU", model: "EAKCB-T-M-Z", description: "Smart circuit breaker", fingerprint: [#{ manufacturer_name: "_TZ3000_lepzuhto" }] },
         #{ vendor: "EARU", model: "EAYCB-Z-2P", description: "Smart circuit breaker with leakage protection", fingerprint: [#{ manufacturer_name: "_TZ3000_zrm3oxsh" }] },
         #{ vendor: "UNSH", model: "SMKG-1KNL-EU-Z", description: "Smart circuit Breaker", fingerprint: [#{ manufacturer_name: "_TZ3000_qystbcjg" }] },

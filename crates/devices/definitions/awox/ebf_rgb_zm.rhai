@@ -9,7 +9,9 @@ device(#{
     white_label: [
         #{ vendor: "EGLO", model: "900566" },
         #{ vendor: "EGLO", model: "901463" },
+        #{ vendor: "EGLO", model: "901466" },
     ],
+    to_zigbee: [tz::light_onoff_brightness(#{ dim_before_off: true })],
 
     extend: [
         light(#{ color_temp: #{ range: [153, 370] }, color: #{ modes: ["xy", "hs"] } }),

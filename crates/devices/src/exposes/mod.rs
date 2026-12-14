@@ -477,7 +477,8 @@ pub fn default_precision(name: &str) -> Option<u32> {
         | "current_phase_c" | "current_neutral" | "voltage" | "voltage_phase_b"
         | "voltage_phase_c" | "power_phase_b" | "power_phase_c" | "energy" | "soil_moisture" => 2,
         "pressure" => 1,
-        "pm25" | "device_temperature" | "co2" | "illuminance" | "voc" | "formaldehyd" | "co" => 0,
+        "voc" => 3,
+        "pm25" | "device_temperature" | "co2" | "illuminance" | "formaldehyd" | "co" => 0,
         _ => return None,
     })
 }

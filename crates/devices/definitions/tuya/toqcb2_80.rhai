@@ -1,4 +1,4 @@
-// Tongou TOQCB2-80 — Smart circuit breaker
+// Chayo TOQCB2-80 — Smart circuit breaker
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "TOQCB2-80").
 
 device(#{
@@ -15,10 +15,10 @@ device(#{
         #{ model_id: "TS0601", manufacturer_name: "_TZE204_lyqazpe6" },
     ],
     model: "TOQCB2-80",
-    vendor: "Tongou",
+    vendor: "Chayo",
     description: "Smart circuit breaker",
     white_label: [
-        #{ vendor: "Tongou", model: "TOQCB2-80-2P", description: "Smart circuit breaker (2P)", fingerprint: [#{ manufacturer_name: "_TZE284_mrffaamu" }, #{ manufacturer_name: "_TZE204_mrffaamu" }] },
+        #{ vendor: "Chayo", model: "TOQCB2-80-2P", description: "Smart circuit breaker (2P)", fingerprint: [#{ manufacturer_name: "_TZE284_mrffaamu" }, #{ manufacturer_name: "_TZE204_mrffaamu" }] },
     ],
 
     exposes: [
@@ -54,7 +54,7 @@ device(#{
     ],
 
     extend: [
-        tuya::base(#{ query_interval_seconds: 180 }),
+        tuya::base(#{ dp: true, query_interval_seconds: 180 }),
         tuya::datapoints([
             [1, "energy", "divideBy100"],
             [3, (), ()],

@@ -19,10 +19,25 @@ device(#{
     ],
     endpoints: #{ l1: 1, l2: 2, l3: 3, l4: 4, l5: 5 },
     multi_endpoint: true,
+    multi_endpoint_skip: ["power_outage_memory"],
+
+    // herdsman's tzLocal.ts011f_5_power_outage_memory: the device answers UNSUPPORTED_ATTRIBUTE
+    // but applies the write (https://github.com/Koenkk/zigbee2mqtt/issues/33471)
+    to_zigbee: [#{
+        key: ["power_outage_memory"],
+        convert_set: |key, value, meta| #{
+            actions: [zcl::ignore_status(
+                [zcl::write("genOnOff", "moesStartUpOnOff", "enum8", get_from_lookup(value, [["off", 0], ["on", 1], ["restore", 2]]))],
+                ["UNSUPPORTED_ATTRIBUTE", "UNREPORTABLE_ATTRIBUTE"],
+            )],
+            state: #{ power_outage_memory: value },
+        },
+        convert_get: |key, meta| [zcl::ignore_status([zcl::read("genOnOff", ["moesStartUpOnOff"])], ["UNSUPPORTED_ATTRIBUTE", "UNREPORTABLE_ATTRIBUTE"])],
+    }],
 
     extend: [
         tuya::base(),
-        tuya::on_off(#{ power_outage_memory: true, child_lock: true, endpoints: ["l1", "l2", "l3", "l4", "l5"] }),
+        tuya::on_off(#{ power_outage_memory: true, child_lock: true, on_off_countdown: true, endpoints: ["l1", "l2", "l3", "l4", "l5"] }),
     ],
 
     configure: [

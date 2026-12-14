@@ -18,7 +18,7 @@ device(#{
             indicator_mode: #{ unless_manufacturer: ["_TZ3000_ww6drja5"] },
             child_lock: #{ unless_manufacturer: ["_TZ3000_cicwjqth"] },
             on_off_countdown: #{ unless_manufacturer: ["_TZ3000_cicwjqth"] },
-            switch_type_button: #{ unless_manufacturer: ["_TZ3000_w0qqde0g", "_TZ3000_typdpbpg"] },
+            switch_type_button: #{ unless_manufacturer: ["_TZ3000_w0qqde0g", "_TZ3000_typdpbpg", "_TZ3008_reatplte"] },
         }),
         identify(),
     ],

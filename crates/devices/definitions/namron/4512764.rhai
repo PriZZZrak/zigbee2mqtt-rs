@@ -6,18 +6,10 @@ device(#{
     model: "4512764",
     vendor: "Namron",
     description: "Zigbee water leak sensor",
+    ota: true,
 
-    exposes: [
-        e::battery_low(),
-        e::water_leak(),
-        e::battery(),
-    ],
-
-    from_zigbee: [fz::ias_water_leak_alarm_1(), fz::battery()],
-
-    configure: [
-        zcl::bind("genPowerCfg", #{ endpoint: 1 }),
-        zcl::report("genPowerCfg", "batteryPercentageRemaining", 3600, 65000, 0, #{ endpoint: 1 }),
-        zcl::read("genPowerCfg", ["batteryPercentageRemaining"], #{ endpoint: 1 }),
+    extend: [
+        battery(),
+        ias_zone_alarm(#{ zone_type: "water_leak", zone_attributes: ["alarm_1", "battery_low"] }),
     ],
 });

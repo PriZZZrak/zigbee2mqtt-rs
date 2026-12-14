@@ -50,6 +50,7 @@ mod polls;
 mod pushok;
 mod read_then;
 mod registry;
+mod repenic_ltd;
 mod scenes;
 mod schneider;
 mod shelly;

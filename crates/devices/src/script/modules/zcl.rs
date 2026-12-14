@@ -4,6 +4,7 @@ use rhai::{Array, Dynamic, FuncRegistration, Map, Module};
 use serde_json::Value as Json;
 
 use crate::ClusterSide;
+use crate::action::TimeEpoch;
 use crate::extends::{MEASUREMENT_REPORTING, configure_for_reading, configure_for_reporting};
 use crate::script::RhaiResult;
 use crate::script::convert::endpoint_names;
@@ -263,6 +264,27 @@ pub(in crate::script) fn zcl_module() -> Module {
     FuncRegistration::new("attempt")
         .set_into_module(&mut m, |actions: Array| attempt(actions, Array::new()));
     FuncRegistration::new("attempt").set_into_module(&mut m, attempt);
+    // `utils.ignoreErrors(func, ["UNSUPPORTED_ATTRIBUTE", ..])`: a ZCL status named in
+    // `statuses` skips the rest of `actions` and isn't an error
+    FuncRegistration::new("ignore_status").set_into_module(
+        &mut m,
+        |actions: Array, statuses: Array| -> RhaiResult<Action> {
+            let on_status = statuses
+                .into_iter()
+                .map(|s| {
+                    let name = s.to_string();
+                    (0..=u8::MAX)
+                        .find(|&c| zcl::status::status_name(c) == name)
+                        .map(|c| (c, vec![]))
+                        .ok_or_else(|| format!("ignore_status: unknown ZCL status {name}").into())
+                })
+                .collect::<RhaiResult<_>>()?;
+            Ok(Action::OnStatus {
+                actions: cast_all(actions, "Action").map_err(|e| e.to_string())?,
+                on_status,
+            })
+        },
+    );
     FuncRegistration::new("cancel_timers")
         .set_into_module(&mut m, |key: &str| Action::CancelTimers { key: key.into() });
     FuncRegistration::new("publish_state").set_into_module(
@@ -288,12 +310,18 @@ pub(in crate::script) fn zcl_module() -> Module {
             Ok(Action::write_time_daily(endpoint))
         },
     );
-    // zcl::write(cluster, attribute, type, <the local time since 2000 when it runs>, options)
+    // zcl::write(cluster, attribute, type, <the local time since 2000 when it runs>, options);
+    // `epoch: 1970` in the options counts from 1970 (`Date.now() / 1000`)
     FuncRegistration::new("write_local_time").set_into_module(
         &mut m,
-        |c: &str, a: Dynamic, t: &str, o: Map| -> RhaiResult<Action> {
+        |c: &str, a: Dynamic, t: &str, mut o: Map| -> RhaiResult<Action> {
+            let epoch = match o.remove("epoch").map(|e| e.as_int()) {
+                None | Some(Ok(2000)) => TimeEpoch::Y2000,
+                Some(Ok(1970)) => TimeEpoch::Unix,
+                Some(_) => return Err("write_local_time: epoch must be 1970 or 2000".into()),
+            };
             let write = write(c, a, t, Dynamic::from_int(0), &o)?;
-            Ok(Action::WriteLocalTime(Box::new(write)))
+            Ok(Action::WriteLocalTime(Box::new(write), epoch))
         },
     );
     // `setTimeout(.., ms)`: `a` runs later, not waited for
@@ -332,6 +360,12 @@ pub(in crate::script) fn zcl_module() -> Module {
     // `device.modelID = ..; device.save()`
     FuncRegistration::new("set_model_id").set_into_module(&mut m, |id: &str| {
         Action::set_device_field(DeviceField::ModelId, id)
+    });
+    // `meta.deviceExposesChanged()`
+    FuncRegistration::new("exposes_changed").set_into_module(&mut m, || Action::ExposesChanged);
+    // `device.meta[key] = value; device.save()`
+    FuncRegistration::new("set_device_meta").set_into_module(&mut m, |key: &str, v: Dynamic| {
+        Action::set_device_field(DeviceField::Meta(key.into()), to_json(&v))
     });
     // `if (device.powerSource === "Unknown") { device.powerSource = ..; device.save(); }`
     FuncRegistration::new("set_power_source_when_unknown").set_into_module(&mut m, |p: &str| {
@@ -527,8 +561,17 @@ mod tests {
         );
         assert_eq!(
             eval(sinope),
-            Ok(Action::WriteLocalTime(Box::new(write.endpoint(2).into())))
+            Ok(Action::WriteLocalTime(
+                Box::new(write.endpoint(2).into()),
+                TimeEpoch::Y2000
+            ))
         );
+        let unix =
+            r#"zcl::write_local_time("genTime", "time", "uint32", #{endpoint: 1, epoch: 1970})"#;
+        assert!(matches!(
+            eval(unix),
+            Ok(Action::WriteLocalTime(_, TimeEpoch::Unix))
+        ));
     }
 
     /// `try { .. } catch { .. }`: Centralite 4257050-RZHAC saves the divisors when reading them

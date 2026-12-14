@@ -381,9 +381,16 @@ fn light_meta(args: &Map) -> RhaiResult<(light::LightMeta, Option<crate::DeviceC
 /// `tz.light_onoff_brightness` with definition meta.
 fn tz_onoff_brightness(args: &Map) -> RhaiResult<crate::ToZigbee> {
     let (lm, move_disable_when) = light_meta(args)?;
+    let fix = if flag(args, "transition_fix", false) {
+        light::OnOffBrightnessFix::Ts0505bTransition
+    } else if flag(args, "dim_before_off", false) {
+        light::OnOffBrightnessFix::DimBeforeOff
+    } else {
+        light::OnOffBrightnessFix::None
+    };
     Ok(light::tz_light_onoff_brightness_when(
         lm,
         move_disable_when,
-        flag(args, "transition_fix", false),
+        fix,
     ))
 }

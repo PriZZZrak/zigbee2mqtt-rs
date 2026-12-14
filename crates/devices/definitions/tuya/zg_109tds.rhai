@@ -1,4 +1,4 @@
-// Excellux ZG-109TDS — Probe Temperature with EC && TDS && Salinity && SG && ht(humidity and temperature) Sensor
+// Excellux ZG-109TDS — Water Quality Probe with Temperature, EC, TDS, Salinity, SG, and Air Humidity + Temperature Sensor
 // Port of the zigbee-herdsman-converters definition (src/devices/tuya.ts, "ZG-109TDS").
 
 device(#{
@@ -7,7 +7,7 @@ device(#{
     ],
     model: "ZG-109TDS",
     vendor: "Excellux",
-    description: "Probe Temperature with EC && TDS && Salinity && SG && ht(humidity and temperature) Sensor",
+    description: "Water Quality Probe with Temperature, EC, TDS, Salinity, SG, and Air Humidity + Temperature Sensor",
 
     exposes: [
         e::enum_("probe_temperature_warning", access::STATE, ["none", "low", "high"]).with_description("Probe temperature sensor warning.low :temperature is lower than v0 and v1.high:temperature is higher than v0 and v1"),
@@ -17,7 +17,7 @@ device(#{
         e::enum_("ec_warning", access::STATE, ["none", "low", "high"]).with_description("ec warning.low :ec is lower than v0 and v1.high:ec is higher than v0 and v1"),
         e::enum_("mode", access::STATE_SET, ["freshwater", "seawater"]).with_description("Freshwater or Seawater"),
         e::numeric("battery", access::STATE).with_unit("%").with_description("Battery percentage").with_value_min(1).with_value_max(100).with_value_step(1),
-        e::numeric("probe_temperature", access::STATE).with_unit("°C").with_description("Probe temperature sensor").with_value_min(-40).with_value_max(120).with_value_step(0.1),
+        e::numeric("temperature_probe", access::STATE).with_unit("°C").with_description("Probe temperature sensor").with_value_min(-40).with_value_max(120).with_value_step(0.1),
         e::temperature(),
         e::humidity(),
         e::numeric("tds", access::STATE).with_unit("ppm").with_description("Total Dissolved Solids(0~13000 ppm)").with_value_min(0).with_value_max(13000).with_value_step(1),
@@ -42,7 +42,7 @@ device(#{
     extend: [
         tuya::base(),
         tuya::datapoints([
-            [1, "probe_temperature", "divideBy10"],
+            [1, "temperature_probe", "divideBy10"],
             [4, "battery", "raw"],
             [5, "temperature", "divideBy100"],
             [101, "sampling_interval", "raw"],

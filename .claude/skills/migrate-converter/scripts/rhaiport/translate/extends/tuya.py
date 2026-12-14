@@ -64,6 +64,9 @@ def tuya_base(args):
     parts = []
     for k, v in a.items():
         if k == "dp":
+            # only the query interval depends on it (its `data_query_interval` option)
+            if v and "queryIntervalSeconds" in a:
+                parts.append("dp: true")
             continue
         if k == "queryOnDeviceAnnounce" and isinstance(v, dict) and "fn" in v:
             parts.append(f"{keys[k]}: {device_condition(v['fn'])}")

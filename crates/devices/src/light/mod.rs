@@ -14,9 +14,12 @@ pub use color::{cached_color_temp_range, color_temp_range, map_number_range};
 pub use color_state::{ColorMode, ColorState};
 pub(crate) use fz::fz_brightness as fz_level_brightness;
 pub(crate) use level_config::{fz_level_config, on_level, tz_level_config};
+pub use tz::{
+    OnOffBrightnessFix, tz_brightness_move, tz_light_onoff_brightness,
+    tz_light_onoff_brightness_when,
+};
 pub(crate) use tz::{color_set, effect_set, onoff_brightness_set};
 pub(crate) use tz::{ignore as tz_ignore, tz_color, tz_color_via_color as tz_via_color, tz_effect};
-pub use tz::{tz_brightness_move, tz_light_onoff_brightness, tz_light_onoff_brightness_when};
 
 use anyhow::{Result, anyhow};
 use serde_json::{Value as Json, json};
@@ -301,16 +304,18 @@ fn light_configure(args: &LightArgs) -> Vec<Action> {
     ];
     if args.configure_reporting {
         configure.push(setup_attributes("genOnOff", &[("onOff", 0)]));
-        // `{min: "5_SECONDS", max: "MAX", change: 1, ...levelReportingConfig}`
-        let level = args.level_reporting.unwrap_or(ReportingConfig {
-            min: 5,
-            max: 65000,
-            change: Some(1.0),
-        });
-        configure.push(setup_reporting_of(
-            "genLevelCtrl",
-            &[("currentLevel", level)],
-        ));
+        if args.brightness {
+            // `{min: "5_SECONDS", max: "MAX", change: 1, ...levelReportingConfig}`
+            let level = args.level_reporting.unwrap_or(ReportingConfig {
+                min: 5,
+                max: 65000,
+                change: Some(1.0),
+            });
+            configure.push(setup_reporting_of(
+                "genLevelCtrl",
+                &[("currentLevel", level)],
+            ));
+        }
         if args.color_temp.is_some() {
             configure.push(setup_attributes(
                 "lightingColorCtrl",
@@ -355,7 +360,7 @@ pub fn light(args: &LightArgs) -> Extend {
     // exposeEndpoints(baseLightExpose) first: features added afterwards inherit the endpoint
     let mut lights = expose_endpoints(light, names);
     let mut onoff = if args.brightness {
-        tz_light_onoff_brightness_when(lm, args.move_disable_when.clone(), false)
+        tz_light_onoff_brightness_when(lm, args.move_disable_when.clone(), OnOffBrightnessFix::None)
     } else {
         crate::converters::tz_on_off()
     };
@@ -398,7 +403,7 @@ pub fn light(args: &LightArgs) -> Extend {
         lights = lights.into_iter().map(|l| l.with_color(&modes)).collect();
         to_zigbee.extend([tz_hue_saturation_move(), tz_hue_saturation_step()]);
     }
-    if let Some(features) = &args.level_config {
+    if let Some(features) = args.level_config.as_ref().filter(|_| args.brightness) {
         lights = lights
             .into_iter()
             .map(|l| l.with_level_config(features))

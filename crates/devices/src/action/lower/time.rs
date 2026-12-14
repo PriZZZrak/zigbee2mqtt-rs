@@ -3,6 +3,7 @@
 use serde_json::json;
 
 use super::computed;
+use crate::action::TimeEpoch;
 use crate::{Action, ZclAction, ZclOptions};
 use protocol::zcl::SendPolicy;
 
@@ -15,17 +16,20 @@ impl Action {
     #[must_use]
     pub fn write_time_daily(endpoint: u8) -> Action {
         let write = ZclAction::write("genTime", vec![("time".into(), None, json!(0))]);
-        Action::WriteLocalTime(Box::new(Action::WithOptions {
-            options: ZclOptions::send_policy(SendPolicy::Queue),
-            action: Box::new(write.endpoint(endpoint)),
-        }))
+        Action::WriteLocalTime(
+            Box::new(Action::WithOptions {
+                options: ZclOptions::send_policy(SendPolicy::Queue),
+                action: Box::new(write.endpoint(endpoint)),
+            }),
+            TimeEpoch::Y2000,
+        )
     }
 }
 
 /// [`Action::WriteLocalTime`]: `write` with its attribute values set when it runs.
-pub(super) fn write_local_time(write: &Action) -> Action {
+pub(super) fn write_local_time(write: &Action, epoch: TimeEpoch) -> Action {
     let write = write.clone();
-    computed(move |_| vec![with_time(write.clone(), local_seconds_since_2000())])
+    computed(move |_| vec![with_time(write.clone(), local_seconds_since(epoch))])
 }
 
 fn with_time(action: Action, seconds: i64) -> Action {
@@ -61,11 +65,16 @@ fn zcl_with_time(action: ZclAction, seconds: i64) -> ZclAction {
 }
 
 /// `Math.round((Date.now() - OneJanuary2000) / 1000 + new Date().getTimezoneOffset() * -1 * 60)`
-fn local_seconds_since_2000() -> i64 {
+/// (`Math.round(Date.now() / 1000) - new Date().getTimezoneOffset() * 60` since 1970)
+fn local_seconds_since(epoch: TimeEpoch) -> i64 {
     let now = chrono::Local::now();
     let offset = i64::from(now.offset().local_minus_utc());
+    let epoch_ms = match epoch {
+        TimeEpoch::Y2000 => ONE_JANUARY_2000_MS,
+        TimeEpoch::Unix => 0,
+    };
     // whole milliseconds rounded to seconds like `Math.round` (half up)
-    (now.timestamp_millis() - ONE_JANUARY_2000_MS + 500).div_euclid(1000) + offset
+    (now.timestamp_millis() - epoch_ms + 500).div_euclid(1000) + offset
 }
 
 #[cfg(test)]
@@ -76,13 +85,15 @@ mod tests {
     fn seconds_since_2000_in_local_time() {
         let offset = i64::from(chrono::Local::now().offset().local_minus_utc());
         let expected = chrono::Utc::now().timestamp() - ONE_JANUARY_2000_MS / 1000 + offset;
-        assert!((local_seconds_since_2000() - expected).abs() <= 1);
+        assert!((local_seconds_since(TimeEpoch::Y2000) - expected).abs() <= 1);
+        let unix = chrono::Utc::now().timestamp() + offset;
+        assert!((local_seconds_since(TimeEpoch::Unix) - unix).abs() <= 1);
     }
 
     /// The time goes into every attribute of the write, under its options.
     #[test]
     fn time_replaces_the_values() {
-        let Action::WriteLocalTime(write) = Action::write_time_daily(1) else {
+        let Action::WriteLocalTime(write, TimeEpoch::Y2000) = Action::write_time_daily(1) else {
             panic!("not a WriteLocalTime");
         };
         let Action::WithOptions { action, .. } = with_time(*write, 42) else {

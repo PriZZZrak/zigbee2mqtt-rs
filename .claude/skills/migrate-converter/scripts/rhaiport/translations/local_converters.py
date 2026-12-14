@@ -89,6 +89,12 @@ LOCAL = [
         "tz::",
         "tz::light_onoff_brightness(#{ transition_fix: true{LIGHT_META} })",
     ),
+    # awox.ts tzLocal.light_onoff_brightness: off with a transition dims to level 1 first
+    (
+        "OFF with a transition ends at level 1 and the light stays on",
+        "tz::",
+        "tz::light_onoff_brightness(#{ dim_before_off: true{LIGHT_META} })",
+    ),
 ]
 
 
