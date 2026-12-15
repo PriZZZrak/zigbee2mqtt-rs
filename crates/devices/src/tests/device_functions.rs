@@ -265,3 +265,51 @@ fn sa_t2_indicator_mode_by_revision() {
     assert!(!has(&def, Some(&other), "indicator_mode"));
     assert!(has(&def, None, "indicator_mode"));
 }
+
+/// `on_event` with a closure (herdsman's `onEvent(event)`): it gets the event's name and the
+/// device's converter context, may use the store, and returns the steps to run; fixed actions
+/// of a hook run first. A failing closure gives no steps.
+#[test]
+fn on_event_closures_return_their_steps() {
+    let script = r#"
+device(#{
+    zigbee_model: ["EV1"],
+    model: "EV1",
+    vendor: "Acme",
+    description: "on_event closure",
+    on_event: [
+        #{ events: ["start", "deviceAnnounce"], actions: |event, meta| {
+            if event == "start" {
+                store_put("acme", "last", meta.device.network_address);
+                return ();
+            }
+            zcl::read("genBasic", [store_get("acme", "last")])
+        } },
+        #{ events: ["deviceInterview"], actions: [zcl::read("genBasic", ["swBuildId"])] },
+        #{ events: ["deviceInterview"], actions: |event, meta| [zcl::read("genBasic", [event])] },
+        #{ events: ["deviceJoined"], actions: |event, meta| { throw "no" } },
+    ],
+});
+"#;
+    let dir = scripts_dir("on-event-fn", &[("acme/ev1.rhai", script)]);
+    let reg = Registry::load_dir(&dir).unwrap();
+    let mut dev = device("EV1");
+    dev.nwk_addr = 0x1234;
+    let def = reg.find_device(&dev).unwrap();
+    let dev = Arc::new(dev);
+    let meta = Meta::new(&def, &dev, reg.store(), &EMPTY, &EMPTY);
+    let read = |attr: &str| Action::Zcl(ZclAction::read("genBasic", [attr]));
+
+    assert_eq!(reg.event_actions(&def, DeviceEvent::Start, &meta), []);
+    // the address stored at start, as an attribute ID
+    assert_eq!(
+        reg.event_actions(&def, DeviceEvent::Announce, &meta),
+        [read("4660")]
+    );
+    assert_eq!(
+        reg.event_actions(&def, DeviceEvent::InterviewSuccessful, &meta),
+        [read("swBuildId"), read("deviceInterview:successful")]
+    );
+    assert_eq!(reg.event_actions(&def, DeviceEvent::Joined, &meta), []);
+    let _ = std::fs::remove_dir_all(dir);
+}

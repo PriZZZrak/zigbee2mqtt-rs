@@ -254,7 +254,7 @@ fn parse_extend(m: &Map, script: &Compiled) -> Result<Extend> {
         responders,
         dynamic_exposes,
         endpoints,
-        on_event: event_hooks(m)?,
+        on_event: event_hooks(m, script)?,
         poll: polls(m)?,
         flags: definition_flags(m),
         ..Default::default()
@@ -307,7 +307,7 @@ fn polls(m: &Map) -> Result<Vec<Poll>> {
 /// `on_device_announce: [actions]` (a `deviceAnnounce` handler) and
 /// `on_event: [#{ events: ["start", "deviceJoined", "deviceAnnounce", "deviceInterview"], actions }]`
 /// (`"deviceInterview:successful"`: only after a successful interview).
-fn event_hooks(m: &Map) -> Result<Vec<crate::EventHook>> {
+fn event_hooks(m: &Map, script: &Compiled) -> Result<Vec<crate::EventHook>> {
     let mut hooks = vec![];
     let announce: Vec<Action> = cast_all(get_array(m, "on_device_announce"), "Action")?;
     if !announce.is_empty() {
@@ -324,9 +324,15 @@ fn event_hooks(m: &Map) -> Result<Vec<crate::EventHook>> {
         if events.is_empty() {
             bail!("on_event: no events");
         }
+        // `actions: [..]` (fixed steps) or `actions: |event, meta| [..]`
+        let (actions, script) = match hook.get("actions") {
+            Some(f) if f.is_fnptr() => (vec![], script_fn(Some(f), script)),
+            _ => (cast_all(get_array(&hook, "actions"), "Action")?, None),
+        };
         hooks.push(crate::EventHook {
             events,
-            actions: cast_all(get_array(&hook, "actions"), "Action")?,
+            actions,
+            script,
         });
     }
     Ok(hooks)

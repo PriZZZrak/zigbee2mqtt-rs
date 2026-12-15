@@ -478,6 +478,14 @@ impl Definition {
         }
     }
 
+    /// The `onEvent` hooks that run on `event`.
+    pub fn event_hooks(
+        &self,
+        event: crate::DeviceEvent,
+    ) -> impl Iterator<Item = &crate::EventHook> {
+        (self.on_event.iter()).filter(move |h| h.events.iter().any(|e| e.fires_on(event)))
+    }
+
     /// Cluster / attribute names for devices of this definition.
     pub fn clusters(&self) -> protocol::zcl::Clusters<'_> {
         protocol::zcl::Clusters::new(&self.custom_clusters)

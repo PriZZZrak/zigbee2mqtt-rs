@@ -72,7 +72,7 @@ pub(super) struct Context {
 }
 
 impl Context {
-    fn of_meta(meta: &Meta) -> Self {
+    pub(super) fn of_meta(meta: &Meta) -> Self {
         Self {
             msg: None,
             model: meta.model.to_string(),

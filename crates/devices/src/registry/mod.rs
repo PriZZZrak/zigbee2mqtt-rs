@@ -21,6 +21,7 @@ use std::sync::Arc;
 use anyhow::Result;
 use serde_json::Value as Json;
 
+use crate::DeviceEvent;
 use crate::DeviceStore;
 use crate::FzImpl;
 use crate::GetImpl;
@@ -245,6 +246,25 @@ impl Registry {
                         );
                         vec![]
                     }),
+            })
+            .collect()
+    }
+
+    /// The steps of the definition's `onEvent` hooks for `event`, in order: each hook's fixed
+    /// actions, then those its script returns (a failing script is logged and gives none).
+    pub fn event_actions(&self, def: &Definition, event: DeviceEvent, meta: &Meta) -> Vec<Action> {
+        def.event_hooks(event)
+            .flat_map(|h| {
+                let script = h.script.as_ref().map(|s| {
+                    script::call_on_event(&self.engine, s, event, meta).unwrap_or_else(|e| {
+                        tracing::error!("{}: on_event script failed: {e}", def.model);
+                        vec![]
+                    })
+                });
+                h.actions
+                    .iter()
+                    .cloned()
+                    .chain(script.into_iter().flatten())
             })
             .collect()
     }

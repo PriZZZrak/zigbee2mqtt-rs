@@ -536,6 +536,12 @@ pub struct ScriptFn {
     pub calls_native: bool,
 }
 
+impl std::fmt::Debug for ScriptFn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ScriptFn({})", self.ptr.fn_name())
+    }
+}
+
 /// A script closure kept by native code (a Tuya value converter): it is created while its script
 /// is evaluated, before the AST it is called with exists, so [`ScriptEnv`] is filled in when the
 /// evaluation has finished (`script::load_source`).
@@ -840,6 +846,19 @@ impl DeviceEvent {
     }
 }
 
+impl DeviceEvent {
+    /// The name of an `on_event` hook's `events`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Joined => "deviceJoined",
+            Self::Announce => "deviceAnnounce",
+            Self::Interview => "deviceInterview",
+            Self::InterviewSuccessful => "deviceInterview:successful",
+        }
+    }
+}
+
 impl std::str::FromStr for DeviceEvent {
     type Err = anyhow::Error;
 
@@ -855,12 +874,14 @@ impl std::str::FromStr for DeviceEvent {
     }
 }
 
-/// An `onEvent` handler that only sends requests: `actions` run, in order, on any of `events`.
-/// A failing step is logged and the next one runs, like herdsman's `.catch`.
+/// An `onEvent` handler: on any of `events`, `actions` run in order, then those `script`
+/// (`|event, meta|`) returns. A failing step is logged and the next one runs, like herdsman's
+/// `.catch`.
 #[derive(Clone, Debug)]
 pub struct EventHook {
     pub events: Vec<DeviceEvent>,
     pub actions: Vec<Action>,
+    pub script: Option<ScriptFn>,
 }
 
 impl EventHook {
@@ -869,6 +890,7 @@ impl EventHook {
         Self {
             events: vec![DeviceEvent::Announce],
             actions,
+            script: None,
         }
     }
 }

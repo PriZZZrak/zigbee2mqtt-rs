@@ -360,12 +360,12 @@ impl Zigbee {
         let Some(def) = self.definition_for(&dev) else {
             return;
         };
-        let actions: Vec<Action> = def
-            .on_event
-            .iter()
-            .filter(|h| h.events.iter().any(|e| e.fires_on(event)))
-            .flat_map(|h| h.actions.iter().cloned())
-            .collect();
+        if def.event_hooks(event).next().is_none() {
+            return;
+        }
+        let cx = self.host().converter_context(EntityId::Device(ieee));
+        let meta = cx.meta(&def, &dev);
+        let actions = self.registry().event_actions(&def, event, &meta);
         if actions.is_empty() {
             return;
         }

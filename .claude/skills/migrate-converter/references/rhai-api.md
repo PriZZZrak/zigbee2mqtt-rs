@@ -38,7 +38,7 @@ device(#{
     to_zigbee: [ ... ],                                 // toZigbee
     configure: [ ... ],                                 // configure: a list of zcl:: actions, run in order
     poll: #{ interval: 1800, option: "x_poll_interval", actions: [ ... ] },   // m.poll / onEvent polling (also in extend(#{..}))
-    on_event: [#{ events: ["deviceAnnounce"], actions: [ ... ] }],  // onEvent that only sends requests (see 3.)
+    on_event: [#{ events: ["deviceAnnounce"], actions: [ ... ] }],  // onEvent: fixed steps, or a closure |event, meta| (see 6.)
     endpoints: [["l1", 1], ["l2", 2]],                  // endpoint: (device) => ({l1: 1, l2: 2})
     endpoints: |device| #{ "default": 11 },             // endpoint: (device) => {..} reading the device (see below)
     multi_endpoint: true, multi_endpoint_skip: ["power"], // meta.multiEndpoint / multiEndpointSkip
@@ -857,17 +857,26 @@ Clusters added with `custom_cluster` can be named, and their declared commands s
 encoded with the device's custom clusters when it is sent. A command with a `response` is sent
 with disable-default-response set and waits for that response, as in herdsman.
 
+**`onEvent`** (definition or local extend key): a handler that only sends requests is
+`on_device_announce: [actions]` (`deviceAnnounce`) or `on_event: [#{ events: ["start",
+"deviceJoined", "deviceAnnounce", "deviceInterview"], actions: [..] }]`
+(`"deviceInterview:successful"` for `event.data.status === "successful"`; `await
+utils.sleep(ms)` → `zcl::wait(ms)`). A handler with logic is a closure, `actions: |event, meta|
+[..]`: `event` is the name it fired for (one of `events`, `"deviceInterview:successful"` for a
+successful interview), `meta` the device's converter context (`meta.device`, `meta.state`,
+`meta.options`); it may use the store (`store_put`, `store_clear`) and returns the steps to send
+(an action, actions or `()`). A failing step is logged and the next one runs; a throwing closure
+is logged and sends nothing. herdsman's `stop` event needs no port: the store is not kept
+across restarts.
+Converters that answer the device or schedule work are `responders: [#{ cluster, types,
+respond: |msg, meta| [actions] }]` (definition or local extend key); they run after the
+`fromZigbee` converters and return actions, not state.
+
 ## 7. Not supported from scripts (needs native Rust)
 
-* `onEvent` handlers beyond what native extends provide (Tuya time sync, polling, SONOFF). A
-  handler that only sends requests is `on_device_announce: [actions]` (`deviceAnnounce`) or
-  `on_event: [#{ events: ["start", "deviceJoined", "deviceAnnounce", "deviceInterview"], actions }]`
-  (definition or local extend key; `"deviceInterview:successful"` for `event.data.status ===
-  "successful"`; `await utils.sleep(ms)` → `zcl::wait(ms)`). A failing action is logged and the
-  next one runs.
-  Converters that answer the device or schedule work are `responders: [#{ cluster, types,
-  respond: |msg, meta| [actions] }]` (definition or local extend key); they run after the
-  `fromZigbee` converters and return actions, not state.
+* `onEvent` handlers that use the event's data beyond its name (`event.data.device` of another
+  device, `deviceOptionsChanged`, `deviceExposesChanged`), and periodic work started there
+  (polling: use the native extends: Tuya time sync, `poll`, SONOFF).
 * Exposes depending on `device.meta` or on cached attributes (`sonoff::external_switch_actions`
   is an example): the `device` of an exposes function has neither.
 * Postfixing in the native light color converter (`fz.color_colortemp`) for multi-endpoint color

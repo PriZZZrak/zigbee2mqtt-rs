@@ -11,8 +11,8 @@ use super::convert::{cast_all, endpoint_map, to_dyn, to_json};
 use super::native::{self, Context};
 use crate::exposes::Expose;
 use crate::{
-    Action, MessageType, Meta, Payload, PayloadExt, ScriptClosure, ScriptEnv, ScriptFn, SetMeta,
-    SetResult, ZclMessage,
+    Action, DeviceEvent, MessageType, Meta, Payload, PayloadExt, ScriptClosure, ScriptEnv,
+    ScriptFn, SetMeta, SetResult, ZclMessage,
 };
 use model::database::DeviceRecord;
 
@@ -258,6 +258,18 @@ pub fn call_respond(
 ) -> Result<Vec<Action>> {
     let args = vec![msg_dyn(msg, meta), meta_dyn(meta)];
     actions(call(engine, f, args, || Context::of_message(msg, meta))?)
+}
+
+/// A script `on_event` handler: `|event, meta|` (the event's name as in `events`) returning
+/// an action, actions or `()`.
+pub fn call_on_event(
+    engine: &Arc<Engine>,
+    f: &ScriptFn,
+    event: DeviceEvent,
+    meta: &Meta,
+) -> Result<Vec<Action>> {
+    let args = vec![Dynamic::from(event.as_str()), meta_dyn(meta)];
+    actions(call(engine, f, args, || Context::of_meta(meta))?)
 }
 
 impl ScriptClosure {
