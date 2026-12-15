@@ -1,0 +1,37 @@
+# The GitHub release of a version: ci/release.sh pushes the tag `zigbee2mqtt-rs-{version}` of the
+# main package (the other crates' tags, like `zigbee2mqtt-rs-ezsp-{version}`, don't match), and
+# this creates its release with the notes of ci/release-notes.sh (the commits since the previous
+# release). Run again on a tag (workflow_dispatch), it rewrites the notes of the existing release.
+name: Release
+
+on:
+  push:
+    tags:
+      - "zigbee2mqtt-rs-[0-9]*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # the whole history and the tags: the previous release and the commits since
+          fetch-depth: 0
+      - name: Notes
+        run: ci/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="zigbee2mqtt-rs ${GITHUB_REF_NAME#zigbee2mqtt-rs-}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi

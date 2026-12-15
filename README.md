@@ -43,6 +43,11 @@ Replace the Docker image `koenkk/zigbee2mqtt` with
 The documentation is built from [`docs/`](./docs/) with VitePress: `cd docs && npm ci && npm run dev`
 (`npm run devices` first for the device pages, which are generated from the definitions).
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): setup, where to start, the checks before a pull request
+and the commit message format.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The zigbee2mqtt web UI (windfront) and settings schema used at runtime are GPL-3.0

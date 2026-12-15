@@ -268,3 +268,9 @@ binaries one after another and is several times slower.
 Then review your diff against section 2. Did you add a function, struct or `match` that does
 what an existing one does for a different case (device vs group, MQTT vs WebSocket, bind vs
 unbind)? If so, merge them before finishing.
+
+## 10. Commit messages
+
+Conventional commits, `type(scope): what changed` (`feat`, `fix`, `perf`, `docs`, `refactor`,
+`test`, `ci`, `chore`; `!` or `BREAKING CHANGE:` for a breaking change). The subjects become the
+release notes: the rules are in [CONTRIBUTING.md](CONTRIBUTING.md#commit-messages).
