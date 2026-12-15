@@ -148,6 +148,18 @@ pub fn assert_string<'a>(value: &'a Json, property: Option<&str>) -> Result<&'a 
     })
 }
 
+/// `utils.assertArray(value, property)`: the value must be an array.
+pub fn assert_array<'a>(value: &'a Json, property: Option<&str>) -> Result<&'a Vec<Json>> {
+    value.as_array().ok_or_else(|| {
+        let subject = property.map_or_else(|| "Value".to_string(), |p| format!("'{p}'"));
+        anyhow!(
+            "{subject} is not an array, got {} ({})",
+            js::type_of(value),
+            js::string(value)
+        )
+    })
+}
+
 /// `utils.validateValue(value, allowed)`: `value` must be one of `allowed` (`includes`, so
 /// strict equality).
 pub fn validate_value(value: &Json, allowed: &[&str]) -> Result<()> {

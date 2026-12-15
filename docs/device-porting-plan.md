@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,342 of 4,739** definitions are
-ported (91.6 %); **397** are left, in 125 of herdsman's vendor files (2026-12-14; the batches below
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,346 of 4,739** definitions are
+ported (91.7 %); **393** are left, in 123 of herdsman's vendor files (2026-12-15; the batches below
 were sized when 788 were left). This plan sorts them into batches by what each needs, with an
 approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
@@ -11,8 +11,6 @@ New in 26.139.0 and not ported yet (the batches below don't include them yet):
 
 | Device | Needs |
 | --- | --- |
-| Salus SQ610NH (and the older SQ610RFNH, KL08RF) | iT600 protocol: genBasic read answers from custom cluster defaults, server-to-client commands from scripts, an `onEvent` payload built when the event fires (the time), a store shared by devices (the wiring centre's address) |
-| Sygonix SY-6872860 | a converters' store for scripts (the favorite position the motor reported, cleared on announce) |
 | Aqara FP400 | `fp400*` extends of `lib/lumi.ts` (zones, areas, room settings, reporting per zone in `device.meta`) |
 | Intelbras IFR 7001 | the lock's encrypted session (key exchange, credential enrollment state machine) |
 | Control4 C4-SR260 | `customReadResponse` and the Control4 interview quirk |
@@ -459,7 +457,10 @@ EasyIoT ZB-IR01, ZB-SP1000, ZB-RS485, ZB-RS232, ZB-ZL01, ZB-24GMS02, Atlantic GW
 the 13 Green Power definitions (EnOcean PTM 215Z / 215ZE / 216Z, Philips Hue Tap, Legrand
 ZLGP14-18 and 600087L, Sunricher SR-ZGP2801K2 / K4 / K-5C, LED-Trading 9133, the PowerTags
 A9MEM1570 and EKO01825; the PowerTag's acknowledgement is `Action::GreenPowerResponse`). Left
-over because they need a design: local converters keeping state between messages (herdsman's `globalStore`, `Date.now()`), answering a
+over because they needed a design: local converters keeping state between messages (herdsman's
+`globalStore`, `Date.now()`: done 2026-12-15, `store_get` / `store_put` / `store_clear`,
+`date_now()`, `on_event` closures, `zcl::command_response`; Salus iT600 and Sygonix SY-6872860
+use them), answering a
 device's read request (`readResponse`), sending an attribute report (`entity.report`),
 handing a changed `meta.message` to a native converter, Write Attributes Structured (Ubisys
 `configure_device_setup`: C4 and the other Ubisys devices), `msg.meta.rawData` / the frame's

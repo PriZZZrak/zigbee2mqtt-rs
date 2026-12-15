@@ -53,6 +53,7 @@ mod pushok;
 mod read_then;
 mod registry;
 mod repenic_ltd;
+mod salus;
 mod scenes;
 mod schneider;
 mod shelly;

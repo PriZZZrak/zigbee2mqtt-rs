@@ -1,11 +1,12 @@
 //! herdsman's `utils.*` helpers as global functions: `to_number`, `assert_string`,
-//! `assert_number`, `get_from_lookup`, `on_off`, `precision_round`, `add_action_group`,
+//! `assert_number`, `assert_array`, `get_from_lookup`, `on_off`, `precision_round`, `add_action_group`,
 //! `postfix_with_endpoint_name`; JavaScript's `Number(v)` / `String(v)` / `!!v` / `Math.round(v)`
 //! / `JSON.parse(s)` / `JSON.stringify(v)` / `v.toFixed(n)` as `js_number`, `js_string`,
 //! `js_truthy`, `math_round`, `parse_json`, `json_stringify`, `to_fixed`; `logger.warning(text)` as
-//! `log_warning(text)`.
+//! `log_warning(text)`; `Date.now()` / `new Date().getTimezoneOffset()` as `date_now`,
+//! `timezone_offset`.
 
-use rhai::{Array, Dynamic, Engine, Map};
+use rhai::{Array, Dynamic, Engine, FuncRegistration, Map};
 
 use super::super::RhaiResult;
 use super::super::convert::{strings, to_json};
@@ -63,6 +64,18 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
                 .map_err(|e| e.to_string().into())
         },
     );
+    // `Date.now()` (milliseconds since 1970) and `new Date().getTimezoneOffset()` (minutes,
+    // UTC minus local time): volatile, the optimizer would evaluate them once
+    FuncRegistration::new("date_now")
+        .with_volatility(true)
+        .register_into_engine(engine, || {
+            i64::try_from(utils::date_now()).unwrap_or(i64::MAX)
+        });
+    FuncRegistration::new("timezone_offset")
+        .with_volatility(true)
+        .register_into_engine(engine, || {
+            -i64::from(chrono::Local::now().offset().local_minus_utc()) / 60
+        });
     // `value ? "ON" : "OFF"` (JavaScript truthiness)
     engine.register_fn("on_off", |value: Dynamic| -> String {
         OnOff::from(js::truthy(&to_json(&value)))
@@ -162,6 +175,15 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
             .map(|_| ())
             .map_err(|e| e.to_string().into())
     });
+    // utils.assertArray(value, property)
+    engine.register_fn(
+        "assert_array",
+        |value: Dynamic, property: &str| -> RhaiResult<()> {
+            utils::assert_array(&to_json(&value), Some(property))
+                .map(|_| ())
+                .map_err(|e| e.to_string().into())
+        },
+    );
     // utils.assertObject(value, property)
     engine.register_fn(
         "assert_object",
@@ -276,6 +298,21 @@ mod tests {
         }
     }
 
+    /// `Date.now()` and `getTimezoneOffset()` are read when the script runs, not when it is
+    /// compiled.
+    #[test]
+    fn clock() {
+        let (engine, _) = crate::script::engine(Arc::new(DeviceStore::default()));
+        let ast = engine.compile("[date_now(), timezone_offset()]").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let before = chrono::Utc::now().timestamp_millis();
+        let values = engine.eval_ast::<rhai::Array>(&ast).unwrap();
+        let now = values[0].as_int().unwrap();
+        assert!((before..=chrono::Utc::now().timestamp_millis()).contains(&now));
+        let offset = -i64::from(chrono::Local::now().offset().local_minus_utc()) / 60;
+        assert_eq!(values[1].as_int().unwrap(), offset);
+    }
+
     #[test]
     fn get_from_lookup() {
         assert_eq!(
@@ -338,6 +375,12 @@ mod tests {
         let err = eval(r#"assert_number(#{}.missing)"#).unwrap_err();
         assert!(
             err.contains("Value is not a number, got undefined (undefined)"),
+            "{err}"
+        );
+        assert_eq!(eval(r#"assert_array([1], "zones")"#), Ok(json!(null)));
+        let err = eval(r#"assert_array(3, "zones")"#).unwrap_err();
+        assert!(
+            err.contains("'zones' is not an array, got number (3)"),
             "{err}"
         );
         let err = eval(r#"assert_object("1", "x must be an object")"#).unwrap_err();
