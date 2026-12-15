@@ -1,4 +1,4 @@
-// What the site was built from: the release tag the docs workflow passes in `DOCS_REF`
+// What the site was built from: the release tag ci/jenkins/docs-build.sh passes in `DOCS_REF`
 // (`zigbee2mqtt-rs-0.12.0`, pushed by ci/release.sh), or the working tree otherwise.
 
 import fs from 'node:fs'

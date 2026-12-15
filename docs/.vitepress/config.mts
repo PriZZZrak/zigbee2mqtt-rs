@@ -16,7 +16,7 @@ function pageUrl(relativePath: string): string {
   return site + relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
 }
 
-/** `--help` of the getting started page, generated (`npm run reference`); a stand-in when it isn't. */
+/** `--help` of the getting started page, generated (`npm run reference`, ci/docs-data.sh); a stand-in when it isn't. */
 const helpFile = path.join(__dirname, '../guide/help.txt')
 if (!fs.existsSync(helpFile)) {
   const generate = 'cargo run --bin zigbee2mqtt-rs -- --help > docs/guide/help.txt'

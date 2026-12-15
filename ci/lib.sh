@@ -1,4 +1,5 @@
-# Shared by ci/build.sh and ci/build_all.sh: publishing per-architecture images and the
+# Shared by the scripts of ci/: the cross-compiled binaries' directory, and (ci/build.sh,
+# ci/build_all.sh) publishing per-architecture images and the
 # multi-arch `<hash>`, `latest` and `<version>` manifests (`<version>`: the root package's version
 # in Cargo.toml, e.g. `0.9.1`, created once and never overwritten). Source it after
 # `set -euo pipefail` and `cd` to the repository root. Needs cargo, jq and docker buildx.
@@ -10,6 +11,11 @@
 IMAGES="${IMAGES:-${IMAGE:-docker-registry-write.iotdomu.cz/founek2/zigbee2mqtt-rs docker.io/founek2/zigbee2mqtt-rs}}"
 ARCHES="${ARCHES:-amd64 arm64}"
 read -ra images <<<"${IMAGES}"
+
+# ci/cross-build.sh's target directory (its own, so cross's containers don't share build
+# scripts with the host's builds in ./target) and the binaries it leaves, bin/<arch>/zigbee2mqtt-rs
+CROSS_TARGET_DIR=target/cross
+BIN_DIR="${CROSS_TARGET_DIR}/bin"
 
 GIT_HASH="$(git rev-parse --short HEAD)"
 VERSION="$(cargo metadata --no-deps --format-version 1 \

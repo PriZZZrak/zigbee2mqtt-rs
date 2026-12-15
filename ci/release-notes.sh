@@ -2,8 +2,8 @@
 # Prints the GitHub release notes (Markdown) of a release tag of the main package
 # (`zigbee2mqtt-rs-{version}`, pushed by ci/release.sh): the commits since the previous release
 # tag grouped by their conventional-commit type, the crates released with it, how to install it
-# and the comparison with the previous release. The release workflow (.github/workflows/release.yml)
-# runs it; run it locally to preview the notes.
+# and the comparison with the previous release. ci/jenkins/github-release.sh runs it; run it
+# locally to preview the notes.
 #
 # Usage: ci/release-notes.sh <tag>   e.g. ci/release-notes.sh zigbee2mqtt-rs-0.12.0
 set -euo pipefail

@@ -71,8 +71,9 @@ type(scope): what changed
 ## Releases
 
 Maintainers release with `ci/release.sh`: it publishes the changed crates to crates.io and tags
-them. The main package's tag (`zigbee2mqtt-rs-{version}`) creates the GitHub release and deploys
-the documentation site.
+them. The main package's tag (`zigbee2mqtt-rs-{version}`) starts the release pipeline
+(`Jenkinsfile`): the binaries for amd64 and arm64, the GitHub release with them, the Docker
+image and the documentation site.
 
 ## License
 

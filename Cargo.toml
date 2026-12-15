@@ -6,15 +6,15 @@ members = [".", "crates/*"]
 [workspace.dependencies]
 # the crates of the workspace
 adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.2.0", path = "crates/adapter" }
-api = { package = "zigbee2mqtt-rs-api", version = "0.4.0", path = "crates/api" }
-app = { package = "zigbee2mqtt-rs-app", version = "0.4.0", path = "crates/app" }
-devices = { package = "zigbee2mqtt-rs-devices", version = "0.4.0", path = "crates/devices" }
+api = { package = "zigbee2mqtt-rs-api", version = "0.5.0", path = "crates/api" }
+app = { package = "zigbee2mqtt-rs-app", version = "0.5.0", path = "crates/app" }
+devices = { package = "zigbee2mqtt-rs-devices", version = "0.5.0", path = "crates/devices" }
 model = { package = "zigbee2mqtt-rs-model", version = "0.2.0", path = "crates/model" }
-protocol = { package = "zigbee2mqtt-rs-protocol", version = "0.2.0", path = "crates/protocol" }
-transport = { package = "zigbee2mqtt-rs-transport", version = "0.4.0", path = "crates/transport" }
-zigbee = { package = "zigbee2mqtt-rs-zigbee", version = "0.4.0", path = "crates/zigbee" }
-zigbee2mqtt-rs-derive = { version = "0.2.3", path = "crates/derive" }
-zigbee2mqtt-rs-ezsp = { version = "0.3.3", path = "crates/ezsp" }
+protocol = { package = "zigbee2mqtt-rs-protocol", version = "0.2.1", path = "crates/protocol" }
+transport = { package = "zigbee2mqtt-rs-transport", version = "0.5.0", path = "crates/transport" }
+zigbee = { package = "zigbee2mqtt-rs-zigbee", version = "0.5.0", path = "crates/zigbee" }
+zigbee2mqtt-rs-derive = { version = "0.2.4", path = "crates/derive" }
+zigbee2mqtt-rs-ezsp = { version = "0.3.4", path = "crates/ezsp" }
 
 anyhow = "1.0.105"
 chrono = "0.4.45"
@@ -45,7 +45,7 @@ zigbee-zcl = "0.4.0"
 
 [package]
 name = "zigbee2mqtt-rs"
-version = "0.12.1"
+version = "0.13.0"
 edition = "2024"
 default-run = "zigbee2mqtt-rs"
 authors = ["Martin Skalický"]

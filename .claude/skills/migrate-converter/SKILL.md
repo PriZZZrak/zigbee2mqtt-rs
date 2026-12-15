@@ -222,7 +222,7 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
 
 * Add the device to `docs/verified.yaml` (the hand-curated columns of the documentation site's
   device list and pages, by model). Everything else on the site comes from the definitions
-  (`print-definition --site`, run by the docs CI); `cargo nextest run --workspace` fails when a
+  (`print-definition --site`, run by the docs build of the release, ci/jenkins/docs-build.sh); `cargo nextest run --workspace` fails when a
   definition has no entry in `verified.yaml`.
   ```yaml
   "SNZB-02LD": {date: 2026-11-27}                                # ✅, not verified on hardware

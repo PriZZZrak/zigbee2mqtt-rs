@@ -2,8 +2,8 @@
 # Publishes to crates.io every workspace package whose version isn't there yet, in dependency
 # order, tags each published one `{crate}-{version}` (an annotated tag on HEAD, pushed to origin),
 # then deletes what the release built. The main package's tag (`zigbee2mqtt-rs-{version}`) starts
-# the GitHub release (.github/workflows/release.yml, notes from ci/release-notes.sh) and the
-# documentation site's deployment (.github/workflows/docs.yml).
+# the Jenkins release (Jenkinsfile): the binaries and the GitHub release (notes from
+# ci/release-notes.sh), the Docker image and the documentation site.
 #
 # crates.io limits how many crates one account publishes in a row (new crates especially) and
 # answers "429 Too Many Requests" beyond it. --max N publishes only the first N pending packages
