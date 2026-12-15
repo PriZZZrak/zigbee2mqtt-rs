@@ -5,7 +5,7 @@ members = [".", "crates/*"]
 # here, a crate adds its own features (`dep = { workspace = true, features = [..] }`).
 [workspace.dependencies]
 # the crates of the workspace
-adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.2.0", path = "crates/adapter" }
+adapter = { package = "zigbee2mqtt-rs-adapter", version = "0.1.5", path = "crates/adapter" }
 api = { package = "zigbee2mqtt-rs-api", version = "0.3.0", path = "crates/api" }
 app = { package = "zigbee2mqtt-rs-app", version = "0.3.0", path = "crates/app" }
 devices = { package = "zigbee2mqtt-rs-devices", version = "0.3.0", path = "crates/devices" }
