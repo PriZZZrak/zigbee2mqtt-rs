@@ -20,6 +20,7 @@ mod schedule_values;
 mod script_ports;
 mod script_values;
 mod sensors;
+mod sygonix;
 mod thermostat_values;
 
 use serde_json::{Value as Json, json};

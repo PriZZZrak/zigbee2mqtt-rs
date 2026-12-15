@@ -687,7 +687,12 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   meta)`, `legacy.toZigbee.tuya_cover_control.convertSet(entity, key, value, meta)`) calls it as a
   method: `fz::humidity().convert(msg, meta)` (a payload or `()`),
   `tz::x().convert_set(key, value, meta)` (`#{ actions, state }`, return it or add to it) and
-  `tz::x().convert_get(key, meta)` (actions). A changed `meta.message` reaches the native `convert_set` (herdsman's
+  `tz::x().convert_get(key, meta)` (actions); an extend of one `toZigbee` converter is called
+  the same way: herdsman's `{...tuya.tz.datapoints, convertSet: (..) => { ..; return
+  tuya.tz.datapoints.convertSet(entity, key, value, meta) }}` is
+  `without_to_zigbee(table())` in `extend` and a `to_zigbee` entry (keys: the table's) calling
+  `table().convert_set(key, value, meta)`, with `fn table() { tuya::datapoints([..]) }`
+  (`crates/devices/definitions/sygonix/sy_6872860.rhai`). A changed `meta.message` reaches the native `convert_set` (herdsman's
   `convertSet(entity, key, value, {...meta, message})`: `let m = meta; m.message.on_time = 5;`,
   `crates/devices/definitions/librasoft/visspoint_io4.rhai`). A native extend of one converter and its
   responders (`fz::occupancy_with_timeout()`) is called the same way, and a script responder gets

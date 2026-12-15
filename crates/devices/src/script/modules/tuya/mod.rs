@@ -605,7 +605,7 @@ fn value_converter(c: &Dynamic) -> RhaiResult<vendors::tuya::ValueConverter> {
         let side = |key: &str| -> RhaiResult<Option<Box<ValueConverter>>> {
             match map.get(key) {
                 Some(c) if c.is_fnptr() => {
-                    let f = super::super::load::closure(c.clone().cast::<rhai::FnPtr>())?;
+                    let f = crate::script::call::closure_of(c.clone().cast::<rhai::FnPtr>())?;
                     Ok(Some(Box::new(ValueConverter::Script(f))))
                 }
                 Some(c) if !c.is_unit() => Ok(Some(Box::new(value_converter(c)?))),

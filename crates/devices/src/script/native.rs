@@ -198,6 +198,15 @@ fn extend_converter(extend: &Extend) -> RhaiResult<&FromZigbee> {
     }
 }
 
+/// The converter of an extend of one `toZigbee` converter (`tuya::datapoints(..)`, herdsman's
+/// `{...tuya.tz.datapoints, convertSet: ..}` wrapping it).
+fn extend_to_zigbee(extend: &Extend) -> RhaiResult<&ToZigbee> {
+    match extend.to_zigbee.as_slice() {
+        [tz] => Ok(tz),
+        _ => Err("convert_set: only an extend of one toZigbee converter can be called".into()),
+    }
+}
+
 /// The actions of an extend's native responders for the message.
 fn respond(store: &DeviceStore, extend: &Extend, msg: &Map) -> RhaiResult<Array> {
     let context = current("respond")?;
@@ -298,6 +307,21 @@ pub(super) fn register(engine: &mut Engine, store: &Arc<DeviceStore>) {
                 convert_set(&s, tz, key, &value, &meta)
             },
         );
+    let s = store.clone();
+    FuncRegistration::new("convert_set")
+        .with_volatility(true)
+        .register_into_engine(
+            engine,
+            move |e: &mut Extend, key: &str, value: Dynamic, meta: Map| {
+                convert_set(&s, extend_to_zigbee(e)?, key, &value, &meta)
+            },
+        );
+    let s = store.clone();
+    FuncRegistration::new("convert_get")
+        .with_volatility(true)
+        .register_into_engine(engine, move |e: &mut Extend, key: &str, _meta: Map| {
+            convert_get(&s, extend_to_zigbee(e)?, key)
+        });
     let s = store.clone();
     FuncRegistration::new("convert_get")
         .with_volatility(true)
