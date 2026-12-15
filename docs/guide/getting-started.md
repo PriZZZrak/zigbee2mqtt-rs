@@ -41,6 +41,32 @@ Then open the web UI at `http://localhost:8080`. It isn't part of the crate: fet
 
 Next: [Configuration](configuration.md) and your [coordinator](coordinators.md).
 
+### As a systemd service
+
+Like zigbee2mqtt, zigbee2mqtt-rs tells systemd when it has started and when it stops (`Type=notify`), and feeds
+its watchdog when `WatchdogSec` is set, so systemd restarts it if it hangs.
+`/etc/systemd/system/zigbee2mqtt-rs.service`:
+
+```ini
+[Unit]
+Description=zigbee2mqtt-rs
+After=network.target
+
+[Service]
+Type=notify
+ExecStart=/home/pi/.cargo/bin/zigbee2mqtt-rs --data /home/pi/zigbee2mqtt-rs/data
+WorkingDirectory=/home/pi/zigbee2mqtt-rs
+User=pi
+Restart=on-failure
+WatchdogSec=60s
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then `sudo systemctl enable --now zigbee2mqtt-rs`, and `journalctl -u zigbee2mqtt-rs -f` for the log.
+A restart from the web UI happens in the same process, so systemd keeps the service running meanwhile.
+
 ## Command line
 
 <<< ./help.txt

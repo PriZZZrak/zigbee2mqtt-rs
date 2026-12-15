@@ -33,10 +33,11 @@
 //! * `api` (the `zigbee2mqtt-rs-api` crate) — the zigbee2mqtt `bridge/*` API and Home Assistant
 //!   discovery on the message bus (`api::bus`)
 //! * `transport` (the `zigbee2mqtt-rs-transport` crate) — MQTT and the frontend WebSocket
-//! * [`runtime`] — wiring it all together
+//! * [`runtime`] — wiring it all together, and telling systemd about it ([`sd_notify`])
 
 pub mod failure;
 pub mod runtime;
+pub mod sd_notify;
 
 /// Validating device definition scripts (`zigbee2mqtt-rs --validate`).
 pub use devices::validate;

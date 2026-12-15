@@ -1,6 +1,7 @@
 //! Startup and shutdown: builds the layers and connects them.
 
 use std::path::{Path, PathBuf};
+use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,6 +27,8 @@ use model::database::Database;
 use model::tasks::Tasks;
 use transport::{mqtt, websocket};
 use zigbee::{CoreEvent, Zigbee};
+
+use crate::sd_notify::{self, SdNotify};
 
 /// Command line options.
 #[derive(Debug, Clone)]
@@ -102,6 +105,12 @@ pub async fn run(options: Options) -> Result<()> {
     let restart = built.bridge.restart_requested();
     let mut events = built.app.subscribe("runtime");
     let running = built.start().await;
+    // zigbee2mqtt: right after `Zigbee2MQTT started!`
+    let notify = SdNotify::from_env();
+    if let Some(notify) = &notify {
+        notify.ready();
+    }
+    let mut watchdog = pin!(sd_notify::feed_watchdog(notify.as_ref()));
     let stop = tokio::select! {
         r = shutdown_signal() => {
             r?;
@@ -109,9 +118,20 @@ pub async fn run(options: Options) -> Result<()> {
         }
         () = restart.notified() => Stop::Restart,
         reason = adapter_disconnected(&mut events) => Stop::AdapterDisconnected(reason),
+        never = &mut watchdog => match never {},
     };
+    // zigbee2mqtt also says STOPPING=1 before restarting in its process; systemd would then
+    // wait for this process to end, and the restart keeps it (`exec`)
+    if let Some(notify) = &notify
+        && !matches!(stop, Stop::Restart)
+    {
+        notify.stopping();
+    }
     let adapter_alive = !matches!(stop, Stop::AdapterDisconnected(_));
-    running.stop(adapter_alive).await;
+    tokio::select! {
+        () = running.stop(adapter_alive) => {}
+        never = &mut watchdog => match never {},
+    }
     match stop {
         Stop::Signal => Ok(()),
         Stop::Restart => Err(restart_in_place()),

@@ -93,6 +93,7 @@ transport = { workspace = true }
 
 [dev-dependencies]
 futures = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
 tokio-tungstenite = "0.29"
 
 [lints]
