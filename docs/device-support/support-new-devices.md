@@ -14,13 +14,13 @@ flow, but with Rhai scripts instead of JavaScript.
 
 The flow:
 
-1. [Pair the device](#1-pair-the-device) and check that it is unsupported.
-2. [Generate a definition](#2-generate-a-definition) and save it as an external definition.
-3. [Find out what the device sends](#3-find-out-what-the-device-sends): ZCL clusters, or Tuya
+1. [Pair the device](#_1-pair-the-device) and check that it is unsupported.
+2. [Generate a definition](#_2-generate-a-definition) and save it as an external definition.
+3. [Find out what the device sends](#_3-find-out-what-the-device-sends): ZCL clusters, or Tuya
    datapoints.
-4. [Write the definition](#4-write-the-definition).
-5. [Check it](#5-check-it).
-6. [Contribute it](#6-contribute-it), so that it is built in.
+4. [Write the definition](#_4-write-the-definition).
+5. [Check it](#_5-check-it).
+6. [Contribute it](#_6-contribute-it), so that it is built in.
 
 ## External definitions directory
 
