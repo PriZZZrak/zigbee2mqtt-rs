@@ -1,5 +1,5 @@
 //! End to end through the application, its core and a simulated coordinator (`zigbee-sim`,
-//! real ZNP / EZSP frames): interview and configure, multi endpoint set / reports, binds,
+//! real ZNP / EZSP / deCONZ frames): interview and configure, multi endpoint set / reports, binds,
 //! reporting and network tables, groups, IAS enrollment, restored bindings, raw frames, the join
 //! policy and install codes.
 
@@ -12,6 +12,7 @@ use adapter::test_support::znp::{COORDINATOR, network, simulator, start};
 use adapter::test_support::{temp_dir, wait_for};
 use protocol::types::Ieee;
 
+mod deconz;
 mod ezsp;
 mod join;
 mod raw;
