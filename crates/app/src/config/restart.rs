@@ -46,6 +46,7 @@ values!(
     super::Output,
     super::LogLevel,
     super::LastSeen,
+    Vec<super::LogOutput>,
 );
 
 impl<T: RequiresRestart> RequiresRestart for Option<T> {

@@ -153,6 +153,7 @@ value_fields!(
     super::Output,
     super::LogLevel,
     super::LastSeen,
+    Vec<super::LogOutput>,
 );
 
 impl<T: FromEnv> EnvField for Option<T> {
@@ -244,6 +245,20 @@ macro_rules! names {
 names!(super::Output, super::LogLevel, super::LastSeen);
 
 impl FromEnv for Vec<String> {
+    fn from_env(text: &str) -> Result<Self, String> {
+        json(text)
+    }
+}
+
+/// `["console","file"]`, as zigbee2mqtt `JSON.parse`s an array.
+impl FromEnv for Vec<super::LogOutput> {
+    fn from_env(text: &str) -> Result<Self, String> {
+        json(text)
+    }
+}
+
+/// `log_syslog` as a JSON object.
+impl FromEnv for super::SyslogSettings {
     fn from_env(text: &str) -> Result<Self, String> {
         json(text)
     }

@@ -1,0 +1,113 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use tracing_subscriber::layer::SubscriberExt;
+
+use super::*;
+
+fn temp_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("z2m-rs-logs-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// A configuration in `dir` with these `advanced` settings (indented YAML lines).
+fn config_in(dir: &Path, advanced: &str) -> Config {
+    let yaml = format!("version: 4\nadvanced:\n{advanced}");
+    fs::write(dir.join("configuration.yaml"), yaml).unwrap();
+    Config::load(&dir.join("configuration.yaml")).unwrap()
+}
+
+fn config(name: &str, advanced: &str) -> (Config, PathBuf) {
+    let dir = temp_dir(name);
+    (config_in(&dir, advanced), dir)
+}
+
+/// Logs `lines` through the outputs, as the runtime installs them; the guard is dropped (the
+/// file written out) before returning.
+fn log_through(config: &Config, lines: impl FnOnce()) {
+    let mut outputs = LogOutputs::open(config).unwrap();
+    let subscriber = tracing_subscriber::registry().with(outputs.layers());
+    tracing::subscriber::with_default(subscriber, || {
+        let guard = outputs.started();
+        lines();
+        drop(guard);
+    });
+}
+
+/// zigbee2mqtt `logger.init` with `log_output: [file]`: `<data>/log/<timestamp>/log.log`, the
+/// console silenced, the outputs named in the first line.
+#[test]
+fn the_file_gets_the_log_in_the_data_directory() {
+    let (config, dir) = config("file", "  log_output: [file]\n");
+    log_through(&config, || {
+        tracing::warn!(ns = "zhc:tz", "No converter");
+    });
+    let runs: Vec<_> = fs::read_dir(dir.join("log"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    let log = fs::read_to_string(runs[0].join("log.log")).unwrap();
+    let lines: Vec<&str> = log.lines().collect();
+    assert_eq!(lines.len(), 2, "{log}");
+    assert!(
+        lines[0].contains(" INFO ")
+            && lines[0].ends_with("Logging to console (silenced), file (filename: log.log)"),
+        "{log}"
+    );
+    assert!(lines[1].contains(" WARN "), "{log}");
+    assert!(lines[1].ends_with("No converter ns=\"zhc:tz\""), "{log}");
+    assert!(!log.contains('\u{1b}'), "no colours in the file");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_fixed_directory_and_file_name() {
+    let dir = temp_dir("fixed");
+    let advanced = format!(
+        "  log_output: [console, file]\n  log_directory: {}\n  log_file: z2m.log\n",
+        dir.join("logs").display()
+    );
+    let config = config_in(&dir, &advanced);
+    log_through(&config, || tracing::info!("hello"));
+    let log = fs::read_to_string(dir.join("logs/z2m.log")).unwrap();
+    assert!(
+        log.contains("Logging to console, file (filename: z2m.log)"),
+        "{log}"
+    );
+    assert!(log.lines().last().unwrap().ends_with("hello"), "{log}");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn console_only_by_default() {
+    let (config, dir) = config("default", "  log_level: info\n");
+    let outputs = LogOutputs::open(&config).unwrap();
+    assert_eq!(outputs.started, "Logging to console");
+    assert_eq!(outputs.layers.len(), 1);
+    assert!(!dir.join("log").exists(), "no log directory without a file");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn syslog_is_named_and_tls_left_out() {
+    let (config, dir) = config("syslog", "  log_output: [syslog]\n");
+    let outputs = LogOutputs::open(&config).unwrap();
+    assert_eq!(outputs.started, "Logging to console (silenced), syslog");
+    let config = config_in(
+        &dir,
+        "  log_output: [syslog]\n  log_syslog: {protocol: tls4}\n",
+    );
+    let outputs = LogOutputs::open(&config).unwrap();
+    assert_eq!(outputs.started, "Logging to console (silenced)");
+    assert_eq!(outputs.warnings.len(), 1);
+    let config = config_in(
+        &dir,
+        "  log_output: [syslog]\n  log_syslog: {protocol: quic}\n",
+    );
+    let error = LogOutputs::open(&config).err().unwrap();
+    assert_eq!(error.to_string(), "Invalid syslog protocol: quic");
+    fs::remove_dir_all(&dir).unwrap();
+}

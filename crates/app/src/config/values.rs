@@ -121,6 +121,22 @@ impl Output {
     }
 }
 
+/// An entry of `advanced.log_output`: where the log goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogOutput {
+    Console,
+    /// `log_directory` / `log_file`
+    File,
+    /// `log_syslog`
+    Syslog,
+}
+
+names!(LogOutput {
+    Console => "console",
+    File => "file",
+    Syslog => "syslog",
+});
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -161,6 +177,10 @@ mod tests {
             ]
         );
         assert_eq!(json!(Output::AttributeAndJson), json!("attribute_and_json"));
+        assert_eq!(
+            json!([LogOutput::Console, LogOutput::File, LogOutput::Syslog]),
+            json!(["console", "file", "syslog"])
+        );
         let warn: LogLevel = serde_json::from_value(json!("warn")).unwrap();
         assert_eq!(warn, LogLevel::Warning);
         let err = serde_json::from_value::<LastSeen>(json!("iso_8601")).unwrap_err();

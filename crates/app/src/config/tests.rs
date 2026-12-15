@@ -429,15 +429,27 @@ fn environment_variable_errors_and_unused() {
         "unused",
         "",
         &[
-            ("ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_ROTATION", "false"),
+            ("ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_CONSOLE_JSON", "true"),
+            (
+                "ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_OUTPUT",
+                r#"["console","syslog"]"#,
+            ),
+            (
+                "ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_SYSLOG",
+                r#"{"host":"logs","type":"5424"}"#,
+            ),
             ("ZIGBEE2MQTT_CONFIG_SERIAL_PORT", "/dev/x"),
             ("OTHER_VARIABLE", "x"),
         ],
     );
     assert_eq!(
         c.env.unused(&c.applied).collect::<Vec<_>>(),
-        ["ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_ROTATION"]
+        ["ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_CONSOLE_JSON"]
     );
+    let advanced = &c.settings.advanced;
+    assert_eq!(advanced.log_output, [LogOutput::Console, LogOutput::Syslog]);
+    let syslog = advanced.log_syslog.as_ref().unwrap();
+    assert_eq!((syslog.host(), syslog.rfc3164()), ("logs", false));
 }
 
 /// A variable can be a `!secret` reference, like a value in the file.
@@ -550,11 +562,11 @@ fn bridge_info_reports_the_settings_in_effect() {
     assert_eq!(a["elapsed"], true);
     assert_eq!(a["adapter_concurrent"], 4);
     assert_eq!(a["transmit_power"], -3);
-    assert_eq!(
-        a["log_output"],
-        json!(["console"]),
-        "file logging isn't supported"
-    );
+    assert_eq!(a["log_output"], json!(["console", "file"]));
+    assert_eq!(a["log_file"], "log.log");
+    assert_eq!(a["log_syslog"], json!({}), "zigbee2mqtt's default");
+    let data = c.path.parent().unwrap().display();
+    assert_eq!(a["log_directory"], format!("{data}/log/%TIMESTAMP%"));
     assert_eq!(info["mqtt"]["force_disable_retain"], true);
     assert_eq!(info["device_options"], json!({"retain": true}));
 }

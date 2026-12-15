@@ -7,7 +7,7 @@ use super::{Config, Settings, env};
 impl Config {
     /// `config` of `bridge/info`: the settings merged over zigbee2mqtt defaults, secrets removed.
     pub fn info_json(&self) -> Json {
-        let mut config = defaults(&self.settings);
+        let mut config = defaults(&self.settings, &self.log_directory());
         let raw: Json = serde_json::to_value(&self.raw).unwrap_or_default();
         merge(&mut config, &raw);
         for a in &self.applied {
@@ -47,7 +47,7 @@ fn merge(base: &mut Json, over: &Json) {
     }
 }
 
-fn defaults(s: &Settings) -> Json {
+fn defaults(s: &Settings, log_directory: &str) -> Json {
     let m = &s.mqtt;
     let a = &s.advanced;
     let mut config = json!({
@@ -64,7 +64,10 @@ fn defaults(s: &Settings) -> Json {
             "websocket_ping_interval": s.frontend.websocket_ping_interval,
         },
         "advanced": {
-            "log_level": a.log_level, "log_output": ["console"], "last_seen": a.last_seen,
+            "log_level": a.log_level, "log_output": a.log_output, "last_seen": a.last_seen,
+            "log_directory": log_directory, "log_file": a.log_file, "log_rotation": a.log_rotation,
+            "log_symlink_current": a.log_symlink_current, "log_syslog": a.log_syslog,
+            "log_directories_to_keep": a.log_directories_to_keep,
             "elapsed": a.elapsed, "channel": a.channel, "cache_state": a.cache_state,
             "cache_state_persistent": a.cache_state_persistent,
             "cache_state_save_interval": a.cache_state_save_interval,
@@ -96,11 +99,10 @@ fn defaults(s: &Settings) -> Json {
 }
 
 /// Settings zigbee2mqtt-rs doesn't support, shown in `bridge/info` as they are in effect whatever
-/// the file says (logs go to the console only, in text).
+/// the file says (logs are text, one level for every namespace).
 fn unsupported_in_effect(config: &mut Json) {
     for (path, value) in [
-        (&["advanced", "log_output"][..], json!(["console"])),
-        (&["advanced", "log_console_json"], json!(false)),
+        (&["advanced", "log_console_json"][..], json!(false)),
         (&["advanced", "log_namespaced_levels"], json!({})),
         (&["serial", "disable_led"], json!(false)),
     ] {

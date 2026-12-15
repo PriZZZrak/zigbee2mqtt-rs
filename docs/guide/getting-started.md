@@ -42,7 +42,8 @@ cargo run --release -- --data data
   How to write one: [Support new devices](../device-support/support-new-devices.md).
 * Logging: `advanced.log_level` or `RUST_LOG=zigbee2mqtt_rs=debug`. `bridge/logging` (MQTT and the web UI) carries
   the lines at `advanced.log_level` and above, debug lines only with `advanced.log_debug_to_mqtt_frontend: true`
-  (read at start, like zigbee2mqtt).
+  (read at start, like zigbee2mqtt). Logs go to the console only unless `advanced.log_output` adds `file` or
+  `syslog` (see [Configuration](configuration.md)).
 * Stop zigbee2mqtt first, only one process can open the serial port.
 * An existing zigbee2mqtt `data/` directory (configuration.yaml, database.db, state.json, coordinator_backup.json)
   can be used directly. **Make a backup first.**

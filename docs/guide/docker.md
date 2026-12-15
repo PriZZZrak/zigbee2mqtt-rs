@@ -61,3 +61,9 @@ Then run it as above, with `zigbee2mqtt-rs` as the image.
 * Devices without a definition get one generated from their clusters (like zigbee2mqtt: shown as not supported, with
   `source: generated`). "Generate external definition" in the frontend returns that definition as a `*.rhai` script
   to save in `./data/external_converters` and adjust.
+* Logs go to the console (`docker logs`) by default. With `advanced.log_output: [file]` they are written below
+  `./data/log`. A container has no syslog daemon, so `syslog` output needs `advanced.log_syslog.host` set to the
+  Docker host or a syslog server on the network (`localhost` is the container itself), or the host's socket mounted
+  (`-v /dev/log:/dev/log` with `log_syslog: {protocol: unix, path: /dev/log}`). Docker's own
+  [syslog logging driver](https://docs.docker.com/engine/logging/drivers/syslog/) is an alternative that needs no
+  setting.

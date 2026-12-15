@@ -103,8 +103,9 @@ impl BusLogLayer {
     }
 }
 
+/// The message and the namespace (`ns`) of a log record.
 #[derive(Default)]
-struct MessageVisitor {
+pub(crate) struct MessageVisitor {
     message: String,
     namespace: Option<String>,
 }
@@ -127,6 +128,13 @@ impl tracing::field::Visit for MessageVisitor {
 }
 
 impl MessageVisitor {
+    /// The record's line, as zigbee2mqtt's logger words it.
+    pub(crate) fn of(event: &tracing::Event<'_>) -> String {
+        let mut v = Self::default();
+        event.record(&mut v);
+        v.line()
+    }
+
     /// zigbee2mqtt `logger.log`: `${namespace}: ${message}`.
     fn line(self) -> String {
         format!(
@@ -147,15 +155,14 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for BusLogLayer {
         if !self.forwards(level) || !event.metadata().target().starts_with("zigbee2mqtt_rs") {
             return;
         }
-        let mut v = MessageVisitor::default();
-        event.record(&mut v);
+        let line = MessageVisitor::of(event);
         let level = match level {
             tracing::Level::ERROR => "error",
             tracing::Level::WARN => "warning",
             tracing::Level::INFO => "info",
             _ => "debug",
         };
-        let _ = self.tx.send((level.to_string(), v.line()));
+        let _ = self.tx.send((level.to_string(), line));
     }
 }
 

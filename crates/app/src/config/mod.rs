@@ -17,6 +17,7 @@ use protocol::types::Ieee;
 mod env;
 mod error;
 mod info;
+mod logging;
 mod map_options;
 mod network;
 mod restart;
@@ -27,15 +28,16 @@ use env::Applied;
 pub use env::EnvVars;
 pub(crate) use env::{EnvField, EnvOverrides};
 pub use error::{ConfigError, ConfigResult, FileOp};
+pub use logging::SyslogSettings;
 pub use map_options::{GraphvizColors, MapOptions};
 pub use network::read_ref_files;
 use network::{RefFiles, settings_of};
 pub(crate) use restart::RequiresRestart;
 pub use settings::{
-    Delivery, DeviceSettings, FrontendSettings, GroupSettings, HomeAssistantSettings, MqttSettings,
-    Settings,
+    AdvancedSettings, Delivery, DeviceSettings, FrontendSettings, GroupSettings,
+    HomeAssistantSettings, MqttSettings, Settings,
 };
-pub use values::{LastSeen, LogLevel, Output};
+pub use values::{LastSeen, LogLevel, LogOutput, Output};
 
 /// zigbee2mqtt `validateFriendlyName`.
 pub fn validate_friendly_name(name: &str) -> ConfigResult<()> {

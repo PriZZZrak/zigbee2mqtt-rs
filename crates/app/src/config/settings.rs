@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
 use zigbee2mqtt_rs_derive::{EnvOverride, RequiresRestart};
 
-use super::{LastSeen, LogLevel, Output};
+use super::{LastSeen, LogLevel, LogOutput, Output, SyslogSettings};
 use adapter::{AdapterKind, SerialConfig};
 use protocol::types::Ieee;
 
@@ -152,17 +152,7 @@ impl Default for FrontendSettings {
 
 #[derive(Debug, Clone, Deserialize, EnvOverride, RequiresRestart)]
 #[serde(default)]
-#[restart(keys(
-    "log_rotation",
-    "log_console_json",
-    "log_symlink_current",
-    "log_output",
-    "log_directory",
-    "log_file",
-    "log_syslog",
-    "adapter_delay",
-    "timestamp_format"
-))]
+#[restart(keys("log_console_json", "adapter_delay", "timestamp_format"))]
 pub struct AdvancedSettings {
     #[restart]
     pub pan_id: Json,
@@ -177,6 +167,27 @@ pub struct AdvancedSettings {
     /// `bridge/logging` carries debug lines too (when `log_level` is `debug`); read at start
     #[restart]
     pub log_debug_to_mqtt_frontend: bool,
+    /// where the log goes; zigbee2mqtt-rs logs to the console only by default (zigbee2mqtt:
+    /// console and file)
+    #[restart]
+    pub log_output: Vec<LogOutput>,
+    /// `None`: `<data>/log/%TIMESTAMP%` (`Config::log_directory`)
+    #[restart]
+    pub log_directory: Option<String>,
+    /// may contain `%TIMESTAMP%`
+    #[restart]
+    pub log_file: String,
+    /// the file is rotated at 10 MB, 3 files are kept
+    #[restart]
+    pub log_rotation: bool,
+    /// `log_directory` with `current` for `%TIMESTAMP%` links to this run's directory
+    #[restart]
+    pub log_symlink_current: bool,
+    /// older log directories are removed at start (when `log_directory` has `%TIMESTAMP%`)
+    pub log_directories_to_keep: u32,
+    /// `None`: `log_syslog: null`, winston-syslog's defaults as for `{}`
+    #[restart]
+    pub log_syslog: Option<SyslogSettings>,
     /// adapter requests in flight at most (default: unlimited)
     #[restart]
     pub adapter_concurrent: Option<u8>,
@@ -213,6 +224,13 @@ impl Default for AdvancedSettings {
             last_seen: LastSeen::Disable,
             log_level: LogLevel::Info,
             log_debug_to_mqtt_frontend: false,
+            log_output: vec![LogOutput::Console],
+            log_directory: None,
+            log_file: "log.log".into(),
+            log_rotation: true,
+            log_symlink_current: false,
+            log_directories_to_keep: 10,
+            log_syslog: Some(SyslogSettings::default()),
             adapter_concurrent: None,
             transmit_power: None,
             cache_state: true,

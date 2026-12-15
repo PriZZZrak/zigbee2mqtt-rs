@@ -32,20 +32,14 @@ const KNOWN_DIFFERENCES: &[(&str, &str, Option<&str>, &str)] = &[
         "info",
         "config.advanced.log_debug_namespace_ignore",
         None,
-        LOG,
+        "one log level for every namespace",
     ),
-    ("info", "config.advanced.log_directories_to_keep", None, LOG),
-    ("info", "config.advanced.log_directory", None, LOG),
-    ("info", "config.advanced.log_file", None, LOG),
     (
         "info",
         "config.advanced.log_output",
         Some(r#"["console"]"#),
-        LOG,
+        "logs go to the console only by default (fewer writes to an SD card)",
     ),
-    ("info", "config.advanced.log_rotation", None, LOG),
-    ("info", "config.advanced.log_symlink_current", None, LOG),
-    ("info", "config.advanced.log_syslog", None, LOG),
     (
         "info",
         "config.frontend.package",
@@ -66,9 +60,6 @@ const KNOWN_DIFFERENCES: &[(&str, &str, Option<&str>, &str)] = &[
         "automatic update checks are off by default (OtaSettings)",
     ),
 ];
-
-/// zigbee2mqtt-rs logs to the console only (`config/info.rs`, `unsupported_in_effect`).
-const LOG: &str = "logs go to the console only";
 
 const COORDINATOR: &str = "0x00124b0011223344";
 const PLUG: &str = "0x00158d0001234567";
@@ -385,8 +376,11 @@ async fn bridge_snapshots_match_zigbee2mqtt() {
     // the payloads as published
     let mut last = published(&mut rx);
     let mut take = |topic: &str| last.remove(topic).unwrap_or_else(|| panic!("no {topic}"));
+    // the default log directory is in the data directory, `<data>` in the fixture
+    let data = format!("\"{}/log/", dir.display());
+    let info = take("bridge/info").replace(&data, "\"<data>/log/");
     let ours = [
-        ("info", take("bridge/info")),
+        ("info", info),
         ("devices", take("bridge/devices")),
         ("groups", take("bridge/groups")),
         ("definitions", digest_clusters(&take("bridge/definitions"))),

@@ -24,6 +24,7 @@
 //! * [`bus`]: the message bus between this crate and the transports, independent of them.
 //!   Payloads are serialized as zigbee2mqtt does (sorted keys, JavaScript numbers).
 //! * [`log_layer`]: log records forwarded to `bridge/logging` and the web UI.
+//! * [`log_output`]: the log's console, file and syslog outputs (`advanced.log_output`).
 //!
 //! Requests are short: they resolve names, then call the application or the Zigbee core. The
 //! Zigbee work itself (frames, retries, ZCL encoding) is in the `zigbee` crate.
@@ -36,6 +37,7 @@ mod error;
 mod health;
 pub mod homeassistant;
 pub mod log_layer;
+pub mod log_output;
 mod networkmap;
 mod requests;
 mod sysinfo;

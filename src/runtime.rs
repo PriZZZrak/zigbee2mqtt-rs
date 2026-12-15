@@ -14,6 +14,7 @@ use adapter::{self, Adapter, NetworkInfo, StartResult};
 use api::bus::Bus;
 use api::homeassistant::{self, HomeAssistant};
 use api::log_layer;
+use api::log_output::{LogGuard, LogOutputs};
 use api::{Bridge, Z2M_VERSION};
 use app::availability::Availability;
 use app::config::{Config, FrontendSettings};
@@ -160,6 +161,8 @@ struct Built {
     frontend: FrontendSettings,
     need_backup: bool,
     tasks: Components,
+    /// writes out the log file and syslog when dropped
+    log: LogGuard,
 }
 
 /// The tasks of each component, stopped in zigbee2mqtt's order by [`Running::stop`].
@@ -193,6 +196,7 @@ struct Running {
     bridge: Arc<Bridge>,
     extensions: Extensions,
     tasks: Components,
+    log: LogGuard,
 }
 
 impl Built {
@@ -200,7 +204,7 @@ impl Built {
         let mut config = Config::load(&options.data.join("configuration.yaml"))?;
         let tasks = Components::new();
         let bus = Arc::new(Bus::new());
-        let log_level = init_logging(&config, &bus);
+        let (log_level, log) = init_logging(&config, &bus)?;
         tracing::info!("Starting zigbee2mqtt-rs {}", model::VERSION);
         // checked (TLS files read) before the adapter runs: invalid settings stop the start
         let mqtt = (config.settings().mqtt.enabled)
@@ -273,6 +277,7 @@ impl Built {
             frontend,
             need_backup,
             tasks,
+            log,
         })
     }
 
@@ -289,6 +294,7 @@ impl Built {
             frontend,
             need_backup,
             tasks,
+            log,
         } = self;
         let zigbee = app.zigbee().clone();
         if need_backup {
@@ -343,6 +349,7 @@ impl Built {
             bridge,
             extensions,
             tasks,
+            log,
         }
     }
 }
@@ -358,7 +365,7 @@ impl Running {
             bridge,
             extensions,
             tasks,
-            ..
+            log,
         } = self;
         // requests waiting for a sleeping device would keep the requests in flight waiting
         app.zigbee().reject_pending_requests();
@@ -375,6 +382,8 @@ impl Running {
         app.zigbee().stop(adapter_alive).await;
         // zigbee-herdsman's stop saves the database after the backup
         app.persist_all().await;
+        // zigbee2mqtt `logger.end`: the file written out before the process ends
+        drop(log);
     }
 }
 
@@ -437,7 +446,10 @@ fn spawn_daily_backup(zigbee: Arc<Zigbee>, tasks: &Tasks) {
 }
 
 /// Installs the console log and `bridge/logging`; the returned control changes their level.
-fn init_logging(config: &Config, bus: &Arc<Bus>) -> log_layer::LogLevelControl {
+/// The outputs of `advanced.log_output` under one `log_level` filter (`RUST_LOG` overrides it),
+/// and `bridge/logging`.
+fn init_logging(config: &Config, bus: &Arc<Bus>) -> Result<(log_layer::LogLevelControl, LogGuard)> {
+    let mut outputs = LogOutputs::open(config)?;
     let (log_tx, log_rx) = mpsc::unbounded_channel();
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| log_layer::level_filter(config.settings().advanced.log_level));
@@ -449,11 +461,11 @@ fn init_logging(config: &Config, bus: &Arc<Bus>) -> log_layer::LogLevelControl {
     );
     let control = log_layer::LogLevelControl::new(Some(reload), &bus_layer);
     tracing_subscriber::registry()
-        .with(tracing_subscriber::fmt::layer().with_filter(filter))
+        .with(outputs.layers().with_filter(filter))
         .with(bus_layer)
         .init();
     log_layer::spawn_log_forwarder(bus.clone(), log_rx);
-    control
+    Ok((control, outputs.started()))
 }
 
 /// The folder of the data directory with the user's own definitions when `--external-devices`
