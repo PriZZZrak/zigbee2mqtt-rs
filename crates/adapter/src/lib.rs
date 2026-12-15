@@ -35,6 +35,7 @@
 pub mod backup;
 mod error;
 pub mod ezsp;
+mod green_power;
 pub mod port;
 pub mod znp;
 

@@ -1,13 +1,13 @@
 //! Green Power frames the NCP's Green Power endpoint received (zigbee-herdsman ember
 //! `ezspGpepIncomingMessageHandler`): the stack has parsed them already, the rest of the
-//! program expects the greenPower ZCL frame a proxy would send, so it is put back together.
+//! program expects the greenPower ZCL frame a proxy would send, so it is put back together
+//! (`crate::green_power`).
 
 use rsezsp::ezsp::callback::GpAddress;
 
 use crate::AdapterEvent;
-use protocol::green_power::{
-    CLUSTER, COMMISSIONING_NOTIFICATION, ENDPOINT, GROUP, NOTIFICATION, PROFILE, gpd_command,
-};
+use crate::green_power::Notification;
+use protocol::green_power::{COMMISSIONING_NOTIFICATION, NOTIFICATION, gpd_command};
 
 /// What `gpepIncomingMessageHandler` reports of a frame.
 pub(super) struct GpdFrame {
@@ -52,29 +52,18 @@ pub(super) fn incoming(f: GpdFrame) -> Option<AdapterEvent> {
         let options = app_id | level << 6 | key_type << 8 | bidirectional << 11;
         (NOTIFICATION, options)
     };
-    let payload_size = u8::try_from(f.payload.len()).ok()?;
-    // frame control: cluster specific, client to server, default response not disabled
-    let mut data = vec![0x01, f.sequence_number, command];
-    data.extend_from_slice(&options.to_le_bytes());
-    data.extend_from_slice(&source_id.to_le_bytes());
-    data.extend_from_slice(&f.frame_counter.to_le_bytes());
-    data.push(f.command_id);
-    data.push(payload_size);
-    data.extend_from_slice(&f.payload);
-    Some(AdapterEvent::Message {
-        // the core falls back to the coordinator when no proxy is named
-        sender: {
-            let [low, high, ..] = source_id.to_le_bytes();
-            u16::from_le_bytes([low, high])
-        },
-        profile: PROFILE,
-        cluster: CLUSTER,
-        src_endpoint: ENDPOINT,
+    Notification {
+        sequence_number: f.sequence_number,
+        command,
+        options,
+        source_id,
+        frame_counter: f.frame_counter,
+        gpd_command: f.command_id,
+        payload: &f.payload,
         lqi: f.lqi,
-        group: GROUP,
         broadcast: false,
-        data,
-    })
+    }
+    .event()
 }
 
 #[cfg(test)]
