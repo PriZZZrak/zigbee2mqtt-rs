@@ -74,7 +74,7 @@ mod via_level;
 pub(super) static EMPTY: std::sync::LazyLock<Payload> = std::sync::LazyLock::new(Payload::new);
 
 pub(super) fn registry() -> Registry {
-    Registry::definitions_dir_for_tests()
+    Registry::bundled_for_tests()
 }
 
 pub(super) fn device(model_id: &str) -> DeviceRecord {

@@ -1,0 +1,10 @@
+# cargo nextest run --workspace: every test in its own process, test binaries in parallel.
+
+[test-groups]
+# Each test of tests/websocket_api.rs starts the server binary, which indexes every device
+# script on all cores: more than a few at once only slow each other down.
+servers = { max-threads = 3 }
+
+[[profile.default.overrides]]
+filter = "binary_id(zigbee2mqtt-rs::websocket_api)"
+test-group = "servers"

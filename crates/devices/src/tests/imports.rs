@@ -10,9 +10,10 @@ fn definition(reg: &Registry, model: &str) -> Arc<Definition> {
     reg.find(Some(model), None).expect("definition")
 }
 
+/// The error of evaluating the scripts.
 fn load_error(name: &str, files: &[(&str, &str)]) -> String {
     let dir = scripts_dir(name, files);
-    let err = match Registry::load_dir(&dir) {
+    let err = match Registry::load_evaluated(&[(Location::Dir(&dir), Source::Native)]) {
         Ok(_) => panic!("{name}: loaded"),
         Err(e) => format!("{e:#}"),
     };
@@ -170,9 +171,9 @@ fn external_scripts_import_bundled_base_modules() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// The index cache of a script is invalidated when a base module it imported changes.
+/// An external script is indexed again with the base modules it imports as they are now.
 #[test]
-fn index_cache_follows_base_modules() {
+fn external_index_follows_base_modules() {
     let script = r#"import "names";
         device(#{ zigbee_model: [names::model()], model: names::model(), vendor: "Acme", description: "Test" });"#;
     let dir = scripts_dir(
@@ -182,10 +183,8 @@ fn index_cache_follows_base_modules() {
             ("acme/acme1.rhai", script),
         ],
     );
-    let cache = dir.join("index.json");
     let load = || {
-        let reg =
-            Registry::load_dirs(&[(Location::Dir(&dir), Source::External)], Some(&cache)).unwrap();
+        let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
         reg.index()[0].model.to_string()
     };
     assert_eq!(load(), "A");

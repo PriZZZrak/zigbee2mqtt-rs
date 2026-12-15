@@ -88,3 +88,75 @@ async fn retry<T, E, F: Future<Output = Result<T, E>>>(f: impl Fn() -> F) -> Res
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use crate::Zigbee;
+    use crate::test_support::{TestHost, test_core};
+    use devices::Payload;
+    use protocol::types::Ieee;
+
+    const COORDINATOR: Ieee = Ieee(0x0012_4b00_aaaa_aaaa);
+    const ROUTER: Ieee = Ieee(0x54ef_4410_0011_1111);
+    const DISABLED_ROUTER: Ieee = Ieee(0x54ef_4410_0033_3333);
+    const END_DEVICE: Ieee = Ieee(0x0012_4b00_2222_2222);
+
+    /// Without an adapter every table request fails, like routers that don't answer.
+    fn core(name: &str) -> (Arc<Zigbee>, Arc<TestHost>) {
+        let record = |id: u32, kind: &str, ieee: Ieee, nwk: u16| {
+            serde_json::from_str(&format!(
+                r#"{{"id":{id},"type":"{kind}","ieeeAddr":"{ieee}","nwkAddr":{nwk},"epList":[1],"endpoints":{{}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{{}}}}"#
+            ))
+            .unwrap()
+        };
+        let (z, host) = test_core(
+            &format!("scan-{name}"),
+            &[
+                record(1, "Coordinator", COORDINATOR, 0),
+                record(2, "Router", ROUTER, 4660),
+                record(3, "Router", DISABLED_ROUTER, 4661),
+                record(4, "EndDevice", END_DEVICE, 22136),
+            ],
+        );
+        host.set_options(DISABLED_ROUTER, Payload::new(), true);
+        (z, host)
+    }
+
+    /// zigbee2mqtt's pacing: a second before each router, one retry a second after a failed
+    /// table; the coordinator and the enabled routers are scanned, end devices and disabled
+    /// devices aren't, and each table that failed twice is listed.
+    #[tokio::test(start_paused = true)]
+    async fn routers_are_scanned_one_by_one_with_a_retry() {
+        let (z, _host) = core("routes");
+        let start = tokio::time::Instant::now();
+        let scan = z.scan_network(true).await;
+        // per router: the pause, the LQI table's retry, the routing table's retry
+        assert_eq!(start.elapsed(), Duration::from_secs(2 * 3));
+        let scanned: Vec<Ieee> = scan.scans.iter().map(|s| s.ieee).collect();
+        assert_eq!(scanned, [COORDINATOR, ROUTER]);
+        assert!(
+            scan.scans
+                .iter()
+                .all(|s| s.neighbors.is_none() && s.routes.is_none())
+        );
+        for ieee in [COORDINATOR, ROUTER] {
+            assert_eq!(scan.failed[&ieee], ["lqi", "routingTable"], "{ieee}");
+        }
+        assert!(!scan.failed.contains_key(&END_DEVICE));
+        assert!(!scan.failed.contains_key(&DISABLED_ROUTER));
+    }
+
+    /// Without routes only the neighbor table is read.
+    #[tokio::test(start_paused = true)]
+    async fn without_routes_only_the_neighbor_table_is_read() {
+        let (z, _host) = core("no-routes");
+        let start = tokio::time::Instant::now();
+        let scan = z.scan_network(false).await;
+        assert_eq!(start.elapsed(), Duration::from_secs(2 * 2));
+        assert_eq!(scan.failed[&ROUTER], ["lqi"]);
+        assert_eq!(scan.failed[&COORDINATOR], ["lqi"]);
+    }
+}

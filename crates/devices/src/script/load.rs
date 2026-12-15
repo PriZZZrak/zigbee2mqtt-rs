@@ -6,23 +6,20 @@ use std::sync::{Arc, OnceLock};
 use anyhow::{Context, Result, anyhow, bail};
 use rhai::{AST, Array, Dynamic, Engine, FnPtr, Map, Module, Scope};
 
-use super::convert::{
-    cast_all, endpoint_map, flag, get_array, get_str, opt_u16, strings, u16_list,
-};
-use super::imports::{self, ImportStamp, Imports, alias_imports};
+use super::convert::{cast_all, endpoint_map, flag, get_array, get_str, opt_u16, strings};
+use super::fingerprint;
+use super::imports::{self, Imports, alias_imports};
 use super::native;
 use super::{Collector, DeviceExpose, ScriptExtend};
 use crate::exposes::Expose;
 use crate::{
-    Action, Definition, DefinitionBody, Extend, Fingerprint, FingerprintEndpoint, FromZigbee,
-    FzImpl, GetImpl, IeeePattern, Poll, RespondImpl, Responder, ScriptClosure, ScriptEnv, ScriptFn,
-    SetImpl, ToZigbee, WhiteLabel,
+    Action, Definition, DefinitionBody, Extend, FromZigbee, FzImpl, GetImpl, Poll, RespondImpl,
+    Responder, ScriptClosure, ScriptEnv, ScriptFn, SetImpl, ToZigbee, WhiteLabel,
 };
 
-/// The definitions of a script, and the base module files it imported from a directory.
+/// The definitions of a script.
 pub struct Loaded {
     pub definitions: Vec<Definition>,
-    pub imports: Vec<ImportStamp>,
 }
 
 pub fn load_file(
@@ -82,10 +79,7 @@ pub fn load_source(
         .into_iter()
         .map(|m| parse_definition(m, &script).with_context(|| label.to_string()))
         .collect::<Result<_>>()?;
-    Ok(Loaded {
-        definitions,
-        imports: imported.files,
-    })
+    Ok(Loaded { definitions })
 }
 
 /// A closure of the script being evaluated, for native code to call once the script is loaded
@@ -111,82 +105,6 @@ fn script_fn(d: Option<&Dynamic>, script: &Compiled) -> Option<ScriptFn> {
             ast: script.ast.clone(),
             calls_native: script.calls_native,
         })
-}
-
-const FINGERPRINT_KEYS: [&str; 14] = [
-    "model_id",
-    "manufacturer_name",
-    "type",
-    "app_version",
-    "sw_build_id",
-    "manufacturer_id",
-    "date_code",
-    "hardware_version",
-    "stack_version",
-    "zcl_version",
-    "power_source",
-    "ieee_addr",
-    "endpoints",
-    "priority",
-];
-
-/// `[#{ model_id, manufacturer_name, type, endpoints: [#{ id, profile_id, device_id, input_clusters, output_clusters }], priority }]`
-/// and herdsman's other fingerprint fields (`FINGERPRINT_KEYS`)
-fn fingerprints(items: Array) -> Result<Vec<Fingerprint>> {
-    items
-        .into_iter()
-        .map(|f| {
-            let f = f
-                .try_cast::<Map>()
-                .ok_or_else(|| anyhow!("fingerprint entries must be maps"))?;
-            // a misspelt key would match every device
-            if let Some(k) = f.keys().find(|k| !FINGERPRINT_KEYS.contains(&k.as_str())) {
-                bail!(
-                    "unknown fingerprint key '{k}' (known: {})",
-                    FINGERPRINT_KEYS.join(", ")
-                );
-            }
-            let int = |key: &str| {
-                f.get(key)
-                    .and_then(|v| v.as_int().ok())
-                    .and_then(|v| u64::try_from(v).ok())
-            };
-            let endpoints = f
-                .get("endpoints")
-                .and_then(|e| e.clone().into_array().ok())
-                .map(|eps| {
-                    eps.into_iter()
-                        .filter_map(Dynamic::try_cast::<Map>)
-                        .map(|e| FingerprintEndpoint {
-                            id: opt_u16(&e, "id").and_then(|v| u8::try_from(v).ok()),
-                            profile_id: opt_u16(&e, "profile_id"),
-                            device_id: opt_u16(&e, "device_id"),
-                            input_clusters: u16_list(e.get("input_clusters")),
-                            output_clusters: u16_list(e.get("output_clusters")),
-                        })
-                        .collect()
-                });
-            Ok(Fingerprint {
-                model_id: f.get("model_id").map(ToString::to_string),
-                manufacturer_name: f.get("manufacturer_name").map(ToString::to_string),
-                device_type: f.get("type").map(|t| t.to_string().parse()).transpose()?,
-                application_version: int("app_version"),
-                software_build_id: f.get("sw_build_id").map(ToString::to_string),
-                manufacturer_id: int("manufacturer_id").and_then(|v| u16::try_from(v).ok()),
-                date_code: f.get("date_code").map(ToString::to_string),
-                hardware_version: int("hardware_version"),
-                stack_version: int("stack_version"),
-                zcl_version: int("zcl_version"),
-                power_source: f.get("power_source").map(ToString::to_string),
-                ieee_addr: (f.get("ieee_addr").map(ToString::to_string))
-                    .map(IeeePattern::try_from)
-                    .transpose()
-                    .map_err(|e| anyhow!(e))?,
-                endpoints,
-                priority: f.get("priority").and_then(|p| p.as_int().ok()).unwrap_or(0),
-            })
-        })
-        .collect()
 }
 
 /// The parts of a definition or local extend (`extend(#{..})`): exposes, device dependent
@@ -482,7 +400,7 @@ fn endpoints_fn(f: ScriptClosure) -> crate::NativeEndpoints {
 }
 
 fn parse_definition(m: Map, script: &Compiled) -> Result<Definition> {
-    let fingerprint = fingerprints(get_array(&m, "fingerprint"))?;
+    let fingerprint = fingerprint::from_rhai(get_array(&m, "fingerprint"))?;
     let white_label = get_array(&m, "white_label")
         .into_iter()
         .filter_map(Dynamic::try_cast::<Map>)
@@ -491,7 +409,7 @@ fn parse_definition(m: Map, script: &Compiled) -> Result<Definition> {
                 vendor: w.get("vendor").map(ToString::to_string),
                 model: get_str(&w, "model")?,
                 description: w.get("description").map(ToString::to_string),
-                fingerprint: fingerprints(get_array(&w, "fingerprint"))?,
+                fingerprint: fingerprint::from_rhai(get_array(&w, "fingerprint"))?,
             })
         })
         .collect::<Result<Vec<_>>>()?;

@@ -1,10 +1,15 @@
 //! Bundles the device definitions (`definitions/<brand>/<device>.rhai`) into the binary as static
 //! text: generates `$OUT_DIR/bundled_devices.rs` with
-//! `BUNDLED: &[(path below definitions/, script)]` and the vendors' base modules
-//! (`<vendor>/base/*.rhai`) as `BUNDLED_BASE`.
+//! `BUNDLED: &[(path below definitions/, script)]`, the vendors' base modules
+//! (`<vendor>/base/*.rhai`) as `BUNDLED_BASE`, and `BUNDLED_INDEX`: the index fields of every
+//! script (`model`, `zigbee_model`, fingerprints) read from its text, a JSON array per script in
+//! `BUNDLED`'s order. An index field that isn't a literal fails the build.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+
+#[path = "src/registry/literal/mod.rs"]
+mod literal;
 
 /// `*.rhai` files below `dir` and the directories visited, sorted.
 fn scan(dir: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
@@ -53,9 +58,23 @@ fn main() {
     let mut base = String::from(
         "/// Base modules bundled from `definitions/<vendor>/base/` (`import \"name\";`): `(path below definitions/, script)`.\npub static BUNDLED_BASE: &[(&str, &str)] = &[\n",
     );
+    let mut index = String::from("[");
+    let mut not_literal = vec![];
     for path in &files {
         println!("cargo:rerun-if-changed={}", path.display());
         let name = name(path);
+        if !is_base(&name) {
+            let text = std::fs::read_to_string(path).expect("reading a definition script");
+            match literal::index_json(&text) {
+                Ok(json) if index.len() > 1 => write!(index, ",{json}").expect("write"),
+                Ok(json) => index.push_str(&json),
+                Err(e) => not_literal.push(format!(
+                    "  definitions/{name}:{}: {}",
+                    e.line(&text),
+                    e.reason
+                )),
+            }
+        }
         let target = if is_base(&name) { &mut base } else { &mut out };
         writeln!(
             target,
@@ -64,9 +83,26 @@ fn main() {
         )
         .expect("write");
     }
+    if !not_literal.is_empty() {
+        eprintln!(
+            "The index fields of a definition (model, zigbee_model, fingerprint, the white labels' \
+             fingerprint) must be literals, read without running the script:\n{}",
+            not_literal.join("\n")
+        );
+        std::process::exit(1);
+    }
+    index.push(']');
     out.push_str("];\n");
     base.push_str("];\n");
     out.push_str(&base);
-    let target = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("bundled_devices.rs");
-    std::fs::write(target, out).expect("writing bundled_devices.rs");
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let index_file = out_dir.join("bundled_index.json");
+    std::fs::write(&index_file, index).expect("writing bundled_index.json");
+    writeln!(
+        out,
+        "/// The index fields of the bundled definitions (`registry::literal`): a JSON array per script of `BUNDLED`.\npub static BUNDLED_INDEX: &str = include_str!({:?});",
+        index_file.display().to_string()
+    )
+    .expect("write");
+    std::fs::write(out_dir.join("bundled_devices.rs"), out).expect("writing bundled_devices.rs");
 }

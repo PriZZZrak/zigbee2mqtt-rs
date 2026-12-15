@@ -703,7 +703,7 @@ async fn dump_discovery_for_comparison() {
         {
             (Some(m), _) => (
                 m.to_string(),
-                registry.details(i).expect("details").vendor.to_string(),
+                (registry.find(Some(m), None)).map_or_else(String::new, |d| d.vendor.clone()),
             ),
             (None, Some(f)) => (
                 f.model_id.clone().unwrap_or_default(),

@@ -487,11 +487,9 @@ fn load_registry(options: &Options, external: bool) -> Result<Registry> {
         .as_deref()
         .map_or(devices::Location::Bundled, devices::Location::Dir);
     dirs.push((native, devices::Source::Native));
-    Registry::load_dirs(
-        &dirs,
-        Some(&options.data.join("device_definitions_index.json")),
-    )
-    .context("loading device definitions")
+    // the index cache of earlier versions (the index is read from the scripts' text now)
+    let _ = std::fs::remove_file(options.data.join("device_definitions_index.json"));
+    Registry::load_dirs(&dirs).context("loading device definitions")
 }
 
 async fn start_adapter(

@@ -74,6 +74,7 @@ copied from the device executor silently ignored timers. **Extend the existing c
 | Rendering `bridge/devices`, `bridge/groups`, `bridge/definitions` | `crates/api/src/bridge/snapshots.rs`, compared with zigbee2mqtt's by `snapshot_tests.rs` (the `bridge-snapshots` skill) | |
 | Node `Buffer` reads / writes with its `RangeError`s (`writeUInt16BE`, ..) | `crates/protocol/src/js/buffer.rs`: `read_int`, `write_int`, `int_bytes` (`number_bytes` for an `f64`), `checked_int`, `read_big_int64`; Rhai `buffer::*` | |
 | Typed reads / writes of converter payloads and JSON objects | `crates/devices/src/payload.rs`: `Fields` (`get_f64`, `get_str`, `get_bool`, `get_on_off`, ..), `PayloadExt::set` | a `get_*` method on `Fields` |
+| The definition index (model, zigbee models, fingerprints) read from a script's text | `crates/devices/src/registry/literal.rs`: the build indexes the bundled scripts with it (`build.rs`); a directory's scripts (`--devices`, external definitions) are evaluated (`registry/loader.rs`). `index_read_from_text_matches_the_evaluated_scripts` compares both | |
 | Rhai code shared by a vendor's scripts (`fzLocal` / `tzLocal` used by several definitions) | `crates/devices/definitions/<vendor>/base/<name>.rhai`, `import "<name>";` (`script/imports.rs`) | a function in the base module |
 | `"ON"` / `"OFF"` values | `types::OnOff` (`FromStr` in any case, `as_str`, `From<bool>`, `Into<Json>`) | |
 
@@ -178,7 +179,11 @@ adapter's ASH / ZNP acknowledgements, which time out within about a second. So o
 * No long CPU work (large serialisation loops, compiling many scripts) without
   `spawn_blocking`.
 * Never `block_in_place` or `Handle::block_on`; they panic on this runtime.
-* Tests use `#[tokio::test]` (also single threaded), never `flavor = "multi_thread"`.
+* Tests use `#[tokio::test]` (also single threaded), never `flavor = "multi_thread"`. A test
+  that waits for a timer, a timeout or a pause (zigbee2mqtt's intervals, retries) runs on a
+  paused clock, `#[tokio::test(start_paused = true)]`, so it takes no real time; assert the
+  timing with `tokio::time::Instant`. Real waits belong only where the time passes in another
+  process (`tests/websocket_api.rs`).
 * Spawn through the component's `Tasks` (section 4), not `tokio::spawn`; only the adapter's
   own tasks and the log path are untracked.
 
@@ -207,7 +212,10 @@ A new `bridge/request/<area>/<name>`:
    `crates/zigbee` (or an `App` method in `crates/app` when it needs names, options or state). Handlers
    stay short (under ~60 lines). A long one usually hides core logic.
 5. Add a test: unit tests next to pure helpers, and an end-to-end case in
-   `tests/websocket_api.rs` for new request / response shapes.
+   `tests/websocket_api.rs` for new request / response shapes. Each of those tests starts the
+   server binary and runs on the real clock: test timing and retries in-process on a paused
+   clock instead, and give a request that waits seconds (the network map) a test of its own, so
+   it runs in parallel with the others.
    A change to `bridge/info`, `bridge/devices`, `bridge/groups` or `bridge/definitions` must
    keep `bridge_snapshots_match_zigbee2mqtt` passing (the `bridge-snapshots` skill).
 
@@ -248,8 +256,14 @@ A new `bridge/request/<area>/<name>`:
 ```bash
 cargo fmt --check
 cargo clippy --workspace --all-targets    # 0 warnings
-cargo test --workspace                    # plain `cargo test` covers only the root package
+cargo nextest run --workspace             # every test in its own process, binaries in parallel
+cargo test --workspace --doc              # the doctests, which nextest doesn't run
 ```
+
+Run the tests with nextest (`cargo install cargo-nextest`): `.config/nextest.toml` limits how
+many `tests/websocket_api.rs` servers start at once. One crate or test while iterating:
+`cargo nextest run -p zigbee2mqtt-rs-devices <name filter>`. Plain `cargo test` runs the test
+binaries one after another and is several times slower.
 
 Then review your diff against section 2. Did you add a function, struct or `match` that does
 what an existing one does for a different case (device vs group, MQTT vs WebSocket, bind vs

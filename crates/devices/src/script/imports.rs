@@ -19,11 +19,10 @@ use std::sync::{Arc, OnceLock};
 
 use parking_lot::Mutex;
 use rhai::{Dynamic, Engine, EvalAltResult, Module, ModuleResolver, Position, Scope, Shared};
-use serde::{Deserialize, Serialize};
 
 use super::{Collector, RhaiResult, native};
 use crate::ScriptEnv;
-use crate::registry::{bundled, file_stamp};
+use crate::registry::bundled;
 
 type SharedModule = Shared<Module>;
 
@@ -66,35 +65,11 @@ impl Imports {
     }
 }
 
-/// A base module file a script imported from a directory, and its size and modification time
-/// when the script was loaded (`None`: it didn't exist, the bundled module was used). The index
-/// cache of the script is valid while these are unchanged.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ImportStamp {
-    pub path: String,
-    pub stamp: Option<(u64, u128)>,
-}
-
-impl ImportStamp {
-    fn of(path: &Path) -> Self {
-        Self {
-            path: path.to_string_lossy().into_owned(),
-            stamp: file_stamp(path).ok(),
-        }
-    }
-
-    /// The file is as it was when the script was loaded.
-    pub fn unchanged(&self) -> bool {
-        file_stamp(Path::new(&self.path)).ok() == self.stamp
-    }
-}
-
 /// What a script imported (directly or through base modules); cached per base module: the
 /// module first, then everything it imported.
 #[derive(Default)]
 pub(super) struct Imported {
     pub(super) modules: Vec<SharedModule>,
-    pub(super) files: Vec<ImportStamp>,
     /// A base module calls native converters (see `native::calls_native`).
     pub(super) calls_native: bool,
 }
@@ -102,7 +77,6 @@ pub(super) struct Imported {
 impl Imported {
     fn extend(&mut self, other: &Self) {
         self.modules.extend(other.modules.iter().cloned());
-        self.files.extend(other.files.iter().cloned());
         self.calls_native |= other.calls_native;
     }
 }
@@ -243,23 +217,18 @@ impl BaseResolver {
         Self { collector, cache }
     }
 
-    /// The source of base module `name`: `(cache key, label, text, stamps of the files looked at)`.
+    /// The source of base module `name`: `(cache key, label, text)`.
     fn find(
         imports: &Imports,
         vendor: &str,
         name: &str,
-    ) -> Option<(String, String, Cow<'static, str>, Vec<ImportStamp>)> {
-        let mut files = vec![];
+    ) -> Option<(String, String, Cow<'static, str>)> {
         if let Some(dir) = &imports.dir {
             let path = dir.join(format!("{name}.rhai"));
-            let found = ImportStamp::of(&path);
-            if found.stamp.is_some()
-                && let Ok(text) = std::fs::read_to_string(&path)
-            {
+            if let Ok(text) = std::fs::read_to_string(&path) {
                 let key = path.display().to_string();
-                return Some((key.clone(), key, Cow::Owned(text), vec![found]));
+                return Some((key.clone(), key, Cow::Owned(text)));
             }
-            files.push(found);
         }
         let below = format!("{vendor}/base/{name}.rhai");
         bundled::BUNDLED_BASE
@@ -270,7 +239,6 @@ impl BaseResolver {
                     format!("bundled:{p}"),
                     (*p).to_string(),
                     Cow::Borrowed(*text),
-                    files,
                 )
             })
     }
@@ -326,7 +294,6 @@ impl BaseResolver {
         .unwrap_or_default();
         Ok(Imported {
             modules: std::iter::once(module?).chain(nested.modules).collect(),
-            files: nested.files,
             calls_native: native::calls_native(text) || nested.calls_native,
         })
     }
@@ -357,7 +324,7 @@ impl ModuleResolver for BaseResolver {
                 pos,
             ));
         }
-        let Some((key, label, text, mut files)) = Self::find(&imports, vendor, name) else {
+        let Some((key, label, text)) = Self::find(&imports, vendor, name) else {
             return Err(error(
                 format!("import \"{name}\": no base module {vendor}/base/{name}.rhai"),
                 pos,
@@ -367,10 +334,7 @@ impl ModuleResolver for BaseResolver {
         let resolved = match cached {
             Some(r) => r,
             None => {
-                let mut resolved = self.evaluate_nested(engine, &key, &label, &text, pos)?;
-                files.append(&mut resolved.files);
-                resolved.files = files;
-                let resolved = Arc::new(resolved);
+                let resolved = Arc::new(self.evaluate_nested(engine, &key, &label, &text, pos)?);
                 self.cache.insert(key, resolved.clone());
                 resolved
             }

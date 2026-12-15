@@ -23,7 +23,7 @@ HA_JS="$(.claude/skills/ha-discovery/scripts/z2m-setup.sh)"
 
 ## Groups: the fixture of `groups_match_zigbee2mqtt`
 
-The test in `crates/api/src/homeassistant/tests.rs` runs on every `cargo test --workspace`. It discovers a
+The test in `crates/api/src/homeassistant/tests.rs` runs on every `cargo nextest run --workspace`. It discovers a
 fixed set of devices and groups:
 * two lights with different color support;
 * two endpoints of a multi gang switch;
@@ -42,14 +42,14 @@ or the definitions or exposes of those devices:
 ```sh
 # 1. dump the test's devices (exposes, endpoints) and groups; the dump is written before the
 #    comparison, so this works even while the test fails
-Z2M_HA_GROUP_DUMP=/tmp/group-input.json cargo test -p zigbee2mqtt-rs-api --lib groups_match_zigbee2mqtt
+Z2M_HA_GROUP_DUMP=/tmp/group-input.json cargo nextest run -p zigbee2mqtt-rs-api --lib groups_match_zigbee2mqtt
 
 # 2. run zigbee2mqtt's extension on it, writing the fixture
 node .claude/skills/ha-discovery/scripts/groups.js "$HA_JS" /tmp/group-input.json \
     crates/api/src/homeassistant/fixtures/groups_zigbee2mqtt.json
 
 # 3. the test must pass now
-cargo test -p zigbee2mqtt-rs-api --lib groups_match_zigbee2mqtt
+cargo nextest run -p zigbee2mqtt-rs-api --lib groups_match_zigbee2mqtt
 ```
 
 Never regenerate the fixture to make a failing test pass after a change to the discovery code
@@ -65,7 +65,7 @@ should differ.
 bundled definition. It writes their exposes and discovery messages:
 
 ```sh
-Z2M_HA_DUMP=/tmp/ours.json cargo test -p zigbee2mqtt-rs-api --lib dump_discovery_for_comparison -- --ignored
+Z2M_HA_DUMP=/tmp/ours.json cargo nextest run -p zigbee2mqtt-rs-api --lib --run-ignored only dump_discovery_for_comparison
 node .claude/skills/ha-discovery/scripts/devices.js "$HA_JS" /tmp/ours.json /tmp/z2m.json
 python3 .claude/skills/ha-discovery/scripts/compare.py /tmp/ours.json /tmp/z2m.json | tail -1
 ```

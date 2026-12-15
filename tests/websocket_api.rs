@@ -610,7 +610,7 @@ async fn slow_request(ws: &mut Ws, name: &str, payload: Json, timeout: Duration)
 }
 
 #[tokio::test]
-async fn options_health_networkmap_and_bindings() {
+async fn options_health_and_bindings() {
     let dir = std::env::temp_dir().join(format!("z2m-rs-options-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let port = free_port();
@@ -780,57 +780,6 @@ async fn options_health_networkmap_and_bindings() {
         "error"
     );
 
-    // networkmap: without a coordinator every scan fails, the nodes are still listed
-    let r = slow_request(
-        &mut ws,
-        "networkmap",
-        json!({"type": "raw", "routes": true}),
-        Duration::from_secs(10),
-    )
-    .await;
-    assert_eq!(r["status"], "ok", "{r}");
-    assert_eq!(
-        (&r["data"]["type"], &r["data"]["routes"]),
-        (&json!("raw"), &json!(true))
-    );
-    let value = &r["data"]["value"];
-    assert_eq!(value["links"], json!([]));
-    let nodes = value["nodes"].as_array().unwrap();
-    assert_eq!(nodes.len(), 3);
-    let node = |ieee: &str| nodes.iter().find(|n| n["ieeeAddr"] == ieee).unwrap();
-    assert_eq!(node("0x00124b00aaaaaaaa")["type"], "Coordinator");
-    assert_eq!(
-        node("0x54ef441000111111")["failed"],
-        json!(["lqi", "routingTable"])
-    );
-    assert_eq!(node("0x54ef441000111111")["friendlyName"], "plug");
-    assert_eq!(
-        node("0x54ef441000111111")["definition"]["model"],
-        "SP-EUC01"
-    );
-    assert!(
-        node("0x00124b0022222222").get("failed").is_none(),
-        "end devices are not scanned"
-    );
-    let r = slow_request(
-        &mut ws,
-        "networkmap",
-        json!("graphviz"),
-        Duration::from_secs(10),
-    )
-    .await;
-    assert!(
-        r["data"]["value"]
-            .as_str()
-            .unwrap()
-            .starts_with("digraph G {"),
-        "{r}"
-    );
-    assert_eq!(
-        request(&mut ws, "networkmap", json!({"type": "svg"})).await["status"],
-        "error"
-    );
-
     // bindings / reporting: requests are validated, sending needs a coordinator
     let r = request(
         &mut ws,
@@ -879,6 +828,83 @@ async fn options_health_networkmap_and_bindings() {
     assert_eq!(r["status"], "error");
     let r = request(&mut ws, "device/reporting/read", json!({"id": "plug", "endpoint": 1, "cluster": "genOnOff", "configs": [{"attribute": "onOff"}]})).await;
     assert_eq!(r["status"], "error");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A server on its own data directory `name`, and a client connected to it.
+async fn server_and_client(name: &str) -> (Server, Ws, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("z2m-rs-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let port = free_port();
+    let server = start(&dir, port, "");
+    let ws = connect(&format!("ws://127.0.0.1:{port}/api?token=secret")).await;
+    (server, ws, dir)
+}
+
+/// The network map's request and response over the API. The scan itself (its pacing, what is
+/// scanned) is tested in `crates/zigbee/src/network_scan.rs` on a paused clock: here each scan
+/// takes real seconds (a second per router and per retry), so each request has a test of its own
+/// and they run in parallel.
+#[tokio::test]
+async fn networkmap_raw_with_routes() {
+    let (_server, mut ws, dir) = server_and_client("networkmap-raw").await;
+    // networkmap: without a coordinator every scan fails, the nodes are still listed
+    let r = slow_request(
+        &mut ws,
+        "networkmap",
+        json!({"type": "raw", "routes": true}),
+        Duration::from_secs(10),
+    )
+    .await;
+    assert_eq!(r["status"], "ok", "{r}");
+    assert_eq!(
+        (&r["data"]["type"], &r["data"]["routes"]),
+        (&json!("raw"), &json!(true))
+    );
+    let value = &r["data"]["value"];
+    assert_eq!(value["links"], json!([]));
+    let nodes = value["nodes"].as_array().unwrap();
+    assert_eq!(nodes.len(), 3);
+    let node = |ieee: &str| nodes.iter().find(|n| n["ieeeAddr"] == ieee).unwrap();
+    assert_eq!(node("0x00124b00aaaaaaaa")["type"], "Coordinator");
+    assert_eq!(
+        node("0x54ef441000111111")["failed"],
+        json!(["lqi", "routingTable"])
+    );
+    assert_eq!(node("0x54ef441000111111")["friendlyName"], "plug");
+    assert_eq!(
+        node("0x54ef441000111111")["definition"]["model"],
+        "SP-EUC01"
+    );
+    assert!(
+        node("0x00124b0022222222").get("failed").is_none(),
+        "end devices are not scanned"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// See [`networkmap_raw_with_routes`].
+#[tokio::test]
+async fn networkmap_graphviz_and_unsupported_type() {
+    let (_server, mut ws, dir) = server_and_client("networkmap-graphviz").await;
+    let r = slow_request(
+        &mut ws,
+        "networkmap",
+        json!("graphviz"),
+        Duration::from_secs(10),
+    )
+    .await;
+    assert!(
+        r["data"]["value"]
+            .as_str()
+            .unwrap()
+            .starts_with("digraph G {"),
+        "{r}"
+    );
+    assert_eq!(
+        request(&mut ws, "networkmap", json!({"type": "svg"})).await["status"],
+        "error"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }
 

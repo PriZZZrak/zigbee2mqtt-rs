@@ -3,12 +3,14 @@
 mod error;
 mod external;
 mod index;
+/// The lexer `build.rs` indexes the bundled scripts with (included there by path).
+#[cfg(test)]
+mod literal;
 mod loader;
 
 pub use error::{ConvertError, Verb};
 pub use external::{ExternalError, ExternalFile};
-pub(crate) use index::file_stamp;
-pub use index::{EntryDetails, IndexEntry, ScriptRef};
+pub use index::{IndexEntry, ScriptRef};
 pub use loader::bundled;
 pub use loader::{Location, rhai_files};
 
@@ -49,11 +51,7 @@ pub struct Registry {
     collector: script::Collector,
     /// The definition sets, in order (a directory is where its scripts' imports are looked up)
     sets: Vec<(loader::LocationBuf, crate::Source)>,
-    /// The index cache, written when the sets are indexed
-    cache: Option<std::path::PathBuf>,
     index: Vec<IndexEntry>,
-    /// Vendor and description per index entry, when loaded with details
-    details: Option<Vec<EntryDetails>>,
     /// `(lower case modelID, index entry listing it)` (zigbee model or fingerprint), sorted
     by_model: Vec<(Box<str>, u32)>,
     loaded: Mutex<HashMap<ScriptRef, LoadedFile>>,
@@ -68,40 +66,18 @@ pub struct Registry {
 /// looks up (herdsman's `models-index.json` key `"null"`).
 pub(super) const NO_MODEL_ID: &str = "null";
 
-/// Test registries. Every test gets its own registry (and so its own converter store), but the
-/// scripts are indexed once per process into a cache, so a registry loads without evaluating
-/// every script (only the scripts a test uses are compiled).
+/// Test registries: every test gets its own registry (and so its own converter store); only
+/// the scripts a test uses are compiled.
 #[cfg(any(test, feature = "test-support"))]
 impl Registry {
-    fn cached_for_tests(location: Location, name: &str) -> Self {
-        let cache = std::env::temp_dir().join(format!("zigbee2mqtt-rs-test-index-{name}.json"));
-        Self::load_dirs_with_details(&[(location, crate::Source::Native)], Some(&cache))
-            .expect("device definitions load")
-    }
-
-    /// The definitions of the crate's `definitions/` folder, read from disk.
-    pub fn definitions_dir_for_tests() -> Self {
-        let dir = std::path::Path::new(crate::DEFINITIONS_DIR);
-        static INDEXED: std::sync::Once = std::sync::Once::new();
-        INDEXED.call_once(|| drop(Self::cached_for_tests(Location::Dir(dir), "definitions")));
-        Self::cached_for_tests(Location::Dir(dir), "definitions")
-    }
-
     /// The definitions bundled into the binary.
     pub fn bundled_for_tests() -> Self {
-        static INDEXED: std::sync::Once = std::sync::Once::new();
-        INDEXED.call_once(|| drop(Self::cached_for_tests(Location::Bundled, "bundled")));
-        Self::cached_for_tests(Location::Bundled, "bundled")
+        Self::load_dirs(&[(Location::Bundled, crate::Source::Native)])
+            .expect("device definitions load")
     }
 }
 
 impl Registry {
-    /// Vendor and description of index entry `i` (`None` unless loaded with details, see
-    /// [`Self::load_dirs_with_details`]).
-    pub fn details(&self, i: usize) -> Option<&EntryDetails> {
-        self.details.as_ref()?.get(i)
-    }
-
     /// Index entries listing `model_id` (lower case) as zigbee model or in a fingerprint, else
     /// its normalized form (herdsman `getFromIndex`).
     fn candidates(&self, model_id: &str) -> impl Iterator<Item = usize> + '_ {
@@ -168,15 +144,13 @@ impl Registry {
             })
         }?;
         let def = self.definition(index)?;
-        let Some(w) = self.index[index]
-            .white_label
-            .iter()
-            .position(|w| w.fingerprint.iter().any(|f| f.matches(dev)))
-        else {
+        let label = (self.index[index].white_label.iter())
+            .position(|fingerprints| fingerprints.iter().any(|f| f.matches(dev)))
+            .and_then(|w| Some((w, def.white_label.get(w)?)));
+        let Some((w, label)) = label else {
             return Some(def);
         };
         let mut wl = self.white_labels.lock();
-        let label = &self.index[index].white_label[w];
         Some(
             wl.entry((index, w))
                 .or_insert_with(|| Arc::new(def.with_white_label(label)))

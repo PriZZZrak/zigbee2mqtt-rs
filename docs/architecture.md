@@ -190,7 +190,7 @@ runs them for devices and groups (`Target`).
 | Principle | Evidence | Why it is right |
 |---|---|---|
 | Converters as pure functions, side effects as data (`Action`) | 64k lines of device code without I/O; one executor for devices and groups | Device code can be tested without an adapter. Groups and devices share control flow (a copied group executor once dropped timers). Rhai closures stay sandboxed |
-| Lazy definition compilation behind an index | `Registry::find_device`, `device_definitions_index.json` | The main reason the footprint is 5 MB, not 130 MB |
+| Lazy definition compilation behind an index | `Registry::find_device`, the index the build reads from the scripts' text (`registry/literal.rs`) | The main reason the footprint is 5 MB, not 130 MB |
 | One `Adapter` trait, one family per zigbee-herdsman adapter | `adapter/ezsp`, `adapter/znp`, simulator tests | Startup strategy can be compared line by line with herdsman; nothing outside `adapter/` names EZSP or ZNP types |
 | Transport-independent bus | MQTT and WebSocket subscribe to the same `Bus` | A request behaves the same over both; `Scope` covers the rare differences |
 | Raw documents preserved | `configuration.yaml` as YAML, `extra` fields on database records | The data directory still works with zigbee2mqtt; nothing users wrote is lost |
@@ -677,7 +677,7 @@ the current design has no place for.
   * `devices`, the 64k-line crate, builds without the adapters' dependencies (`zigbee2mqtt-rs-ezsp`,
     `zigbee-znp`, `tokio-serial`) and in parallel with them;
   * `devices` can't reach the adapter or the network by construction; its only I/O is the
-    registry reading scripts and its index cache;
+    registry reading scripts;
   * the codecs can be tested and fuzzed alone.
 * **`bridge/devices`, `bridge/groups`, `bridge/definitions` and `bridge/info` are coalesced.** A
   change starts a 100 ms window; when it ends, one snapshot of the current state is published.

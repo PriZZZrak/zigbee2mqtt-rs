@@ -1,19 +1,21 @@
 // SONOFF SNZB-02 — Temperature and humidity sensor
 // Port of the zigbee-herdsman-converters definition (src/devices/sonoff.ts).
 
-// Several firmwares report the modelID of another SONOFF sensor (Koenkk/zigbee2mqtt#4338)
-fn wrong_model_id(model_id) {
-    #{
-        type: "EndDevice", manufacturer_name: "eWeLink", model_id: model_id,
-        endpoints: [#{ id: 1, profile_id: 260, device_id: 770, input_clusters: [0, 3, 1026, 1029, 1], output_clusters: [3] }],
-    }
-}
-
 device(#{
     fingerprint: [
-        wrong_model_id("WB01"),
-        wrong_model_id("66666"),
-        wrong_model_id("DS01"),
+        // several firmwares report the modelID of another SONOFF sensor (Koenkk/zigbee2mqtt#4338)
+        #{
+            type: "EndDevice", manufacturer_name: "eWeLink", model_id: "WB01",
+            endpoints: [#{ id: 1, profile_id: 260, device_id: 770, input_clusters: [0, 3, 1026, 1029, 1], output_clusters: [3] }],
+        },
+        #{
+            type: "EndDevice", manufacturer_name: "eWeLink", model_id: "66666",
+            endpoints: [#{ id: 1, profile_id: 260, device_id: 770, input_clusters: [0, 3, 1026, 1029, 1], output_clusters: [3] }],
+        },
+        #{
+            type: "EndDevice", manufacturer_name: "eWeLink", model_id: "DS01",
+            endpoints: [#{ id: 1, profile_id: 260, device_id: 770, input_clusters: [0, 3, 1026, 1029, 1], output_clusters: [3] }],
+        },
         #{ type: "EndDevice", manufacturer_name: "Zbeacon", model_id: "TH01" },
     ],
     zigbee_model: ["TH01", "SNZB-02", "CK-TLSR8656-SS5-01(7014)"],

@@ -1,13 +1,13 @@
-//! The definition index (model ids, fingerprints, white labels) and its on-disk cache.
+//! The definition index: model ids, fingerprints and white labels' fingerprints.
 
 use std::borrow::Cow;
-use std::path::Path;
 
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
-use crate::definition::{Definition, Fingerprint, Source, WhiteLabel};
+use crate::definition::{Definition, Fingerprint, Source};
 use crate::registry::loader::bundled;
+use crate::script::{ScriptFingerprint, fingerprints};
 use model::database::DeviceRecord;
 
 /// Index-entry prefix of bundled scripts (`bundled:<path below definitions/>`).
@@ -23,7 +23,7 @@ pub enum ScriptRef {
 }
 
 impl ScriptRef {
-    /// The name of the script in logs and in the cache (`bundled:<path>` or the file path).
+    /// The name of the script in logs (`bundled:<path>` or the file path).
     pub fn name(&self) -> Cow<'static, str> {
         match self {
             Self::Bundled(i) => bundled::BUNDLED
@@ -38,7 +38,6 @@ impl ScriptRef {
 
 /// What the registry keeps in memory of every definition without compiling its script: enough
 /// to find the definition of a device (herdsman's model index + fingerprints + white labels).
-/// Vendor and description (only needed by the docs) are in [`EntryDetails`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct IndexEntry {
     pub script: ScriptRef,
@@ -48,16 +47,9 @@ pub struct IndexEntry {
     pub model: Box<str>,
     pub zigbee_model: Box<[Box<str>]>,
     pub fingerprint: Box<[Fingerprint]>,
-    /// White labels with fingerprints (the others never replace the definition's names).
-    pub white_label: Box<[WhiteLabel]>,
-}
-
-/// Vendor and description of an index entry, kept by registries loaded with details
-/// ([`super::Registry::load_dirs_with_details`], e.g. for tools listing the definitions).
-#[derive(Clone, Debug, PartialEq)]
-pub struct EntryDetails {
-    pub vendor: Box<str>,
-    pub description: Box<str>,
+    /// The fingerprints of the definition's white labels, by position (none: the white label
+    /// never replaces the definition's names).
+    pub white_label: Box<[Box<[Fingerprint]>]>,
 }
 
 /// herdsman `normalizeModelID`: some devices pad their modelID with NUL bytes or whitespace;
@@ -88,102 +80,74 @@ impl IndexEntry {
     }
 }
 
-/// A definition as the on-disk cache stores it (everything the index and the details need).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct CachedEntry {
-    pub(super) model: String,
-    pub(super) vendor: String,
-    #[serde(default)]
-    pub(super) description: String,
-    #[serde(default)]
-    pub(super) zigbee_model: Vec<String>,
-    #[serde(default)]
-    pub(super) fingerprint: Vec<Fingerprint>,
-    #[serde(default)]
-    pub(super) white_label: Vec<WhiteLabel>,
-}
-
-impl CachedEntry {
-    pub(super) fn from_definition(d: &Definition) -> Self {
-        Self {
-            model: d.model.clone(),
-            vendor: d.vendor.clone(),
-            description: d.description.clone(),
-            zigbee_model: d.zigbee_model.clone(),
-            fingerprint: d.fingerprint.clone(),
-            white_label: d
-                .white_label
-                .iter()
-                .filter(|w| !w.fingerprint.is_empty())
-                .cloned()
-                .collect(),
-        }
-    }
-
-    /// The in-memory entry (`position`: of the definition in its script) and its details.
-    pub(super) fn into_entry(
-        self,
+impl IndexEntry {
+    /// The entry of an evaluated definition.
+    pub(super) fn of_definition(
+        d: &Definition,
         script: ScriptRef,
         source: Source,
         position: u32,
-    ) -> (IndexEntry, EntryDetails) {
-        let entry = IndexEntry {
+    ) -> Self {
+        Self {
+            script,
+            source,
+            position,
+            model: d.model.as_str().into(),
+            zigbee_model: d.zigbee_model.iter().map(|m| m.as_str().into()).collect(),
+            fingerprint: d.fingerprint.clone().into_boxed_slice(),
+            white_label: (d.white_label.iter())
+                .map(|w| w.fingerprint.clone().into_boxed_slice())
+                .collect(),
+        }
+    }
+}
+
+/// The index fields of a definition as its script writes them, read from the script's text
+/// at build time for the bundled scripts (`registry::literal`, `build.rs`).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct IndexFields {
+    model: String,
+    #[serde(default)]
+    zigbee_model: Vec<String>,
+    #[serde(default)]
+    fingerprint: Vec<ScriptFingerprint>,
+    #[serde(default)]
+    white_label: Vec<WhiteLabelFields>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WhiteLabelFields {
+    #[serde(default)]
+    fingerprint: Vec<ScriptFingerprint>,
+}
+
+impl IndexFields {
+    /// The entries of a script's definitions (in the order of its `device(..)` calls).
+    pub(super) fn entries(
+        definitions: Vec<Self>,
+        script: &ScriptRef,
+        source: Source,
+    ) -> Result<Vec<IndexEntry>> {
+        (definitions.into_iter().enumerate())
+            .map(|(position, f)| f.into_entry(script.clone(), source, u32::try_from(position)?))
+            .collect()
+    }
+
+    fn into_entry(self, script: ScriptRef, source: Source, position: u32) -> Result<IndexEntry> {
+        Ok(IndexEntry {
             script,
             source,
             position,
             model: self.model.into_boxed_str(),
-            zigbee_model: self
-                .zigbee_model
-                .into_iter()
+            zigbee_model: (self.zigbee_model.into_iter())
                 .map(String::into_boxed_str)
                 .collect(),
-            fingerprint: self.fingerprint.into_boxed_slice(),
-            white_label: self.white_label.into_boxed_slice(),
-        };
-        let details = EntryDetails {
-            vendor: self.vendor.into_boxed_str(),
-            description: self.description.into_boxed_str(),
-        };
-        (entry, details)
+            fingerprint: fingerprints(self.fingerprint)?.into_boxed_slice(),
+            white_label: (self.white_label.into_iter())
+                .map(|w| Ok(fingerprints(w.fingerprint)?.into_boxed_slice()))
+                .collect::<Result<_>>()?,
+        })
     }
-}
-
-/// On-disk cache of the index (`<data>/device_definitions_index.json`), valid per script file
-/// while its size and modification time are unchanged.
-#[derive(Serialize, Deserialize, Default)]
-pub(super) struct IndexCache {
-    pub(super) build: String,
-    pub(super) files: Vec<CachedFile>,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-pub(super) struct CachedFile {
-    pub(super) name: String,
-    pub(super) size: u64,
-    pub(super) modified_ns: u128,
-    /// Base module files the script imported from its directory
-    #[serde(default)]
-    pub(super) imports: Vec<crate::script::ImportStamp>,
-    pub(super) definitions: Vec<CachedEntry>,
-}
-
-/// Identifies this build, so an upgraded binary re-indexes the scripts.
-pub(super) fn build_id() -> String {
-    let exe = std::env::current_exe()
-        .ok()
-        .and_then(|p| std::fs::metadata(p).ok())
-        .and_then(|m| m.modified().ok());
-    let ns = exe
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or(0, |d| d.as_nanos());
-    format!("{}-{ns}", env!("CARGO_PKG_VERSION"))
-}
-
-pub(crate) fn file_stamp(path: &Path) -> Result<(u64, u128)> {
-    let m = std::fs::metadata(path)?;
-    let ns = m
-        .modified()?
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    Ok((m.len(), ns))
 }

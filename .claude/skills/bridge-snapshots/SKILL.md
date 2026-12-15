@@ -11,7 +11,7 @@ read them. Don't trust a reading of the TypeScript for this: run zigbee2mqtt's o
 the same input and compare.
 
 The test `bridge_snapshots_match_zigbee2mqtt` (`crates/api/src/bridge/snapshot_tests.rs`) runs on
-every `cargo test --workspace`. It builds a bridge from a fixed `configuration.yaml` and `database.db`
+every `cargo nextest run --workspace`. It builds a bridge from a fixed `configuration.yaml` and `database.db`
 (a coordinator, a Lumi plug with binds and reportings, a disabled switch, a SONOFF sensor with a
 custom cluster, an unsupported device, a device still interviewing, three groups), publishes
 the four payloads through the bus, and compares each, as published, with `stringify` of its
@@ -40,14 +40,14 @@ export NODE_PATH
 DUMP=<scratch dir>/bridge-dump
 # 1. dump the test's input (configuration.yaml, database.db, our info.json) and our payloads
 #    (ours_<name>.json); written before the comparison, so this works while the test fails
-Z2M_BRIDGE_DUMP=$DUMP cargo test -p zigbee2mqtt-rs-api --lib bridge_snapshots
+Z2M_BRIDGE_DUMP=$DUMP cargo nextest run -p zigbee2mqtt-rs-api --lib bridge_snapshots
 
 # 2. run zigbee2mqtt's bridge on that input, writing the fixtures
 node .claude/skills/bridge-snapshots/scripts/snapshots.js "$Z2M" $DUMP crates/api/src/bridge/fixtures
 
 # 3. list the differences by JSON path, then run the test
 python3 .claude/skills/bridge-snapshots/scripts/compare.py $DUMP crates/api/src/bridge/fixtures
-cargo test -p zigbee2mqtt-rs-api --lib bridge_snapshots
+cargo nextest run -p zigbee2mqtt-rs-api --lib bridge_snapshots
 ```
 
 `compare.py` compares parsed values. The test also compares bytes: key order (zigbee2mqtt

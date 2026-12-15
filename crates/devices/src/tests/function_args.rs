@@ -126,7 +126,8 @@ fn scale_function_needs_read_only_numeric() {
         });
     "#;
     let dir = scripts_dir("scale-fn-writable", &[("acme/scale1.rhai", script)]);
-    let err = Registry::load_dir(&dir).map(|_| ()).unwrap_err();
+    let sets = [(Location::Dir(&dir), Source::Native)];
+    let err = Registry::load_evaluated(&sets).map(|_| ()).unwrap_err();
     assert!(
         format!("{err:#}").contains("a scale function needs a read-only numeric"),
         "{err:#}"

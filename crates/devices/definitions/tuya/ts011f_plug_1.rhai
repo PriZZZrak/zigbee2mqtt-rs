@@ -8,8 +8,15 @@ const EIGHTREE = ["_TZ3008_tary5dvv", "_TZ3210_iooniers", "_TZ3008_iooniers", "_
 device(#{
     zigbee_model: ["TS011F"],
     // These report an applicationVersion caught by the version-only fingerprints of TS011F_plug_3
-    // (metering by polling), but they do support attribute reporting.
-    fingerprint: EIGHTREE.map(|m| #{ model_id: "TS011F", manufacturer_name: m }),
+    // (metering by polling), but they do support attribute reporting: EIGHTREE (a literal list,
+    // read without running the script)
+    fingerprint: [
+        #{ model_id: "TS011F", manufacturer_name: "_TZ3008_tary5dvv" },
+        #{ model_id: "TS011F", manufacturer_name: "_TZ3210_iooniers" },
+        #{ model_id: "TS011F", manufacturer_name: "_TZ3008_iooniers" },
+        #{ model_id: "TS011F", manufacturer_name: "_TZ3008_xvfd3nkp" },
+        #{ model_id: "TS011F", manufacturer_name: "_TZ3008_qziabvzj" },
+    ],
     model: "TS011F_plug_1",
     vendor: "Tuya",
     description: "Smart plug (with power monitoring)",

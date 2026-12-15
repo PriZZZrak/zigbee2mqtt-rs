@@ -25,7 +25,7 @@ async fn a_set_continues_after_its_read() {
     let scripts = dir.join("definitions");
     std::fs::create_dir_all(scripts.join("test")).unwrap();
     std::fs::write(scripts.join("test/sim_read.rhai"), DEFINITION).unwrap();
-    let registry = Registry::load_dirs(&[(Location::Dir(&scripts), Source::Native)], None).unwrap();
+    let registry = Registry::load_dirs(&[(Location::Dir(&scripts), Source::Native)]).unwrap();
     let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let c = on_adapter_with(Box::new(adapter), events, &dir, registry);

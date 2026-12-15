@@ -45,6 +45,14 @@ device(#{
 });
 ```
 
+**Index fields are literals.** `model`, `zigbee_model`, `fingerprint` and each white label's
+`fingerprint` are read from the script's text without running it (the build indexes the bundled
+scripts, `crates/devices/src/registry/literal.rs`), so they must be literal strings, numbers,
+lists and maps: no constants, function calls or `.map(..)`. Write `tuya.fingerprint(..)` /
+`tuya.whitelabel(..)` out as one map per manufacturer name. A computed one fails the build with
+the file and line. The other keys are evaluated as usual. One `device(#{..})` per script, at the
+top level (not inside a function, `if` or loop).
+
 **Multi-endpoint devices.** `m.deviceEndpoints({endpoints: {l1: 1, l2: 2}, multiEndpointSkip})` →
 `device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2]], multi_endpoint_skip: [...] })` in `extend`
 (or the `endpoints` / `multi_endpoint` keys above for a definition-level `endpoint` + `meta`). Use

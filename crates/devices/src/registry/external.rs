@@ -8,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::Context;
 use serde::Serialize;
 
-use super::loader::{LocationBuf, rhai_files};
+use super::loader::{Indexing, LocationBuf, rhai_files};
 use super::{Registry, ScriptRef};
 use crate::definition::Source;
 use crate::script;
@@ -48,17 +48,13 @@ pub enum ExternalError {
 #[cfg(any(test, feature = "test-support"))]
 impl Registry {
     /// The external definitions of `external` (which may be missing) before the bundled ones,
-    /// as zigbee2mqtt-rs runs. The index cache is a copy of the bundled one, next to `external`.
+    /// as zigbee2mqtt-rs runs.
     pub fn bundled_with_external_for_tests(external: &Path) -> Self {
-        drop(Self::bundled_for_tests());
-        let bundled = std::env::temp_dir().join("zigbee2mqtt-rs-test-index-bundled.json");
-        let cache = external.with_extension("index.json");
-        std::fs::copy(bundled, &cache).expect("the bundled index cache is copied");
         let sets = [
             (super::Location::Dir(external), Source::External),
             (super::Location::Bundled, Source::Native),
         ];
-        Self::load_dirs(&sets, Some(&cache)).expect("device definitions load")
+        Self::load_dirs(&sets).expect("device definitions load")
     }
 }
 
@@ -113,13 +109,7 @@ impl Registry {
             .iter()
             .map(|(l, s)| (l.as_location(), *s))
             .collect();
-        let keep_details = self.details.is_some();
-        let new = Self::load(
-            &sets,
-            self.cache.as_deref(),
-            keep_details,
-            self.store.clone(),
-        )?;
+        let new = Self::load(&sets, self.store.clone(), Indexing::Text)?;
         {
             let mut carried = new.loaded.lock();
             for (script, file) in self.loaded.lock().iter() {

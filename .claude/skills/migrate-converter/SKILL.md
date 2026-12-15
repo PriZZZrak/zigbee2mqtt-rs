@@ -211,7 +211,7 @@ Then run:
 
 ```bash
 cargo run -q -- --validate crates/devices/definitions   # every script loads, no duplicate models
-cargo test -p zigbee2mqtt-rs-devices --lib     # all definitions load, bundling test, your new test
+cargo nextest run -p zigbee2mqtt-rs-devices --lib   # all definitions load, bundling test, your new test
 cargo fmt --check
 cargo clippy --all-targets   # must report 0 warnings
 ```
@@ -222,7 +222,7 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
 
 * Add the device to `docs/verified.yaml` (the hand-curated columns of the documentation site's
   device list and pages, by model). Everything else on the site comes from the definitions
-  (`print-definition --site`, run by the docs CI); `cargo test --workspace` fails when a
+  (`print-definition --site`, run by the docs CI); `cargo nextest run --workspace` fails when a
   definition has no entry in `verified.yaml`.
   ```yaml
   "SNZB-02LD": {date: 2026-11-27}                                # ✅, not verified on hardware

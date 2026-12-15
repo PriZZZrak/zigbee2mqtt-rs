@@ -214,15 +214,6 @@ pub(crate) fn cast_all<T: Clone + 'static>(items: Array, what: &str) -> Result<V
         .collect()
 }
 
-pub(crate) fn u16_list(d: Option<&Dynamic>) -> Option<Vec<u16>> {
-    d.and_then(|d| d.clone().into_array().ok()).map(|a| {
-        a.iter()
-            .filter_map(|v| v.as_int().ok())
-            .filter_map(|v| u16::try_from(v).ok())
-            .collect()
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

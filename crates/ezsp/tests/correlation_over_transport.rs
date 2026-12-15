@@ -158,7 +158,8 @@ async fn a_wrong_sequence_then_the_right_one_resolves_correctly() {
     );
 }
 
-#[tokio::test]
+// the clock is paused: the command timeout passes as soon as nothing else can run
+#[tokio::test(start_paused = true)]
 async fn a_response_for_the_wrong_command_does_not_resolve_this_one() {
     // Right sequence, wrong frame id. Accepting it would decode a `version`
     // response as an address -- four bytes read as eight, or worse, succeeding
@@ -193,7 +194,8 @@ async fn poll_returns_empty_at_the_deadline_rather_than_failing() {
     assert_eq!(callbacks, [] as [Callback; 0]);
 }
 
-#[tokio::test]
+// the clock is paused: the command timeout passes as soon as nothing else can run
+#[tokio::test(start_paused = true)]
 async fn an_unanswered_command_times_out_naming_itself() {
     let transport = FakeTransport::with_chunks(connected_prelude());
     let mut ncp = Ncp::connect(transport).await.expect("connects");
@@ -206,7 +208,8 @@ async fn an_unanswered_command_times_out_naming_itself() {
     );
 }
 
-#[tokio::test]
+// the clock is paused: the command timeout passes as soon as nothing else can run
+#[tokio::test(start_paused = true)]
 async fn negotiation_requires_the_second_exchange() {
     // Only the first `version` response is scripted, so the second exchange
     // goes unanswered. Connecting must fail rather than proceed with a version
@@ -235,7 +238,8 @@ async fn a_frame_split_across_reads_is_still_correlated() {
     assert_eq!(response.eui64, DEVICE);
 }
 
-#[tokio::test]
+// the clock is paused: the command timeout passes as soon as nothing else can run
+#[tokio::test(start_paused = true)]
 async fn a_command_is_refused_when_the_negotiated_version_lacks_it() {
     // `Version` claims availability at every version by definition; a command
     // that did not would be refused here rather than sent and ignored.

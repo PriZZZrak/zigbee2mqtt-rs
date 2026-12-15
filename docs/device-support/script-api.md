@@ -45,12 +45,12 @@ device(#{
   `SNZB-04_eWeLink`, like in zigbee2mqtt).
 * `/set` follows zigbee2mqtt: the whole message is `meta.message`, `state` / `brightness` first (last for OFF), a
   converter handling several keys runs once, the optimistic state is published once.
-* Definitions are loaded lazily: at startup only an index (model IDs, fingerprints, white labels) is built and cached in
-  `<data>/device_definitions_index.json` (per script, refreshed when its size / mtime changes). A script is compiled
-  when a paired or joining device needs it, and only its functions are kept (needed by Rhai converters). White labels
-  share the body of their definition. Measured: 550 definitions cost ~1 MB (was ~28 MB when all were compiled), indexing
-  takes ~70 ms without and ~5 ms with the cache. A changed script needs a restart, except an external one saved
-  through the frontend's converter editor or `bridge/request/converter/save` (indexed again right away).
+* Definitions are loaded lazily: at startup only an index (model IDs, fingerprints, white labels' fingerprints) is
+  built. The bundled definitions' index is read from the scripts' text when zigbee2mqtt-rs is built; your own
+  (external) scripts are evaluated at startup, so an error in one is reported right away. A script is compiled when a
+  paired or joining device needs it, and only its functions are kept (needed by Rhai converters). White labels share
+  the body of their definition. A changed script needs a restart, except an external one saved through the frontend's
+  converter editor or `bridge/request/converter/save` (indexed again right away).
 * Script converters are pure: `from_zigbee` returns a state map, `to_zigbee` returns actions
   (`zcl::read/write/command/bind/report`), Rust executes them.
 * Rhai keywords get a trailing underscore: `e::switch_()`, `e::enum_()`.

@@ -21,12 +21,12 @@ fn invalid_external_script_is_set_aside() {
     );
     // the bundled definitions must load: a broken one is an error
     assert!(Registry::load_dir(&dir).is_err());
-    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)], None).unwrap();
+    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
     assert_eq!(reg.find(Some("MINE1"), None).unwrap().model, "MINE1");
     assert!(!dir.join("me/bad.rhai").exists());
     assert!(dir.join("me/bad.rhai.invalid").exists());
     // not tried again
-    let again = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)], None).unwrap();
+    let again = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
     assert_eq!(again.index().len(), 1);
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -40,7 +40,7 @@ fn tuya_data_point_test_sends_any_datapoint() {
                   from_zigbee: [], to_zigbee: [tuya::tz_data_point_test()], exposes: [] });
     "#;
     let dir = scripts_dir("external-dp-test", &[("me/mine.rhai", script)]);
-    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)], None).unwrap();
+    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
     let dev = tuya_device("TS0601", "_TZE200_mine");
     let def = reg.find_device(&dev).unwrap();
     let send = |value: &str| {
@@ -94,7 +94,7 @@ fn load_example(dirs: &mut Vec<std::path::PathBuf>, script: &str) -> Registry {
         &format!("guide-{}", dirs.len()),
         &[("guide/example.rhai", script)],
     );
-    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)], None).unwrap();
+    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
     assert_eq!(reg.index().len(), 1, "{script}");
     dirs.push(dir);
     reg
@@ -195,7 +195,7 @@ fn guide_examples_work() {
 #[test]
 fn external_scripts_are_saved_and_removed() {
     let dir = scripts_dir("external-save", &[("me/good.rhai", GOOD)]);
-    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)], None).unwrap();
+    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
     assert_eq!(
         reg.external_files(),
         [ExternalFile {

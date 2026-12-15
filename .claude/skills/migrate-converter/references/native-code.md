@@ -189,8 +189,8 @@ Read the frame with `msg.frame()`. Don't copy bytes into `msg.data`.
 
 ```bash
 cargo fmt --check
-cargo clippy --all-targets    # 0 warnings
-cargo test
+cargo clippy --workspace --all-targets    # 0 warnings
+cargo nextest run --workspace             # see CLAUDE.md, section 9
 ```
 
 Then check the structure of what you added against sections 1–8: new files are in the right
