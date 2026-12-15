@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { defineConfig } from 'vitepress'
+import { repo, repoLink, versionLabel, versionLink } from './version'
 
-const repo = 'https://github.com/founek2/zigbee2mqtt-rs'
 /** The published site, with a trailing slash: canonical URLs, the sitemap, the social card. */
 const site = 'https://founek2.github.io/zigbee2mqtt-rs/'
 const title = 'zigbee2mqtt-rs'
@@ -46,8 +46,7 @@ function githubLink(href: string, page: string): string | undefined {
   const outside = resolved.startsWith('../')
   if (!outside && isPage(resolved)) return undefined
   const inRepo = outside ? resolved.slice(3) : `docs/${resolved}`
-  const kind = target.endsWith('/') ? 'tree' : 'blob'
-  return `${repo}/${kind}/main/${inRepo.replace(/\/$/, '')}${hash ? `#${hash}` : ''}`
+  return repoLink(inRepo, hash)
 }
 
 export default defineConfig({
@@ -134,6 +133,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/getting-started' },
       { text: 'Devices', link: '/devices/' },
       { text: 'Reference', link: '/reference/compatibility' },
+      { text: versionLabel, link: versionLink },
     ],
     sidebar: [
       {
@@ -168,6 +168,7 @@ export default defineConfig({
       },
     ],
     socialLinks: [{ icon: 'github', link: repo }],
+    // edits go to main, whichever release the site shows
     editLink: {
       pattern: `${repo}/edit/main/docs/:path`,
       text: 'Edit this page on GitHub',

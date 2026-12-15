@@ -46,7 +46,10 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
       - run: npm ci
+      # a release tag pins the site's version and its links into the repository to that tag
       - run: npm run build
+        env:
+          DOCS_REF: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v4

@@ -4,8 +4,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-
-const repo = 'https://github.com/founek2/zigbee2mqtt-rs'
+import { repoLink } from '../.vitepress/version'
 
 export interface Fingerprint {
   model_id?: string
@@ -219,7 +218,7 @@ export function renderDevice(d: Device, notes?: string): string {
     `| Exposes | ${d.exposes.map((e) => text(e.property ?? e.name ?? e.type)).join(', ')} |`,
     `| OTA updates | ${d.supports_ota ? 'supported' : 'no'} |`,
     `| zigbee2mqtt-rs | ${d.state === '✅' ? '✅ ported' : `${d.state} partly ported`} on ${d.date}, verified on hardware: ${text(d.verified)} |`,
-    `| Definition | [${text(d.script)}](${repo}/blob/main/crates/devices/definitions/${d.script}) |`,
+    `| Definition | [${text(d.script)}](${repoLink(`crates/devices/definitions/${d.script}`)}) |`,
     `| zigbee2mqtt | [${text(d.model)}](https://www.zigbee2mqtt.io/devices/${d.slug}.html) |`,
     '',
   )
