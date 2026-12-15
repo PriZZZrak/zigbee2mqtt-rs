@@ -45,7 +45,7 @@ zigbee-zcl = "0.4.0"
 
 [package]
 name = "zigbee2mqtt-rs"
-version = "0.12.0"
+version = "0.12.1"
 edition = "2024"
 default-run = "zigbee2mqtt-rs"
 authors = ["Martin Skalický"]
