@@ -533,6 +533,9 @@ pub enum ZclAction {
         min: u16,
         max: u16,
         change: Json,
+        /// herdsman's attribute `{ID, type}`: the data type sent instead of the cluster's
+        /// (Heiman reports a float attribute as `UINT16`).
+        data_type: Option<u8>,
     },
     /// herdsman `endpoint.saveClusterAttributeKeyValue`: stores attribute values in the
     /// database cache without talking to the device (e.g. fixed divisors).

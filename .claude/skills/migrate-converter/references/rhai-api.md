@@ -95,7 +95,7 @@ With endpoint names:
 | herdsman | Rhai |
 |---|---|
 | `e.switch()` | `e::switch_()` |
-| `e.battery()`, `e.battery_low()`, `e.battery_voltage()`, `e.contact()`, `e.tamper()`, `e.temperature()`, `e.humidity()`, `e.power()`, `e.energy()`, `e.voltage()`, `e.current()`, `e.device_temperature()`, `e.power_outage_memory()`, `e.consumer_connected()`, `e.led_disabled_night()`, `e.button_lock()`, `e.effect()`, `e.ac_frequency()`, `e.produced_energy()`, `e.energy_produced()`, `e.carbon_monoxide()`, `e.water()`, `e.water_leak()`, `e.gas()`, `e.smoke()`, `e.child_lock()`, `e.co2()`, `e.power_factor()` | same name under `e::` |
+| `e.battery()`, `e.battery_low()`, `e.battery_voltage()`, `e.contact()`, `e.tamper()`, `e.temperature()`, `e.humidity()`, `e.power()`, `e.energy()`, `e.voltage()`, `e.current()`, `e.device_temperature()`, `e.power_outage_memory()`, `e.consumer_connected()`, `e.led_disabled_night()`, `e.button_lock()`, `e.effect()`, `e.ac_frequency()`, `e.produced_energy()`, `e.energy_produced()`, `e.carbon_monoxide()`, `e.water()`, `e.water_leak()`, `e.gas()`, `e.smoke()`, `e.child_lock()`, `e.co2()`, `e.power_factor()`, `e.power_apparent()`, `e.power_reactive()`, `e.aqi()`, `e.hcho()`, `e.pm10()`, `e.pm25()`, `e.voc()` | same name under `e::` |
 | `e.power_outage_count(resetsWhenPairing)`, `e.trigger_count(sinceScheduledReport)` | `e::power_outage_count(bool)`, `e::trigger_count(bool)` (no argument = `true`) |
 | `e.overload_protection(min, max)`, `e.auto_off(offTime)` | `e::overload_protection(min, max)`, `e::auto_off(t)` |
 | `e.numeric(name, ea.STATE)` | `e::numeric(name, access::STATE)` |
@@ -114,6 +114,7 @@ With endpoint names:
 | `e.fan().withState(property, access).withModes(modes, access).withSpeed(min, max, access)` | `e::fan().with_state().with_modes([..]).with_speed(1, 5)` (trailing arguments optional; `withModes` and `withSpeed` exclude each other with herdsman's error) |
 | `e.action(["single", ...])` | `e::action(["single", ...])` (the static `action` exposes are merged into one, appended last, like herdsman; one in `device_exposes` stays in place) |
 | `.withUnit/.withDescription/.withLabel/.withCategory/.withAccess/.withProperty/.withEndpoint/.withValueMin/.withValueMax/.withValueStep` | `.with_unit(...)` etc. (snake_case) |
+| `.withHomeAssistant({icon: "mdi:target", deviceClass: "duration"})` | `.with_homeassistant(#{ icon: "mdi:target", deviceClass: "duration" })` (herdsman's keys as they are) |
 | `ea.STATE, SET, GET, STATE_SET, STATE_GET, ALL` | `access::STATE` ... |
 
 Presets missing from `e::` (check `expose_module()` in `crates/devices/src/script/modules/expose.rs`) can be built with
@@ -663,6 +664,8 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
 * `utils.addActionGroup(payload, msg, model)` → `add_action_group(payload, msg)` (sets `action_group`
   from `msg.group_id`, the APS group the command was sent to; 0 means none).
 * `utils.hasAlreadyProcessedMessage(msg, model)` → `if already_processed(msg, meta) { return (); }`;
+  `hasAlreadyProcessedMessage(msg, model, id)` → `already_processed(msg, meta, id)` (a sequence
+  number of the payload instead of the frame's);
   `hasAlreadyProcessedMessage(msg, model, id, key)` → `already_processed(msg, meta, id, key)` (Green Power
   converters: `already_processed(msg, meta, msg.data.frameCounter, `${meta.device.ieee_address}_${id}`)`,
   then `if id >= 0xe0 { return (); }`; `crates/devices/definitions/enocean/ptm_215z.rhai`). `logger.error(text, NS)` → `log_error(text)`. `data` keys are herdsman's
@@ -688,7 +691,8 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   time written to an attribute prefer `zcl::write_local_time`, which takes it when the write is
   sent. `new Date(ms).toISOString()` → `date_iso(ms)` (`2026-12-15T08:30:00.000Z`; NaN or a
   time beyond JavaScript's range throws `Invalid time value`), `new Date().toISOString()` →
-  `date_iso()`. A time kept for later (`globalStore.putValue(ep, "start", Date.now())`) is
+  `date_iso()`. `utils.toLocalISOString(new Date(ms))` → `date_local_iso(ms)`
+  (`2026-12-15T09:30:00+01:00`, the local zone), `date_local_iso()` for now. A time kept for later (`globalStore.putValue(ep, "start", Date.now())`) is
   `store_put(meta, "start_" + msg.endpoint, date_now())`; a herdsman timer that only counts
   or forgets something is a stored time compared with `date_now()` on the next message
   (`crates/devices/definitions/echostar/sage206612.rhai`).
@@ -840,13 +844,14 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 |---|---|
 | `reporting.bind(ep, coordinatorEndpoint, ["genOnOff", "seMetering"])` | `zcl::bind("genOnOff"), zcl::bind("seMetering")`. On a specific endpoint: `zcl::bind("genOnOff", #{ endpoint: 2 })` |
 | `for (const id of [2, 3]) { const ep = device.getEndpoint(id); if (ep) { await ep.bind(...); ... } }` | `zcl::for_endpoints([2, 3], [zcl::bind("genOnOff"), zcl::read(...)])` (actions without an endpoint run on each endpoint the device has) |
-| `reporting.onOff(ep)` / `ep.configureReporting("genOnOff", [{attribute: "onOff", minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: 0}])` | `zcl::report("genOnOff", "onOff", 0, 3600, 0)`. Take the numbers from herdsman's `lib/reporting.ts` for the `reporting.*` helpers |
+| `reporting.onOff(ep)` / `ep.configureReporting("genOnOff", [{attribute: "onOff", minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: 0}])` | `zcl::report("genOnOff", "onOff", 0, 3600, 0)`. Take the numbers from herdsman's `lib/reporting.ts` for the `reporting.*` helpers. An attribute `{ID: 0x0000, type: Zcl.DataType.UINT16}` is `#{ id: 0, type: "uint16" }`: sent with that type instead of the cluster's |
 | `ep.write(cluster, {...}, {profileId: 0xC001})` | add `profile: 0xc001` to the options of `zcl::read/write/command` (Z-Stack then sends from the endpoint registered with that profile) |
 | `ep.command(cluster, cmd, payload, {manufacturerCode: null})` | add `manufacturer_code: ()` to the options of `zcl::read/write/command`: sent without a manufacturer code, not even the custom cluster's |
 | `ep.write(cluster, {...}, {srcEndpoint: 110})` | add `src_endpoint: 110` to the options of `zcl::read/write/command` (the coordinator endpoint it is sent from) |
 | `ep.read(cluster, [...], {sendPolicy: "queue"})`, `{disableRecovery: true}` | add `send_policy: "queue"` (herdsman's names: `immediate`, `bulk`, `queue`, `keep-payload`, `keep-command`, `keep-cmd-undiv`) or `disable_recovery: true` to the options of `zcl::read/write/command`. Port them wherever herdsman passes them, `bosch.manufacturerOptions` (which carries `sendPolicy: "immediate"`) included. Without one the request gets herdsman's default for its command |
 | `ep.read("genBasic", ["modelId"], {manufacturerCode})` | `zcl::read("genBasic", ["modelId"], #{ manufacturer_code: 0x115f, endpoint: 1 })` |
 | `ep.write("manuSpecificLumi", {0x0201: {value: 1, type: 0x10}}, {manufacturerCode, disableResponse})` | `zcl::write("manuSpecificLumi", 0x0201, "bool", 1, #{ manufacturer_code: lumi::MANUFACTURER_CODE, disable_response: true })`. The data type is required: look it up in herdsman's cluster definition (zigbee-herdsman `src/zspec/zcl/definition/cluster.ts`) |
+| `ep.write(cluster, {a: 1, b: {value: 2, type: 0x21}})` (several attributes in one write) | `zcl::write(cluster, [["a", 1], ["b", "uint16", 2]], opts)`: in herdsman's order, an entry without a type takes the cluster's |
 | `ep.write(..)` / `ep.command(..)` with `{disableResponse}` / `{disableDefaultResponse}` | `disable_response: true` / `disable_default_response: true`. Keep herdsman's name: `disableResponse` doesn't wait for the response (a write is still a Write, never a Write No Response); `disableDefaultResponse` changes nothing in a read or write (herdsman's default for them) and makes a command not waited for |
 | `ep.command("genLevelCtrl", "moveToLevel", {level, transtime}, opts)` | `zcl::command("genLevelCtrl", "moveToLevel", #{ level: 254, transtime: 0 }, #{ manufacturer_code, disable_response })`: any command of herdsman's cluster table by name, the parameters encoded like herdsman (missing parameter / out of range errors as herdsman words them). Clusters the table doesn't know: `zcl::command(cluster, 0x42, [payload bytes], opts)` |
 | `ep.commandResponse(cluster, command, payload, {}, msg.meta.zclTransactionSequenceNumber)` | `zcl::command_response(cluster, "syncResponse", #{ payload: bytes }, #{ endpoint: msg.endpoint, tsn: msg.tsn })`: a command of the cluster's `commandsResponse` (a custom cluster's `commands_response` included) by name or ID, with its parameters or encoded bytes, sent server to client with the cluster's manufacturer code, not waited for; without `tsn` a new transaction |
@@ -860,6 +865,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `try { ...several steps } catch {}` (the first failure skips the rest) | `zcl::attempt([...])` |
 | `try { ...steps } catch { ...fallback }` | `zcl::attempt([...], [fallback])`: the first failure skips the remaining steps and runs the fallback (a catch that only logs is empty) |
 | `await utils.sleep(ms)` in configure | `zcl::wait(ms)` |
+| A configure step whose values are taken when it runs (`ep.write("genTime", {time: Date.now() ..})`) | `zcl::computed(\|meta\| [actions])`: the closure runs when the step is reached, with the device's `meta` (`crates/devices/definitions/heiman/base/air_quality.rhai`) |
 | `if ([..].includes(device.manufacturerName) \|\| [..].includes(device.applicationVersion)) {..} else {..}` | `zcl::if_device(#{ manufacturer_name: [..], app_version: [..], sw_build_id: [..] }, [actions], [otherwise])` (any listed value matches; nest for "and") |
 | `setTimeout(() => publish({...}), ms)` / timers in `globalStore` | `zcl::timer(key, ms, zcl::publish_state(#{...}))`, `zcl::cancel_timers(key)` (in responders) |
 | `publish({...})` in a converter (several payloads from one message) | `zcl::publish_before(#{...})` from a responder: published right away, in order, before the converters' payload of the message (`crates/devices/definitions/candeo/c_zb_sr5br.rhai`) |

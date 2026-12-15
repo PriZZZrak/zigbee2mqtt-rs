@@ -341,6 +341,7 @@ impl Bridge {
                     min: 0,
                     max: 0xffff,
                     change: Json::from(0),
+                    data_type: None,
                 };
                 if let Err(e) = c
                     .zigbee()

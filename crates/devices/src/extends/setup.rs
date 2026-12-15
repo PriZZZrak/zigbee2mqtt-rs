@@ -38,6 +38,7 @@ pub(crate) fn setup_attributes(
             min: cfg.min,
             max: cfg.max,
             change: cfg.change_json(),
+            data_type: None,
         })
     }));
     if read_after {

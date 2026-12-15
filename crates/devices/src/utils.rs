@@ -206,6 +206,25 @@ pub fn iso_string(t: chrono::DateTime<chrono::Utc>) -> String {
     }
 }
 
+/// herdsman `utils.toLocalISOString(date)`: the local time with its offset,
+/// `2026-12-15T09:30:00+01:00`.
+pub fn local_iso_string(t: chrono::DateTime<chrono::Local>) -> String {
+    t.format("%Y-%m-%dT%H:%M:%S%:z").to_string()
+}
+
+/// `utils.toLocalISOString(new Date(ms))`, with JavaScript's range as [`date_iso`].
+pub fn date_local_iso(ms: f64) -> Result<String> {
+    date_iso(ms)?;
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "checked against JavaScript's range by date_iso"
+    )]
+    let ms = ms.trunc() as i64;
+    chrono::DateTime::from_timestamp_millis(ms)
+        .map(|t| local_iso_string(t.with_timezone(&chrono::Local)))
+        .ok_or_else(|| anyhow!("Invalid time value"))
+}
+
 /// `new Date(ms).toISOString()`: the fraction of a millisecond is dropped (JavaScript's
 /// `TimeClip`); a time beyond JavaScript's range (±8.64e15 ms) or NaN throws its
 /// `RangeError: Invalid time value`.

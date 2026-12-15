@@ -355,6 +355,7 @@ fn nodon_pilot_wire() {
             min: 1,
             max: 3600,
             change: json!(0),
+            data_type: None,
         }))
     );
 }

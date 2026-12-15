@@ -193,6 +193,7 @@ fn co2_preset_scales_and_reports_fractions() {
             min: 10,
             max: 3600,
             change: json!(0.00005),
+            data_type: None,
         }))
     );
 }

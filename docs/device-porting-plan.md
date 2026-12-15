@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,358 of 4,739** definitions are
-ported (92.0 %); **381** are left, in 117 of herdsman's vendor files (2026-12-15; the batches below
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,369 of 4,739** definitions are
+ported (92.2 %); **370** are left, in 115 of herdsman's vendor files (2026-12-15; the batches below
 were sized when 788 were left). This plan sorts them into batches by what each needs, with an
 approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
@@ -375,7 +375,8 @@ converters these definitions use, many of them for a single device. Split by kin
   ...). Port them per device, in Rhai where the converter is self-contained and natively where
   several definitions share it.
 
-**C3. Zosung IR blasters** (4 + ZM6LT1 from C1, M, needs B8). The IR code transfer
+**C3. Zosung IR blasters** (4, M, needs B8; ZM6LT1 / ZM7LT3 are done, 2026-12-15: their segmented
+transfer is a Rhai base module, `crates/devices/definitions/moes/base/meter.rhai`). The IR code transfer
 (`zosung_send_ir_code_00` … `05`, `zosung_learn_ir_code`, `zosung_ir_code_to_send`): a multi-step
 exchange on a custom cluster, with state between the steps. Native responders.
 
@@ -463,10 +464,13 @@ over because they needed a design: local converters keeping state between messag
 use them, and the batch of 2026-12-15 with `date_iso` and `zcl::publish_before`: EchoStar
 SAGE206612, FireAngel ZBCO-AE-10X-EUR, Securifi B01M7Y8BP9, Müller Licht MLI-404011/MLI-404049,
 ShinaSystem DMS-300ZB, Candeo C-RFZB-HUB and C-ZB-SR5BR, Leedarson 6ARCZABZH, EGLO 99099, Bosch
-8750001213, Heiman HS1IRC and HS2IRC; next with these: Ensystec-Leak-Protect-Zigbee,
-NimlyCodePRO, Bosch BHI-US, Namron 4512793, Moes ZM6LT1 / ZM7LT3, Schneider CCTFR6400 (reads a
-cached attribute), Heiman HS2AQ-EM / HS2AQ-EF-3.0, and with `date_iso` Tuya PJ-1203A, Futurehome
-Charge, Namron 4566702), answering a
+8750001213, Heiman HS1IRC and HS2IRC; then, with `zcl::computed`, writes of several attributes,
+reportings with the attribute's type, `date_local_iso` and `.with_homeassistant`:
+Ensystec-Leak-Protect-Zigbee, Onesti NimlyCodePRO, Bosch BHI-US, Namron 4512793 and 4566702, Moes
+ZM6LT1 / ZM7LT3 (the Zosung segments reassembled in the store), Heiman HS2AQ-EM / HS2AQ-EF-3.0,
+Tuya PJ-1203A, Futurehome Charge. Schneider CCTFR6400 still needs writes to the attribute cache
+(`saveClusterAttributeKeyValue`), answers to the device's reads from that cache, and the
+`deviceOptionsChanged` / `stop` events), answering a
 device's read request (`readResponse`), sending an attribute report (`entity.report`),
 handing a changed `meta.message` to a native converter, Write Attributes Structured (Ubisys
 `configure_device_setup`: C4 and the other Ubisys devices), `msg.meta.rawData` / the frame's

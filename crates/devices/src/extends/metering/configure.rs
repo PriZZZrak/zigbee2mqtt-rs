@@ -262,6 +262,7 @@ pub(super) fn configure(args: &MeterArgs) -> Vec<Action> {
                 min: forced.min.unwrap_or(10),
                 max: forced.max.unwrap_or(65000),
                 change: number_json(forced.change.unwrap_or(args.change(r))),
+                data_type: None,
             };
             actions.push(match (forced.change, r.scale) {
                 (None, Some((divisor, multiplier))) => Action::ScaledReporting {

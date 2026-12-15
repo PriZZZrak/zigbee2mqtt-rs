@@ -209,10 +209,17 @@ impl Zigbee {
                 min,
                 max,
                 change,
+                data_type,
                 ..
             } => {
-                self.zcl_configure_reporting(&t, attribute, *min, *max, change)
-                    .await?;
+                let report = Reporting {
+                    attribute,
+                    min: *min,
+                    max: *max,
+                    change,
+                    data_type: *data_type,
+                };
+                self.zcl_configure_reporting(&t, &report).await?;
             }
             ZclAction::Response { answer, .. } => self.zcl_respond(&t, answer).await?,
         }
@@ -400,16 +407,21 @@ impl Zigbee {
     async fn zcl_configure_reporting(
         &self,
         t: &ZclTarget<'_>,
-        attribute: &str,
-        min: u16,
-        max: u16,
-        change: &Json,
+        report: &Reporting<'_>,
     ) -> Result<()> {
+        let Reporting {
+            attribute,
+            min,
+            max,
+            change,
+            data_type,
+        } = *report;
         let clusters = t.clusters();
         let (id, dt, manuf) = clusters
             .resolve_attribute(t.cluster, attribute)
             .ok_or_else(|| anyhow!("unknown attribute '{attribute}'"))?;
-        let dt = dt.ok_or_else(|| anyhow!("data type of attribute '{attribute}' unknown"))?;
+        let dt = (data_type.or(dt))
+            .ok_or_else(|| anyhow!("data type of attribute '{attribute}' unknown"))?;
         let payload = zcl::encode_configure_reporting(id, dt, min, max, change)?;
         let req = t.global(
             cmd::CONFIGURE_REPORTING,
@@ -428,6 +440,17 @@ impl Zigbee {
         });
         Ok(())
     }
+}
+
+/// A [`ZclAction::ConfigureReporting`]'s record.
+#[derive(Clone, Copy)]
+struct Reporting<'a> {
+    attribute: &'a str,
+    min: u16,
+    max: u16,
+    change: &'a Json,
+    /// herdsman's attribute `{ID, type}`: sent with this type instead of the cluster's
+    data_type: Option<u8>,
 }
 
 /// herdsman `getCluster(name)`'s error for a cluster neither the device nor the table knows.

@@ -30,6 +30,10 @@ pub(in crate::script) fn register_expose_builders(engine: &mut Engine) {
         .register_fn("with_category", |e: &mut Expose, v: &str| {
             e.clone().with_category(v)
         })
+        // `.withHomeAssistant({icon, deviceClass, ..})`
+        .register_fn("with_homeassistant", |e: &mut Expose, v: Map| {
+            e.clone().with_homeassistant(to_json(&Dynamic::from_map(v)))
+        })
         .register_fn("with_access", |e: &mut Expose, v: i64| {
             e.clone().with_access(v)
         })
@@ -318,8 +322,14 @@ pub(in crate::script) fn expose_module() -> Module {
         "valve_detection" => presets::valve_detection,
         "auto_lock" => presets::auto_lock,
         "co2" => presets::co2,
+        "aqi" => presets::aqi,
+        "hcho" => presets::hcho,
+        "pm10" => presets::pm10,
+        "pm25" => presets::pm25,
+        "voc" => presets::voc,
         "power_factor" => presets::power_factor,
         "power_apparent" => presets::power_apparent,
+        "power_reactive" => presets::power_reactive,
         "occupancy" => presets::occupancy,
         "illuminance" => presets::illuminance,
         "pressure" => presets::pressure,

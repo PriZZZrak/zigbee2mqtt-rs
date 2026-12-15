@@ -115,8 +115,7 @@ fn local_iso(seconds: i64) -> String {
         .with_ymd_and_hms(2000, 1, 1, 0, 0, 0)
         .single()
         .expect("unambiguous");
-    let date = start + chrono::Duration::seconds(seconds);
-    date.format("%Y-%m-%dT%H:%M:%S%:z").to_string()
+    crate::utils::local_iso_string(start + chrono::Duration::seconds(seconds))
 }
 
 /// The `fz.thermostat` values in herdsman's order.

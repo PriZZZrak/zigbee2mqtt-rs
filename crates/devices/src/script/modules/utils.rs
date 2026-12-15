@@ -4,7 +4,7 @@
 //! / `JSON.parse(s)` / `JSON.stringify(v)` / `v.toFixed(n)` as `js_number`, `js_string`,
 //! `js_truthy`, `math_round`, `parse_json`, `json_stringify`, `to_fixed`; `logger.warning(text)` as
 //! `log_warning(text)`; `Date.now()` / `new Date().getTimezoneOffset()` as `date_now`,
-//! `timezone_offset`; `new Date(ms).toISOString()` as `date_iso(ms)` (`date_iso()` for now).
+//! `timezone_offset`; `new Date(ms).toISOString()` as `date_iso(ms)` (`date_iso()` for now), `utils.toLocalISOString` as `date_local_iso`.
 
 use rhai::{Array, Dynamic, Engine, FuncRegistration, Map};
 
@@ -87,6 +87,13 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
             let now = utils::date_now() as f64;
             utils::date_iso(now).unwrap_or_default()
         });
+    // `utils.toLocalISOString(new Date(ms))`, `utils.toLocalISOString(new Date())`
+    engine.register_fn("date_local_iso", |ms: Dynamic| -> RhaiResult<String> {
+        utils::date_local_iso(js::number(&to_json(&ms))).map_err(|e| e.to_string().into())
+    });
+    FuncRegistration::new("date_local_iso")
+        .with_volatility(true)
+        .register_into_engine(engine, || utils::local_iso_string(chrono::Local::now()));
     // `value ? "ON" : "OFF"` (JavaScript truthiness)
     engine.register_fn("on_off", |value: Dynamic| -> String {
         OnOff::from(js::truthy(&to_json(&value)))
@@ -344,6 +351,21 @@ mod tests {
         assert!(eval("date_iso(9e15)").is_err());
         assert!(eval(r#"date_iso("x")"#).is_err());
         assert!(eval("date_iso()").unwrap().as_str().unwrap().ends_with('Z'));
+    }
+
+    /// `utils.toLocalISOString(new Date(ms))`: the local time and its offset.
+    #[test]
+    fn date_local_iso() {
+        let t = chrono::DateTime::from_timestamp_millis(1_765_787_400_123).unwrap();
+        let local = t.with_timezone(&chrono::Local);
+        let expected = local.format("%Y-%m-%dT%H:%M:%S%:z").to_string();
+        assert_eq!(eval("date_local_iso(1765787400123)"), Ok(json!(expected)));
+        assert!(eval("date_local_iso(9e15)").is_err());
+        let now = eval("date_local_iso()").unwrap();
+        assert_eq!(
+            now.as_str().unwrap().len(),
+            "2026-12-15T09:30:00+01:00".len()
+        );
     }
 
     #[test]

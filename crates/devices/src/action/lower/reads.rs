@@ -71,6 +71,7 @@ pub(super) fn scaled_reporting(
             min,
             max,
             change,
+            data_type,
         } = &report
         else {
             return vec![Action::Fail(
@@ -95,6 +96,7 @@ pub(super) fn scaled_reporting(
             min: *min,
             max: *max,
             change: scaled_change(change, divisor, multiplier),
+            data_type: *data_type,
         })]
     })
 }

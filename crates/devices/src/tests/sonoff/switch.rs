@@ -186,7 +186,8 @@ fn zbmini_on_with_timed_off() {
             attribute: "onOff".into(),
             min: 0,
             max: 65000,
-            change: json!(1)
+            change: json!(1),
+            data_type: None,
         }))
     );
 }

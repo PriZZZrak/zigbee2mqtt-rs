@@ -150,6 +150,7 @@ impl Zigbee {
             min,
             max,
             change,
+            data_type: None,
         };
         self.execute(ieee, &Action::Zcl(report)).await?;
         Ok(())

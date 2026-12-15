@@ -33,6 +33,7 @@ pub(super) fn restore(action: &Action, what: Restore) -> Action {
                     min: c.min,
                     max: c.max,
                     change: c.change.clone(),
+                    data_type: None,
                 };
                 match what {
                     Restore::BindingsAndReporting => optional(request),

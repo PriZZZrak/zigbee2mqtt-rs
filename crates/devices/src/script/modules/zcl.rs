@@ -105,6 +105,38 @@ pub(in crate::script) fn zcl_module() -> Module {
             opts,
         )
     }
+    // `ep.write(cluster, {a: 1, b: 2})`: `[[name, value], ..]` in herdsman's order, each also
+    // `[name, type, value]`; without a type the cluster's
+    fn write_all(cluster: &str, attributes: Array, opts: &Map) -> RhaiResult<Action> {
+        let attributes = attributes
+            .into_iter()
+            .map(|entry| {
+                let entry = entry
+                    .into_array()
+                    .map_err(|_| "write: each attribute is [name, value] or [name, type, value]")?;
+                match entry.as_slice() {
+                    [name, value] => Ok((attr_name(name), None, to_json(value))),
+                    [name, t, value] => {
+                        let t = t.to_string();
+                        let dt = zcl::data_type_from_name(&t)
+                            .ok_or_else(|| format!("unknown data type '{t}'"))?;
+                        Ok((attr_name(name), Some(dt), to_json(value)))
+                    }
+                    _ => {
+                        Err("write: each attribute is [name, value] or [name, type, value]".into())
+                    }
+                }
+            })
+            .collect::<RhaiResult<Vec<_>>>()?;
+        with_options(
+            ZclAction::write(cluster, attributes)
+                .endpoint(opt_endpoint(opts))
+                .manufacturer(opt_u16(opts, "manufacturer_code"))
+                .disable_response(flag(opts, "disable_response", false))
+                .disable_default_response(flag(opts, "disable_default_response", false)),
+            opts,
+        )
+    }
     fn command(cluster: &str, cmd: Dynamic, payload: Dynamic, opts: &Map) -> RhaiResult<Action> {
         let (command, payload) = command_payload(&cmd, &payload)?;
         with_options(
@@ -163,6 +195,10 @@ pub(in crate::script) fn zcl_module() -> Module {
         &mut m,
         |c: &str, a: Dynamic, t: &str, v: Dynamic, o: Map| write(c, a, t, v, &o),
     );
+    FuncRegistration::new("write")
+        .set_into_module(&mut m, |c: &str, a: Array| write_all(c, a, &Map::new()));
+    FuncRegistration::new("write")
+        .set_into_module(&mut m, |c: &str, a: Array, o: Map| write_all(c, a, &o));
     FuncRegistration::new("command").set_into_module(&mut m, |c: &str, cmd: Dynamic| {
         command(c, cmd, Dynamic::from_map(Map::new()), &Map::new())
     });
@@ -443,33 +479,46 @@ pub(in crate::script) fn zcl_module() -> Module {
             cluster: c.into(),
         })
     });
+    // `zcl::report(cluster, attribute, min, max, change[, options])`; the attribute is a name, an
+    // ID, or herdsman's `{ID, type}` as `#{ id, type: "uint16" }` (sent with that data type)
     fn report(
         c: &str,
-        a: &str,
+        a: &Dynamic,
         min: i64,
         max: i64,
         change: &Dynamic,
         o: &Map,
     ) -> RhaiResult<Action> {
+        let (attribute, data_type) = match a.read_lock::<Map>() {
+            Some(m) => {
+                let id = m.get("id").ok_or("report: the attribute map needs an id")?;
+                let name = m.get("type").map(ToString::to_string).unwrap_or_default();
+                let dt = zcl::data_type_from_name(&name)
+                    .ok_or_else(|| format!("report: unknown data type '{name}'"))?;
+                (attr_name(id), Some(dt))
+            }
+            None => (attr_name(a), None),
+        };
         Ok(Action::Zcl(ZclAction::ConfigureReporting {
             endpoint: opt_endpoint(o),
             cluster: c.into(),
-            attribute: a.into(),
+            attribute,
             min: u16::try_from(min).map_err(|_| "min out of range")?,
             max: u16::try_from(max).map_err(|_| "max out of range")?,
             change: to_json(change),
+            data_type,
         }))
     }
     FuncRegistration::new("report").set_into_module(
         &mut m,
-        |c: &str, a: &str, min: i64, max: i64, change: Dynamic| {
-            report(c, a, min, max, &change, &Map::new())
+        |c: &str, a: Dynamic, min: i64, max: i64, change: Dynamic| {
+            report(c, &a, min, max, &change, &Map::new())
         },
     );
     FuncRegistration::new("report").set_into_module(
         &mut m,
-        |c: &str, a: &str, min: i64, max: i64, change: Dynamic, o: Map| {
-            report(c, a, min, max, &change, &o)
+        |c: &str, a: Dynamic, min: i64, max: i64, change: Dynamic, o: Map| {
+            report(c, &a, min, max, &change, &o)
         },
     );
     m

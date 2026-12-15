@@ -43,7 +43,8 @@ fn ts0205_smoke_2_definition_matches_zigbee2mqtt() {
                 attribute: "batteryPercentageRemaining".into(),
                 min: 3600,
                 max: 65000,
-                change: json!(0)
+                change: json!(0),
+                data_type: None,
             }),
             native_read("genPowerCfg", &["batteryPercentageRemaining"]),
         ]

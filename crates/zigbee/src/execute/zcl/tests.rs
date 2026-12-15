@@ -214,3 +214,40 @@ async fn an_unbind_needs_a_binding_to_the_coordinator() {
         "sent"
     );
 }
+
+/// herdsman's `configureReporting(cluster, [{attribute: {ID, type}, ..}])`: the action's type
+/// replaces the cluster's (Heiman HS2AQ-EF-3.0 reports pm25Measurement's float `measuredValue`
+/// as `UINT16`).
+#[tokio::test(start_paused = true)]
+async fn a_reporting_is_sent_with_the_actions_data_type() {
+    const IEEE: Ieee = Ieee(0x0015_8d00_0123_4567);
+    let record = json!({
+        "id": 2, "type": "Router", "ieeeAddr": IEEE, "nwkAddr": 0x1234, "epList": [1],
+        "endpoints": {"1": {"epId": 1, "inClusterList": [0, 0x042a], "outClusterList": []}},
+        "interviewCompleted": true, "meta": {}
+    });
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("reporting-type", &[record], Some(sleepy.link()));
+    sleepy.wake(true);
+    let report = |data_type| ZclAction::ConfigureReporting {
+        endpoint: None,
+        cluster: "pm25Measurement".into(),
+        attribute: "0".into(),
+        min: 0,
+        max: 3600,
+        change: json!(1),
+        data_type,
+    };
+    let options = ZclOptions::default();
+    for (data_type, sent, change) in [
+        (Some(dt::UINT16), dt::UINT16, &[1, 0][..]),
+        (None, dt::SINGLE, &[0, 0, 0x80, 0x3f][..]),
+    ] {
+        // the device never answers
+        let _ = c.execute_zcl(IEEE, &report(data_type), &options).await;
+        let frames = sleepy.take_delivered();
+        let mut expected = vec![cmd::CONFIGURE_REPORTING, 0, 0, 0, sent, 0, 0, 0x10, 0x0e];
+        expected.extend_from_slice(change);
+        assert_eq!(frames[0][2..], expected);
+    }
+}

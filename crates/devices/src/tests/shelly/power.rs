@@ -98,6 +98,7 @@ fn shelly_power_strip_sockets_and_rpc_settings() {
             min: 10,
             max: 65000,
             change: json!(6),
+            data_type: None,
         }))
     );
     assert!(def.configure.iter().any(|a| matches!(

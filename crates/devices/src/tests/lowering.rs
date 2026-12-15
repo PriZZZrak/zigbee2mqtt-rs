@@ -269,6 +269,7 @@ fn scaled_reporting_uses_the_cached_divisor() {
         min: 5,
         max: 3600,
         change,
+        data_type: None,
     };
     let action = Action::ScaledReporting {
         divisor: "acPowerDivisor".into(),
@@ -479,6 +480,7 @@ fn restore_requests_the_recorded_binds_and_reportings() {
         min: 5,
         max: 300,
         change: json!(10),
+        data_type: None,
     })));
     let all = Action::Restore(Restore::BindingsAndReporting);
     assert_eq!(

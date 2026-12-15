@@ -57,6 +57,11 @@ pub fn power_apparent() -> Expose {
         .with_unit("VA")
         .with_description("Instantaneous measured apparent power")
 }
+pub fn power_reactive() -> Expose {
+    Expose::numeric("power_reactive", access::STATE)
+        .with_unit("VAR")
+        .with_description("Instantaneous measured reactive power")
+}
 pub fn voltage_phase_b() -> Expose {
     Expose::numeric("voltage_phase_b", access::STATE)
         .with_label("Voltage phase B")

@@ -189,7 +189,7 @@ pub fn engine_with_imports(store: Arc<DeviceStore>) -> (Engine, Collector, Impor
     engine.register_fn("battery", |args: Map| -> RhaiResult<Extend> {
         Ok(extends::battery(battery_args(&args)?))
     });
-    // utils.hasAlreadyProcessedMessage(msg, model) / (msg, model, id, key)
+    // utils.hasAlreadyProcessedMessage(msg, model) / (msg, model, id) / (msg, model, id, key)
     native::register(&mut engine, &store);
     store_fns::register(&mut engine, &store);
     let processed = store.clone();
@@ -197,12 +197,22 @@ pub fn engine_with_imports(store: Arc<DeviceStore>) -> (Engine, Collector, Impor
         .with_volatility(true)
         .register_into_engine(&mut engine, move |msg: Map, meta: Map| -> bool {
             let tsn = msg.get("tsn").and_then(|v| v.as_int().ok());
-            let endpoint = msg
-                .get("endpoint")
-                .and_then(|v| v.as_int().ok())
-                .unwrap_or(0);
-            already_processed(&processed, &meta, TransactionKey::Endpoint(endpoint), tsn)
+            already_processed(&processed, &meta, endpoint_key(&msg), tsn)
         });
+    // (msg, model, id): the id instead of the transaction sequence number
+    let processed = store.clone();
+    FuncRegistration::new("already_processed")
+        .with_volatility(true)
+        .register_into_engine(
+            &mut engine,
+            move |msg: Map, meta: Map, id: Dynamic| -> bool {
+                let id = id
+                    .as_int()
+                    .ok()
+                    .or_else(|| msg.get("tsn").and_then(|v| v.as_int().ok()));
+                already_processed(&processed, &meta, endpoint_key(&msg), id)
+            },
+        );
     FuncRegistration::new("already_processed")
         .with_volatility(true)
         .register_into_engine(
@@ -218,6 +228,15 @@ pub fn engine_with_imports(store: Arc<DeviceStore>) -> (Engine, Collector, Impor
         );
     register_utils(&mut engine);
     (engine, collector, import_cache)
+}
+
+/// herdsman's default key of `hasAlreadyProcessedMessage`: the message's endpoint.
+fn endpoint_key(msg: &Map) -> TransactionKey {
+    let endpoint = msg
+        .get("endpoint")
+        .and_then(|v| v.as_int().ok())
+        .unwrap_or(0);
+    TransactionKey::Endpoint(endpoint)
 }
 
 /// [`DeviceStore::already_processed`] for a script: the device of `meta`, nothing without one

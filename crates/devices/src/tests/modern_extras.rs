@@ -50,6 +50,7 @@ fn link_quality_reporting() {
             min: 3600,
             max: 14400,
             change: json!(0),
+            data_type: None,
         }))
     );
 }

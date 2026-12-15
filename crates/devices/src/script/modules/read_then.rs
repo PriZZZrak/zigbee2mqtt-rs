@@ -1,12 +1,12 @@
 //! `zcl::read_then`: herdsman's `const values = await entity.read(..)` inside a converter, and
-//! the rest of the converter as a closure.
+//! the rest of the converter as a closure; `zcl::computed`: steps built when they run.
 
 use rhai::{FnPtr, FuncRegistration, Map, Module};
 
 use crate::script::RhaiResult;
 use crate::script::call::closure_of;
 use crate::script::convert::err;
-use crate::{Action, ReadThen, ZclAction, ZclOptions};
+use crate::{Action, Payload, ReadThen, SetResult, ZclAction, ZclOptions};
 
 /// `zcl::read_then(zcl::read(..), |values, meta| .., #{ on_failure, group })`: the closure gets
 /// the values read and returns like a `/set` converter (`#{ actions, state }`, actions or
@@ -45,7 +45,21 @@ fn read_then(read: Action, then: FnPtr, opts: &Map) -> RhaiResult<Action> {
     Ok(r.into())
 }
 
+/// `zcl::computed(|meta| [..])`: the closure runs when the step does (a configure step that
+/// writes `Date.now()`, a value of the state at that moment) and returns the steps to run.
+fn computed(f: FnPtr) -> RhaiResult<Action> {
+    let closure = closure_of(f)?;
+    Ok(ReadThen::with_cx(None, move |cx| {
+        Ok(SetResult {
+            actions: closure.call_computed(cx.meta)?,
+            state: Payload::new(),
+        })
+    })
+    .into())
+}
+
 pub(super) fn register(m: &mut Module) {
+    FuncRegistration::new("computed").set_into_module(m, computed);
     FuncRegistration::new("read_then").set_into_module(m, |read: Action, then: FnPtr| {
         read_then(read, then, &Map::new())
     });

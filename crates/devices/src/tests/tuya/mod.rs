@@ -14,6 +14,7 @@ mod lights;
 mod local;
 mod local_batch;
 mod matching;
+mod meters;
 mod ported_functions;
 mod rcbo;
 mod schedule_values;

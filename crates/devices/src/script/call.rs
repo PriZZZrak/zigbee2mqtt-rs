@@ -356,6 +356,12 @@ impl ScriptClosure {
         set_result(self.call(vec![values, meta_dyn(meta)])?)
     }
 
+    /// Calls the closure of a `zcl::computed`, `|meta|`, which returns the steps to run then
+    /// (an action, actions or `()`).
+    pub fn call_computed(&self, meta: &Meta) -> Result<Vec<Action>> {
+        actions(self.call(vec![meta_dyn(meta)])?)
+    }
+
     /// Calls a `convertSet` closure, `|key, value, meta|`, which returns like a `/set` converter
     /// (`#{ actions, state }`, actions or `()`).
     pub fn call_set(&self, key: &str, value: &Json, set: &SetMeta) -> Result<SetResult> {

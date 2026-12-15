@@ -3,8 +3,10 @@
 use super::{Expose, Json, access};
 use serde_json::json;
 
+mod air;
 mod electrical;
 mod lock;
+pub use air::*;
 pub use electrical::*;
 pub use lock::*;
 

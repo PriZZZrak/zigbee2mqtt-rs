@@ -63,6 +63,8 @@ mod slacky_diy;
 mod somfy;
 mod sonoff;
 mod stateful_buttons;
+mod stateful_climate;
+mod stateful_controls;
 mod stateful_sensors;
 mod sunricher;
 mod terncy;
