@@ -17,8 +17,9 @@
 // (basic-branch-build-strategies plugin), otherwise start the tag's job by hand.
 //
 // docker-rust needs cross with docker, jq, curl and `docker login` to the registries of
-// ci/lib.sh; docker-node needs node with npm and git. Credentials: `github-zigbee2mqtt-rs`
-// (secret text, a GitHub token allowed to write the repository's contents).
+// ci/lib.sh; docker-node needs node with npm and git. Credentials: `Jenkins-iot`
+// (username and password, the password a GitHub token allowed to write the repository's
+// contents; shared with IOT-Platform's pipeline).
 
 pipeline {
     agent none
@@ -50,7 +51,7 @@ pipeline {
                 stage('GitHub release') {
                     when { tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP' }
                     steps {
-                        withCredentials([string(credentialsId: 'github-zigbee2mqtt-rs', variable: 'GITHUB_TOKEN')]) {
+                        withCredentials([usernamePassword(credentialsId: 'Jenkins-iot', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
                             sh 'ci/jenkins/github-release.sh'
                         }
                     }
@@ -80,7 +81,7 @@ pipeline {
                 }
                 stage('Publish docs') {
                     steps {
-                        withCredentials([string(credentialsId: 'github-zigbee2mqtt-rs', variable: 'GITHUB_TOKEN')]) {
+                        withCredentials([usernamePassword(credentialsId: 'Jenkins-iot', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
                             sh 'ci/jenkins/docs-publish.sh'
                         }
                     }
