@@ -12,10 +12,34 @@ use protocol::types::Ieee;
 
 type Values = HashMap<&'static str, Box<dyn Any + Send>>;
 
-/// Typed values per device (IEEE address) and key.
+/// Typed values per device (IEEE address) and key, and per named scope (herdsman's
+/// `globalStore` with a string, e.g. `"salusIt600"`) and key.
 #[derive(Default)]
 pub struct DeviceStore {
     devices: Mutex<HashMap<Ieee, Values>>,
+    named: Mutex<HashMap<String, Values>>,
+}
+
+/// What herdsman's `globalStore` keeps values under (`getEntityKey`): a device (also given by
+/// its IEEE address as a string), or any other string.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum StoreScope {
+    Device(Ieee),
+    Named(String),
+}
+
+/// Runs `f` on the value of `key` in `values` (created with `T::default()`).
+fn with_value<T: Default + Send + 'static, R>(
+    values: &mut Values,
+    key: &'static str,
+    f: impl FnOnce(&mut T) -> R,
+) -> R {
+    let value = values.entry(key).or_insert_with(|| Box::new(T::default()));
+    if !value.is::<T>() {
+        // a key is always used with one type; start over rather than panic
+        *value = Box::new(T::default());
+    }
+    f(value.downcast_mut().expect("type checked above"))
 }
 
 impl std::fmt::Debug for DeviceStore {
@@ -72,17 +96,24 @@ impl DeviceStore {
         key: &'static str,
         f: impl FnOnce(&mut T) -> R,
     ) -> R {
-        let mut devices = self.devices.lock();
-        let value = devices
-            .entry(ieee)
-            .or_default()
-            .entry(key)
-            .or_insert_with(|| Box::new(T::default()));
-        if !value.is::<T>() {
-            // a key is always used with one type; start over rather than panic
-            *value = Box::new(T::default());
+        with_value(self.devices.lock().entry(ieee).or_default(), key, f)
+    }
+
+    /// [`Self::with`] in `scope`: a device's values, or those of a named scope (never
+    /// cleared: herdsman keeps them until zigbee2mqtt stops).
+    pub fn with_in<T: Default + Send + 'static, R>(
+        &self,
+        scope: &StoreScope,
+        key: &'static str,
+        f: impl FnOnce(&mut T) -> R,
+    ) -> R {
+        match scope {
+            StoreScope::Device(ieee) => self.with(*ieee, key, f),
+            StoreScope::Named(name) => {
+                let mut named = self.named.lock();
+                with_value(named.entry(name.clone()).or_default(), key, f)
+            }
         }
-        f(value.downcast_mut().expect("type checked above"))
     }
 
     /// Forgets everything about a device.

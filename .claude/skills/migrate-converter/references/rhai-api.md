@@ -131,7 +131,7 @@ compares so (strict node-semver; `loose: true` for `semver.*(.., true)`). Check 
 **Exposes functions** (`exposes: (device, options) => [...]`): `exposes: |device, options| [...]`,
 called for each device (and for herdsman's dummy device, which `bridge/definitions` and the
 options use) and placed where herdsman puts the function (before the extends' exposes). `device`
-has herdsman's fields in snake case: `ieee_address`, `type`, `model_id`, `manufacturer_name`,
+has herdsman's fields in snake case: `ieee_address`, `network_address`, `type`, `model_id`, `manufacturer_name`,
 `manufacturer_id`, `power_source`, `app_version`, `stack_version`, `hw_version`, `zcl_version`,
 `date_code`, `sw_build_id`, and `endpoints` (`[#{ id, profile_id, device_id, input_clusters,
 output_clusters }]`, read with `device.get_endpoint(id)`); a missing field is `()`. The dummy
@@ -667,7 +667,14 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   converters: `already_processed(msg, meta, msg.data.frameCounter, `${meta.device.ieee_address}_${id}`)`,
   then `if id >= 0xe0 { return (); }`; `crates/devices/definitions/enocean/ptm_215z.rhai`). `logger.error(text, NS)` → `log_error(text)`. `data` keys are herdsman's
   attribute names, or the numeric id as a string for unknown attributes (`"65281"`).
-* `meta`: `#{ model, options (device options incl. calibration / precision), state (cached state), message, endpoint_name, endpoints (name -> id), multi_endpoint, multi_endpoint_skip, device: #{ ieee_address, model_id, manufacturer_name, sw_build_id } }`.
+* `meta`: `#{ model, options (device options incl. calibration / precision), state (cached state), message, endpoint_name, endpoints (name -> id), multi_endpoint, multi_endpoint_skip, device: #{ ieee_address, network_address, model_id, manufacturer_name, sw_build_id, .. } }` (the fields of an exposes function's `device`).
+* `globalStore.getValue(entity, key, fallback)` / `putValue(entity, key, value)` /
+  `clearValue(entity, key)` → `store_get(entity, key)` (`()` when missing) or
+  `store_get(entity, key, fallback)`, `store_put(entity, key, value)`, `store_clear(entity, key)`.
+  The entity is the device as herdsman's `getEntityKey` makes it: `meta`, `meta.device` or the
+  IEEE address as a string are one entry, cleared when the device leaves; any other string
+  (`"salusIt600"`) is a scope of its own, kept until the program stops. Usable in every
+  closure: converters, `convert_set` / `convert_get`, responders, `on_event`.
 * `utils.postfixWithEndpointName(value, msg, model, meta)` → `postfix_with_endpoint_name(value, msg, meta)`.
 * `utils.toNumber(value, property)` → `to_number(value, property)` (`parseFloat`, throwing herdsman's
   `'property' is not a number, got ..` otherwise); `utils.toNumber(value)` → `to_number(value)`.

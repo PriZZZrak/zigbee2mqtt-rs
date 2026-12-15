@@ -41,6 +41,7 @@ mod imports;
 mod load;
 mod modules;
 mod native;
+mod store_fns;
 
 pub use call::{ScriptTo, call_fz, call_get, call_respond, call_set};
 pub use imports::{ImportCache, Imports};
@@ -190,6 +191,7 @@ pub fn engine_with_imports(store: Arc<DeviceStore>) -> (Engine, Collector, Impor
     });
     // utils.hasAlreadyProcessedMessage(msg, model) / (msg, model, id, key)
     native::register(&mut engine, &store);
+    store_fns::register(&mut engine, &store);
     let processed = store.clone();
     FuncRegistration::new("already_processed")
         .with_volatility(true)

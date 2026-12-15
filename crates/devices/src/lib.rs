@@ -79,7 +79,7 @@ pub use number::{number_json, precision_round};
 pub use registry::{ConvertError, ExternalError, ExternalFile, Location, Registry, Verb};
 #[cfg(test)]
 pub use registry::{bundled, rhai_files};
-pub use store::{DeviceStore, PanelStatus, TransactionKey};
+pub use store::{DeviceStore, PanelStatus, StoreScope, TransactionKey};
 pub use vendors::tuya;
 
 /// The crate's definitions folder (`<brand>/<device>.rhai`), which the build script bundles.

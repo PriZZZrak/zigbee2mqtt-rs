@@ -25,6 +25,7 @@ fn device_json(device: Option<&DeviceRecord>) -> Json {
     };
     serde_json::json!({
         "ieee_address": d.ieee_addr,
+        "network_address": d.nwk_addr,
         "type": d.device_type,
         "model_id": d.model_id,
         "manufacturer_name": d.manuf_name,
