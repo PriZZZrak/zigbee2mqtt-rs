@@ -318,7 +318,11 @@ fn read_consumption_records_set(key: &str, value: &Json) -> Result<SetResult> {
         _ => bail!("read_consumption_records unsupported type: {kind}"),
     };
     let local_time = Utc::now().timestamp() + local_utc_offset_secs();
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked above: integers among the values each kind allows (0 to 240)"
+    )]
     let (offset, index) = (offset as u8, index as u8);
     let timestamp = u32::try_from(local_time.max(0)).unwrap_or(u32::MAX);
     let packet = |record_index: u8| {

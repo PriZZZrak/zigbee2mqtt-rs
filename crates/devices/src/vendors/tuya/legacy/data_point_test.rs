@@ -13,7 +13,7 @@ use protocol::js;
 /// `Number.parseInt(text, 10)`, a byte as `Buffer.from([..])` stores it (NaN is 0).
 fn byte(text: Option<&str>) -> u8 {
     let n = text.map_or(f64::NAN, |t| js::parse_int(&json!(t)));
-    js::to_uint32(n).to_le_bytes()[0]
+    js::to_uint8(n)
 }
 
 /// The datapoint of `"<type>,<dp>,<data>"`: `raw` / `bitmap` take bytes (`raw,101,1,2,3`),

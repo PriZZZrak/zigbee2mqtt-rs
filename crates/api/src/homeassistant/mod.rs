@@ -36,10 +36,10 @@ use std::time::Duration;
 
 use tokio::sync::{broadcast, mpsc};
 
-use crate::bus::{Bus, ExternalMessage};
+use crate::bus::{Bus, ExternalMessage, Scope};
 use adapter::NetworkInfo;
 use app::ExtensionCx;
-use app::config::LastSeen;
+use app::config::{Delivery, LastSeen};
 use app::config::{HomeAssistantSettings, Settings};
 use app::{AppEvent, Event, Events, Extension};
 use protocol::types::{EntityId, Ieee};
@@ -389,7 +389,12 @@ impl Discovery {
 
     fn publish(&self, relative: &str, payload: String) {
         let topic = format!("{}/{relative}", self.options.homeassistant.discovery_topic);
-        self.bus.publish_external(&topic, payload, true, 1);
+        (self.bus).publish_with(
+            &topic,
+            payload.into(),
+            Delivery::retained(1),
+            Scope::External,
+        );
     }
 
     fn clear(&self, relative: &str) {

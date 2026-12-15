@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use super::Bridge;
+use crate::bus::{Body, Scope};
 use crate::sysinfo;
+use app::config::Delivery;
 use model::util::now_ms;
 use protocol::types::Ieee;
 
@@ -211,7 +213,8 @@ impl Bridge {
                 // retained with QoS 1 and written with `JSON.stringify`, like zigbee2mqtt
                 let health = serde_json::to_string(&this.check_health());
                 let health = health.expect("bridge/health serializes");
-                this.bus.publish_verbatim("bridge/health", health, true, 1);
+                let (health, delivery) = (Body::verbatim(health), Delivery::retained(1));
+                (this.bus).publish_with("bridge/health", health, delivery, Scope::All);
             }
         });
     }

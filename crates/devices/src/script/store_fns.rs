@@ -38,7 +38,8 @@ pub(super) fn register(engine: &mut Engine, store: &Arc<DeviceStore>) {
         move |entity: Dynamic, key: &str, fallback: Dynamic| -> RhaiResult<Dynamic> {
             let scope = scope(&entity)?;
             Ok(store
-                .with_in(&scope, KEY, |v: &mut ScriptValues| v.get(key).cloned())
+                .get_in(&scope, KEY, |v: &ScriptValues| v.get(key).cloned())
+                .flatten()
                 .unwrap_or(fallback))
         }
     };

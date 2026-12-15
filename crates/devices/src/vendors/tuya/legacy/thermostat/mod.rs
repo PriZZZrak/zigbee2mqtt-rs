@@ -125,7 +125,7 @@ fn send_raw(dp: u8, bytes: &[u8]) -> Result<Action> {
 
 /// `Buffer.from([value])`: a number modulo 256 (NaN, `undefined` are 0).
 fn byte(value: &Json) -> u8 {
-    js::to_uint32(js::number(value)).to_le_bytes()[0]
+    js::to_uint8(js::number(value))
 }
 
 /// `Number.parseFloat((value / by).toFixed(1))`
@@ -190,7 +190,7 @@ fn programming(text: &str, sep: &str, count: usize, scale: f64) -> Result<Vec<u8
         {
             anyhow::bail!("Invalid hour, minute or temperature of:{item}");
         }
-        payload.extend([hour, minute, temperature * scale].map(|v| byte(&json!(v))));
+        payload.extend([hour, minute, temperature * scale].map(js::to_uint8));
     }
     Ok(payload)
 }

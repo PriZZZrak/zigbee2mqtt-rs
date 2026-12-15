@@ -16,11 +16,6 @@ fn two(n: f64) -> String {
     format!("{:0>2}", js::number_to_string(n))
 }
 
-/// `Buffer.from([value])`: a number modulo 256 (NaN is 0).
-fn byte(value: f64) -> u8 {
-    js::to_uint32(value).to_le_bytes()[0]
-}
-
 /// `thermostatScheduleDaySingleDP.from`: 10 periods of `[time / 10 min, temperature * 10
 /// (u16 BE)]`, up to the one ending at 24:00.
 pub(super) fn single_dp_from(v: &[u8]) -> String {
@@ -118,7 +113,7 @@ pub(super) fn single_dp_to(v: &Json, state: &Payload) -> Result<Vec<u8>> {
         prev_hour = Some(h);
         let tenths = js::to_uint32(temp * 10.0);
         let [_, _, hi, lo] = tenths.to_be_bytes();
-        payload.extend([byte((h * 60.0 + m) / 10.0), hi, lo]);
+        payload.extend([js::to_uint8((h * 60.0 + m) / 10.0), hi, lo]);
     }
     for _ in periods.len()..10 {
         // 24:00 at 18 degrees
@@ -186,10 +181,10 @@ pub(super) fn trv602z_to(v: &Json, day: Option<u8>) -> Result<Vec<u8>> {
         }
         let minutes = js::to_int32(hour * 60.0 + min);
         payload.extend([
-            byte(f64::from(((minutes & 3840) >> 8) + 192)),
-            byte(f64::from(minutes & 255)),
-            byte(preset * 16.0),
-            byte(temperature),
+            js::to_uint8(f64::from(((minutes & 3840) >> 8) + 192)),
+            js::to_uint8(f64::from(minutes & 255)),
+            js::to_uint8(preset * 16.0),
+            js::to_uint8(temperature),
         ]);
     }
     Ok(payload)
@@ -244,7 +239,7 @@ pub(super) fn trv603wz_to(v: &Json) -> Result<Vec<u8>> {
     };
     let parts: Vec<&str> = text.split_whitespace().collect();
     // the observed metadata, then the number of bytes that follow
-    let mut payload = vec![7, byte(f64::from(u32::try_from(parts.len() * 2)?))];
+    let mut payload = vec![7, js::to_uint8(f64::from(u32::try_from(parts.len() * 2)?))];
     for segment in parts {
         let Some((hour, minute, therm)) = trv603wz_segment(segment) else {
             bail!("Invalid schedule segment \"{segment}\", expected format \"HH:MM/TT.T\"");
@@ -262,8 +257,8 @@ pub(super) fn trv603wz_to(v: &Json) -> Result<Vec<u8>> {
             );
         }
         payload.extend([
-            byte(hour * 10.0 + minute / 10.0),
-            byte(js::math_round(therm * 2.0)),
+            js::to_uint8(hour * 10.0 + minute / 10.0),
+            js::to_uint8(js::math_round(therm * 2.0)),
         ]);
     }
     Ok(payload)

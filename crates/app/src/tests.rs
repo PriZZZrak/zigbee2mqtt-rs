@@ -55,7 +55,7 @@ async fn forget_leaves_nothing_behind() {
     assert!(zigbee.group_members(5).is_empty());
     assert_eq!(zigbee.pending_timers(EntityId::Device(ieee)), 0);
     assert!(app.read(|v| v.states.get(ieee).is_none()));
-    assert_eq!(store.with(ieee, "test", |v: &mut u32| *v), 0);
+    assert_eq!(store.get(ieee, "test", |v: &u32| *v), None);
     assert_eq!(app.friendly_name(ieee), "remote", "the settings stay");
 }
 

@@ -227,8 +227,7 @@ impl Callback {
                 let binding_index = input.u8()?;
                 let address_index = input.u8()?;
                 let last_hop_lqi = input.u8()?;
-                #[allow(clippy::cast_possible_wrap)]
-                let last_hop_rssi = input.u8()? as i8;
+                let last_hop_rssi = input.u8()?.cast_signed();
                 let _last_hop_timestamp = input.u32()?;
                 Ok(Self::IncomingMessage {
                     message_type,
@@ -245,8 +244,7 @@ impl Callback {
                 message_type: input.u8()?,
                 aps_frame: ApsFrame::decode(&mut input)?,
                 last_hop_lqi: input.u8()?,
-                #[allow(clippy::cast_possible_wrap)]
-                last_hop_rssi: input.u8()? as i8,
+                last_hop_rssi: input.u8()?.cast_signed(),
                 sender: NodeId::decode(&mut input)?,
                 binding_index: input.u8()?,
                 address_index: input.u8()?,

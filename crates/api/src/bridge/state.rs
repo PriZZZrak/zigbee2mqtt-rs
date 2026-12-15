@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::{Map, Value as Json};
 
 use super::Bridge;
+use crate::bus::{Body, Scope};
 use app::config::{Delivery, LastSeen, Output};
 use devices::{Payload, PayloadExt};
 use model::database::DeviceRecord;
@@ -155,7 +156,9 @@ impl Bridge {
         renamed_from: Option<&str>,
     ) {
         if let Some(from) = renamed_from {
-            (self.bus).publish_verbatim(&format!("{from}/availability"), String::new(), true, 1);
+            let cleared = Body::verbatim(String::new());
+            let topic = format!("{from}/availability");
+            (self.bus).publish_with(&topic, cleared, Delivery::retained(1), Scope::All);
         }
         let name = match entity {
             EntityId::Device(ieee) => self.app.friendly_name(ieee),
@@ -163,7 +166,13 @@ impl Bridge {
         };
         // written with `JSON.stringify` by zigbee2mqtt
         let payload = super::payloads::online_payload(online);
-        (self.bus).publish_verbatim(&format!("{name}/availability"), payload, true, 1);
+        let topic = format!("{name}/availability");
+        (self.bus).publish_with(
+            &topic,
+            Body::verbatim(payload),
+            Delivery::retained(1),
+            Scope::All,
+        );
     }
 
     /// `<group friendly_name>`: the group state, retained if configured.
@@ -199,16 +208,17 @@ impl Bridge {
             let mut messages = vec![];
             attribute_messages(&format!("{topic}/"), &message, &mut messages);
             for (attribute_topic, payload) in messages {
-                self.bus.publish_mqtt(&attribute_topic, payload, delivery);
+                (self.bus).publish_with(&attribute_topic, payload.into(), delivery, Scope::Mqtt);
             }
         }
         if output.json() {
             let payload = Json::Object(message).to_string();
-            self.bus.publish_state(topic, payload, delivery);
+            (self.bus).publish_with(topic, payload.into(), delivery, Scope::All);
         } else {
             // the frontend still gets the state (zigbee2mqtt frontend `onPublishEntityState`)
-            self.bus
-                .publish_frontend(topic, Json::Object(message).to_string());
+            let payload = Json::Object(message).to_string();
+            let delivery = Delivery::default();
+            (self.bus).publish_with(topic, payload.into(), delivery, Scope::Frontend);
         }
     }
 

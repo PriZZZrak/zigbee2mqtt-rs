@@ -989,8 +989,8 @@ impl EzspEncode for SendBroadcast {
         if out.version().has_wide_message_tag() {
             out.u16(self.message_tag);
         } else {
-            #[allow(clippy::cast_possible_truncation)]
-            out.u8((self.message_tag & 0xff) as u8);
+            // the low byte
+            out.u8(self.message_tag.to_le_bytes()[0]);
         }
         out.length_prefixed(&self.message)
     }
@@ -1105,8 +1105,8 @@ impl EzspEncode for SendMulticast {
         if out.version().has_wide_message_tag() {
             out.u16(self.message_tag);
         } else {
-            #[allow(clippy::cast_possible_truncation)]
-            out.u8((self.message_tag & 0xff) as u8);
+            // the low byte
+            out.u8(self.message_tag.to_le_bytes()[0]);
         }
         out.length_prefixed(&self.message)
     }

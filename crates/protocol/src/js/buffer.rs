@@ -5,7 +5,7 @@
 use anyhow::{Result, bail};
 use serde_json::Value as Json;
 
-use super::{number, number_to_string, string, to_uint32};
+use super::{number, number_to_string, string, to_uint8, to_uint32};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Endian {
@@ -222,10 +222,7 @@ pub fn write_float(
 
 /// `Buffer.from([..])`: each value coerced to a number, modulo 256.
 pub fn from_values(values: &[Json]) -> Vec<u8> {
-    values
-        .iter()
-        .map(|v| to_uint32(number(v)).to_le_bytes()[0])
-        .collect()
+    values.iter().map(|v| to_uint8(number(v))).collect()
 }
 
 /// `>= 0 and <= 65535`; from 5 bytes on Node writes powers of two.

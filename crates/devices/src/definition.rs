@@ -493,7 +493,6 @@ impl Definition {
 
     /// Exposes of a device; device dependent exposes are evaluated for `device` (`None`: like
     /// herdsman's dummy device).
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn exposes_for(&self, device: Option<&DeviceRecord>) -> Vec<Expose> {
         Self::exposes_of(&self.body, device, &Payload::new())
     }

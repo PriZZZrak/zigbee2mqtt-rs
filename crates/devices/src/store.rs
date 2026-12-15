@@ -42,6 +42,11 @@ fn with_value<T: Default + Send + 'static, R>(
     f(value.downcast_mut().expect("type checked above"))
 }
 
+/// Runs `f` on the value of `key` in `values`, if there is one of type `T`.
+fn read_value<T: 'static, R>(values: &Values, key: &str, f: impl FnOnce(&T) -> R) -> Option<R> {
+    values.get(key).and_then(|v| v.downcast_ref()).map(f)
+}
+
 impl std::fmt::Debug for DeviceStore {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let devices = self.devices.lock();
@@ -116,6 +121,38 @@ impl DeviceStore {
         }
     }
 
+    /// Reads the value of `key` for `ieee` without creating it: `None` when the device has
+    /// no such value (of type `T`). The store is locked while `f` runs.
+    pub fn get<T: Send + 'static, R>(
+        &self,
+        ieee: Ieee,
+        key: &'static str,
+        f: impl FnOnce(&T) -> R,
+    ) -> Option<R> {
+        let devices = self.devices.lock();
+        devices
+            .get(&ieee)
+            .and_then(|values| read_value(values, key, f))
+    }
+
+    /// [`Self::get`] in `scope`.
+    pub fn get_in<T: Send + 'static, R>(
+        &self,
+        scope: &StoreScope,
+        key: &'static str,
+        f: impl FnOnce(&T) -> R,
+    ) -> Option<R> {
+        match scope {
+            StoreScope::Device(ieee) => self.get(*ieee, key, f),
+            StoreScope::Named(name) => {
+                let named = self.named.lock();
+                named
+                    .get(name)
+                    .and_then(|values| read_value(values, key, f))
+            }
+        }
+    }
+
     /// Forgets everything about a device.
     pub fn clear(&self, ieee: Ieee) {
         self.devices.lock().remove(&ieee);
@@ -166,9 +203,10 @@ impl DeviceStore {
 
     /// The panel status `tz.arm_mode` stored for the endpoint, if any.
     pub fn panel_status(&self, ieee: Ieee, endpoint: u8) -> Option<PanelStatus> {
-        self.with(ieee, "panel_status", |m: &mut HashMap<u8, PanelStatus>| {
+        self.get(ieee, "panel_status", |m: &HashMap<u8, PanelStatus>| {
             m.get(&endpoint).copied()
         })
+        .flatten()
     }
 
     /// Simulated brightness of a device endpoint (`globalStore` `simulated_brightness_brightness`,
@@ -199,11 +237,12 @@ impl DeviceStore {
 
     /// The direction of the running brightness move of the endpoint (`true` up).
     pub fn brightness_move(&self, ieee: Ieee, endpoint: u8) -> Option<bool> {
-        self.with(
+        self.get(
             ieee,
             "simulated_brightness_move",
-            |m: &mut HashMap<u8, bool>| m.get(&endpoint).copied(),
+            |m: &HashMap<u8, bool>| m.get(&endpoint).copied(),
         )
+        .flatten()
     }
 
     /// A stop command ends the brightness move of the endpoint.
@@ -244,6 +283,29 @@ mod tests {
             !store.seen_transaction(Ieee(1), ep(1), 7),
             "forgotten after clear"
         );
+    }
+
+    /// A read of a forgotten device (a late timer or responder) doesn't bring its entry back.
+    #[test]
+    fn reads_create_no_entries() {
+        let store = DeviceStore::default();
+        assert_eq!(store.panel_status(Ieee(1), 1), None);
+        assert_eq!(store.brightness_move(Ieee(1), 1), None);
+        let named = StoreScope::Named("salusIt600".into());
+        assert_eq!(store.get_in(&named, "script", |v: &u8| *v), None);
+        assert!(store.devices.lock().is_empty());
+        assert!(store.named.lock().is_empty());
+
+        store.with(Ieee(1), "key", |v: &mut u8| *v = 7);
+        assert_eq!(store.get(Ieee(1), "key", |v: &u8| *v), Some(7));
+        assert_eq!(
+            store.get(Ieee(1), "key", |v: &u16| *v),
+            None,
+            "another type"
+        );
+        store.clear(Ieee(1));
+        assert_eq!(store.get(Ieee(1), "key", |v: &u8| *v), None);
+        assert!(store.devices.lock().is_empty());
     }
 
     #[test]

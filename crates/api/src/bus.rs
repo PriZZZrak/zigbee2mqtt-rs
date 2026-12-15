@@ -113,6 +113,13 @@ impl Body {
     }
 }
 
+/// A JSON payload has its keys sorted ([`Body::new`]).
+impl From<String> for Body {
+    fn from(text: String) -> Self {
+        Self::new(text)
+    }
+}
+
 impl std::ops::Deref for Body {
     type Target = str;
 
@@ -244,84 +251,28 @@ impl Bus {
         self.tx.subscribe()
     }
 
+    /// Publishes `payload` (JSON with its keys sorted) under `base_topic` to MQTT (QoS 0) and the
+    /// frontend.
     pub fn publish(&self, topic: &str, payload: String, retain: bool) {
-        self.publish_qos(topic, payload, retain, 0);
+        let delivery = Delivery {
+            retain,
+            ..Delivery::default()
+        };
+        self.publish_with(topic, Body::new(payload), delivery, Scope::All);
     }
 
-    /// Like [`Self::publish`] with an MQTT QoS (zigbee2mqtt uses QoS 1 for availability).
-    pub fn publish_qos(&self, topic: &str, payload: String, retain: bool, qos: u8) {
-        self.send(topic, Body::new(payload), retain, qos, None, Scope::All);
-    }
-
-    /// Like [`Self::publish_qos`], the payload kept as it is ([`Body::verbatim`]): the topics
-    /// zigbee2mqtt publishes with `JSON.stringify`.
-    pub fn publish_verbatim(&self, topic: &str, payload: String, retain: bool, qos: u8) {
-        self.send(
-            topic,
-            Body::verbatim(payload),
+    /// Publishes `body` with `delivery` (retain, QoS, MQTT 5 expiry) to `scope`. Retained
+    /// messages are cached for MQTT reconnects (an empty payload clears the topic), except those
+    /// to the frontend only.
+    pub fn publish_with(&self, topic: &str, body: Body, delivery: Delivery, scope: Scope) {
+        let Delivery {
             retain,
             qos,
-            None,
-            Scope::All,
-        );
-    }
-
-    /// A device / group state, published as its settings say (QoS, MQTT 5 expiry).
-    pub fn publish_state(&self, topic: &str, payload: String, d: Delivery) {
-        self.send(
-            topic,
-            Body::new(payload),
-            d.retain,
-            d.qos,
-            d.expiry,
-            Scope::All,
-        );
-    }
-
-    /// Like [`Self::publish_state`] under `base_topic` to MQTT only (not to the frontend)
-    /// (zigbee2mqtt's `output: attribute` topics).
-    pub fn publish_mqtt(&self, topic: &str, payload: String, d: Delivery) {
-        self.send(
-            topic,
-            Body::new(payload),
-            d.retain,
-            d.qos,
-            d.expiry,
-            Scope::Mqtt,
-        );
-    }
-
-    /// Publishes to the frontend only, never cached.
-    pub fn publish_frontend(&self, topic: &str, payload: String) {
-        self.send(topic, Body::new(payload), false, 0, None, Scope::Frontend);
-    }
-
-    /// Publishes to `topic` as is (not under `base_topic`): MQTT only.
-    pub fn publish_external(&self, topic: &str, payload: String, retain: bool, qos: u8) {
-        self.send(
-            topic,
-            Body::new(payload),
-            retain,
-            qos,
-            None,
-            Scope::External,
-        );
-    }
-
-    /// Sends a message to the transports; retained messages are cached for MQTT reconnects (an
-    /// empty payload clears the topic).
-    fn send(
-        &self,
-        topic: &str,
-        payload: Body,
-        retain: bool,
-        qos: u8,
-        expiry: Option<u32>,
-        scope: Scope,
-    ) {
+            expiry,
+        } = delivery;
         let p = Arc::new(Published {
             topic: topic.to_string(),
-            payload,
+            payload: body,
             retain,
             qos,
             expiry,
@@ -542,14 +493,19 @@ pub(crate) mod tests {
     fn external_and_attribute_messages_are_retained_for_mqtt() {
         let bus = Bus::new();
         let mut rx = bus.subscribe();
-        bus.publish_external("homeassistant/sensor/x/config", "{}".into(), true, 1);
+        bus.publish_with(
+            "homeassistant/sensor/x/config",
+            "{}".to_string().into(),
+            Delivery::retained(1),
+            Scope::External,
+        );
         let p = rx.try_recv().unwrap();
         assert!(p.is_external() && p.retain && p.qos == 1);
         let d = Delivery {
             retain: true,
             ..Default::default()
         };
-        bus.publish_mqtt("lamp/state", "ON".into(), d);
+        bus.publish_with("lamp/state", "ON".to_string().into(), d, Scope::Mqtt);
         // an external topic and one under `base_topic` with the same name are kept apart
         bus.publish("homeassistant/sensor/x/config", "base".into(), true);
         assert_eq!(
@@ -578,7 +534,12 @@ pub(crate) mod tests {
                 ),
             ]
         );
-        bus.publish_external("homeassistant/sensor/x/config", String::new(), true, 1);
+        bus.publish_with(
+            "homeassistant/sensor/x/config",
+            String::new().into(),
+            Delivery::retained(1),
+            Scope::External,
+        );
         assert_eq!(
             bus.retained_messages().len(),
             2,
@@ -636,7 +597,13 @@ pub(crate) mod tests {
     fn qos_is_kept_for_live_and_retained_messages() {
         let bus = Bus::new();
         let mut rx = bus.subscribe();
-        bus.publish_qos("door/availability", r#"{"state":"online"}"#.into(), true, 1);
+        let online = r#"{"state":"online"}"#.to_string().into();
+        bus.publish_with(
+            "door/availability",
+            online,
+            Delivery::retained(1),
+            Scope::All,
+        );
         bus.publish("door", "{}".into(), true);
         assert_eq!(rx.try_recv().unwrap().qos, 1);
         assert_eq!(rx.try_recv().unwrap().qos, 0);
@@ -667,12 +634,12 @@ pub(crate) mod tests {
             qos: 2,
             expiry: Some(37),
         };
-        bus.publish_state("door", "{}".into(), d);
+        bus.publish_with("door", "{}".to_string().into(), d, Scope::All);
         let p = rx.try_recv().unwrap();
         assert_eq!((p.qos, p.expiry), (2, Some(37)));
         let p = &bus.retained_messages()[0];
         assert_eq!((p.qos, p.expiry), (2, Some(37)));
-        bus.publish_state("door", String::new(), d);
+        bus.publish_with("door", String::new().into(), d, Scope::All);
         assert!(bus.retained_messages().is_empty());
     }
 

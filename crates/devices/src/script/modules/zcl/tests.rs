@@ -1,0 +1,247 @@
+//! The `zcl::` module from scripts.
+
+use std::sync::Arc;
+
+use crate::action::TimeEpoch;
+use crate::{
+    Action, Answer, CommandKey, CommandPayload, DeviceStore, ZclAction, ZclCommand, ZclOptions,
+};
+use protocol::zcl::{self, SendPolicy};
+
+fn eval(script: &str) -> Result<Action, String> {
+    let (engine, _) = crate::script::engine(Arc::new(DeviceStore::default()));
+    engine.eval::<Action>(script).map_err(|e| e.to_string())
+}
+
+/// `await utils.sleep(ms)` is a pause the next action waits for; `setTimeout` isn't.
+#[test]
+fn wait_and_delayed() {
+    assert_eq!(eval("zcl::wait(500)"), Ok(Action::Wait { ms: 500 }));
+    let delayed = eval(r#"zcl::delayed(100, zcl::read("genOnOff", ["onOff"]))"#).unwrap();
+    assert!(matches!(delayed, Action::Delayed { ms: 100, .. }));
+    assert_eq!(
+        eval("zcl::write_local_time(1)"),
+        Ok(Action::write_time_daily(1))
+    );
+    let sinope = r#"zcl::write_local_time("genTime", "time", "uint32", #{endpoint: 2})"#;
+    let write = ZclAction::write(
+        "genTime",
+        vec![("time".into(), Some(0x23), serde_json::json!(0))],
+    );
+    assert_eq!(
+        eval(sinope),
+        Ok(Action::WriteLocalTime(
+            Box::new(write.endpoint(2).into()),
+            TimeEpoch::Y2000
+        ))
+    );
+    let unix = r#"zcl::write_local_time("genTime", "time", "uint32", #{endpoint: 1, epoch: 1970})"#;
+    assert!(matches!(
+        eval(unix),
+        Ok(Action::WriteLocalTime(_, TimeEpoch::Unix))
+    ));
+}
+
+/// `try { .. } catch { .. }`: Centralite 4257050-RZHAC saves the divisors when reading them
+/// fails.
+#[test]
+fn attempt_with_fallback() {
+    let read = r#"zcl::read("haElectricalMeasurement", ["acPowerDivisor"])"#;
+    let save = r#"zcl::save_attributes("haElectricalMeasurement", #{ acPowerDivisor: 10 }, #{ endpoint: 1 })"#;
+    let Ok(Action::Try { actions, fallback }) = eval(&format!("zcl::attempt([{read}], [{save}])"))
+    else {
+        panic!("expected a Try");
+    };
+    assert_eq!(
+        (actions, fallback),
+        (vec![eval(read).unwrap()], vec![eval(save).unwrap()])
+    );
+    assert!(matches!(
+        eval(&format!("zcl::attempt([{read}])")),
+        Ok(Action::Try { fallback, .. }) if fallback.is_empty()
+    ));
+}
+
+/// herdsman's `setupConfigureForReporting` without `config` or GET returns no configure
+/// step: a step that runs on no endpoint.
+#[test]
+fn setup_reporting_without_config_or_get_does_nothing() {
+    assert_eq!(
+        eval(
+            r#"zcl::setup_reporting(#{ cluster: "genOnOff", attribute: "onOff", access: "STATE" })"#
+        )
+        .unwrap(),
+        Action::ForEachEndpoint {
+            endpoints: crate::EndpointSelector::Ids(vec![]),
+            actions: vec![],
+        }
+    );
+}
+
+/// A command by name keeps its parameters; they are encoded with the device's clusters when
+/// it is sent ([`ZclCommand::encode`]).
+#[test]
+fn commands_by_name_take_their_parameters() {
+    let command = |script: &str| match eval(script) {
+        Ok(Action::Zcl(ZclAction::Command(c))) => c,
+        other => panic!("not a command: {other:?}"),
+    };
+    let encoded = |c: &ZclCommand| {
+        let clusters = zcl::Clusters::default();
+        let id = clusters.resolve_cluster(&c.cluster).unwrap_or_default();
+        c.encode(&clusters, id)
+            .map(|(id, payload, _)| (id, payload))
+    };
+    let level =
+        command(r#"zcl::command("genLevelCtrl", "moveToLevel", #{ level: 100, transtime: 5 })"#);
+    assert_eq!(
+        Action::Zcl(ZclAction::Command(level.clone())),
+        Action::Zcl(ZclAction::named_command(
+            "genLevelCtrl",
+            "moveToLevel",
+            serde_json::json!({"level": 100, "transtime": 5})
+        ))
+    );
+    assert_eq!(encoded(&level).unwrap(), (0, vec![100, 5, 0]));
+    let toggle = command(r#"zcl::command("genOnOff", "toggle")"#);
+    assert_eq!(encoded(&toggle).unwrap(), (2, vec![]));
+    // encoded bytes: by name, or by ID for clusters herdsman's table doesn't know
+    assert_eq!(
+        eval(r#"zcl::command("genOnOff", "onWithTimedOff", [0, 1, 0, 0, 0], #{ disable_response: true })"#)
+            .unwrap(),
+        Action::Zcl(ZclAction::Command(ZclCommand {
+            disable_response: true,
+            ..ZclCommand::with(
+                "genOnOff",
+                CommandKey::Name("onWithTimedOff".into()),
+                CommandPayload::Bytes(vec![0, 1, 0, 0, 0])
+            )
+        }))
+    );
+    assert_eq!(
+        eval(r#"zcl::command("customClusterSonoff", 0x0f, [1])"#).unwrap(),
+        Action::Zcl(ZclAction::command("customClusterSonoff", 0x0f, vec![1]))
+    );
+    let missing = command(r#"zcl::command("genLevelCtrl", "moveToLevel", #{ level: 1 })"#);
+    assert_eq!(
+        encoded(&missing).unwrap_err().to_string(),
+        "Parameter 'transtime' is missing",
+        "herdsman's error"
+    );
+}
+/// herdsman `commandResponse(cluster, command, payload, {}, tsn)`: a response command
+/// looked up among the cluster's `commandsResponse` when it is sent.
+#[test]
+fn command_responses_go_by_name() {
+    let script = r#"zcl::command_response("ssIasAce", "getPanelStatusRsp",
+        #{ panelstatus: 4, secondsremain: 30, audiblenotif: 1, alarmstatus: 0 },
+        #{ tsn: 42, endpoint: 1 })"#;
+    let Ok(Action::Zcl(ZclAction::Response {
+        endpoint: Some(1),
+        cluster,
+        answer:
+            Answer::Command {
+                command,
+                payload,
+                tsn: Some(42),
+            },
+    })) = eval(script)
+    else {
+        panic!("not a response command");
+    };
+    let clusters = zcl::Clusters::default();
+    let encode = |command| crate::encode_response(&clusters, &cluster, 0x0501, command, &payload);
+    assert_eq!(encode(&command).unwrap(), (0x05, vec![4, 30, 1, 0]));
+    // a client to server command of the cluster isn't a response: herdsman's error
+    assert_eq!(
+        encode(&CommandKey::Name("arm".into()))
+            .unwrap_err()
+            .to_string(),
+        "Status 'UNSUP_COMMAND' response ssIasAce:arm"
+    );
+}
+
+/// herdsman's `{sendPolicy}`, `{disableRecovery}` and `{profileId}` options: attached to the
+/// action; without them the action goes as it is.
+#[test]
+fn request_options_wrap_the_action() {
+    let read = ZclAction::read("genPowerCfg", ["batteryVoltage"]);
+    assert_eq!(
+        eval(r#"zcl::read("genPowerCfg", ["batteryVoltage"], #{ send_policy: "queue" })"#).unwrap(),
+        Action::WithOptions {
+            options: ZclOptions::send_policy(SendPolicy::Queue),
+            action: Box::new(read.clone()),
+        }
+    );
+    let script = r#"zcl::read("genPowerCfg", ["batteryVoltage"],
+        #{ send_policy: "immediate", disable_recovery: true, profile: 0xc001, src_endpoint: 110 })"#;
+    assert_eq!(
+        eval(script).unwrap(),
+        Action::WithOptions {
+            options: ZclOptions {
+                profile: Some(0xc001),
+                send_policy: Some(SendPolicy::Immediate),
+                disable_recovery: true,
+                src_endpoint: Some(110),
+                no_manufacturer_code: false,
+            },
+            action: Box::new(read.clone()),
+        }
+    );
+    let write = r#"zcl::write("genTime", "time", "UINT32", 1, #{ send_policy: "keep-command" })"#;
+    assert!(matches!(
+        eval(write).unwrap(),
+        Action::WithOptions { options, .. } if options.send_policy == Some(SendPolicy::KeepCommand)
+    ));
+    assert_eq!(
+        eval(r#"zcl::read("genPowerCfg", ["batteryVoltage"], #{ endpoint: 1 })"#).unwrap(),
+        Action::Zcl(read.endpoint(1))
+    );
+    let unknown = eval(r#"zcl::read("genBasic", ["zclVersion"], #{ send_policy: "later" })"#);
+    assert!(
+        unknown.unwrap_err().contains("unknown send policy 'later'"),
+        "an unknown policy is an error"
+    );
+    let not_text = eval(r#"zcl::command("genOnOff", "on", #{}, #{ send_policy: 1 })"#);
+    assert!(
+        not_text
+            .unwrap_err()
+            .contains("send_policy must be a string")
+    );
+}
+
+/// An option a function doesn't read is an error naming the ones it does, so herdsman's
+/// `manufacturerCode` isn't silently dropped; so is a value of the wrong type.
+#[test]
+fn unknown_or_invalid_options_are_errors() {
+    let misspelled = eval(r#"zcl::read("genBasic", ["zclVersion"], #{ manufacturerCode: 4447 })"#);
+    let message = misspelled.unwrap_err();
+    assert!(
+        message.contains("zcl::read: unknown option 'manufacturerCode'")
+            && message.contains("manufacturer_code"),
+        "{message}"
+    );
+    let report =
+        eval(r#"zcl::report("genOnOff", "onOff", 0, 3600, 0, #{ endpoint: 1, timeout: 5 })"#);
+    assert!(
+        report
+            .unwrap_err()
+            .contains("zcl::report: unknown option 'timeout'")
+    );
+    let endpoint = eval(r#"zcl::bind("genOnOff", #{ endpoint: 300 })"#);
+    assert!(
+        endpoint
+            .unwrap_err()
+            .contains("zcl::bind: invalid endpoint '300'")
+    );
+    let flag = eval(r#"zcl::write("genOnOff", "onTime", "uint16", 1, #{ disable_response: 1 })"#);
+    assert!(
+        flag.unwrap_err()
+            .contains("disable_response must be true or false")
+    );
+    // `manufacturer_code: ()`: herdsman's `{manufacturerCode: null}`
+    assert!(matches!(
+        eval(r#"zcl::read("genBasic", ["zclVersion"], #{ manufacturer_code: () })"#),
+        Ok(Action::WithOptions { options, .. }) if options.no_manufacturer_code
+    ));
+}

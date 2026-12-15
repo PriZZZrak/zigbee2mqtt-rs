@@ -108,14 +108,8 @@ pub(crate) fn opt_u16(opts: &Map, key: &str) -> Option<u16> {
         .and_then(|v| u16::try_from(v).ok())
 }
 
-pub(crate) fn opt_u8(opts: &Map, key: &str) -> Option<u8> {
-    opts.get(key)
-        .and_then(|v| v.as_int().ok())
-        .and_then(|v| u8::try_from(v).ok())
-}
-
 /// An optional integer argument of `function`: `None` when missing, an error when it isn't a
-/// `T` (unlike [`opt_u8`] / [`opt_u16`], which ignore invalid values).
+/// `T` (unlike [`opt_u16`], which ignores invalid values).
 pub(crate) fn opt_int<T: TryFrom<i64>>(
     m: &Map,
     key: &str,
@@ -129,10 +123,6 @@ pub(crate) fn opt_int<T: TryFrom<i64>>(
                 .ok_or_else(|| format!("{function}: invalid {key} '{v}'").into())
         })
         .transpose()
-}
-
-pub(crate) fn opt_endpoint(opts: &Map) -> Option<u8> {
-    opt_u8(opts, "endpoint")
 }
 
 pub(crate) fn attr_name(d: &Dynamic) -> String {

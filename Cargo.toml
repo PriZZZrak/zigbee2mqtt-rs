@@ -110,6 +110,9 @@ print_stdout = "warn"
 unwrap_used = "warn"
 # narrowing integer casts must be explicit (`try_from`, or a documented `#[expect]`)
 cast_possible_truncation = "warn"
+# every lint exception says why (`#[expect(.., reason = "..")]`; `#[allow]` only where the lint
+# may not fire, as in generated code)
+allow_attributes_without_reason = "warn"
 # cheap pedantic lints the code already follows
 implicit_clone = "warn"
 manual_let_else = "warn"

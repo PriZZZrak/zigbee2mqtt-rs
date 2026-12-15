@@ -406,8 +406,9 @@ async fn open_network(
     if adapter.start_result() == StartResult::Reset {
         // the old network is gone, keep a copy of the database and start empty
         let db_path = options.data.join("database.db");
-        if db_path.exists() {
-            std::fs::copy(&db_path, options.data.join("database.db.backup"))
+        if tokio::fs::try_exists(&db_path).await.unwrap_or(false) {
+            tokio::fs::copy(&db_path, options.data.join("database.db.backup"))
+                .await
                 .context("backing up database.db")?;
         }
         db.clear();

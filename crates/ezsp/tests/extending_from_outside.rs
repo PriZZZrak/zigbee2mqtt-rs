@@ -16,7 +16,7 @@
 //! command, written the way the contributing guide asks for.
 
 #![cfg(feature = "tokio-transport")]
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, reason = "a test fails loudly on what it expects")]
 
 use rsezsp::ezsp::codec::{EzspDecode, EzspEncode, Reader, Writer};
 use rsezsp::ezsp::{Command, EzspError, FrameId, ProtocolVersion};

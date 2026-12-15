@@ -344,10 +344,8 @@ impl EzspEncode for NetworkParameters {
     fn encode(&self, out: &mut Writer) -> Result<(), EzspError> {
         out.bytes(&self.extended_pan_id);
         out.u16(self.pan_id);
-        // Cast rather than a separate signed writer: the wire carries eight
-        // bits and the sign is the caller's interpretation of them.
-        #[allow(clippy::cast_sign_loss)]
-        out.u8(self.radio_tx_power as u8);
+        // the wire carries eight bits; the sign is the caller's interpretation
+        out.u8(self.radio_tx_power.cast_unsigned());
         out.u8(self.radio_channel);
         out.u8(self.join_method);
         out.u16(self.nwk_manager_id);
@@ -362,8 +360,7 @@ impl EzspDecode for NetworkParameters {
         Ok(Self {
             extended_pan_id: input.array::<8>()?,
             pan_id: input.u16()?,
-            #[allow(clippy::cast_possible_wrap)]
-            radio_tx_power: input.u8()? as i8,
+            radio_tx_power: input.u8()?.cast_signed(),
             radio_channel: input.u8()?,
             join_method: input.u8()?,
             nwk_manager_id: input.u16()?,

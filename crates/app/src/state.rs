@@ -414,7 +414,7 @@ mod tests {
         assert_eq!(snapshot["state"], "ON", "a snapshot doesn't change");
         states.forget(DEVICE);
         assert!(states.get(DEVICE).is_none());
-        assert_eq!(states.store().with(ieee, "key", |v: &mut u8| *v), 0);
+        assert_eq!(states.store().get(ieee, "key", |v: &u8| *v), None);
         assert_eq!(states.elapsed(ieee, 2000), None);
         let _ = std::fs::remove_dir_all(d);
     }

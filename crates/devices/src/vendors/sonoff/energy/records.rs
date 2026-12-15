@@ -107,7 +107,11 @@ impl RecordRead {
     /// The `readElectricityRecords` request (command 0x0d) of a packet.
     fn request(&self, packet: u16) -> Action {
         let mut data = vec![self.sub, self.flag];
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "herdsman `writeUInt32LE` of a time in seconds, which fits until 2106"
+        )]
         for t in [self.start, self.end] {
             data.extend_from_slice(&(t as u32).to_le_bytes());
         }
@@ -439,7 +443,11 @@ fn read_all_set(key: &str, value: &Json, set: &SetMeta, with_cost: bool) -> Resu
         .get_f64("page")
         .filter(|p| p.fract() == 0.0 && (0.0..=65535.0).contains(p))
         .ok_or_else(|| anyhow!("Invalid {key}.page, expected integer between 0 and 65535"))?;
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked above: an integer from 0 to 65535"
+    )]
     let page = page as u16;
     let read = RecordRead {
         kind: kind.to_string(),

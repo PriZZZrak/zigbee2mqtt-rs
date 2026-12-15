@@ -1,0 +1,314 @@
+//! Requests to one cluster of the device: [`ZclAction`], its options and answers.
+
+use serde_json::{Map, Value as Json};
+
+use super::{CommandKey, CommandPayload, ZclCommand};
+use crate::Payload;
+use anyhow::Result;
+use model::database::BindTarget;
+use protocol::zcl::specific::ClusterCommand;
+use protocol::zcl::{Clusters, SendPolicy};
+
+/// herdsman's options of a ZCL request (`endpoint.read(.., options)`, ..) that a [`ZclAction`]
+/// doesn't carry itself; [`Action::WithOptions`] attaches them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ZclOptions {
+    /// `{profileId}` (`None`: Home Automation)
+    pub profile: Option<u16>,
+    /// `{sendPolicy}` (`None`: herdsman's default for the command)
+    pub send_policy: Option<SendPolicy>,
+    /// `{disableRecovery}`
+    pub disable_recovery: bool,
+    /// `{srcEndpoint}`: the coordinator endpoint it is sent from (`None`: endpoint 1)
+    pub src_endpoint: Option<u8>,
+    /// `{manufacturerCode: null}`: sent without a manufacturer code, the cluster's included
+    pub no_manufacturer_code: bool,
+}
+
+impl ZclOptions {
+    /// `{profileId}` alone.
+    pub fn profile(profile: u16) -> Self {
+        Self {
+            profile: Some(profile),
+            ..Self::default()
+        }
+    }
+
+    /// `{sendPolicy}` alone.
+    pub fn send_policy(policy: SendPolicy) -> Self {
+        Self {
+            send_policy: Some(policy),
+            ..Self::default()
+        }
+    }
+}
+
+/// A request addressed to one cluster of the device. `endpoint: None` picks the first endpoint
+/// implementing the cluster.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ZclAction {
+    Command(ZclCommand),
+    Read {
+        endpoint: Option<u8>,
+        cluster: String,
+        attributes: Vec<String>,
+        manufacturer_code: Option<u16>,
+    },
+    Write {
+        endpoint: Option<u8>,
+        cluster: String,
+        /// `(attribute name or id, explicit data type, value)`
+        attributes: Vec<(String, Option<u8>, Json)>,
+        manufacturer_code: Option<u16>,
+        /// herdsman `disableResponse`: a Write (not a Write No Response, which herdsman never
+        /// sends) whose write response isn't waited for or checked.
+        disable_response: bool,
+    },
+    /// herdsman `endpoint.bind(cluster, target)`, recorded in the database.
+    Bind {
+        endpoint: Option<u8>,
+        cluster: String,
+        /// Where it binds to; `None`: the coordinator endpoint (herdsman `coordinatorEndpoint`).
+        to: Option<BindTarget>,
+    },
+    /// herdsman `if (endpoint.binds.some((b) => b.cluster.name === cluster))
+    /// endpoint.unbind(cluster, coordinatorEndpoint)`: skipped when the database records no
+    /// binding of the cluster.
+    Unbind {
+        endpoint: Option<u8>,
+        cluster: String,
+    },
+    ConfigureReporting {
+        endpoint: Option<u8>,
+        cluster: String,
+        attribute: String,
+        min: u16,
+        max: u16,
+        change: Json,
+        /// herdsman's attribute `{ID, type}`: the data type sent instead of the cluster's
+        /// (Heiman reports a float attribute as `UINT16`).
+        data_type: Option<u8>,
+    },
+    /// herdsman `endpoint.saveClusterAttributeKeyValue`: stores attribute values in the
+    /// database cache without talking to the device (e.g. fixed divisors).
+    SaveAttributes {
+        endpoint: Option<u8>,
+        cluster: String,
+        data: Payload,
+    },
+    /// An answer to the device, sent server to client and not waited for: herdsman
+    /// `endpoint.commandResponse(..)` / `endpoint.defaultResponse(..)` (responders answering a
+    /// command, `tz.arm_mode`). Groups skip it.
+    Response {
+        endpoint: Option<u8>,
+        cluster: String,
+        answer: Answer,
+    },
+}
+
+/// What a [`ZclAction::Response`] sends.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Answer {
+    /// herdsman `commandResponse(cluster, command, payload, {}, tsn)`: a response command of
+    /// the cluster's `commandsResponse` (a custom cluster's included) by name or ID, with its
+    /// parameters or its encoded payload, and the transaction sequence number of the command it
+    /// answers (`None`: a new one). It carries the cluster's manufacturer code.
+    Command {
+        command: CommandKey,
+        payload: CommandPayload,
+        tsn: Option<u8>,
+    },
+    /// herdsman `defaultResponse(command, status, cluster, tsn)`.
+    Default { command: u8, status: u8, tsn: u8 },
+}
+
+impl Answer {
+    /// The response command `command` with the encoded `payload`, answering `tsn`.
+    pub fn command(command: u8, payload: Vec<u8>, tsn: Option<u8>) -> Self {
+        Self::Command {
+            command: CommandKey::Id(command),
+            payload: CommandPayload::Bytes(payload),
+            tsn,
+        }
+    }
+}
+
+/// The ID and the encoded payload of the response command `command` of the cluster
+/// `cluster_name` (`cluster_id`) with `clusters` (herdsman `getClusterCommandResponse` and
+/// `Zcl.Frame.create(..)`). One given by ID with its bytes needs no definition.
+pub fn encode_response(
+    clusters: &Clusters<'_>,
+    cluster_name: &str,
+    cluster_id: u16,
+    command: &CommandKey,
+    payload: &CommandPayload,
+) -> Result<(u8, Vec<u8>)> {
+    if let (CommandKey::Id(id), CommandPayload::Bytes(bytes)) = (command, payload) {
+        return Ok((*id, bytes.clone()));
+    }
+    let def = clusters.find_command_response(cluster_name, cluster_id, &command.to_json())?;
+    let payload = match payload {
+        CommandPayload::Bytes(bytes) => bytes.clone(),
+        CommandPayload::Params(params) => def.encode(params)?,
+    };
+    Ok((def.id, payload))
+}
+
+/// Builders: `ZclAction::read("genBasic", ["modelId"]).manufacturer(0x115f).endpoint(1)`.
+impl ZclAction {
+    /// `endpoint.read(cluster, attributes)` (names or numeric ids).
+    pub fn read<A: Into<String>>(
+        cluster: impl Into<String>,
+        attributes: impl IntoIterator<Item = A>,
+    ) -> Self {
+        Self::Read {
+            endpoint: None,
+            cluster: cluster.into(),
+            attributes: attributes.into_iter().map(Into::into).collect(),
+            manufacturer_code: None,
+        }
+    }
+
+    /// `endpoint.write(cluster, {attribute: {value, type}})`: `(attribute, explicit data type,
+    /// value)`; without a data type it comes from the cluster definition.
+    pub fn write(cluster: impl Into<String>, attributes: Vec<(String, Option<u8>, Json)>) -> Self {
+        Self::Write {
+            endpoint: None,
+            cluster: cluster.into(),
+            attributes,
+            manufacturer_code: None,
+            disable_response: false,
+        }
+    }
+
+    /// `endpoint.command(cluster, name, parameters)` for a command of herdsman's cluster table
+    /// (`zcl::specific`): `ZclAction::cluster_command(&gen_on_off::Toggle)`.
+    pub fn cluster_command<C: ClusterCommand>(command: &C) -> Self {
+        Self::Command(ZclCommand::cluster_command(command))
+    }
+
+    /// `endpoint.command(cluster, command, payload)`: a cluster specific command with its
+    /// payload already encoded (clusters herdsman's table doesn't know).
+    pub fn command(cluster: impl Into<String>, command: u8, payload: Vec<u8>) -> Self {
+        Self::Command(ZclCommand::new(cluster, command, payload))
+    }
+
+    /// `endpoint.command(cluster, command, payload)` by name, its parameters encoded when it is
+    /// sent (with the device's custom clusters).
+    pub fn named_command(cluster: impl Into<String>, command: &str, params: Json) -> Self {
+        let params = match params {
+            Json::Object(p) => p,
+            _ => Map::new(),
+        };
+        Self::Command(ZclCommand::named(
+            cluster,
+            CommandKey::Name(command.into()),
+            params,
+        ))
+    }
+
+    /// Sends to this endpoint (`None`: the first endpoint with the cluster).
+    #[must_use]
+    pub fn endpoint(mut self, ep: impl Into<Option<u8>>) -> Self {
+        *self.endpoint_mut() = ep.into();
+        self
+    }
+
+    /// The endpoint the action is sent to (`None`: the first endpoint with the cluster).
+    fn endpoint_mut(&mut self) -> &mut Option<u8> {
+        match self {
+            Self::Command(ZclCommand { endpoint, .. })
+            | Self::Read { endpoint, .. }
+            | Self::Write { endpoint, .. }
+            | Self::Bind { endpoint, .. }
+            | Self::Unbind { endpoint, .. }
+            | Self::ConfigureReporting { endpoint, .. }
+            | Self::SaveAttributes { endpoint, .. }
+            | Self::Response { endpoint, .. } => endpoint,
+        }
+    }
+
+    /// `{manufacturerCode}` of a read / write / command.
+    #[must_use]
+    pub fn manufacturer(mut self, code: impl Into<Option<u16>>) -> Self {
+        let code = code.into();
+        if let Self::Command(ZclCommand {
+            manufacturer_code, ..
+        })
+        | Self::Read {
+            manufacturer_code, ..
+        }
+        | Self::Write {
+            manufacturer_code, ..
+        } = &mut self
+        {
+            *manufacturer_code = code;
+        }
+        self
+    }
+
+    /// herdsman's `{disableDefaultResponse: true}` of a command (see
+    /// [`ZclCommand::disable_default_response`]). Reads, writes and the other global commands
+    /// are sent with the flag set anyway (herdsman's default for them), so it changes nothing
+    /// there.
+    #[must_use]
+    pub fn disable_default_response(mut self, disable: bool) -> Self {
+        if let Self::Command(c) = &mut self {
+            c.disable_default_response |= disable;
+        }
+        self
+    }
+
+    /// herdsman's `{disableResponse}` of a write or command: sent without waiting for its
+    /// response.
+    #[must_use]
+    pub fn disable_response(mut self, disable: bool) -> Self {
+        if let Self::Command(ZclCommand {
+            disable_response, ..
+        })
+        | Self::Write {
+            disable_response, ..
+        } = &mut self
+        {
+            *disable_response = disable;
+        }
+        self
+    }
+}
+
+impl ZclAction {
+    pub fn with_default_endpoint(mut self, ep: u8) -> ZclAction {
+        self.endpoint_mut().get_or_insert(ep);
+        self
+    }
+}
+
+impl ZclAction {
+    /// The cluster (name or number) and the explicit endpoint the action targets.
+    pub fn target(&self) -> (&str, Option<u8>) {
+        match self {
+            Self::Command(ZclCommand {
+                cluster, endpoint, ..
+            })
+            | Self::Read {
+                cluster, endpoint, ..
+            }
+            | Self::Write {
+                cluster, endpoint, ..
+            }
+            | Self::Bind {
+                cluster, endpoint, ..
+            }
+            | Self::Unbind { cluster, endpoint }
+            | Self::ConfigureReporting {
+                cluster, endpoint, ..
+            }
+            | Self::SaveAttributes {
+                cluster, endpoint, ..
+            }
+            | Self::Response {
+                cluster, endpoint, ..
+            } => (cluster, *endpoint),
+        }
+    }
+}

@@ -154,12 +154,7 @@ impl Breakers {
 fn slot_bytes(a: &Alarm, flag: u8, value: f64) -> Result<Vec<u8>> {
     if a.slot == 0 {
         // a `Uint8Array` element: `ToUint32(value) % 256`
-        return Ok(vec![
-            a.id,
-            flag,
-            0,
-            protocol::js::to_uint32(value).to_le_bytes()[0],
-        ]);
+        return Ok(vec![a.id, flag, 0, protocol::js::to_uint8(value)]);
     }
     let offset = 4 * a.slot;
     let mut buf = vec![0; offset + 4];

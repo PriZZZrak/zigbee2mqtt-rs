@@ -9,7 +9,7 @@ use serde_json::{Value as Json, json};
 
 use super::super::super::CLUSTER;
 use super::super::first_dp_value;
-use super::{actions, byte, done, send_bool, send_enum, send_raw, send_value, tz};
+use super::{actions, done, send_bool, send_enum, send_raw, send_value, tz};
 use crate::converters::fz;
 use crate::number::number_json;
 use crate::utils::assert_number;
@@ -363,10 +363,10 @@ pub fn tz_zs_thermostat_away_setting() -> ToZigbee {
             within(f("away_preset_minute"), 0.0, 59.0, 0.0),
             within(f("away_preset_temperature"), 0.5, 29.5, 17.0) * 2.0,
         ];
-        let mut bytes: Vec<u8> = result.map(|v| byte(&json!(js::math_round(v)))).to_vec();
+        let mut bytes: Vec<u8> = result.map(|v| js::to_uint8(js::math_round(v))).to_vec();
         bytes.extend([
-            byte(&json!((days & 0xff00) >> 8)),
-            byte(&json!(days & 0xff)),
+            js::to_uint8(f64::from((days & 0xff00) >> 8)),
+            js::to_uint8(f64::from(days & 0xff)),
         ]);
         done(send_raw(dp::AWAY_SETTING, &bytes)?)
     })
@@ -387,12 +387,12 @@ pub fn tz_zs_thermostat_local_schedule() -> ToZigbee {
         let mut bytes = vec![day];
         for i in 1..=9 {
             let temp = within(f(format!("{key}_temp_{i}"), 17.0), 0.5, 29.5, 17.0);
-            bytes.push(byte(&json!(js::math_round(temp * 2.0))));
+            bytes.push(js::to_uint8(js::math_round(temp * 2.0)));
             if i != 9 {
                 let h = f(format!("{key}_hour_{i}"), 0.0);
                 let m = f(format!("{key}_minute_{i}"), 0.0);
                 let rt = h * 4.0 + m / 15.0;
-                bytes.push(byte(&json!(js::math_round(rt.clamp(1.0, 96.0)))));
+                bytes.push(js::to_uint8(js::math_round(rt.clamp(1.0, 96.0))));
             }
         }
         done(send_raw(dp::SCHEDULE_MONDAY + day - 1, &bytes)?)

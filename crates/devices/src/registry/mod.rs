@@ -215,7 +215,6 @@ impl Registry {
     }
 
     /// [`Self::find_device`] for a device known only by modelID and manufacturer name.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn find(
         &self,
         model_id: Option<&str>,
@@ -428,7 +427,6 @@ impl Registry {
     }
 
     /// Finds the `toZigbee` converter handling `key` and runs its `convertSet`.
-    #[cfg_attr(not(test), allow(dead_code))]
     /// A single key `/set` (the message is `{key: value}` unless `meta.message` has the key).
     pub fn convert_set(
         &self,

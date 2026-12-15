@@ -221,7 +221,10 @@ pub enum Direction {
 /// `raw_low` so a frame can be logged faithfully without this type having to
 /// grow a field for every bit the moment a new firmware sets one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the frame control's flags, one field per bit of the wire format"
+)]
 pub struct FrameControl {
     /// Command or response.
     ///

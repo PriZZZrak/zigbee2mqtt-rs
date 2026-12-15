@@ -3,6 +3,8 @@
 use serde_json::{Map, Value as Json};
 
 use super::{Discovery, Entity, hash};
+use crate::bus::{Body, Scope};
+use app::config::Delivery;
 use devices::Fields;
 use protocol::js;
 use protocol::types::Ieee;
@@ -20,7 +22,8 @@ impl Discovery {
                 self.cx.spawn(async move {
                     tokio::time::sleep(delay).await;
                     let online = crate::bridge::online_payload(true);
-                    bus.publish_verbatim("bridge/state", online, true, 1);
+                    let online = Body::verbatim(online);
+                    bus.publish_with("bridge/state", online, Delivery::retained(1), Scope::All);
                     for ieee in devices {
                         if !cx.state(ieee).is_empty() {
                             cx.publish_state(ieee, Map::new());

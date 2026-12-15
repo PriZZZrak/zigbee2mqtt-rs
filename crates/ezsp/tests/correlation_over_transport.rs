@@ -9,7 +9,7 @@
 // clippy's in-tests allowance does not reach them. Asserting on
 // `encode(..).expect(..)` is how these tests state that a frame they built is
 // well-formed; a `Result` threaded through every helper would obscure that.
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, reason = "a test fails loudly on what it expects")]
 // The runtime is what is being tested here, so this file needs the feature
 // that provides it. Without the gate, the sans-I/O build -- which CI runs to
 // prove the codecs carry no runtime -- fails to compile its own test suite.

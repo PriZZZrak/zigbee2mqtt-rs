@@ -281,6 +281,17 @@ pub struct Delivery {
     pub expiry: Option<u32>,
 }
 
+impl Delivery {
+    /// A retained message with MQTT QoS `qos`, no expiry.
+    pub const fn retained(qos: u8) -> Self {
+        Self {
+            retain: true,
+            qos,
+            expiry: None,
+        }
+    }
+}
+
 /// zigbee2mqtt `publishEntityState`: an entity's state messages are published with its
 /// `retain`, `qos` (0, 1 or 2; 0 by default) and `retention` (MQTT 5 message expiry, seconds).
 fn delivery(retain: Option<bool>, options: &Map<String, Json>) -> Delivery {

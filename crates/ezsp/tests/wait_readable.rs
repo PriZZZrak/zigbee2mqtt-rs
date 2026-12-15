@@ -6,7 +6,7 @@
 //! order, and one whose writes can be inspected, so that "the wait wrote
 //! nothing" can be checked.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, reason = "a test fails loudly on what it expects")]
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

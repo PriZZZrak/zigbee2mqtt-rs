@@ -244,7 +244,7 @@ fn schedule_payload(value: &Json) -> Result<Vec<u8>> {
         // `convertDecimalValueTo2ByteHexArray`
         let raw = js::to_uint32(js::math_round(temp * 10.0));
         let [_, _, hi, lo] = raw.to_be_bytes();
-        payload.extend([byte(&json!(h)), byte(&json!(m)), hi, lo]);
+        payload.extend([js::to_uint8(h), js::to_uint8(m), hi, lo]);
     }
     Ok(payload)
 }

@@ -235,6 +235,12 @@ pub fn to_uint32(v: f64) -> u32 {
     v.trunc().rem_euclid(4_294_967_296.0) as u32
 }
 
+/// `ToUint8`: what a `Uint8Array` / `Buffer.from([value])` element stores (modulo 256, NaN /
+/// Infinity are 0).
+pub fn to_uint8(v: f64) -> u8 {
+    to_uint32(v).to_le_bytes()[0]
+}
+
 /// `ToInt32`: what bit operations (`value & 0xff`, `value >> 8`, `value | 0`) apply.
 #[expect(
     clippy::cast_possible_wrap,

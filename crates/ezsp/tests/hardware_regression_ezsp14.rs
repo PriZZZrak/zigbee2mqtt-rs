@@ -7,7 +7,7 @@
 //! `RUST_LOG=debug` by zigbee2mqtt-rs; the dongle model was not recorded).
 
 // the shared `callback` helper is not a #[test], where `expect` is allowed anyway
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, reason = "a test fails loudly on what it expects")]
 
 use rsezsp::ezsp::callback::Callback;
 use rsezsp::ezsp::codec::{EzspDecode, Reader};

@@ -19,8 +19,9 @@ use std::time::Duration;
 use serde_json::Value as Json;
 use tokio::sync::mpsc;
 
-use crate::bus::{Bus, Inbound};
+use crate::bus::{Body, Bus, Inbound, Scope};
 use app::App;
+use app::config::Delivery;
 use app::ota::OtaHandle;
 use app::{AppEvent, Event, Events};
 use coalesce::Snapshots;
@@ -228,7 +229,8 @@ impl Bridge {
 
     /// `bridge/state`, which zigbee2mqtt writes with `JSON.stringify`.
     pub fn publish_state(&self, online: bool) {
-        (self.bus).publish_verbatim("bridge/state", online_payload(online), true, 0);
+        let payload = Body::verbatim(online_payload(online));
+        (self.bus).publish_with("bridge/state", payload, Delivery::retained(0), Scope::All);
     }
 
     fn publish_info(&self) {
