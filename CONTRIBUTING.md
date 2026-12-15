@@ -39,7 +39,7 @@ cargo fmt --check
 cargo clippy --workspace --all-targets    # 0 warnings
 cargo nextest run --workspace
 cargo test --workspace --doc
-cargo run -q -- --validate crates/devices/definitions   # when you changed device scripts
+cargo run -q -- validate crates/devices/definitions   # when you changed device scripts
 ```
 
 A changed behaviour comes with a test that pins zigbee2mqtt's behaviour, with values taken from

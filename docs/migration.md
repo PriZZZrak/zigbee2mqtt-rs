@@ -1175,7 +1175,7 @@ core → app → api → transport. Each PR:
 
 **Packaging:**
 
-* The binaries `zigbee2mqtt-rs` (with `--validate`) and `print-definition` stay in the root package, so
+* The binary `zigbee2mqtt-rs` (with its commands `validate` and `print-definition`) stays in the root package, so
   `cargo install zigbee2mqtt-rs` still installs them.
 * Publishing goes bottom up, like `-ezsp` and `-derive` today. The `devices` crate carries the
   scripts (17 MB raw, already part of today's package); `cargo package` must stay under

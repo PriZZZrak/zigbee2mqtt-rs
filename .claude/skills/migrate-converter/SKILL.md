@@ -150,7 +150,7 @@ First check that the script loads at all. It's quicker than `rhaiport compare`, 
 error with line and position:
 
 ```bash
-cargo run -q -- --validate crates/devices/definitions/<brand>/<model>.rhai   # or a directory, recursively
+cargo run -q -- validate crates/devices/definitions/<brand>/<model>.rhai   # or a directory, recursively
 ```
 
 It loads each script the way the server does. It fails a script when:
@@ -170,7 +170,7 @@ it's right; that's what `rhaiport compare` and the tests below are for.
 rp compare <MODEL>      # needs NODE_PATH and rp from step 1
 ```
 
-This loads the Rhai script through the real registry (the `print-definition` binary) and diffs model / vendor / description / ota / exposes / options against herdsman-converters.
+This loads the Rhai script through the real registry (`zigbee2mqtt-rs print-definition`) and diffs model / vendor / description / ota / exposes / options against herdsman-converters.
 Iterate until it prints `identical`. Every reported difference is something the frontend or Home
 Assistant would show differently. If a difference is intended (e.g. a newer herdsman fix that was
 deliberately kept), say so in the script's header comment and in your summary.
@@ -189,7 +189,7 @@ To see what a script publishes without herdsman, run the binary directly. It pri
 per model ID: the matched definition's `bridge/devices` payload, or an error.
 
 ```bash
-cargo run -q --bin print-definition -- <modelID>... [--manufacturer NAME] [--app-version N] [--sw-build-id ID] [--model MODEL] [--devices DIR] [--dummy]
+cargo run -q -- print-definition <modelID>... [--manufacturer NAME] [--app-version N] [--sw-build-id ID] [--model MODEL] [--devices DIR] [--dummy]
 ```
 
 The script index is cached in the temporary directory (per definitions directory): a run
@@ -210,7 +210,7 @@ output.
 Then run:
 
 ```bash
-cargo run -q -- --validate crates/devices/definitions   # every script loads, no duplicate models
+cargo run -q -- validate crates/devices/definitions   # every script loads, no duplicate models
 cargo nextest run -p zigbee2mqtt-rs-devices --lib   # all definitions load, bundling test, your new test
 cargo fmt --check
 cargo clippy --all-targets   # must report 0 warnings
@@ -222,7 +222,7 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
 
 * Add the device to `docs/verified.yaml` (the hand-curated columns of the documentation site's
   device list and pages, by model). Everything else on the site comes from the definitions
-  (`print-definition --site`, run by the docs build of the release, ci/jenkins/docs-build.sh); `cargo nextest run --workspace` fails when a
+  (`zigbee2mqtt-rs print-definition --site`, run by the release, ci/docs-data.sh); `cargo nextest run --workspace` fails when a
   definition has no entry in `verified.yaml`.
   ```yaml
   "SNZB-02LD": {date: 2026-11-27}                                # ✅, not verified on hardware

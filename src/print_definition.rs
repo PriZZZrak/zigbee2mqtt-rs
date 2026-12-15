@@ -1,21 +1,19 @@
-//! `print-definition [options] <model ID>...`: the `bridge/devices` definition payload matched
-//! for each model ID, as one JSON line each (used to compare scripts with herdsman-converters).
-//! `print-definition --site <file>` writes the supported devices of the documentation site,
-//! `print-definition --settings <file>` its settings reference.
+//! `zigbee2mqtt-rs print-definition [options] <model ID>...`, a development command: the
+//! `bridge/devices` definition payload matched for each model ID, as one JSON line each (used to
+//! compare scripts with herdsman-converters). `print-definition --site <file>` writes the
+//! supported devices of the documentation site, `print-definition --settings <file>` its
+//! settings reference.
 
-use std::io::Write;
-use std::process::ExitCode;
+use std::io::{BufRead, Write};
 
-use std::io::BufRead;
-
-use zigbee2mqtt_rs::print_definition::{
+use devices::print::{
     PrintOptions, load_registry, print_definitions, print_with, write_site_devices,
 };
 
-const USAGE: &str = r#"Usage: print-definition [options] <model ID>...
-       print-definition --site <file>
-       print-definition --settings <file>
-       print-definition --batch [--devices DIR]
+const USAGE: &str = r#"Usage: zigbee2mqtt-rs print-definition [options] <model ID>...
+       zigbee2mqtt-rs print-definition --site <file>
+       zigbee2mqtt-rs print-definition --settings <file>
+       zigbee2mqtt-rs print-definition --batch [--devices DIR]
 
 Prints {"model_id", "definition"} (or {"model_id", "error"}) per model ID, one JSON line each.
 
@@ -62,58 +60,59 @@ fn parse(args: &[String]) -> Result<(PrintOptions, Vec<String>), String> {
     Ok((options, ids))
 }
 
-fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+/// Runs the command with its arguments (those after `print-definition`); the exit code: 0, 1
+/// when a model ID matched nothing or a file couldn't be written, 2 for a bad command line.
+pub fn run(args: &[String]) -> i32 {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         let _ = writeln!(std::io::stdout(), "{USAGE}");
-        return ExitCode::SUCCESS;
+        return 0;
     }
     if let Some(i) = args.iter().position(|a| a == "--site") {
         let Some(out) = args.get(i + 1) else {
             eprintln!("error: --site needs a file\n\n{USAGE}");
-            return ExitCode::from(2);
+            return 2;
         };
         let docs = std::path::Path::new("docs");
         return match write_site_devices(docs, std::path::Path::new(out)) {
             Ok(n) => {
                 eprintln!("{n} devices written to {out}");
-                ExitCode::SUCCESS
+                0
             }
             Err(e) => {
                 eprintln!("error: {e:#}");
-                ExitCode::FAILURE
+                1
             }
         };
     }
     if let Some(i) = args.iter().position(|a| a == "--settings") {
         let Some(out) = args.get(i + 1) else {
             eprintln!("error: --settings needs a file\n\n{USAGE}");
-            return ExitCode::from(2);
+            return 2;
         };
         return write_settings(std::path::Path::new(out));
     }
     if args.iter().any(|a| a == "--batch") {
-        return batch(&args);
+        return batch(args);
     }
-    let (options, ids) = match parse(&args) {
+    let (options, ids) = match parse(args) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("error: {e}\n\n{USAGE}");
-            return ExitCode::from(2);
+            return 2;
         }
     };
     match print_definitions(&ids, &options, &mut std::io::stdout().lock()) {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
+        Ok(true) => 0,
+        Ok(false) => 1,
         Err(e) => {
             eprintln!("error: {e:#}");
-            ExitCode::from(2)
+            2
         }
     }
 }
 
 /// `--settings`: every setting with its doc comment, type, default, restart flag and variable.
-fn write_settings(out: &std::path::Path) -> ExitCode {
+fn write_settings(out: &std::path::Path) -> i32 {
     let settings = app::config::settings_reference();
     let written = serde_json::to_string_pretty(&settings)
         .map_err(std::io::Error::other)
@@ -121,17 +120,17 @@ fn write_settings(out: &std::path::Path) -> ExitCode {
     match written {
         Ok(()) => {
             eprintln!("{} settings written to {}", settings.len(), out.display());
-            ExitCode::SUCCESS
+            0
         }
         Err(e) => {
             eprintln!("error: {}: {e}", out.display());
-            ExitCode::FAILURE
+            1
         }
     }
 }
 
 /// `--batch`: one registry, many requests (each a JSON array of arguments on a line of stdin).
-fn batch(args: &[String]) -> ExitCode {
+fn batch(args: &[String]) -> i32 {
     let devices = args
         .iter()
         .position(|a| a == "--devices")
@@ -141,7 +140,7 @@ fn batch(args: &[String]) -> ExitCode {
         Ok(r) => r,
         Err(e) => {
             eprintln!("error: {e:#}");
-            return ExitCode::from(2);
+            return 2;
         }
     };
     let mut out = std::io::stdout().lock();
@@ -166,5 +165,5 @@ fn batch(args: &[String]) -> ExitCode {
             break;
         }
     }
-    ExitCode::SUCCESS
+    0
 }

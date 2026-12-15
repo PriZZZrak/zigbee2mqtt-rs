@@ -36,11 +36,9 @@
 //! * [`runtime`] — wiring it all together, and telling systemd about it ([`sd_notify`])
 
 pub mod failure;
+pub mod print_definition;
 pub mod runtime;
 pub mod sd_notify;
 
-/// Validating device definition scripts (`zigbee2mqtt-rs --validate`).
+/// Validating device definition scripts (`zigbee2mqtt-rs validate`).
 pub use devices::validate;
-
-/// The definition payload of devices (the `print-definition` binary).
-pub use devices::print as print_definition;

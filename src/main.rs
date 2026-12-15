@@ -14,8 +14,20 @@ fn print_help() {
 const HELP: &str = "\
 Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--assets DIR]
                       [--no-adapter]
-       zigbee2mqtt-rs --validate [PATH] [--data DIR] [--external-devices DIR]
+       zigbee2mqtt-rs validate [PATH] [--data DIR] [--external-devices DIR]
+       zigbee2mqtt-rs print-definition ...
 
+Starts the server, or runs a command.
+
+Commands:
+  validate [PATH] check *.rhai definitions without starting the server and exit (1 when one
+                  fails); PATH is a script or a directory checked recursively (default: the
+                  directory of your own definitions, see --external-devices)
+  print-definition
+                  for development: the definition matched for a model ID, the data of the
+                  documentation site (zigbee2mqtt-rs print-definition --help)
+
+Options:
   --data DIR      directory with configuration.yaml, database.db, state-v2.json
                   (default: data; $ZIGBEE2MQTT_DATA overrides both)
   --devices DIR   use the *.rhai device definitions below DIR instead of the ones built into the binary
@@ -26,19 +38,17 @@ Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--a
                   https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices
   --assets DIR    the web UI (DIR/frontend) and settings schema fetched by scripts/fetch-assets.sh
                   (default: assets next to the executable, else assets in the working directory)
-  --no-adapter    run without a coordinator (API / frontend only)
-  --validate [PATH]
-                  check *.rhai definitions without starting the server and exit (1 when one
-                  fails); PATH is a script or a directory checked recursively (default: the
-                  directory of your own definitions, see --external-devices)";
+  --no-adapter    run without a coordinator (API / frontend only)";
 
 /// What the command line asks for.
 #[derive(Debug)]
 enum Command {
     /// Start the server.
     Run(Options),
-    /// `--validate`: check the definitions at this path, then exit.
+    /// `validate`: check the definitions at this path, then exit.
     Validate(PathBuf),
+    /// `print-definition` with its arguments.
+    PrintDefinition(Vec<String>),
 }
 
 /// The command line `args` (without the program name). The data directory is
@@ -48,16 +58,21 @@ fn parse_args(
     args: impl IntoIterator<Item = String>,
     data_env: Option<std::ffi::OsString>,
 ) -> Result<Command> {
-    let mut options = Options::default();
-    // `--validate` and its optional path (the next argument unless it is an option)
-    let mut validate: Option<Option<PathBuf>> = None;
     let mut it = args.into_iter().peekable();
+    let validate = match it.peek().map(String::as_str) {
+        Some("print-definition") => return Ok(Command::PrintDefinition(it.skip(1).collect())),
+        Some("validate") => {
+            it.next();
+            true
+        }
+        _ => false,
+    };
+    let mut options = Options::default();
+    // the path of `validate`
+    let mut path: Option<PathBuf> = None;
     while let Some(a) = it.next() {
         match a.as_str() {
             "--data" => options.data = it.next().context("--data needs a directory")?.into(),
-            "--devices" => {
-                options.devices = Some(it.next().context("--devices needs a directory")?.into());
-            }
             "--external-devices" => {
                 options.external_devices = Some(
                     it.next()
@@ -65,14 +80,20 @@ fn parse_args(
                         .into(),
                 );
             }
-            "--assets" => options.assets = it.next().context("--assets needs a directory")?.into(),
-            "--no-adapter" => options.no_adapter = true,
-            "--validate" => {
-                validate = Some(it.next_if(|a| !a.starts_with('-')).map(Into::into));
+            "--devices" if !validate => {
+                options.devices = Some(it.next().context("--devices needs a directory")?.into());
             }
+            "--assets" if !validate => {
+                options.assets = it.next().context("--assets needs a directory")?.into();
+            }
+            "--no-adapter" if !validate => options.no_adapter = true,
             "-h" | "--help" => {
                 print_help();
                 std::process::exit(0);
+            }
+            "--validate" => bail!("'--validate' is now a command: zigbee2mqtt-rs validate [PATH]"),
+            other if validate && !other.starts_with('-') && path.is_none() => {
+                path = Some(other.into());
             }
             other => bail!("unknown argument '{other}' (see --help)"),
         }
@@ -80,9 +101,10 @@ fn parse_args(
     if let Some(dir) = data_env.filter(|d| !d.is_empty()) {
         options.data = dir.into();
     }
-    Ok(match validate {
-        Some(path) => Command::Validate(path.unwrap_or_else(|| options.external_dir())),
-        None => Command::Run(options),
+    Ok(if validate {
+        Command::Validate(path.unwrap_or_else(|| options.external_dir()))
+    } else {
+        Command::Run(options)
     })
 }
 
@@ -96,6 +118,9 @@ async fn main() -> Result<()> {
     )? {
         Command::Run(options) => options,
         Command::Validate(path) => validate(&path),
+        Command::PrintDefinition(args) => {
+            std::process::exit(zigbee2mqtt_rs::print_definition::run(&args))
+        }
     };
     let result = runtime::run(options).await;
     if let Err(e) = &result
@@ -107,7 +132,7 @@ async fn main() -> Result<()> {
     result
 }
 
-/// `--validate`: a line per script on stdout, then exits with 0 when all load, 1 when one
+/// `validate`: a line per script on stdout, then exits with 0 when all load, 1 when one
 /// fails, 2 when the path can't be read. Nothing else runs yet, so the blocking work is fine.
 #[expect(
     clippy::print_stderr,
@@ -188,7 +213,7 @@ mod tests {
         );
     }
 
-    /// `--validate` checks PATH, else the directory the server loads own definitions from.
+    /// `validate` checks PATH, else the directory the server loads own definitions from.
     #[test]
     fn validate_path() {
         let validate = |args: &[&str], env: Option<&str>| match parse(args, env) {
@@ -196,24 +221,62 @@ mod tests {
             other => panic!("not a validation: {other:?}"),
         };
         assert_eq!(
-            validate(&["--validate"], None),
+            validate(&["validate"], None),
             Path::new("data/external_converters")
         );
         assert_eq!(
-            validate(&["--validate", "my.rhai"], None),
+            validate(&["validate", "my.rhai"], None),
             Path::new("my.rhai")
         );
         assert_eq!(
-            validate(&["--validate", "--data", "/app/data"], None),
+            validate(&["validate", "--data", "/app/data"], None),
             Path::new("/app/data/external_converters")
         );
         assert_eq!(
-            validate(&["--data", "/app/data", "--validate"], Some("/var/z2m")),
+            validate(&["validate", "--data", "/app/data", "my.rhai"], None),
+            Path::new("my.rhai")
+        );
+        assert_eq!(
+            validate(&["validate", "--data", "/app/data"], Some("/var/z2m")),
             Path::new("/var/z2m/external_converters")
         );
         assert_eq!(
-            validate(&["--validate", "--external-devices", "/x"], None),
+            validate(&["validate", "--external-devices", "/x"], None),
             Path::new("/x")
         );
+    }
+
+    /// Only the commands take a path; the server's own options aren't the validation's.
+    #[test]
+    fn misplaced_arguments_are_errors() {
+        let error = |args: &[&str]| {
+            let args = args.iter().map(ToString::to_string);
+            parse_args(args, None).unwrap_err().to_string()
+        };
+        assert_eq!(
+            error(&["my.rhai"]),
+            "unknown argument 'my.rhai' (see --help)"
+        );
+        assert_eq!(
+            error(&["validate", "a.rhai", "b.rhai"]),
+            "unknown argument 'b.rhai' (see --help)"
+        );
+        assert_eq!(
+            error(&["validate", "--no-adapter"]),
+            "unknown argument '--no-adapter' (see --help)"
+        );
+        assert_eq!(
+            error(&["--validate"]),
+            "'--validate' is now a command: zigbee2mqtt-rs validate [PATH]"
+        );
+    }
+
+    /// Everything after `print-definition` is its own.
+    #[test]
+    fn print_definition_takes_the_rest() {
+        match parse(&["print-definition", "--site", "x.json", "--data"], None) {
+            Command::PrintDefinition(args) => assert_eq!(args, ["--site", "x.json", "--data"]),
+            other => panic!("not print-definition: {other:?}"),
+        }
     }
 }

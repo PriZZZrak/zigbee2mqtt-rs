@@ -1,5 +1,5 @@
 // The page of a supported device, rendered from its entry of devices.json (written by
-// `print-definition --site`). The texts of the exposes and options follow zigbee2mqtt.io's
+// `zigbee2mqtt-rs print-definition --site`). The texts of the exposes and options follow zigbee2mqtt.io's
 // device pages.
 
 import fs from 'node:fs'
@@ -65,7 +65,7 @@ export function readDevices(dir: string): Device[] {
   if (!fs.existsSync(file)) {
     console.warn(
       `${file} is missing, the device pages are left out. Generate it with\n` +
-        '  cargo run --bin print-definition -- --site docs/devices/devices.json',
+        '  ci/docs-data.sh devices',
     )
     return []
   }

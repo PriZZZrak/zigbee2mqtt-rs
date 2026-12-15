@@ -1,6 +1,6 @@
 // The settings reference (reference/settings), from settings.json: every setting of
 // configuration.yaml with the doc comment of its field in the Rust source
-// (`print-definition --settings`, crates/app/src/config).
+// (`zigbee2mqtt-rs print-definition --settings`, crates/app/src/config).
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -23,7 +23,7 @@ export function readSettings(dir: string): Setting[] {
   if (!fs.existsSync(file)) {
     console.warn(
       `${file} is missing, the settings reference is empty. Generate it with\n` +
-        '  cargo run --bin print-definition -- --settings docs/reference/settings.json',
+        '  ci/docs-data.sh reference',
     )
     return []
   }

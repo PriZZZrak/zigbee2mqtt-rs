@@ -4,7 +4,8 @@
 //
 // On the Rust agent (`docker-rust`):
 //   1. the static binaries, cross-compiled for amd64 and arm64 (ci/cross-build.sh)
-//   2. the data of the documentation site (ci/docs-data.sh), stashed for the node agent
+//   2. the data of the documentation site (ci/docs-data.sh, run with the binaries of 1.),
+//      stashed for the node agent
 //   3. the GitHub release with its notes and the binaries (ci/jenkins/github-release.sh)
 //   4. the multi-arch Docker image (ci/build_all.sh: `<version>`, `latest`, `<hash>`)
 // On the node agent (`docker-node`):
@@ -39,7 +40,8 @@ pipeline {
                 }
                 stage('Docs data') {
                     steps {
-                        sh 'ci/docs-data.sh'
+                        // with the release binaries of 'Build binaries', no debug build
+                        sh 'ci/docs-data.sh --prebuilt'
                         stash name: 'docs-data',
                             includes: 'docs/devices/devices.json,docs/reference/settings.json,docs/guide/help.txt'
                     }

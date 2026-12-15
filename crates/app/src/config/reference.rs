@@ -1,4 +1,4 @@
-//! The settings reference of the documentation site (`print-definition --settings`): every
+//! The settings reference of the documentation site (`zigbee2mqtt-rs print-definition --settings`): every
 //! setting with its doc comment, type, default, whether a change needs a restart and its
 //! `ZIGBEE2MQTT_CONFIG_*` variable. Settings structs derive [`SettingsDoc`]
 //! (`#[derive(SettingsDoc)]`); the fields' doc comments are the reference's text.

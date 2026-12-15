@@ -50,7 +50,7 @@ docker run -d --name zigbee2mqtt-rs --restart unless-stopped \
   container itself, so point it to the Docker host or another server.
 - **Your own device definitions** go into `./data/external_converters`
   ([Support new devices](../device-support/support-new-devices.md)). Check them without a restart:
-  `docker exec zigbee2mqtt-rs /app/zigbee2mqtt-rs --validate`.
+  `docker exec zigbee2mqtt-rs /app/zigbee2mqtt-rs validate`.
 - **`docker stop`** shuts down cleanly: the state and the coordinator backup are saved.
 - The program runs as root, like zigbee2mqtt's image. With `--user`, also give it the serial device's group
   (`--group-add dialout`).

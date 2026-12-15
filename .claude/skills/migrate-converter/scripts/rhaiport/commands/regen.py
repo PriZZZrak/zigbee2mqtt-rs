@@ -12,7 +12,7 @@ model into OUT/old and OUT/new. Then, per script:
 * the new translator no longer translates a model the old one did: listed under `lost`.
 
 Scripts already equal to the new output count as `unchanged`. Afterwards run
-`--validate` and cmp for the replaced models, and the tests."""
+`validate` and cmp for the replaced models, and the tests."""
 
 import argparse
 import difflib

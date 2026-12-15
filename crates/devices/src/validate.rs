@@ -1,4 +1,4 @@
-//! Validating device definition scripts without running the server (`zigbee2mqtt-rs --validate`).
+//! Validating device definition scripts without running the server (`zigbee2mqtt-rs validate`).
 //!
 //! Each script is loaded like the server loads it (compiled, evaluated, every `device(#{..})`
 //! parsed into a [`Definition`]), then checked for problems that would only show at runtime:
@@ -139,7 +139,7 @@ fn duplicate_models(reports: &mut [FileReport]) {
     }
 }
 
-/// `zigbee2mqtt-rs --validate <path>`: prints a line per script, returns whether all passed.
+/// `zigbee2mqtt-rs validate <path>`: prints a line per script, returns whether all passed.
 pub fn run(path: &Path, out: &mut impl std::io::Write) -> Result<bool> {
     let reports = validate_path(path)?;
     let (mut failed, mut definitions) = (0, 0);

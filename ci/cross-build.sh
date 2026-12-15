@@ -3,6 +3,8 @@
 # amd64, arm64) with cross (https://github.com/cross-rs/cross), into
 # target/cross/bin/<arch>/zigbee2mqtt-rs: the `bin` build context of the Dockerfile's `prebuilt`
 # stage (ci/build_all.sh) and the binaries of the GitHub release (ci/jenkins/github-release.sh).
+# ci/docs-data.sh --prebuilt generates the documentation's data with the one of this machine's
+# architecture instead of compiling a debug build.
 # A second run on the same commit finds everything built and only copies the binaries again.
 #
 #   ./ci/cross-build.sh

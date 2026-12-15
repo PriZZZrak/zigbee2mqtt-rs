@@ -31,7 +31,7 @@
 //! * [`generate`]: a definition generated from a device's clusters, for devices nothing supports
 //!   (zigbee-herdsman-converters' `generateDefinition`).
 //! * [`validate`]: checks definition scripts without starting the server
-//!   (`zigbee2mqtt-rs --validate`).
+//!   (`zigbee2mqtt-rs validate`).
 //!
 //! How to write a definition: <https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices>.
 

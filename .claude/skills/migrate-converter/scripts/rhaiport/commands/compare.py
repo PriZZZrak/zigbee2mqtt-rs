@@ -1,7 +1,7 @@
 """compare: diff a Rhai definition with zigbee-herdsman-converters.
 
 Runs js/hc-definition.js --batch (herdsman-converters, needs NODE_PATH, see hc-setup.sh) and the
-`print-definition --batch` binary (the Rhai script), one process of each per run, each loading its
+`zigbee2mqtt-rs print-definition --batch` (the Rhai script), one process of each per run, each loading its
 definitions once; then diffs model / vendor / description, ota, exposes and options the way
 zigbee2mqtt publishes them in `bridge/devices`. Exit code 0 means
 identical."""
@@ -133,10 +133,10 @@ def hc_definition(model: str, device: Device) -> dict:
 
 @cache
 def _printer(devices: Path) -> tuple[subprocess.Popen, IO[str]]:
-    """A `print-definition --batch` process for the scripts below `devices`: it loads them once
+    """A `zigbee2mqtt-rs print-definition --batch` process for the scripts below `devices`: it loads them once
     (seconds) and then answers each request on a line of its stdin."""
     build = subprocess.run(
-        ["cargo", "build", "--quiet", "--bin", "print-definition", "--message-format=json"],
+        ["cargo", "build", "--quiet", "--bin", "zigbee2mqtt-rs", "--message-format=json"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -146,10 +146,10 @@ def _printer(devices: Path) -> tuple[subprocess.Popen, IO[str]]:
         None,
     )
     if build.returncode != 0 or exe is None:
-        raise CompareError(f"print-definition could not be built:\n{build.stderr[-3000:]}")
+        raise CompareError(f"zigbee2mqtt-rs could not be built:\n{build.stderr[-3000:]}")
     errors = tempfile.TemporaryFile("w+")
     proc = subprocess.Popen(
-        [exe, "--batch", "--devices", str(devices)],
+        [exe, "print-definition", "--batch", "--devices", str(devices)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=errors,

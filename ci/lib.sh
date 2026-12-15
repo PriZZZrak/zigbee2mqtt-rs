@@ -17,6 +17,15 @@ read -ra images <<<"${IMAGES}"
 CROSS_TARGET_DIR=target/cross
 BIN_DIR="${CROSS_TARGET_DIR}/bin"
 
+# The docker architecture of this machine (amd64, arm64): the one whose binaries run here.
+host_arch() {
+    case "$(uname -m)" in
+        x86_64) echo amd64 ;;
+        aarch64|arm64) echo arm64 ;;
+        *) echo "unsupported machine '$(uname -m)'" >&2; exit 1 ;;
+    esac
+}
+
 GIT_HASH="$(git rev-parse --short HEAD)"
 VERSION="$(cargo metadata --no-deps --format-version 1 \
     | jq -r '.packages[] | select(.name == "zigbee2mqtt-rs") | .version')"

@@ -1,4 +1,4 @@
-//! The `bridge/devices` definition payload of a device (`print-definition`), to compare a script
+//! The `bridge/devices` definition payload of a device (`zigbee2mqtt-rs print-definition`), to compare a script
 //! with herdsman-converters (the migrate-converter skill's `rhaiport compare`).
 
 use std::path::PathBuf;
@@ -27,7 +27,7 @@ pub struct PrintOptions {
     pub dummy: bool,
 }
 
-/// The definitions `print-definition` matches against: the scripts below `devices`, or the bundled ones.
+/// The definitions `zigbee2mqtt-rs print-definition` matches against: the scripts below `devices`, or the bundled ones.
 pub fn load_registry(devices: Option<&std::path::Path>) -> Result<Registry> {
     let location = devices.map_or(Location::Bundled, Location::Dir);
     Registry::load_dirs(&[(location, Source::Native)])
@@ -44,7 +44,7 @@ pub fn print_definitions(
     print_with(&registry, model_ids, options, out)
 }
 
-/// [`print_definitions`] with a registry already loaded (`print-definition --batch`, one request
+/// [`print_definitions`] with a registry already loaded (`zigbee2mqtt-rs print-definition --batch`, one request
 /// per line); `options.devices` is ignored.
 pub fn print_with(
     registry: &Registry,
@@ -87,7 +87,7 @@ pub fn print_with(
     Ok(all)
 }
 
-/// `print-definition --site <file>`: the supported devices of the documentation site
+/// `zigbee2mqtt-rs print-definition --site <file>`: the supported devices of the documentation site
 /// (`devices.json`), from the bundled definitions and `docs/verified.yaml` below `docs_dir`.
 pub fn write_site_devices(docs_dir: &std::path::Path, out: &std::path::Path) -> Result<usize> {
     let registry = Registry::load_dirs(&[(Location::Bundled, Source::Native)])?;

@@ -1,7 +1,7 @@
 //! The supported devices of the documentation site: one entry per bundled definition, with what
 //! its page shows (names, white labels, how a device is matched, exposes, options, OTA, the
 //! script) and the hand-curated columns of `docs/verified.yaml` (state, how the port was
-//! verified, date). `print-definition --site <file>` writes them as `devices.json`, which the
+//! verified, date). `zigbee2mqtt-rs print-definition --site <file>` writes them as `devices.json`, which the
 //! site's device list and device pages are rendered from; a test checks that `verified.yaml`
 //! covers every definition.
 

@@ -65,7 +65,7 @@ COPY --from=assets /src/assets /app/assets
 VOLUME /app/data
 EXPOSE 8080
 ENV TZ=UTC
-# `docker exec <container> /app/zigbee2mqtt-rs --validate` checks own definitions (the working
+# `docker exec <container> /app/zigbee2mqtt-rs validate` checks own definitions (the working
 # directory's data/external_converters) without starting a second server
 ENTRYPOINT ["/app/zigbee2mqtt-rs"]
 
