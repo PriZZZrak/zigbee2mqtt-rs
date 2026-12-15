@@ -151,14 +151,39 @@ impl<'a> Clusters<'a> {
         cluster_id: u16,
         key: &Json,
     ) -> Result<&'a Command> {
+        self.find_in(cluster_name, cluster_id, false, key)
+    }
+
+    /// herdsman `Zcl.Utils.getClusterCommandResponse`: the server to client command `key` (a
+    /// name, or the command ID) of the cluster, found like [`Self::find_command`].
+    pub fn find_command_response(
+        &self,
+        cluster_name: &str,
+        cluster_id: u16,
+        key: &Json,
+    ) -> Result<&'a Command> {
+        self.find_in(cluster_name, cluster_id, true, key)
+    }
+
+    fn find_in(
+        &self,
+        cluster_name: &str,
+        cluster_id: u16,
+        server_to_client: bool,
+        key: &Json,
+    ) -> Result<&'a Command> {
         let cluster = self
             .commands_by_name(cluster_name)
             .or_else(|| self.commands_by_id(cluster_id, None));
-        let found = cluster.as_ref().and_then(|c| c.find(false, key));
+        let found = cluster.as_ref().and_then(|c| c.find(server_to_client, key));
         found.ok_or_else(|| {
             let name = cluster.as_ref().map_or(cluster_name, |c| c.name);
             let key = key.as_str().map_or_else(|| key.to_string(), String::from);
-            anyhow!("Status '{}' {name}:{key}", status_name(UNSUP_COMMAND))
+            let response = if server_to_client { "response " } else { "" };
+            anyhow!(
+                "Status '{}' {response}{name}:{key}",
+                status_name(UNSUP_COMMAND)
+            )
         })
     }
 

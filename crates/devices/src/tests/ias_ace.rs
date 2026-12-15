@@ -5,7 +5,7 @@
 use serde_json::{Value as Json, json};
 
 use super::*;
-use crate::Answer;
+use crate::{Answer, CommandKey, CommandPayload};
 
 fn ace(command: &str, data: Json) -> ZclMessage {
     msg("ssIasAce", command, data)
@@ -30,11 +30,7 @@ fn answers(actions: &[Action]) -> Vec<(Option<u8>, Answer)> {
 }
 
 fn panel(command: u8, payload: [u8; 4], tsn: Option<u8>) -> Answer {
-    Answer::Command {
-        command,
-        payload: payload.to_vec(),
-        tsn,
-    }
+    Answer::command(command, payload.to_vec(), tsn)
 }
 
 #[test]
@@ -161,8 +157,8 @@ fn arm_mode_and_panel_status() {
             (
                 Some(1),
                 Answer::Command {
-                    command: 0x05,
-                    payload,
+                    command: CommandKey::Id(0x05),
+                    payload: CommandPayload::Bytes(payload),
                     tsn: Some(t),
                 },
             ),
@@ -202,14 +198,7 @@ fn arm_mode_and_panel_status() {
     assert!(r.state.is_empty());
     assert_eq!(
         answers(&r.actions),
-        [(
-            Some(1),
-            Answer::Command {
-                command: 0x00,
-                payload: vec![4],
-                tsn: Some(12)
-            }
-        )]
+        [(Some(1), Answer::command(0x00, vec![4], Some(12)))]
     );
     // the panel status stays
     let (answer, tsn) = get_panel_status();

@@ -55,11 +55,7 @@ async fn responses_answer_with_the_devices_transaction() {
     };
     let options = ZclOptions::default();
     // getPanelStatusRsp: exit delay, 30 s left, audible notification 1
-    let panel = Answer::Command {
-        command: 0x05,
-        payload: vec![4, 30, 1, 0],
-        tsn: Some(42),
-    };
+    let panel = Answer::command(0x05, vec![4, 30, 1, 0], Some(42));
     c.execute_zcl(IEEE, &response(panel), &options)
         .await
         .unwrap();
@@ -77,6 +73,35 @@ async fn responses_answer_with_the_devices_transaction() {
             // global defaultRsp to command 0 with SUCCESS
             (1, vec![0x18, 7, cmd::DEFAULT_RSP, 0x00, 0]),
         ]
+    );
+}
+
+/// herdsman `commandResponse` takes the custom cluster's `manufacturerCode` (an Aqara plug
+/// with `manuSpecificLumi`, code 0x115f).
+#[tokio::test]
+async fn responses_carry_the_custom_clusters_manufacturer_code() {
+    const IEEE: Ieee = Ieee(0x0015_8d00_0aaa_0001);
+    let record = json!({
+        "id": 2, "type": "Router", "ieeeAddr": IEEE, "nwkAddr": 0x2222,
+        "manufName": "LUMI", "modelId": "lumi.plug.maeu01", "epList": [1],
+        "endpoints": {"1": {"epId": 1, "inClusterList": [0, 6, 0xfcc0], "outClusterList": []}},
+        "interviewCompleted": true, "meta": {}
+    });
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("response-manufacturer", &[record], Some(sleepy.link()));
+    sleepy.wake(true);
+    let action = ZclAction::Response {
+        endpoint: None,
+        cluster: "manuSpecificLumi".into(),
+        answer: Answer::command(0x02, vec![7], Some(9)),
+    };
+    c.execute_zcl(IEEE, &action, &ZclOptions::default())
+        .await
+        .unwrap();
+    assert_eq!(
+        sleepy.take_delivered(),
+        // cluster specific, manufacturer specific, server to client, disable default response
+        [vec![0x1d, 0x5f, 0x11, 9, 0x02, 7]]
     );
 }
 

@@ -9,7 +9,7 @@ use super::Target;
 use crate::Zigbee;
 use crate::request::ZclRequest;
 use adapter::{COORDINATOR_ENDPOINT, Destination};
-use devices::{Answer, Definition, ZclAction, ZclCommand, ZclOptions};
+use devices::{Answer, Definition, ZclAction, ZclCommand, ZclOptions, encode_response};
 use model::database::{BindRecord, BindTarget, Change, DeviceRecord, ReportingRecord};
 use protocol::types::Ieee;
 use protocol::zcl::{self, Clusters, cmd};
@@ -229,10 +229,16 @@ impl Zigbee {
                 payload,
                 tsn,
             } => {
-                let payload = payload.clone();
-                let policy = t.options.send_policy;
-                self.send_zcl_response(nwk, endpoint, cluster, *command, *tsn, payload, policy)
-                    .await?;
+                // herdsman `commandResponse`: the cluster's manufacturer code, the options given
+                let clusters = t.clusters();
+                let (id, payload) =
+                    encode_response(&clusters, t.cluster_name, cluster, command, payload)?;
+                let req = ZclRequest::specific(nwk, endpoint, cluster, id, payload)
+                    .manufacturer(clusters.request_manufacturer(cluster, None))
+                    .options(&t.options)
+                    .wait(false)
+                    .reply(true, *tsn);
+                self.zcl_request(req).await?;
             }
             Answer::Default {
                 command,

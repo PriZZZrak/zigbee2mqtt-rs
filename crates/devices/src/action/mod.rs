@@ -412,6 +412,38 @@ impl ZclCommand {
     }
 }
 
+impl Answer {
+    /// The response command `command` with the encoded `payload`, answering `tsn`.
+    pub fn command(command: u8, payload: Vec<u8>, tsn: Option<u8>) -> Self {
+        Self::Command {
+            command: CommandKey::Id(command),
+            payload: CommandPayload::Bytes(payload),
+            tsn,
+        }
+    }
+}
+
+/// The ID and the encoded payload of the response command `command` of the cluster
+/// `cluster_name` (`cluster_id`) with `clusters` (herdsman `getClusterCommandResponse` and
+/// `Zcl.Frame.create(..)`). One given by ID with its bytes needs no definition.
+pub fn encode_response(
+    clusters: &Clusters<'_>,
+    cluster_name: &str,
+    cluster_id: u16,
+    command: &CommandKey,
+    payload: &CommandPayload,
+) -> Result<(u8, Vec<u8>)> {
+    if let (CommandKey::Id(id), CommandPayload::Bytes(bytes)) = (command, payload) {
+        return Ok((*id, bytes.clone()));
+    }
+    let def = clusters.find_command_response(cluster_name, cluster_id, &command.to_json())?;
+    let payload = match payload {
+        CommandPayload::Bytes(bytes) => bytes.clone(),
+        CommandPayload::Params(params) => def.encode(params)?,
+    };
+    Ok((def.id, payload))
+}
+
 impl CommandPayload {
     /// The encoded payload, when it is given encoded.
     pub fn as_bytes(&self) -> Option<&[u8]> {
@@ -523,11 +555,12 @@ pub enum ZclAction {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Answer {
     /// herdsman `commandResponse(cluster, command, payload, {}, tsn)`: a response command of
-    /// herdsman's `commandsResponse` with its encoded payload, with the transaction sequence
-    /// number of the command it answers (`None`: a new one).
+    /// the cluster's `commandsResponse` (a custom cluster's included) by name or ID, with its
+    /// parameters or its encoded payload, and the transaction sequence number of the command it
+    /// answers (`None`: a new one). It carries the cluster's manufacturer code.
     Command {
-        command: u8,
-        payload: Vec<u8>,
+        command: CommandKey,
+        payload: CommandPayload,
         tsn: Option<u8>,
     },
     /// herdsman `defaultResponse(command, status, cluster, tsn)`.

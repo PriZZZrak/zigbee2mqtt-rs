@@ -12,7 +12,9 @@ use crate::script::convert::{
     attr_name, cast_all, err, flag, opt_endpoint, opt_u8, opt_u16, strict_bytes, to_json,
 };
 use crate::script::extend_fns::{access_value, reporting_config};
-use crate::{Action, CommandKey, CommandPayload, DeviceField, ZclAction, ZclCommand, ZclOptions};
+use crate::{
+    Action, Answer, CommandKey, CommandPayload, DeviceField, ZclAction, ZclCommand, ZclOptions,
+};
 use protocol::zcl::{self, SendPolicy};
 
 /// `zcl::command(cluster, command, payload)`: herdsman's `endpoint.command(..)`. The command is
@@ -115,6 +117,29 @@ pub(in crate::script) fn zcl_module() -> Module {
             opts,
         )
     }
+    // herdsman `endpoint.commandResponse(cluster, command, payload, opts, tsn)`: a command of
+    // the cluster's `commandsResponse` (`tsn` in the options: the answered command's
+    // `msg.tsn`), sent server to client with the cluster's manufacturer code, not waited for
+    fn command_response(
+        cluster: &str,
+        cmd: Dynamic,
+        payload: Dynamic,
+        opts: &Map,
+    ) -> RhaiResult<Action> {
+        let (command, payload) = command_payload(&cmd, &payload)?;
+        with_options(
+            ZclAction::Response {
+                endpoint: opt_endpoint(opts),
+                cluster: cluster.into(),
+                answer: Answer::Command {
+                    command,
+                    payload,
+                    tsn: opt_u8(opts, "tsn"),
+                },
+            },
+            opts,
+        )
+    }
     fn save_attributes(cluster: &str, data: &Dynamic, opts: &Map) -> RhaiResult<Action> {
         let Json::Object(data) = to_json(data) else {
             return err("save_attributes: data must be a map");
@@ -147,6 +172,14 @@ pub(in crate::script) fn zcl_module() -> Module {
     FuncRegistration::new("command")
         .set_into_module(&mut m, |c: &str, cmd: Dynamic, p: Dynamic, o: Map| {
             command(c, cmd, p, &o)
+        });
+    FuncRegistration::new("command_response")
+        .set_into_module(&mut m, |c: &str, cmd: Dynamic, p: Dynamic| {
+            command_response(c, cmd, p, &Map::new())
+        });
+    FuncRegistration::new("command_response")
+        .set_into_module(&mut m, |c: &str, cmd: Dynamic, p: Dynamic, o: Map| {
+            command_response(c, cmd, p, &o)
         });
     // m.setupConfigureForReporting(cluster, attribute, {config, access, endpointNames}): bind +
     // report (+ read with GET) on the named endpoints, else on every endpoint with the cluster;
@@ -665,6 +698,39 @@ mod tests {
             "herdsman's error"
         );
     }
+    /// herdsman `commandResponse(cluster, command, payload, {}, tsn)`: a response command
+    /// looked up among the cluster's `commandsResponse` when it is sent.
+    #[test]
+    fn command_responses_go_by_name() {
+        let script = r#"zcl::command_response("ssIasAce", "getPanelStatusRsp",
+            #{ panelstatus: 4, secondsremain: 30, audiblenotif: 1, alarmstatus: 0 },
+            #{ tsn: 42, endpoint: 1 })"#;
+        let Ok(Action::Zcl(ZclAction::Response {
+            endpoint: Some(1),
+            cluster,
+            answer:
+                Answer::Command {
+                    command,
+                    payload,
+                    tsn: Some(42),
+                },
+        })) = eval(script)
+        else {
+            panic!("not a response command");
+        };
+        let clusters = zcl::Clusters::default();
+        let encode =
+            |command| crate::encode_response(&clusters, &cluster, 0x0501, command, &payload);
+        assert_eq!(encode(&command).unwrap(), (0x05, vec![4, 30, 1, 0]));
+        // a client to server command of the cluster isn't a response: herdsman's error
+        assert_eq!(
+            encode(&CommandKey::Name("arm".into()))
+                .unwrap_err()
+                .to_string(),
+            "Status 'UNSUP_COMMAND' response ssIasAce:arm"
+        );
+    }
+
     /// herdsman's `{sendPolicy}`, `{disableRecovery}` and `{profileId}` options: attached to the
     /// action; without them the action goes as it is.
     #[test]

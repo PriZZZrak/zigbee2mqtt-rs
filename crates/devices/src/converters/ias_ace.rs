@@ -100,11 +100,7 @@ fn respond(endpoint: u8, command: u8, payload: Vec<u8>, tsn: Option<u8>) -> Acti
     Action::Zcl(ZclAction::Response {
         endpoint: Some(endpoint),
         cluster: IAS_ACE.into(),
-        answer: Answer::Command {
-            command,
-            payload,
-            tsn,
-        },
+        answer: Answer::command(command, payload, tsn),
     })
 }
 
