@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,346 of 4,739** definitions are
-ported (91.7 %); **393** are left, in 123 of herdsman's vendor files (2026-12-15; the batches below
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,358 of 4,739** definitions are
+ported (92.0 %); **381** are left, in 117 of herdsman's vendor files (2026-12-15; the batches below
 were sized when 788 were left). This plan sorts them into batches by what each needs, with an
 approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
@@ -460,7 +460,13 @@ A9MEM1570 and EKO01825; the PowerTag's acknowledgement is `Action::GreenPowerRes
 over because they needed a design: local converters keeping state between messages (herdsman's
 `globalStore`, `Date.now()`: done 2026-12-15, `store_get` / `store_put` / `store_clear`,
 `date_now()`, `on_event` closures, `zcl::command_response`; Salus iT600 and Sygonix SY-6872860
-use them), answering a
+use them, and the batch of 2026-12-15 with `date_iso` and `zcl::publish_before`: EchoStar
+SAGE206612, FireAngel ZBCO-AE-10X-EUR, Securifi B01M7Y8BP9, Müller Licht MLI-404011/MLI-404049,
+ShinaSystem DMS-300ZB, Candeo C-RFZB-HUB and C-ZB-SR5BR, Leedarson 6ARCZABZH, EGLO 99099, Bosch
+8750001213, Heiman HS1IRC and HS2IRC; next with these: Ensystec-Leak-Protect-Zigbee,
+NimlyCodePRO, Bosch BHI-US, Namron 4512793, Moes ZM6LT1 / ZM7LT3, Schneider CCTFR6400 (reads a
+cached attribute), Heiman HS2AQ-EM / HS2AQ-EF-3.0, and with `date_iso` Tuya PJ-1203A, Futurehome
+Charge, Namron 4566702), answering a
 device's read request (`readResponse`), sending an attribute report (`entity.report`),
 handing a changed `meta.message` to a native converter, Write Attributes Structured (Ubisys
 `configure_device_setup`: C4 and the other Ubisys devices), `msg.meta.rawData` / the frame's

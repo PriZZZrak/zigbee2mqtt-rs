@@ -13,7 +13,8 @@ use crate::script::convert::{
 };
 use crate::script::extend_fns::{access_value, reporting_config};
 use crate::{
-    Action, Answer, CommandKey, CommandPayload, DeviceField, ZclAction, ZclCommand, ZclOptions,
+    Action, Answer, CommandKey, CommandPayload, DeviceField, Payload, ZclAction, ZclCommand,
+    ZclOptions,
 };
 use protocol::zcl::{self, SendPolicy};
 
@@ -320,15 +321,22 @@ pub(in crate::script) fn zcl_module() -> Module {
     );
     FuncRegistration::new("cancel_timers")
         .set_into_module(&mut m, |key: &str| Action::CancelTimers { key: key.into() });
-    FuncRegistration::new("publish_state").set_into_module(
-        &mut m,
-        |p: Map| -> RhaiResult<Action> {
-            match to_json(&Dynamic::from_map(p)) {
-                serde_json::Value::Object(map) => Ok(Action::PublishState(map)),
-                _ => Err("publish_state: expected a map".into()),
-            }
-        },
-    );
+    fn payload(p: Map, name: &str) -> RhaiResult<Payload> {
+        match to_json(&Dynamic::from_map(p)) {
+            serde_json::Value::Object(map) => Ok(map),
+            _ => Err(format!("{name}: expected a map").into()),
+        }
+    }
+    FuncRegistration::new("publish_state")
+        .set_into_module(&mut m, |p: Map| -> RhaiResult<Action> {
+            payload(p, "publish_state").map(Action::PublishState)
+        });
+    // `publish(..)` in a converter: from a responder, published before the converters' payload
+    // of the same message
+    FuncRegistration::new("publish_before")
+        .set_into_module(&mut m, |p: Map| -> RhaiResult<Action> {
+            payload(p, "publish_before").map(Action::PublishBefore)
+        });
     FuncRegistration::new("optional")
         .set_into_module(&mut m, |a: Action| Action::Optional(Box::new(a)));
     // `throw new Error(message)` after the actions before it ran (a converter that publishes or

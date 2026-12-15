@@ -62,6 +62,8 @@ mod sinope;
 mod slacky_diy;
 mod somfy;
 mod sonoff;
+mod stateful_buttons;
+mod stateful_sensors;
 mod sunricher;
 mod terncy;
 mod thermostats;

@@ -686,8 +686,16 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   local seconds since 2000 are `math_round((date_now() - 946684800000) / 1000.0 -
   timezone_offset() * 60)` (`crates/devices/definitions/salus_controls/base/it600.rhai`). For a
   time written to an attribute prefer `zcl::write_local_time`, which takes it when the write is
-  sent.
-  `utils.assertObject(value, property)` → `assert_object(value, property)`.
+  sent. `new Date(ms).toISOString()` → `date_iso(ms)` (`2026-12-15T08:30:00.000Z`; NaN or a
+  time beyond JavaScript's range throws `Invalid time value`), `new Date().toISOString()` →
+  `date_iso()`. A time kept for later (`globalStore.putValue(ep, "start", Date.now())`) is
+  `store_put(meta, "start_" + msg.endpoint, date_now())`; a herdsman timer that only counts
+  or forgets something is a stored time compared with `date_now()` on the next message
+  (`crates/devices/definitions/echostar/sage206612.rhai`).
+  `utils.assertObject(value, property)` → `assert_object(value, property)`,
+  `utils.assertObject(value)` → `assert_object(value)`.
+* Script functions get copies of their arguments: a helper that adds fields to a payload
+  returns them (`payload += release(msg, meta)`), it can't change the caller's map.
 * `typeof v === "number"` (also `utils.isNumber(v)`) → `is_number(v)` (an integer or a float).
 * `Number.isInteger(v)` → `is_integer(v)` (an integer, or a finite float without a fraction).
 * A local converter that wraps a native one (`fz.humidity.convert(model, msg, publish, options,
@@ -854,6 +862,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `await utils.sleep(ms)` in configure | `zcl::wait(ms)` |
 | `if ([..].includes(device.manufacturerName) \|\| [..].includes(device.applicationVersion)) {..} else {..}` | `zcl::if_device(#{ manufacturer_name: [..], app_version: [..], sw_build_id: [..] }, [actions], [otherwise])` (any listed value matches; nest for "and") |
 | `setTimeout(() => publish({...}), ms)` / timers in `globalStore` | `zcl::timer(key, ms, zcl::publish_state(#{...}))`, `zcl::cancel_timers(key)` (in responders) |
+| `publish({...})` in a converter (several payloads from one message) | `zcl::publish_before(#{...})` from a responder: published right away, in order, before the converters' payload of the message (`crates/devices/definitions/candeo/c_zb_sr5br.rhai`) |
 | `await endpoint.unbind("genPollCtrl", coordinatorEndpoint)`, also behind `if (endpoint.binds.some((b) => b.cluster.name === "genPollCtrl"))` | `zcl::unbind_if_bound("genPollCtrl", #{ endpoint: 1 })` (skipped when the database records no binding of the cluster to the coordinator, as herdsman's `unbind`; a `NO_ENTRY` answer counts as done) |
 | `utils.attachOutputCluster(device, ep, "genOnOff")` | `zcl::attach_output_cluster("genOnOff", #{ endpoint: 1 })` |
 | `m.setupConfigureForReporting(cluster, attribute, {config, access, endpointNames})` / `m.setupAttributes(device, ..)` in a hand-written configure | `zcl::setup_reporting(#{ cluster, attribute, config: #{ min, max, change }, access: "GET", endpoint_names })`: bind, report, read with GET (failure ignored) on the named endpoints, else every endpoint with the input cluster |

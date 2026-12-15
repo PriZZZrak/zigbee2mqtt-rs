@@ -195,6 +195,35 @@ pub fn date_now() -> u64 {
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
+/// `Date.toISOString()` of a UTC time: `2026-12-15T08:30:00.000Z`, a year outside 0..=9999
+/// as six digits with its sign (`+010000-01-01T00:00:00.000Z`).
+pub fn iso_string(t: chrono::DateTime<chrono::Utc>) -> String {
+    use chrono::Datelike;
+    let rest = t.format("-%m-%dT%H:%M:%S%.3fZ");
+    match t.year() {
+        y @ 0..=9999 => format!("{y:04}{rest}"),
+        y => format!("{y:+07}{rest}"),
+    }
+}
+
+/// `new Date(ms).toISOString()`: the fraction of a millisecond is dropped (JavaScript's
+/// `TimeClip`); a time beyond JavaScript's range (±8.64e15 ms) or NaN throws its
+/// `RangeError: Invalid time value`.
+pub fn date_iso(ms: f64) -> Result<String> {
+    const LIMIT: f64 = 8.64e15;
+    if !ms.is_finite() || ms.abs() > LIMIT {
+        bail!("Invalid time value");
+    }
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "checked against JavaScript's range above"
+    )]
+    let ms = ms.trunc() as i64;
+    chrono::DateTime::from_timestamp_millis(ms)
+        .map(iso_string)
+        .ok_or_else(|| anyhow!("Invalid time value"))
+}
+
 /// `utils.toNumber(value, property)`: `Number.parseFloat(value)`, which must not be NaN.
 pub fn to_number(value: &Json, property: Option<&str>) -> Result<f64> {
     let n = js::parse_float(value);

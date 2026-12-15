@@ -4,7 +4,7 @@
 //! / `JSON.parse(s)` / `JSON.stringify(v)` / `v.toFixed(n)` as `js_number`, `js_string`,
 //! `js_truthy`, `math_round`, `parse_json`, `json_stringify`, `to_fixed`; `logger.warning(text)` as
 //! `log_warning(text)`; `Date.now()` / `new Date().getTimezoneOffset()` as `date_now`,
-//! `timezone_offset`.
+//! `timezone_offset`; `new Date(ms).toISOString()` as `date_iso(ms)` (`date_iso()` for now).
 
 use rhai::{Array, Dynamic, Engine, FuncRegistration, Map};
 
@@ -75,6 +75,17 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
         .with_volatility(true)
         .register_into_engine(engine, || {
             -i64::from(chrono::Local::now().offset().local_minus_utc()) / 60
+        });
+    // `new Date(ms).toISOString()`, `new Date().toISOString()`
+    engine.register_fn("date_iso", |ms: Dynamic| -> RhaiResult<String> {
+        utils::date_iso(js::number(&to_json(&ms))).map_err(|e| e.to_string().into())
+    });
+    FuncRegistration::new("date_iso")
+        .with_volatility(true)
+        .register_into_engine(engine, || {
+            #[expect(clippy::cast_precision_loss, reason = "milliseconds fit in 2^53")]
+            let now = utils::date_now() as f64;
+            utils::date_iso(now).unwrap_or_default()
         });
     // `value ? "ON" : "OFF"` (JavaScript truthiness)
     engine.register_fn("on_off", |value: Dynamic| -> String {
@@ -184,15 +195,19 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
                 .map_err(|e| e.to_string().into())
         },
     );
-    // utils.assertObject(value, property)
+    // utils.assertObject(value, property), utils.assertObject(value)
+    fn object(value: &Dynamic, property: Option<&str>) -> RhaiResult<()> {
+        utils::assert_object(&to_json(value), property)
+            .map(|_| ())
+            .map_err(|e| e.to_string().into())
+    }
     engine.register_fn(
         "assert_object",
-        |value: Dynamic, property: &str| -> RhaiResult<()> {
-            utils::assert_object(&to_json(&value), Some(property))
-                .map(|_| ())
-                .map_err(|e| e.to_string().into())
-        },
+        |value: Dynamic, property: &str| -> RhaiResult<()> { object(&value, Some(property)) },
     );
+    engine.register_fn("assert_object", |value: Dynamic| -> RhaiResult<()> {
+        object(&value, None)
+    });
     engine.register_fn(
         "assert_number",
         |value: Dynamic, property: &str| -> RhaiResult<()> {
@@ -313,6 +328,24 @@ mod tests {
         assert_eq!(values[1].as_int().unwrap(), offset);
     }
 
+    /// `new Date(ms).toISOString()`, as Node prints it.
+    #[test]
+    fn date_iso() {
+        assert_eq!(eval("date_iso(0)"), Ok(json!("1970-01-01T00:00:00.000Z")));
+        assert_eq!(
+            eval("date_iso(1765787400123.9)"),
+            Ok(json!("2025-12-15T08:30:00.123Z"))
+        );
+        assert_eq!(
+            eval("date_iso(253402300800000)"),
+            Ok(json!("+010000-01-01T00:00:00.000Z"))
+        );
+        assert_eq!(eval("date_iso(-1)"), Ok(json!("1969-12-31T23:59:59.999Z")));
+        assert!(eval("date_iso(9e15)").is_err());
+        assert!(eval(r#"date_iso("x")"#).is_err());
+        assert!(eval("date_iso()").unwrap().as_str().unwrap().ends_with('Z'));
+    }
+
     #[test]
     fn get_from_lookup() {
         assert_eq!(
@@ -386,6 +419,11 @@ mod tests {
         let err = eval(r#"assert_object("1", "x must be an object")"#).unwrap_err();
         assert!(
             err.contains(r#"x must be an object is not a object, got string ("1")"#),
+            "{err}"
+        );
+        let err = eval("assert_object(3)").unwrap_err();
+        assert!(
+            err.contains("undefined is not a object, got number (3)"),
             "{err}"
         );
         let err = eval(r#"to_number((), "power_breaker")"#).unwrap_err();

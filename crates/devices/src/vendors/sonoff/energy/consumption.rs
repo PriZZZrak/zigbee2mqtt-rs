@@ -3,16 +3,14 @@
 use std::sync::Arc;
 
 use anyhow::{Result, bail};
-use chrono::{
-    DateTime, Days, Local, LocalResult, NaiveDate, NaiveDateTime, SecondsFormat, TimeZone, Utc,
-};
+use chrono::{DateTime, Days, Local, LocalResult, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use serde_json::{Value as Json, json};
 
 use crate::converters::fz;
 use crate::exposes::{Expose, access};
 use crate::{Extend, Fields, MessageType, Meta, Payload, SetResult, ToZigbee};
 
-use crate::utils::{assert_object, assert_string};
+use crate::utils::{assert_object, assert_string, iso_string};
 use crate::vendors::sonoff::CLUSTER;
 use crate::vendors::sonoff::helpers::{command, parse_raw_command, state, u32_le};
 use crate::vendors::sonoff::time::month_start;
@@ -58,11 +56,6 @@ fn local_to_utc(naive: NaiveDateTime) -> DateTime<Utc> {
             .earliest()
             .map_or_else(|| Utc.from_utc_datetime(&naive), |t| t.with_timezone(&Utc)),
     }
-}
-
-/// `Date.toISOString()`
-fn iso(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
 /// Local midnight of `date`.
@@ -173,7 +166,9 @@ fn consumption_records(body: &[u8], meta: &Meta) -> Option<Payload> {
                 let usage = usage_at(c * 4);
                 let end = start + chrono::Duration::hours(1);
                 if usage != u32::MAX {
-                    records.push(json!({"usage": usage, "start": iso(start), "end": iso(end)}));
+                    records.push(
+                        json!({"usage": usage, "start": iso_string(start), "end": iso_string(end)}),
+                    );
                 }
                 start = end;
             }
@@ -198,7 +193,9 @@ fn consumption_records(body: &[u8], meta: &Meta) -> Option<Payload> {
                 let next_day = start.with_timezone(&Local).naive_local() + Days::new(1);
                 let end = local_to_utc(next_day);
                 if usage != u32::MAX {
-                    records.push(json!({"usage": usage, "start": iso(start), "end": iso(end)}));
+                    records.push(
+                        json!({"usage": usage, "start": iso_string(start), "end": iso_string(end)}),
+                    );
                 }
                 start = end;
             }
@@ -219,8 +216,8 @@ fn consumption_records(body: &[u8], meta: &Meta) -> Option<Payload> {
                     let start = month_start(this_month, -back);
                     json!({
                         "usage": if raw == u32::MAX { Json::Null } else { json!(raw) },
-                        "start": iso(local_midnight(start)),
-                        "end": iso(local_midnight(month_start(start, 1))),
+                        "start": iso_string(local_midnight(start)),
+                        "end": iso_string(local_midnight(month_start(start, 1))),
                     })
                 })
                 .collect();
