@@ -1,6 +1,6 @@
 //! Read requests a device sends to the coordinator (zigbee-herdsman `Device.onZclData`, `read`):
 //! genTime is answered with the coordinator's time (or a definition's `customTimeResponse`),
-//! genBasic with the spec defaults, anything else with UNSUPPORTED_ATTRIBUTE.
+//! genBasic with the spec defaults (or a definition's custom genBasic `default`s), anything else with UNSUPPORTED_ATTRIBUTE.
 
 use std::sync::Arc;
 
@@ -8,7 +8,7 @@ use serde_json::{Value as Json, json};
 
 use super::Zigbee;
 use super::time_service::time_attributes;
-use devices::TimeResponse;
+use devices::{CustomCluster, Definition, DefinitionBody, TimeResponse};
 use protocol::zcl::{self, Frame, cmd, dt};
 
 const GEN_BASIC: u16 = 0x0000;
@@ -79,21 +79,36 @@ fn custom_time(start: TimeResponse) -> Vec<(u16, Option<(u8, Json)>)> {
     }
 }
 
-/// The read response records for `attributes` of `cluster`.
+/// The genBasic attribute `id` as a definition's custom genBasic declares it (herdsman's
+/// `addCustomCluster` extends the table's attributes): its `default`, or none. `None` when it
+/// declares no such attribute.
+fn custom_basic(custom: &[CustomCluster], id: u16) -> Option<Option<(u8, Json)>> {
+    let attribute = (custom.iter().rev())
+        .filter(|c| c.id == GEN_BASIC)
+        .find_map(|c| {
+            c.attributes
+                .iter()
+                .find(|a| a.id == id && a.manufacturer_code.is_none())
+        })?;
+    Some((attribute.default.clone()).map(|default| (attribute.data_type, default)))
+}
+
+/// The read response records for `attributes` of `cluster`, for a device of `def`.
 fn records(
     cluster: u16,
     attributes: &[u16],
-    custom: Option<TimeResponse>,
+    def: Option<&DefinitionBody>,
 ) -> Vec<(u16, Option<(u8, Json)>)> {
-    if let (GEN_TIME, Some(start)) = (cluster, custom) {
+    if let (GEN_TIME, Some(start)) = (cluster, def.and_then(|d| d.time_response)) {
         return custom_time(start);
     }
+    let custom = def.map_or(&[][..], |d| &d.custom_clusters);
     attributes
         .iter()
         .map(|&id| {
             let value = match cluster {
                 GEN_TIME => time_value(id),
-                GEN_BASIC => basic_default(id),
+                GEN_BASIC => custom_basic(custom, id).unwrap_or_else(|| basic_default(id)),
                 _ => None,
             };
             (id, value)
@@ -130,7 +145,7 @@ impl Zigbee {
         endpoint: u8,
         cluster: u16,
         request: &Frame,
-        custom: Option<TimeResponse>,
+        def: Option<&Definition>,
     ) {
         let attributes: Vec<u16> = request
             .payload
@@ -148,7 +163,7 @@ impl Zigbee {
                 seq: request.header.seq,
                 command: cmd::READ_RSP,
             },
-            payload: encode(&records(cluster, &attributes, custom)),
+            payload: encode(&records(cluster, &attributes, def.map(|d| &*d.body))),
         };
         let this = self.clone();
         self.tasks.spawn(async move {
@@ -162,6 +177,7 @@ impl Zigbee {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use devices::CustomAttribute;
 
     #[test]
     fn unsupported_and_basic_defaults() {
@@ -176,11 +192,15 @@ mod tests {
         // genTime time is UTC (4 bytes) since 2000
         let t = records(GEN_TIME, &[0x0000], None);
         assert_eq!(encode(&t).len(), 2 + 1 + 1 + 4);
+        let time = |start| DefinitionBody {
+            time_response: Some(start),
+            ..DefinitionBody::default()
+        };
         // customTimeResponse("1970_UTC"): time and localTime whatever is asked
-        let c = records(GEN_TIME, &[0x0001], Some(TimeResponse::Unix));
+        let c = records(GEN_TIME, &[0x0001], Some(&time(TimeResponse::Unix)));
         assert_eq!(c.iter().map(|(id, _)| *id).collect::<Vec<_>>(), vec![0, 7]);
         // swvznGenTimeCompatResponse: time, timeZone, localTime, dstStart 0, dstEnd 0, dstShift
-        let z = records(GEN_TIME, &[0x0000], Some(TimeResponse::ZeroDst));
+        let z = records(GEN_TIME, &[0x0000], Some(&time(TimeResponse::ZeroDst)));
         assert_eq!(
             z.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![0, 2, 7, 3, 4, 5]
@@ -189,5 +209,36 @@ mod tests {
             (&z[3].1, &z[4].1),
             (&Some((dt::UINT32, json!(0))), &Some((dt::UINT32, json!(0))))
         );
+    }
+
+    /// Salus' `addGatewayBasic`: a custom genBasic whose manufacturerName and modelId have
+    /// a `default` ("Computime", "SAU2AG1"); the other attributes keep the spec's defaults, an
+    /// attribute declared without a default is unsupported.
+    #[test]
+    fn custom_basic_defaults() {
+        let attribute = |id, name, default: Option<&str>| CustomAttribute {
+            max_len: Some(32),
+            default: default.map(|d| json!(d)),
+            ..CustomAttribute::new(id, name, dt::CHAR_STR)
+        };
+        let basic = CustomCluster {
+            attributes: vec![
+                attribute(0x0004, "manufacturerName", Some("Computime")),
+                attribute(0x0005, "modelId", Some("SAU2AG1")),
+                attribute(0x4000, "swBuildId", None),
+            ],
+            ..CustomCluster::new(GEN_BASIC, "genBasic", &[], None)
+        };
+        let def = DefinitionBody {
+            custom_clusters: vec![basic],
+            ..DefinitionBody::default()
+        };
+        let r = records(GEN_BASIC, &[0x0004, 0x0005, 0x0000, 0x4000], Some(&def));
+        let mut expected = vec![0x04, 0x00, 0x00, dt::CHAR_STR, 9];
+        expected.extend_from_slice(b"Computime");
+        expected.extend([0x05, 0x00, 0x00, dt::CHAR_STR, 7]);
+        expected.extend_from_slice(b"SAU2AG1");
+        expected.extend([0x00, 0x00, 0x00, dt::UINT8, 8, 0x00, 0x40, 0x86]);
+        assert_eq!(encode(&r), expected);
     }
 }

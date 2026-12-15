@@ -171,6 +171,10 @@ struct AttributePayload<'a> {
     min: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     max: Option<i64>,
+    #[serde(rename = "maxLen", skip_serializing_if = "Option::is_none")]
+    max_len: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    default: Option<&'a Json>,
 }
 
 impl<'a> ClusterPayload<'a> {
@@ -183,6 +187,8 @@ impl<'a> ClusterPayload<'a> {
             write: a.write,
             min: a.min,
             max: a.max,
+            max_len: a.max_len,
+            default: a.default.as_ref(),
         };
         let table = zcl::herdsman_cluster_raw(&c.name);
         let commands = |list: &'a [zcl::Command]| list.iter().map(|c| (&*c.name, c));

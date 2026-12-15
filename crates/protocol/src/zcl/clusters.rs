@@ -143,6 +143,11 @@ pub struct CustomAttribute {
     /// herdsman's `min` / `max` of the value (shown in `bridge/definitions`)
     pub min: Option<i64>,
     pub max: Option<i64>,
+    /// herdsman's `maxLen` of a string value (shown in `bridge/devices`)
+    pub max_len: Option<u32>,
+    /// herdsman's `default`: the answer to a device reading the attribute of genBasic from
+    /// the coordinator (`Device.onZclData`)
+    pub default: Option<Json>,
 }
 
 impl CustomAttribute {

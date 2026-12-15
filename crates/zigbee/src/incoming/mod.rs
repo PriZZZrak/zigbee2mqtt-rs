@@ -155,8 +155,7 @@ impl Zigbee {
         let cluster_name = clusters.cluster_name(cluster);
         // a read request of the device: answered like zigbee-herdsman does
         if !h.cluster_specific && h.command == cmd::READ && !h.server_to_client {
-            let custom = def.as_deref().and_then(|d| d.time_response);
-            self.answer_read_request(sender, endpoint, cluster, frame, custom);
+            self.answer_read_request(sender, endpoint, cluster, frame, def.as_deref());
             return;
         }
         let (msg_type, msg_data): (MessageType, Payload) = if h.cluster_specific {

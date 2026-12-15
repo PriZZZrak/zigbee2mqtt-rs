@@ -131,6 +131,10 @@ fn custom_cluster(name: &str, id: i64, attrs: Map, options: &Map) -> RhaiResult<
                 .unwrap_or(false),
             min: def.get("min").and_then(|v| v.as_int().ok()),
             max: def.get("max").and_then(|v| v.as_int().ok()),
+            max_len: def
+                .get("max_len")
+                .and_then(|v| u32::try_from(v.as_int().ok()?).ok()),
+            default: def.get("default").map(to_json),
         });
     }
     let id = u16::try_from(id).map_err(|_| "cluster id out of range")?;
