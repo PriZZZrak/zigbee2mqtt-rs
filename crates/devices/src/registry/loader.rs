@@ -1,18 +1,26 @@
 //! Loading definitions: bundled scripts and directories, compiled lazily per file.
 
 use parking_lot::Mutex;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
 
 use crate::definition::{Definition, Source};
-use crate::registry::index::{IndexEntry, IndexFields, ScriptRef};
+use crate::registry::index::{IndexEntry, ScriptRef};
 use crate::registry::{NO_MODEL_ID, Registry};
 use crate::{DeviceStore, script};
 
-/// Device definitions compiled into the binary from `definitions/` (see `build.rs`).
+/// Device definitions compiled into the binary from `definitions/` (see `build.rs`), and their
+/// index as static data.
 pub mod bundled {
+    use std::borrow::Cow::Borrowed as B;
+
+    use crate::definition::{Fingerprint as F, FingerprintEndpoint as E, IeeePattern, Source};
+    use crate::registry::index::{IndexEntry, ScriptRef};
+    use protocol::types::DeviceType;
+
     include!(concat!(env!("OUT_DIR"), "/bundled_devices.rs"));
 }
 
@@ -166,21 +174,29 @@ fn index_script(
         .collect()
 }
 
-/// The index of the bundled scripts, read from their text by the build (`build.rs`).
-fn bundled_index(source: Source) -> Result<Vec<IndexEntry>> {
-    let scripts: Vec<Vec<IndexFields>> =
-        serde_json::from_str(bundled::BUNDLED_INDEX).context("the bundled index")?;
-    anyhow::ensure!(
-        scripts.len() == bundled::BUNDLED.len(),
-        "the bundled index doesn't match the bundled scripts"
-    );
-    let mut index = vec![];
-    for (i, definitions) in scripts.into_iter().enumerate() {
-        let script = ScriptRef::Bundled(u32::try_from(i).context("too many bundled scripts")?);
-        let entries = IndexFields::entries(definitions, &script, source);
-        index.extend(entries.with_context(|| script.name().into_owned())?);
+/// The index of the bundled scripts the build read from their text (`build.rs`), borrowed.
+fn bundled_index(source: Source) -> Vec<IndexEntry> {
+    let entry = |e: &&IndexEntry| IndexEntry {
+        source,
+        ..(*e).clone()
+    };
+    bundled::BUNDLED_INDEX.iter().map(entry).collect()
+}
+
+/// The model index of `entries`: `(lower case modelID, entry from first)`.
+fn models_of(entries: &[IndexEntry], first: u32) -> Result<Vec<(Cow<'static, str>, u32)>> {
+    let mut models = vec![];
+    for (i, e) in entries.iter().enumerate() {
+        let i = first + u32::try_from(i).context("too many definitions")?;
+        let zigbee_models = e.zigbee_model.iter().map(AsRef::as_ref);
+        // herdsman's indexer files a fingerprint without a modelID under "null"
+        let fingerprints =
+            (e.fingerprint.iter()).map(|f| f.model_id.as_deref().unwrap_or(NO_MODEL_ID));
+        for m in zigbee_models.chain(fingerprints) {
+            models.push((Cow::Owned(m.to_lowercase()), i));
+        }
     }
-    Ok(index)
+    Ok(models)
 }
 
 /// The scripts of a definition set, and where they are, for the log.
@@ -288,6 +304,8 @@ impl Registry {
         let (engine, collector, import_cache) = script::engine_with_imports(store.clone());
         let engine = Arc::new(engine);
         let mut index: Vec<IndexEntry> = vec![];
+        // lower case modelID -> index entries listing it (sorted below, by model, then index)
+        let mut by_model: Vec<(Cow<'static, str>, u32)> = vec![];
         for (location, source) in dirs {
             let (location, source) = (*location, *source);
             let before = index.len();
@@ -306,8 +324,11 @@ impl Registry {
                 }
                 warn_javascript(dir);
             }
+            let first = u32::try_from(before).context("too many definitions")?;
             if matches!(location, Location::Bundled) && indexing == Indexing::Text {
-                index.extend(bundled_index(source)?);
+                index.extend(bundled_index(source));
+                let models = bundled::BUNDLED_MODELS.iter();
+                by_model.extend(models.map(|(m, i)| (Cow::Borrowed(*m), first + i)));
                 tracing::info!(
                     "Indexed {} {} device definition(s) from {} script(s) in {BUNDLED_WHERE}",
                     index.len() - before,
@@ -327,6 +348,7 @@ impl Registry {
                     Err(e) => return Err(e),
                 }
             }
+            by_model.extend(models_of(&index[before..], first)?);
             tracing::info!(
                 "Indexed {} {} device definition(s) from {count} script(s) in {what}",
                 index.len() - before,
@@ -336,24 +358,6 @@ impl Registry {
         // Evaluating scripts imported their base modules, but only the devices in use are
         // compiled again: drop the modules instead of keeping all of them for the whole run.
         import_cache.clear();
-        // lower case modelID -> index entries listing it, sorted (by model, then index)
-        let mut by_model: Vec<(Box<str>, u32)> = vec![];
-        for (i, e) in index.iter().enumerate() {
-            let i = u32::try_from(i).context("too many definitions")?;
-            let models = e
-                .zigbee_model
-                .iter()
-                .map(AsRef::as_ref)
-                // herdsman's indexer files a fingerprint without a modelID under "null"
-                .chain(
-                    e.fingerprint
-                        .iter()
-                        .map(|f| f.model_id.as_deref().unwrap_or(NO_MODEL_ID)),
-                );
-            for m in models {
-                by_model.push((m.to_lowercase().into_boxed_str(), i));
-            }
-        }
         by_model.sort_unstable();
         by_model.dedup();
         by_model.shrink_to_fit();

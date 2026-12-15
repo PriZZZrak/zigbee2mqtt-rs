@@ -1,9 +1,10 @@
 //! Bundles the device definitions (`definitions/<brand>/<device>.rhai`) into the binary as static
 //! text: generates `$OUT_DIR/bundled_devices.rs` with
 //! `BUNDLED: &[(path below definitions/, script)]`, the vendors' base modules
-//! (`<vendor>/base/*.rhai`) as `BUNDLED_BASE`, and `BUNDLED_INDEX`: the index fields of every
-//! script (`model`, `zigbee_model`, fingerprints) read from its text, a JSON array per script in
-//! `BUNDLED`'s order. An index field that isn't a literal fails the build.
+//! (`<vendor>/base/*.rhai`) as `BUNDLED_BASE`, and the index of every definition (`model`,
+//! `zigbee_model`, fingerprints) read from its script's text, as static data:
+//! `BUNDLED_INDEX` (an `IndexEntry` per definition) and `BUNDLED_MODELS` (the model index). An
+//! index field that isn't a literal fails the build.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -58,22 +59,38 @@ fn main() {
     let mut base = String::from(
         "/// Base modules bundled from `definitions/<vendor>/base/` (`import \"name\";`): `(path below definitions/, script)`.\npub static BUNDLED_BASE: &[(&str, &str)] = &[\n",
     );
-    let mut index = String::from("[");
+    let (mut statics, mut index) = (String::new(), String::new());
+    // (lower case modelID, definition number)
+    let mut models: Vec<(String, usize)> = vec![];
     let mut not_literal = vec![];
+    let (mut scripts, mut definitions) = (0, 0);
     for path in &files {
         println!("cargo:rerun-if-changed={}", path.display());
         let name = name(path);
         if !is_base(&name) {
             let text = std::fs::read_to_string(path).expect("reading a definition script");
-            match literal::index_json(&text) {
-                Ok(json) if index.len() > 1 => write!(index, ",{json}").expect("write"),
-                Ok(json) => index.push_str(&json),
-                Err(e) => not_literal.push(format!(
-                    "  definitions/{name}:{}: {}",
-                    e.line(&text),
-                    e.reason
-                )),
+            let entries = (literal::definitions(&text))
+                .map_err(|e| format!("{}: {}", e.line(&text), e.reason))
+                .and_then(|d| literal::rust::entries(&d, scripts));
+            match entries {
+                Ok(entries) => {
+                    for entry in entries {
+                        models.extend(entry.models.into_iter().map(|m| (m, definitions)));
+                        // a static each: one array of all of them makes rustc's const
+                        // evaluation use gigabytes of memory
+                        writeln!(
+                            statics,
+                            "static E{definitions}: IndexEntry = {};",
+                            entry.code
+                        )
+                        .expect("write");
+                        write!(index, "&E{definitions},").expect("write");
+                        definitions += 1;
+                    }
+                }
+                Err(e) => not_literal.push(format!("  definitions/{name}: {e}")),
             }
+            scripts += 1;
         }
         let target = if is_base(&name) { &mut base } else { &mut out };
         writeln!(
@@ -86,23 +103,31 @@ fn main() {
     if !not_literal.is_empty() {
         eprintln!(
             "The index fields of a definition (model, zigbee_model, fingerprint, the white labels' \
-             fingerprint) must be literals, read without running the script:\n{}",
+             fingerprint) must be literals with herdsman-converters' fields, read without running \
+             the script:\n{}",
             not_literal.join("\n")
         );
         std::process::exit(1);
     }
-    index.push(']');
     out.push_str("];\n");
     base.push_str("];\n");
     out.push_str(&base);
-    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    let index_file = out_dir.join("bundled_index.json");
-    std::fs::write(&index_file, index).expect("writing bundled_index.json");
-    writeln!(
+    write!(
         out,
-        "/// The index fields of the bundled definitions (`registry::literal`): a JSON array per script of `BUNDLED`.\npub static BUNDLED_INDEX: &str = include_str!({:?});",
-        index_file.display().to_string()
+        "/// The index of the bundled definitions (`registry::literal`), in `BUNDLED`'s order.\n\
+         pub static BUNDLED_INDEX: &[&IndexEntry] = &[{index}];\n{statics}"
     )
     .expect("write");
+    models.sort_unstable();
+    models.dedup();
+    out.push_str(
+        "/// `(lower case modelID, entry of BUNDLED_INDEX)`, sorted: the bundled part of the model index.\n\
+         pub static BUNDLED_MODELS: &[(&str, u32)] = &[\n",
+    );
+    for (model, n) in &models {
+        writeln!(out, "    ({}, {n}),", literal::rust::quoted(model)).expect("write");
+    }
+    out.push_str("];\n");
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
     std::fs::write(out_dir.join("bundled_devices.rs"), out).expect("writing bundled_devices.rs");
 }

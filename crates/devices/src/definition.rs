@@ -1,5 +1,6 @@
 //! A device definition: model, fingerprints, converters, exposes, configure.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -15,24 +16,28 @@ use model::database::DeviceRecord;
 use protocol::types::{DeviceType, Ieee};
 use protocol::zcl::CustomCluster;
 
+/// Text of a fingerprint: borrowed from the bundled index (`build.rs` writes it as static data),
+/// owned when read from an evaluated script.
+pub type Text = Cow<'static, str>;
+
 /// herdsman-converters `Fingerprint` (the fields used by the supported devices).
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
 pub struct Fingerprint {
-    pub model_id: Option<String>,
-    pub manufacturer_name: Option<String>,
+    pub model_id: Option<Text>,
+    pub manufacturer_name: Option<Text>,
     /// `type`: `EndDevice`, `Router`
     pub device_type: Option<DeviceType>,
     /// `applicationVersion`
     pub application_version: Option<u64>,
     /// `softwareBuildID`
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub software_build_id: Option<String>,
+    pub software_build_id: Option<Text>,
     /// `manufacturerID`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manufacturer_id: Option<u16>,
     /// `dateCode`
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub date_code: Option<String>,
+    pub date_code: Option<Text>,
     /// `hardwareVersion`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hardware_version: Option<u64>,
@@ -44,11 +49,11 @@ pub struct Fingerprint {
     pub zcl_version: Option<u64>,
     /// `powerSource` (`"Mains (single phase)"`, `"Battery"`, ...)
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub power_source: Option<String>,
+    pub power_source: Option<Text>,
     /// `ieeeAddr`: Green Power devices are told apart by their source ID
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ieee_addr: Option<IeeePattern>,
-    pub endpoints: Option<Vec<FingerprintEndpoint>>,
+    pub endpoints: Option<Cow<'static, [FingerprintEndpoint]>>,
     pub priority: i64,
 }
 
@@ -57,14 +62,46 @@ pub struct FingerprintEndpoint {
     pub id: Option<u8>,
     pub profile_id: Option<u16>,
     pub device_id: Option<u16>,
-    pub input_clusters: Option<Vec<u16>>,
-    pub output_clusters: Option<Vec<u16>>,
+    pub input_clusters: Option<Cow<'static, [u16]>>,
+    pub output_clusters: Option<Cow<'static, [u16]>>,
+}
+
+impl Fingerprint {
+    /// A fingerprint without fields (`..Fingerprint::EMPTY` in the bundled index, where
+    /// `Default` can't be called).
+    pub const EMPTY: Self = Self {
+        model_id: None,
+        manufacturer_name: None,
+        device_type: None,
+        application_version: None,
+        software_build_id: None,
+        manufacturer_id: None,
+        date_code: None,
+        hardware_version: None,
+        stack_version: None,
+        zcl_version: None,
+        power_source: None,
+        ieee_addr: None,
+        endpoints: None,
+        priority: 0,
+    };
+}
+
+impl FingerprintEndpoint {
+    /// An endpoint without fields (`..FingerprintEndpoint::EMPTY` in the bundled index).
+    pub const EMPTY: Self = Self {
+        id: None,
+        profile_id: None,
+        device_id: None,
+        input_clusters: None,
+        output_clusters: None,
+    };
 }
 
 impl Fingerprint {
     /// `isFingerprintMatch`
     pub fn matches(&self, dev: &DeviceRecord) -> bool {
-        let eq = |f: &Option<String>, d: &Option<String>| {
+        let eq = |f: &Option<Text>, d: &Option<String>| {
             f.as_deref().is_none_or(|f| d.as_deref() == Some(f))
         };
         let basic = eq(&self.model_id, &dev.model_id)
@@ -99,10 +136,10 @@ impl Fingerprint {
                     .is_none_or(|v| d.is_some_and(|d| d.prof_id == Some(v)))
                 && f.input_clusters
                     .as_ref()
-                    .is_none_or(|v| d.is_some_and(|d| &d.in_cluster_list == v))
+                    .is_none_or(|v| d.is_some_and(|d| d.in_cluster_list[..] == v[..]))
                 && f.output_clusters
                     .as_ref()
-                    .is_none_or(|v| d.is_some_and(|d| &d.out_cluster_list == v))
+                    .is_none_or(|v| d.is_some_and(|d| d.out_cluster_list[..] == v[..]))
         })
     }
 }
@@ -111,7 +148,7 @@ impl Fingerprint {
 /// anchored address with `.` for any digit (`^0x00000000005.....$`), the only form accepted.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct IeeePattern(String);
+pub struct IeeePattern(Text);
 
 impl IeeePattern {
     /// Whether the address matches, written as herdsman does (`0x` and 16 lowercase digits).
@@ -121,28 +158,50 @@ impl IeeePattern {
         pattern.len() == address.len()
             && (pattern.bytes().zip(address.bytes())).all(|(p, a)| p == b'.' || p == a)
     }
+
+    /// A pattern of the bundled index (`build.rs` lowercases it); one that isn't accepted fails
+    /// the build.
+    pub const fn from_static(pattern: &'static str) -> Self {
+        assert!(
+            Self::is_simple(pattern.as_bytes()),
+            "unsupported ieee_addr pattern (only ^0x...$ with . wildcards)"
+        );
+        Self(Cow::Borrowed(pattern))
+    }
+
+    /// `^0x...$` with hexadecimal digits and `.` wildcards.
+    const fn is_simple(p: &[u8]) -> bool {
+        let n = p.len();
+        if n < 4 || p[0] != b'^' || p[n - 1] != b'$' || p[1] != b'0' || p[2] != b'x' {
+            return false;
+        }
+        let mut i = 3;
+        while i < n - 1 {
+            if !(p[i] == b'.' || p[i].is_ascii_hexdigit()) {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
 }
 
 impl TryFrom<String> for IeeePattern {
     type Error = String;
 
     fn try_from(pattern: String) -> Result<Self, String> {
-        let inner = pattern.strip_prefix('^').and_then(|p| p.strip_suffix('$'));
-        let simple = inner.is_some_and(|p| {
-            p.starts_with("0x") && p[2..].bytes().all(|b| b == b'.' || b.is_ascii_hexdigit())
-        });
-        if !simple {
+        if !Self::is_simple(pattern.as_bytes()) {
             return Err(format!(
                 "unsupported ieee_addr pattern '{pattern}' (only ^0x...$ with . wildcards)"
             ));
         }
-        Ok(Self(pattern.to_ascii_lowercase().replace("0X", "0x")))
+        Ok(Self(Cow::Owned(pattern.to_ascii_lowercase())))
     }
 }
 
 impl From<IeeePattern> for String {
     fn from(pattern: IeeePattern) -> Self {
-        pattern.0
+        pattern.0.into_owned()
     }
 }
 

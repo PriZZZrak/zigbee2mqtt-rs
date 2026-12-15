@@ -53,7 +53,7 @@ pub struct Registry {
     sets: Vec<(loader::LocationBuf, crate::Source)>,
     index: Vec<IndexEntry>,
     /// `(lower case modelID, index entry listing it)` (zigbee model or fingerprint), sorted
-    by_model: Vec<(Box<str>, u32)>,
+    by_model: Vec<(std::borrow::Cow<'static, str>, u32)>,
     loaded: Mutex<HashMap<ScriptRef, LoadedFile>>,
     /// `(entry, white label)` -> definition with the white label's model / vendor / description
     white_labels: Mutex<HashMap<(usize, usize), Arc<Definition>>>,
@@ -99,6 +99,12 @@ impl Registry {
     /// The index of the definitions: one entry per definition, in load order.
     pub fn index(&self) -> &[IndexEntry] {
         &self.index
+    }
+
+    /// The model index (`(lower case modelID, index entry)`, sorted).
+    #[cfg(test)]
+    pub(crate) fn models(&self) -> &[(std::borrow::Cow<'static, str>, u32)] {
+        &self.by_model
     }
 
     /// Converter state per device (herdsman `globalStore`), for converter contexts in tests.

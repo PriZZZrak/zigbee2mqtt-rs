@@ -85,8 +85,8 @@ impl SiteFingerprint {
         fingerprints
             .iter()
             .map(|f| Self {
-                model_id: f.model_id.clone(),
-                manufacturer_name: f.manufacturer_name.clone(),
+                model_id: f.model_id.as_deref().map(Into::into),
+                manufacturer_name: f.manufacturer_name.as_deref().map(Into::into),
                 device_type: f.device_type.map(|t| t.to_string()),
             })
             .collect()

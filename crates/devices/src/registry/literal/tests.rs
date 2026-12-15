@@ -95,3 +95,62 @@ fn numbers_and_lines() {
     let err = index_json(source).unwrap_err();
     assert_eq!(err.line(source), 3);
 }
+
+/// The bundled index's Rust (`build.rs`) of a script's text, or why it fails the build.
+fn rust(source: &str) -> std::result::Result<Vec<rust::Entry>, String> {
+    rust::entries(&definitions(source).unwrap(), 7)
+}
+
+#[test]
+fn definitions_are_written_as_static_index_entries() {
+    let script = r#"
+        device(#{ model: "M", zigbee_model: ["Ab"], white_label: [#{ model: "W" },
+            #{ model: "V", fingerprint: [#{ manufacturer_name: "_V" }] }] });
+        device(#{ model: "N", fingerprint: [
+            #{ model_id: "TS0601", manufacturer_name: "_TZE", type: "EndDevice", priority: -1,
+               ieee_addr: "^0x00000000005.....$", sw_build_id: "1.0", manufacturer_id: 4447,
+               endpoints: [#{ id: 1, profile_id: 0x0104, input_clusters: [0, 6] }] },
+            #{ manufacturer_name: "_X" }] });
+    "#;
+    let entries = rust(script).unwrap();
+    assert_eq!(
+        entries[0].code,
+        "IndexEntry{script:ScriptRef::Bundled(7),source:Source::Native,position:0,model:B(\"M\"),\
+         zigbee_model:B(&[B(\"Ab\")]),fingerprint:B(&[]),white_label:B(&[B(&[]),\
+         B(&[F{manufacturer_name:Some(B(\"_V\")),..F::EMPTY}])])}"
+    );
+    assert_eq!(
+        entries[1].code,
+        "IndexEntry{script:ScriptRef::Bundled(7),source:Source::Native,position:1,model:B(\"N\"),\
+         zigbee_model:B(&[]),fingerprint:B(&[F{model_id:Some(B(\"TS0601\")),\
+         manufacturer_name:Some(B(\"_TZE\")),device_type:Some(DeviceType::EndDevice),priority:-1,\
+         ieee_addr:Some(IeeePattern::from_static(\"^0x00000000005.....$\")),\
+         software_build_id:Some(B(\"1.0\")),manufacturer_id:Some(4447),\
+         endpoints:Some(B(&[E{id:Some(1),profile_id:Some(260),input_clusters:Some(B(&[0, 6])),\
+         ..E::EMPTY}])),..F::EMPTY},F{manufacturer_name:Some(B(\"_X\")),..F::EMPTY}]),\
+         white_label:B(&[])}"
+    );
+    // the model index: zigbee models and fingerprints' modelIDs, lower case, "null" without one
+    assert_eq!(entries[0].models, ["ab"]);
+    assert_eq!(entries[1].models, ["ts0601", "null"]);
+}
+
+#[test]
+fn fields_herdsman_has_not_fail_the_build() {
+    let fails = |script: &str| rust(script).unwrap_err();
+    assert!(fails(r#"device(#{ zigbee_model: ["A"] })"#).contains("model is missing"));
+    assert!(fails(r#"device(#{ model: 1 })"#).contains("not a string"));
+    let fingerprint = |f: &str| {
+        fails(&format!(
+            "device(#{{ model: \"M\", fingerprint: [#{{ {f} }}] }})"
+        ))
+    };
+    assert!(fingerprint(r#"modelID: "A""#).contains("no field 'modelID'"));
+    assert!(fingerprint(r#"model_id: "A", model_id: "B""#).contains("twice"));
+    assert!(fingerprint("manufacturer_id: 65536").contains("out of range"));
+    assert!(fingerprint("app_version: -1").contains("out of range"));
+    assert!(fingerprint("app_version: 1.0").contains("not an integer"));
+    assert!(fingerprint(r#"type: "end device""#).contains("not a device type"));
+    assert!(fingerprint("endpoints: [#{ cluster: 6 }]").contains("no field 'cluster'"));
+    assert!(fingerprint("endpoints: [#{ input_clusters: [70000] }]").contains("cluster ID"));
+}

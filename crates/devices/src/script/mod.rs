@@ -43,7 +43,6 @@ mod modules;
 mod native;
 
 pub use call::{ScriptTo, call_fz, call_get, call_respond, call_set};
-pub(crate) use fingerprint::{ScriptFingerprint, fingerprints};
 pub use imports::{ImportCache, Imports};
 pub use load::{Loaded, load_file, load_source};
 

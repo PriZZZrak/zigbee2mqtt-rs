@@ -2,12 +2,8 @@
 
 use std::borrow::Cow;
 
-use anyhow::Result;
-use serde::Deserialize;
-
 use crate::definition::{Definition, Fingerprint, Source};
 use crate::registry::loader::bundled;
-use crate::script::{ScriptFingerprint, fingerprints};
 use model::database::DeviceRecord;
 
 /// Index-entry prefix of bundled scripts (`bundled:<path below definitions/>`).
@@ -36,20 +32,22 @@ impl ScriptRef {
     }
 }
 
-/// What the registry keeps in memory of every definition without compiling its script: enough
-/// to find the definition of a device (herdsman's model index + fingerprints + white labels).
+/// What the registry keeps of every definition without compiling its script: enough to find the
+/// definition of a device (herdsman's model index + fingerprints + white labels). The bundled
+/// scripts' entries are static data the build writes (`bundled::BUNDLED_INDEX`), borrowed, not
+/// copied; a directory's are owned.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IndexEntry {
     pub script: ScriptRef,
     pub source: Source,
     /// Position of the `device(...)` call in the script.
     pub position: u32,
-    pub model: Box<str>,
-    pub zigbee_model: Box<[Box<str>]>,
-    pub fingerprint: Box<[Fingerprint]>,
+    pub model: Cow<'static, str>,
+    pub zigbee_model: Cow<'static, [Cow<'static, str>]>,
+    pub fingerprint: Cow<'static, [Fingerprint]>,
     /// The fingerprints of the definition's white labels, by position (none: the white label
     /// never replaces the definition's names).
-    pub white_label: Box<[Box<[Fingerprint]>]>,
+    pub white_label: Cow<'static, [Cow<'static, [Fingerprint]>]>,
 }
 
 /// herdsman `normalizeModelID`: some devices pad their modelID with NUL bytes or whitespace;
@@ -92,62 +90,16 @@ impl IndexEntry {
             script,
             source,
             position,
-            model: d.model.as_str().into(),
-            zigbee_model: d.zigbee_model.iter().map(|m| m.as_str().into()).collect(),
-            fingerprint: d.fingerprint.clone().into_boxed_slice(),
+            model: d.model.clone().into(),
+            zigbee_model: (d.zigbee_model.iter())
+                .map(|m| m.clone().into())
+                .collect::<Vec<_>>()
+                .into(),
+            fingerprint: d.fingerprint.clone().into(),
             white_label: (d.white_label.iter())
-                .map(|w| w.fingerprint.clone().into_boxed_slice())
-                .collect(),
+                .map(|w| w.fingerprint.clone().into())
+                .collect::<Vec<_>>()
+                .into(),
         }
-    }
-}
-
-/// The index fields of a definition as its script writes them, read from the script's text
-/// at build time for the bundled scripts (`registry::literal`, `build.rs`).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct IndexFields {
-    model: String,
-    #[serde(default)]
-    zigbee_model: Vec<String>,
-    #[serde(default)]
-    fingerprint: Vec<ScriptFingerprint>,
-    #[serde(default)]
-    white_label: Vec<WhiteLabelFields>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WhiteLabelFields {
-    #[serde(default)]
-    fingerprint: Vec<ScriptFingerprint>,
-}
-
-impl IndexFields {
-    /// The entries of a script's definitions (in the order of its `device(..)` calls).
-    pub(super) fn entries(
-        definitions: Vec<Self>,
-        script: &ScriptRef,
-        source: Source,
-    ) -> Result<Vec<IndexEntry>> {
-        (definitions.into_iter().enumerate())
-            .map(|(position, f)| f.into_entry(script.clone(), source, u32::try_from(position)?))
-            .collect()
-    }
-
-    fn into_entry(self, script: ScriptRef, source: Source, position: u32) -> Result<IndexEntry> {
-        Ok(IndexEntry {
-            script,
-            source,
-            position,
-            model: self.model.into_boxed_str(),
-            zigbee_model: (self.zigbee_model.into_iter())
-                .map(String::into_boxed_str)
-                .collect(),
-            fingerprint: fingerprints(self.fingerprint)?.into_boxed_slice(),
-            white_label: (self.white_label.into_iter())
-                .map(|w| Ok(fingerprints(w.fingerprint)?.into_boxed_slice()))
-                .collect::<Result<_>>()?,
-        })
     }
 }

@@ -706,8 +706,11 @@ async fn dump_discovery_for_comparison() {
                 (registry.find(Some(m), None)).map_or_else(String::new, |d| d.vendor.clone()),
             ),
             (None, Some(f)) => (
-                f.model_id.clone().unwrap_or_default(),
-                f.manufacturer_name.clone().unwrap_or_default(),
+                f.model_id.as_deref().unwrap_or_default().to_string(),
+                f.manufacturer_name
+                    .as_deref()
+                    .unwrap_or_default()
+                    .to_string(),
             ),
             _ => continue,
         };

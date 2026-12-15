@@ -317,11 +317,12 @@ fn with_known_differences(name: &str, fixture: &mut Json) {
     }
 }
 
-/// `commit` and `os.node_version` of `bridge/info` are ours (the fixture holds the versions it
-/// was generated with): the fixture's commit must be `zigbee2mqtt-rs <major>.<minor>.<patch>`
-/// and its node version `rustc <version>`, and the payload must name the version being built and
-/// the compiler building it.
-fn with_current_version(fixture: &mut Json) {
+/// `commit`, `os.node_version`, `os.cpus` and `os.memory_mb` of `bridge/info` are of this build
+/// and machine (the fixture holds those it was generated on): the fixture's commit must be
+/// `zigbee2mqtt-rs <major>.<minor>.<patch>`, its node version `rustc <version>`, its cpus
+/// `<model> (x<count>)` and its memory a number, and the payload must name the version being
+/// built, the compiler building it and the machine running the test.
+fn with_this_build_and_machine(fixture: &mut Json) {
     let commit = fixture["commit"].as_str().expect("info: commit");
     let version = commit
         .strip_prefix("zigbee2mqtt-rs ")
@@ -339,6 +340,15 @@ fn with_current_version(fixture: &mut Json) {
         "info: os.node_version {rustc:?}"
     );
     *node = Json::from(env!("RUSTC_VERSION"));
+    let os = &mut fixture["os"];
+    let cpus = os["cpus"].as_str().expect("info: os.cpus");
+    assert!(
+        cpus.ends_with(')') && cpus.contains(" (x"),
+        "info: os.cpus {cpus:?}"
+    );
+    os["cpus"] = Json::from(crate::sysinfo::cpus());
+    assert!(os["memory_mb"].is_u64(), "info: os.memory_mb");
+    os["memory_mb"] = Json::from(crate::sysinfo::total_memory_mb());
 }
 
 /// A payload pretty printed in its key order, for a readable failure.
@@ -393,7 +403,7 @@ async fn bridge_snapshots_match_zigbee2mqtt() {
         let mut fixture: Json = serde_json::from_str(&fixture).expect("fixture JSON");
         with_known_differences(name, &mut fixture);
         if name == "info" {
-            with_current_version(&mut fixture);
+            with_this_build_and_machine(&mut fixture);
         }
         let expected = stable_stringify(&fixture);
         if payload != expected {

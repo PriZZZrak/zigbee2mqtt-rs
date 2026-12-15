@@ -1,6 +1,6 @@
 //! A fingerprint as a script writes it (`fingerprint: [#{ model_id, manufacturer_name, .. }]`),
-//! read the same way from the evaluated script (a Rhai map) and from the index the build or the
-//! registry reads from the script's text (JSON, `registry::literal`).
+//! read from an evaluated script (a Rhai map). The build writes the bundled scripts' fingerprints
+//! as static data instead (`registry::literal`).
 
 use anyhow::{Result, anyhow};
 use serde::Deserialize;
@@ -47,29 +47,30 @@ impl TryFrom<ScriptFingerprint> for Fingerprint {
 
     fn try_from(f: ScriptFingerprint) -> Result<Self> {
         Ok(Self {
-            model_id: f.model_id,
-            manufacturer_name: f.manufacturer_name,
+            model_id: f.model_id.map(Into::into),
+            manufacturer_name: f.manufacturer_name.map(Into::into),
             device_type: f.device_type.map(|t| t.parse()).transpose()?,
             application_version: f.app_version,
-            software_build_id: f.sw_build_id,
+            software_build_id: f.sw_build_id.map(Into::into),
             manufacturer_id: f.manufacturer_id,
-            date_code: f.date_code,
+            date_code: f.date_code.map(Into::into),
             hardware_version: f.hardware_version,
             stack_version: f.stack_version,
             zcl_version: f.zcl_version,
-            power_source: f.power_source,
+            power_source: f.power_source.map(Into::into),
             ieee_addr: (f.ieee_addr.map(IeeePattern::try_from).transpose())
                 .map_err(|e| anyhow!(e))?,
             endpoints: f.endpoints.map(|eps| {
-                eps.into_iter()
+                (eps.into_iter())
                     .map(|e| FingerprintEndpoint {
                         id: e.id,
                         profile_id: e.profile_id,
                         device_id: e.device_id,
-                        input_clusters: e.input_clusters,
-                        output_clusters: e.output_clusters,
+                        input_clusters: e.input_clusters.map(Into::into),
+                        output_clusters: e.output_clusters.map(Into::into),
                     })
-                    .collect()
+                    .collect::<Vec<_>>()
+                    .into()
             }),
             priority: f.priority,
         })

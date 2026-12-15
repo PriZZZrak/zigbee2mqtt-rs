@@ -1,12 +1,12 @@
 //! The index fields of a definition script read from its text, without running it: the literal
 //! `model`, `zigbee_model`, `fingerprint` and white labels' `fingerprint` of every top-level
-//! `device(#{..})` call, as JSON.
+//! `device(#{..})` call.
 //!
 //! The build script indexes the bundled scripts with it (`build.rs` includes this file, so it
-//! uses only `std`), and the registry a directory of native definitions. What it can't read as
-//! a literal (a function call, a constant, `device(..)` inside a function) is a [`NotLiteral`]:
-//! the build fails, and a script of a directory is evaluated with Rhai instead. The other fields
-//! are skipped: only their brackets, strings and comments are followed.
+//! uses only `std`) and writes the index as Rust ([`rust`]); a directory's scripts are evaluated
+//! with Rhai instead. What it can't read as a literal (a function call, a constant, `device(..)`
+//! inside a function) is a [`NotLiteral`], and the build fails. The other fields are skipped:
+//! only their brackets, strings and comments are followed.
 
 /// The fields of `device(#{..})` the index keeps.
 const INDEX_FIELDS: [&str; 4] = ["model", "zigbee_model", "fingerprint", "white_label"];
@@ -31,6 +31,7 @@ impl NotLiteral {
 }
 
 mod lexer;
+pub mod rust;
 #[cfg(test)]
 mod tests;
 
@@ -38,21 +39,27 @@ use lexer::{Kind, Lexer, Token};
 
 type Result<T> = std::result::Result<T, NotLiteral>;
 
-/// The index fields of every top-level `device(#{..})` call of `source`, in order, as a JSON
-/// array of objects (`white_label` entries keep only their `fingerprint`).
-pub fn index_json(source: &str) -> Result<String> {
+/// The index fields of every top-level `device(#{..})` call of `source`, in order, as JSON
+/// (`white_label` entries keep only their `fingerprint`).
+#[cfg(test)]
+fn index_json(source: &str) -> Result<String> {
+    let mut out = String::new();
+    Value::Array(definitions(source)?).write_json(&mut out);
+    Ok(out)
+}
+
+/// The index fields of every top-level `device(#{..})` call of `source`, in order, each a map
+/// (`white_label` entries keep only their `fingerprint`).
+pub fn definitions(source: &str) -> Result<Vec<Value>> {
     let tokens = Lexer::new(source).tokens()?;
-    let mut out = String::from("[");
+    let mut definitions = vec![];
     let mut depth = 0usize;
     for (i, t) in tokens.iter().enumerate() {
         if is_device_call(&tokens, i) {
             if depth > 0 {
                 return Err(t.not_literal("device(..) is called inside a block or expression"));
             }
-            if out.len() > 1 {
-                out.push(',');
-            }
-            definition(&tokens, i)?.write_json(&mut out);
+            definitions.push(definition(&tokens, i)?);
         }
         match t.text {
             "(" | "[" | "{" | "#{" => depth += 1,
@@ -64,8 +71,7 @@ pub fn index_json(source: &str) -> Result<String> {
             _ => {}
         }
     }
-    out.push(']');
-    Ok(out)
+    Ok(definitions)
 }
 
 /// `device` followed by `(`, not a method (`x.device(`) or a module's function (`m::device(`).
@@ -347,7 +353,7 @@ fn decode_string(quoted: &str) -> Option<String> {
 
 /// A literal value of an index field.
 #[derive(Debug, Clone, PartialEq)]
-enum Value {
+pub enum Value {
     Bool(bool),
     Int(i64),
     Float(f64),
@@ -356,6 +362,7 @@ enum Value {
     Map(Vec<(String, Value)>),
 }
 
+#[cfg(test)]
 impl Value {
     fn write_json(&self, out: &mut String) {
         match self {
@@ -390,6 +397,7 @@ impl Value {
     }
 }
 
+#[cfg(test)]
 fn write_json_string(s: &str, out: &mut String) {
     out.push('"');
     for c in s.chars() {

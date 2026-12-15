@@ -117,10 +117,7 @@ fn computed_index_fields_are_indexed_by_evaluating_the_script() {
         device(#{ zigbee_model: models(), model: "C", vendor: "Me", description: "Computed" });"#;
     let dir = scripts_dir("computed", &[("me/c.rhai", script)]);
     let reg = Registry::load_dir(&dir).unwrap();
-    assert_eq!(
-        reg.index()[0].zigbee_model.as_ref(),
-        ["C1".into(), "C2".into()]
-    );
+    assert_eq!(reg.index()[0].zigbee_model.as_ref(), ["C1", "C2"]);
     assert_eq!(reg.find(Some("C2"), None).unwrap().model, "C");
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -228,13 +225,17 @@ fn bundled_definitions_match_the_definitions_directory() {
     let _ = std::fs::remove_dir_all(ext_dir);
 }
 
-/// The index the build reads from the bundled scripts' text is the one evaluating every script
-/// with Rhai gives.
+/// The index the build reads from the bundled scripts' text, and its model index, are the ones
+/// evaluating every script with Rhai gives.
 #[test]
 fn index_read_from_text_matches_the_evaluated_scripts() {
     let sets = [(Location::Bundled, Source::Native)];
     let from_text = Registry::load_dirs(&sets).unwrap();
     let evaluated = Registry::load_evaluated(&sets).unwrap();
+    assert!(
+        from_text.models() == evaluated.models(),
+        "the model index differs"
+    );
     assert_eq!(from_text.index().len(), evaluated.index().len());
     let differences: Vec<String> = (from_text.index().iter())
         .zip(evaluated.index())
@@ -319,7 +320,7 @@ fn bundled_fingerprints_are_unique() {
     let mut owners: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     for entry in reg.index() {
         let owner = format!("{} ({})", entry.model, entry.script.name());
-        for fp in &entry.fingerprint {
+        for fp in entry.fingerprint.iter() {
             let key = serde_json::to_string(fp).unwrap();
             owners.entry(key).or_default().push(owner.clone());
         }
