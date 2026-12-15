@@ -4,27 +4,61 @@ description: "Over-the-air firmware updates of Zigbee devices with zigbee2mqtt-r
 
 # OTA updates
 
-Like zigbee2mqtt (zigbee-herdsman's OTA server): the frontend's OTA page or
-`bridge/request/device/ota_update/check` / `.../update` / `.../schedule` / `.../unschedule` (`/downgrade`,
-`.../update/abort`).
+zigbee2mqtt-rs updates the firmware of Zigbee devices over the air, like zigbee2mqtt. Firmware images come from
+the [zigbee-OTA](https://github.com/Koenkk/zigbee-OTA) index, the same one zigbee2mqtt uses. Only devices whose
+definition supports OTA can be updated; their device page says so.
 
-* Devices whose definition has `ota: true` (e.g. ZBMINIR2, SNZB-02LD, Nous DZ, SP-EUC01): `check` asks the device for its version
-  (Image Notify), looks the image up in the [zigbee-OTA](https://github.com/Koenkk/zigbee-OTA) index and publishes
-  `update: {state, installed_version, latest_version, latest_source, latest_release_notes}` in the device state;
-  `update` downloads the image (HTTPS, SHA-512 verified), transfers it block by block with progress / remaining
-  time, waits for the device to restart and re-interviews it. Requests may name an index or image (`url`, URL or path
-  relative to the data directory) or carry the image (`hex: {data, file_name}`), and override
-  `image_block_request_timeout`, `image_block_response_delay`, `default_maximum_data_size`.
-* Own index: `ota.zigbee_ota_override_index_location` (URL, absolute path or relative to the data directory), its
-  entries win over zigbee-OTA; local images may omit `imageType` / `manufacturerCode` / `fileVersion`, they are read
-  from the file:
-  ```json
-  [{"url": "ota/my_firmware.ota", "releaseNotes": "..."}]
-  ```
-* Scheduled updates (`ota_update/schedule`) run on the device's next Query Next Image Request and stay in
-  `database.db` (`scheduledOta`) until an update succeeds or `unschedule` cancels them.
-* Otherwise updates never start on their own. Queries devices send by themselves are answered with "no image
-  available"; `ota.disable_automatic_update_check: false` additionally checks for an update
-  then (at most every `update_check_interval` minutes), it is `true` by default here (zigbee2mqtt: `false`).
-* Herdsman's vendor quirks are included (block sizes for Insta / dresden elektronik / Legrand, longer timeouts for
-  Bosch / Legrand / SONOFF). Tested against a simulated device only so far.
+## Updating a device
+
+1. Open the **OTA** page of the web UI.
+2. Press **Check** next to the device. It is asked for its firmware version, which is compared with the index.
+3. If a newer version exists, press **Update**. The image is downloaded, verified and sent to the device; the page
+   shows the progress and the remaining time. When the device restarts, it is interviewed again.
+
+An update can take from a few minutes to over an hour, depending on the image size and the network. Battery
+powered devices only take part while they are awake: wake them (press a button) if the check or the update doesn't
+start.
+
+Instead of waiting, you can **schedule** an update: it starts the next time the device asks for new firmware on
+its own, and it survives a restart.
+
+The same works over MQTT with zigbee2mqtt's requests, `bridge/request/device/ota_update/check`, `.../update` and
+`.../schedule` (see the [API reference](../reference/api.md)).
+
+## Settings
+
+Nothing needs to be configured. To change the defaults:
+
+```yaml
+ota:
+  # Check for a new version when a device asks for one on its own,
+  # at most once per update_check_interval minutes.
+  disable_automatic_update_check: false
+  update_check_interval: 1440
+  # Your own images, tried before the zigbee-OTA index.
+  zigbee_ota_override_index_location: my_index.json
+```
+
+All OTA settings are in the [Settings reference](../reference/settings.md#ota).
+
+## Your own firmware
+
+To install a firmware image that isn't in the zigbee-OTA index, put it in the data directory (next to
+`configuration.yaml`) and list it in your own index, `my_index.json` in the example above:
+
+```json
+[
+  { "url": "ota/my_firmware.ota", "releaseNotes": "Fixes the reporting interval" }
+]
+```
+
+`url` is a path relative to the data directory or a web address. The model and version are read from the image
+itself. Entries of your index win over the zigbee-OTA index. The index location can also be a web address.
+
+## Good to know
+
+* Updates never start on their own: only **Update** or a scheduled update installs firmware.
+* Unlike zigbee2mqtt, zigbee2mqtt-rs doesn't check for new versions when a device asks for one
+  (`disable_automatic_update_check` is `true` by default). Set it to `false` to see available updates without
+  pressing **Check**.
+* OTA updates have been tested against a simulated device only so far.

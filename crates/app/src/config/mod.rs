@@ -14,16 +14,20 @@ use tokio::sync::{Notify, watch};
 use model::util::FileWrite;
 use protocol::types::Ieee;
 
+mod advanced;
 mod env;
 mod error;
 mod info;
 mod logging;
 mod map_options;
 mod network;
+mod reference;
 mod restart;
+mod sections;
 mod settings;
 mod values;
 
+pub use advanced::AdvancedSettings;
 use env::Applied;
 pub use env::EnvVars;
 pub(crate) use env::{EnvField, EnvOverrides};
@@ -32,10 +36,15 @@ pub use logging::SyslogSettings;
 pub use map_options::{GraphvizColors, MapOptions};
 pub use network::read_ref_files;
 use network::{RefFiles, settings_of};
+pub(crate) use reference::SettingsDoc;
+pub use reference::{DocField, SettingReference, Status, settings_reference};
 pub(crate) use restart::RequiresRestart;
+pub use sections::{
+    ActiveAvailability, AvailabilitySettings, HealthSettings, HomeAssistantSettings, OtaSettings,
+    PassiveAvailability,
+};
 pub use settings::{
-    AdvancedSettings, Delivery, DeviceSettings, FrontendSettings, GroupSettings,
-    HomeAssistantSettings, MqttSettings, Settings,
+    Delivery, DeviceSettings, FrontendSettings, GroupSettings, MqttSettings, Settings,
 };
 pub use values::{LastSeen, LogLevel, LogOutput, Output};
 

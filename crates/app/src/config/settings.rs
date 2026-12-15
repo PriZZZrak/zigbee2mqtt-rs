@@ -3,56 +3,73 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value as Json, json};
-use zigbee2mqtt_rs_derive::{EnvOverride, RequiresRestart};
+use serde_json::{Map, Value as Json};
+use zigbee2mqtt_rs_derive::{EnvOverride, RequiresRestart, SettingsDoc};
 
-use super::{LastSeen, LogLevel, LogOutput, Output, SyslogSettings};
+use super::{
+    AdvancedSettings, AvailabilitySettings, HealthSettings, HomeAssistantSettings, OtaSettings,
+};
 use adapter::{AdapterKind, SerialConfig};
 use protocol::types::Ieee;
 
-#[derive(Debug, Clone, Deserialize, EnvOverride, RequiresRestart)]
+/// `mqtt` (zigbee2mqtt settings).
+#[derive(Debug, Clone, Deserialize, EnvOverride, RequiresRestart, SettingsDoc)]
 #[serde(default)]
 pub struct MqttSettings {
+    /// The topic every message is published under: device states on `<base_topic>/<name>`,
+    /// the bridge on `<base_topic>/bridge/...`.
     #[restart]
     pub base_topic: String,
+    /// The MQTT broker: `mqtt://host:port`, or `mqtts://host:port` for TLS.
     #[restart]
     pub server: String,
+    /// The user name for the broker.
     #[restart]
     pub user: Option<String>,
+    /// The password for the broker; `'!secret password'` reads it from `secret.yaml` in the
+    /// data directory. Never shown in `bridge/info`.
     #[restart]
     pub password: Option<String>,
+    /// The client ID to connect with. Not set: `zigbee2mqtt_rs_` and a random number.
     #[restart]
     pub client_id: Option<String>,
-    /// Not in zigbee2mqtt: `false` runs without MQTT, with the WebSocket API only.
+    /// `false`: runs without an MQTT broker; the frontend's WebSocket is then the only API.
     #[restart]
+    #[settings_doc(own)]
     pub enabled: bool,
-    /// seconds
+    /// Seconds between keepalive packets to the broker; `0` sends none.
     #[restart]
     pub keepalive: u64,
-    /// MQTT protocol version: only 4 (MQTT 3.1.1) here
+    /// The MQTT protocol version: `4` (MQTT 3.1.1) or `5` (MQTT 5). `3` (MQTT 3.1) isn't
+    /// supported.
     #[restart]
     pub version: Option<u8>,
-    /// MQTT 5 CONNECT property (kept for `bridge/info`, MQTT 5 is not supported)
+    /// MQTT 5: the largest packet, in bytes, the broker may send.
     #[restart]
     pub maximum_packet_size: u64,
-    /// paths of the TLS CA certificate, client key and certificate
+    /// The CA certificate (a path) the broker's certificate is checked against, for
+    /// `mqtts://`. Not set: the usual public CAs.
     #[restart]
     pub ca: Option<String>,
+    /// The client's private key (a path), for brokers that authenticate clients by certificate.
     #[restart]
     pub key: Option<String>,
+    /// The client's certificate (a path), with `key`.
     #[restart]
     pub cert: Option<String>,
-    /// `false`: any server certificate is accepted
+    /// `false`: accepts any broker certificate (self-signed, expired, another name). Use `ca`
+    /// instead where you can.
     #[restart]
     pub reject_unauthorized: bool,
-    /// the name the server certificate is checked against (default: the host of `server`)
+    /// The name the broker's certificate is checked against. Not set: the host of `server`.
     #[restart]
     pub server_name: Option<String>,
-    /// adds a `device` object to the state payloads
+    /// Adds a `device` object (IEEE address, model, vendor, ..) to every device state message.
     pub include_device_information: bool,
-    /// publishes everything with `retain: false`
+    /// Publishes every message with `retain: false`, for brokers that don't support retained
+    /// messages.
     #[restart]
     pub force_disable_retain: bool,
 }
@@ -80,13 +97,24 @@ impl Default for MqttSettings {
     }
 }
 
-#[derive(Debug, Clone, Deserialize, Default, EnvOverride, RequiresRestart)]
+/// `serial` (zigbee2mqtt settings): the coordinator.
+#[derive(Debug, Clone, Deserialize, Default, EnvOverride, RequiresRestart, SettingsDoc)]
 #[serde(default)]
 #[restart]
+#[settings_doc(unsupported("disable_led"))]
 pub struct SerialSettings {
+    /// The coordinator's serial port (`/dev/serial/by-id/usb-...`, steadier than
+    /// `/dev/ttyUSB0`), or `tcp://host:port` for a network coordinator. Required.
     pub port: Option<String>,
+    /// The coordinator's firmware: `ember` (EmberZNet, e.g. Sonoff ZBDongle-E), `zstack`
+    /// (Z-Stack, e.g. Sonoff ZBDongle-P, CC2652) or `deconz` (ConBee, RaspBee).
+    #[settings_doc(default = "ember")]
     pub adapter: Option<String>,
+    /// The serial port's speed.
+    #[settings_doc(default = "115200")]
     pub baudrate: Option<u32>,
+    /// Hardware flow control (RTS / CTS) on the serial port.
+    #[settings_doc(default = "false")]
     pub rtscts: Option<bool>,
 }
 
@@ -109,28 +137,45 @@ impl SerialSettings {
     }
 }
 
-#[derive(Debug, Clone, Deserialize, EnvOverride, RequiresRestart)]
+/// `frontend` (zigbee2mqtt settings): the web UI and its WebSocket API.
+#[derive(Debug, Clone, Deserialize, EnvOverride, RequiresRestart, SettingsDoc)]
 #[serde(default)]
 #[restart(keys("package", "ssl_cert", "ssl_key", "disable_ui_serving"))]
+#[settings_doc(unsupported(
+    "package",
+    "ssl_cert",
+    "ssl_key",
+    "disable_ui_serving",
+    "notification_filter"
+))]
 pub struct FrontendSettings {
+    /// Serves the web UI and its WebSocket API. `frontend: true` is the same.
     #[restart]
     pub enabled: bool,
+    /// The HTTP port.
     #[restart]
     pub port: u16,
+    /// The address to listen on; `0.0.0.0` is every address.
     #[restart]
+    #[settings_doc(default = "0.0.0.0")]
     pub host: Option<String>,
+    /// A token the web UI asks for (as a password) before it shows anything. Not set: anyone
+    /// who can reach the port can control the network.
     #[restart]
     pub auth_token: Option<String>,
+    /// The path the web UI is served under, for a reverse proxy (`/zigbee2mqtt/`).
     #[restart]
     pub base_url: String,
-    /// public URL of the frontend (Home Assistant `configuration_url`)
+    /// The web UI's public URL, linked from Home Assistant's device pages.
     #[restart]
     pub url: Option<String>,
-    /// Not in zigbee2mqtt: directory with the built frontend (e.g. zigbee2mqtt-windfront `dist`).
+    /// A directory with a built web UI (zigbee2mqtt-windfront's `dist`) instead of the one
+    /// from `--assets`.
     #[restart]
+    #[settings_doc(own)]
     pub package_dir: Option<PathBuf>,
-    /// Seconds between WebSocket pings to the frontend's clients; a client that hasn't
-    /// answered the previous ping is dropped. `0` disables them.
+    /// Seconds between WebSocket pings to the web UI; a client that didn't answer the previous
+    /// ping is disconnected. `0` sends none.
     #[restart]
     pub websocket_ping_interval: f64,
 }
@@ -150,141 +195,78 @@ impl Default for FrontendSettings {
     }
 }
 
-#[derive(Debug, Clone, Deserialize, EnvOverride, RequiresRestart)]
-#[serde(default)]
-#[restart(keys("log_console_json", "adapter_delay", "timestamp_format"))]
-pub struct AdvancedSettings {
-    #[restart]
-    pub pan_id: Json,
-    #[restart]
-    pub ext_pan_id: Json,
-    #[restart]
-    pub network_key: Json,
-    #[restart]
-    pub channel: u8,
-    pub last_seen: LastSeen,
-    pub log_level: LogLevel,
-    /// `bridge/logging` carries debug lines too (when `log_level` is `debug`); read at start
-    #[restart]
-    pub log_debug_to_mqtt_frontend: bool,
-    /// where the log goes; zigbee2mqtt-rs logs to the console only by default (zigbee2mqtt:
-    /// console and file)
-    #[restart]
-    pub log_output: Vec<LogOutput>,
-    /// `None`: `<data>/log/%TIMESTAMP%` (`Config::log_directory`)
-    #[restart]
-    pub log_directory: Option<String>,
-    /// may contain `%TIMESTAMP%`
-    #[restart]
-    pub log_file: String,
-    /// the file is rotated at 10 MB, 3 files are kept
-    #[restart]
-    pub log_rotation: bool,
-    /// `log_directory` with `current` for `%TIMESTAMP%` links to this run's directory
-    #[restart]
-    pub log_symlink_current: bool,
-    /// older log directories are removed at start (when `log_directory` has `%TIMESTAMP%`)
-    pub log_directories_to_keep: u32,
-    /// `None`: `log_syslog: null`, winston-syslog's defaults as for `{}`
-    #[restart]
-    pub log_syslog: Option<SyslogSettings>,
-    /// adapter requests in flight at most (default: unlimited)
-    #[restart]
-    pub adapter_concurrent: Option<u8>,
-    /// dBm, set on the adapter at start
-    #[restart]
-    pub transmit_power: Option<i8>,
-    /// `false`: a state message holds only what changed (the state is still cached)
-    pub cache_state: bool,
-    /// keeps the cached state in state-v2.json
-    pub cache_state_persistent: bool,
-    /// seconds between two writes of state-v2.json (zigbee2mqtt-rs only; zigbee2mqtt saves its
-    /// state every 5 minutes); 0: only at shutdown. Read at start.
-    #[restart]
-    pub cache_state_save_interval: u64,
-    /// publishes the cached states at start
-    pub cache_state_send_on_startup: bool,
-    /// adds `elapsed` (ms since the device's previous message) to its messages
-    pub elapsed: bool,
-    pub output: Output,
-    /// loads the user's own device definitions (`<data>/external_converters`) and takes
-    /// `bridge/request/converter/*` (zigbee2mqtt's external JS); read at start
-    #[restart]
-    pub enable_external_js: bool,
-}
-
-impl Default for AdvancedSettings {
-    fn default() -> Self {
-        Self {
-            // zigbee2mqtt defaults for missing values (`GENERATE` has to be written explicitly)
-            pan_id: json!(0x1a62),
-            ext_pan_id: json!([0xdd_u8; 8].to_vec()),
-            network_key: json!([1, 3, 5, 7, 9, 11, 13, 15, 0, 2, 4, 6, 8, 10, 12, 13]),
-            channel: 11,
-            last_seen: LastSeen::Disable,
-            log_level: LogLevel::Info,
-            log_debug_to_mqtt_frontend: false,
-            log_output: vec![LogOutput::Console],
-            log_directory: None,
-            log_file: "log.log".into(),
-            log_rotation: true,
-            log_symlink_current: false,
-            log_directories_to_keep: 10,
-            log_syslog: Some(SyslogSettings::default()),
-            adapter_concurrent: None,
-            transmit_power: None,
-            cache_state: true,
-            cache_state_persistent: true,
-            cache_state_save_interval: 300,
-            cache_state_send_on_startup: true,
-            elapsed: false,
-            output: Output::Json,
-            enable_external_js: true,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Deserialize, Default, RequiresRestart)]
+/// `devices.<ieee>` (zigbee2mqtt settings).
+#[derive(Debug, Clone, Deserialize, Default, RequiresRestart, SettingsDoc)]
 #[serde(default)]
 #[restart(keys("throttle", "debounce"))]
 pub struct DeviceSettings {
+    /// The device's name: its topic is `<base_topic>/<friendly_name>`. Not set: the IEEE
+    /// address. Rename devices in the web UI or with `bridge/request/device/rename`.
     pub friendly_name: Option<String>,
+    /// Publishes the device's state messages retained, so a client that subscribes later gets
+    /// the last state.
     pub retain: Option<bool>,
+    /// A description shown in the web UI and Home Assistant.
     pub description: Option<String>,
+    /// Leaves the device out: it isn't pinged, configured or announced to Home Assistant, and
+    /// its messages are ignored.
     #[restart]
     pub disabled: Option<bool>,
-    /// Everything else are device options (calibration, precision, ...).
+    /// A device option (the options of a device are listed on its page in the web UI): its
+    /// definition's (`temperature_calibration`, `transition`, ..) and the general ones:
+    /// `qos` (0, 1 or 2) of its state messages, `retention` (MQTT 5: seconds before a state
+    /// message expires), `optimistic`, `debounce`, `throttle`, `availability` (`false`, or an
+    /// object with this device's `timeout`), `homeassistant` (overrides of its discovery).
     #[serde(flatten)]
+    #[settings_doc(entry = "<option>")]
     pub options: Map<String, Json>,
 }
 
-#[derive(Debug, Clone, Deserialize, Default, EnvOverride, RequiresRestart)]
+/// The settings of `configuration.yaml` (zigbee2mqtt's settings schema and defaults).
+#[derive(Debug, Clone, Deserialize, Default, EnvOverride, RequiresRestart, SettingsDoc)]
 #[serde(default)]
 pub struct Settings {
+    /// The MQTT broker.
     pub mqtt: MqttSettings,
+    /// The coordinator.
     pub serial: SerialSettings,
+    /// The web UI (zigbee2mqtt's frontend, served by zigbee2mqtt-rs) and its WebSocket API.
     #[serde(deserialize_with = "bool_or_object")]
     pub frontend: FrontendSettings,
+    /// The Zigbee network, logging and how state is kept and published.
     pub advanced: AdvancedSettings,
+    /// Whether devices and groups are online, published on their `availability` topic.
     #[serde(deserialize_with = "bool_or_object")]
     pub availability: AvailabilitySettings,
+    /// Firmware updates of the devices.
     pub ota: OtaSettings,
+    /// Home Assistant MQTT discovery.
     #[serde(deserialize_with = "bool_or_object")]
     pub homeassistant: HomeAssistantSettings,
+    /// `bridge/health`: statistics of the process, MQTT and the devices.
     pub health: HealthSettings,
+    /// The settings of each device, by IEEE address (`'0x00158d0001234567'`). The web UI and
+    /// the bridge requests (rename, options) write them.
     #[env(skip)]
+    #[settings_doc(entry = "<ieee>")]
     pub devices: BTreeMap<String, DeviceSettings>,
-    /// group ID (as text) -> settings
+    /// The settings of each group, by group ID (`'1'`). The web UI and the bridge requests
+    /// (add, rename, options) write them.
     #[env(skip)]
+    #[settings_doc(entry = "<id>")]
     pub groups: BTreeMap<String, GroupSettings>,
-    /// IEEE addresses of devices that may not join (removed from the network at start)
+    /// IEEE addresses of devices that may not join; one already in the network is removed
+    /// from it.
     #[restart]
     pub blocklist: Vec<String>,
-    /// When not empty, the IEEE addresses of the only devices that may join
+    /// When not empty, the IEEE addresses of the only devices that may join; others are
+    /// removed from the network.
     #[restart]
     pub passlist: Vec<String>,
-    /// options of every device, under the device's own (zigbee2mqtt `device_options`)
+    /// Options for every device, as under `devices.<ieee>`; a device's own options take
+    /// precedence.
     pub device_options: Map<String, Json>,
+    /// The colors of the network map (`bridge/request/networkmap` as graphviz).
     pub map_options: super::MapOptions,
 }
 
@@ -381,15 +363,22 @@ impl Settings {
 }
 
 /// `groups.<id>` (zigbee2mqtt settings).
-#[derive(Debug, Clone, Deserialize, Default, RequiresRestart)]
+#[derive(Debug, Clone, Deserialize, Default, RequiresRestart, SettingsDoc)]
 #[serde(default)]
 #[restart(keys("off_state"))]
 pub struct GroupSettings {
+    /// The group's name: its topic is `<base_topic>/<friendly_name>`.
     pub friendly_name: Option<String>,
+    /// Publishes the group's state messages retained.
     pub retain: Option<bool>,
+    /// A description shown in the web UI.
     pub description: Option<String>,
-    /// Everything else (`optimistic`, `off_state`, ...).
+    /// A group option: `optimistic` (default `true`: the group's state follows its members'
+    /// and the other way round), `off_state` (`all_members_off`, the default: the group is off
+    /// when all its members are; `last_member_state`: as its last changed member), `qos`,
+    /// `retention`, as for devices.
     #[serde(flatten)]
+    #[settings_doc(entry = "<option>")]
     pub options: Map<String, Json>,
 }
 
@@ -409,132 +398,6 @@ impl GroupSettings {
     /// `off_state` (default `all_members_off`): the group is off only when all members are.
     pub fn off_when_all_members_off(&self) -> bool {
         self.options.get("off_state").and_then(Json::as_str) != Some("last_member_state")
-    }
-}
-
-/// `health` (zigbee2mqtt settings): how often `bridge/health` is published.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, EnvOverride, RequiresRestart)]
-#[serde(default)]
-pub struct HealthSettings {
-    /// minutes
-    #[restart]
-    pub interval: f64,
-    /// the message and MQTT counters start from 0 after each `bridge/health`
-    pub reset_on_check: bool,
-}
-
-impl Default for HealthSettings {
-    fn default() -> Self {
-        Self {
-            interval: 10.0,
-            reset_on_check: false,
-        }
-    }
-}
-
-/// `homeassistant` (zigbee2mqtt settings): MQTT discovery for Home Assistant.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, EnvOverride, RequiresRestart)]
-#[serde(default)]
-#[restart]
-pub struct HomeAssistantSettings {
-    pub enabled: bool,
-    pub discovery_topic: String,
-    pub status_topic: String,
-    pub legacy_action_sensor: bool,
-    pub experimental_event_entities: bool,
-}
-
-impl Default for HomeAssistantSettings {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            discovery_topic: "homeassistant".into(),
-            status_topic: "homeassistant/status".into(),
-            legacy_action_sensor: false,
-            experimental_event_entities: false,
-        }
-    }
-}
-
-/// `ota` (zigbee2mqtt settings). Updates only run on request; the automatic update *check* when
-/// a device asks for an image is off by default here (zigbee2mqtt: on).
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, EnvOverride, RequiresRestart)]
-#[serde(default)]
-pub struct OtaSettings {
-    /// minutes between automatic checks of one device
-    pub update_check_interval: f64,
-    pub disable_automatic_update_check: bool,
-    /// own index (URL, absolute path or path relative to the data directory), its entries take
-    /// precedence over the zigbee-OTA index
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[restart]
-    pub zigbee_ota_override_index_location: Option<String>,
-    /// ms
-    pub image_block_request_timeout: u64,
-    /// ms
-    pub image_block_response_delay: u64,
-    pub default_maximum_data_size: u8,
-}
-
-impl Default for OtaSettings {
-    fn default() -> Self {
-        Self {
-            update_check_interval: 1440.0,
-            disable_automatic_update_check: true,
-            zigbee_ota_override_index_location: None,
-            image_block_request_timeout: 150_000,
-            image_block_response_delay: 250,
-            default_maximum_data_size: 50,
-        }
-    }
-}
-
-/// `availability` (zigbee2mqtt defaults; `availability: true` enables it with the defaults).
-#[derive(
-    Debug, Clone, Deserialize, Serialize, PartialEq, Default, EnvOverride, RequiresRestart,
-)]
-#[serde(default)]
-#[restart]
-pub struct AvailabilitySettings {
-    pub enabled: bool,
-    pub active: ActiveAvailability,
-    pub passive: PassiveAvailability,
-}
-
-/// Routers / mains powered devices: pinged after `timeout` minutes without a message.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, EnvOverride, RequiresRestart)]
-#[serde(default)]
-pub struct ActiveAvailability {
-    /// minutes
-    pub timeout: f64,
-    /// milliseconds
-    pub max_jitter: f64,
-    pub backoff: bool,
-    pub pause_on_backoff_gt: f64,
-}
-
-impl Default for ActiveAvailability {
-    fn default() -> Self {
-        Self {
-            timeout: 10.0,
-            max_jitter: 30000.0,
-            backoff: true,
-            pause_on_backoff_gt: 0.0,
-        }
-    }
-}
-
-/// End devices: offline after `timeout` minutes without a message.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, EnvOverride, RequiresRestart)]
-#[serde(default)]
-pub struct PassiveAvailability {
-    /// minutes
-    pub timeout: f64,
-}
-
-impl Default for PassiveAvailability {
-    fn default() -> Self {
-        Self { timeout: 1500.0 }
     }
 }
 

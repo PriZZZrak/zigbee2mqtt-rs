@@ -7,3 +7,5 @@ __pycache__/
 /docs/.vitepress/dist
 /docs/.vitepress/cache
 /docs/devices/devices.json
+/docs/reference/settings.json
+/docs/guide/help.txt

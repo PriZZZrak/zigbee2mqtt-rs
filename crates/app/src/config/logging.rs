@@ -5,48 +5,65 @@ use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value as Json;
-use zigbee2mqtt_rs_derive::RequiresRestart;
+use zigbee2mqtt_rs_derive::{RequiresRestart, SettingsDoc};
 
 use super::Config;
 
 /// `advanced.log_syslog` (winston-syslog's options; zigbee2mqtt passes them as they are). A
 /// missing option takes winston-syslog's default, which the methods give.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize, RequiresRestart)]
+#[derive(
+    Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize, RequiresRestart, SettingsDoc,
+)]
 #[serde(default)]
 #[restart]
 pub struct SyslogSettings {
+    /// The syslog server. In a container, `localhost` is the container itself, where no
+    /// syslog server runs: set the Docker host or a server on the network.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[settings_doc(default = "localhost")]
     pub host: Option<String>,
+    /// The syslog server's port.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[settings_doc(default = "514")]
     pub port: Option<u16>,
-    /// `udp4` (default), `udp6`, `tcp4`, `tcp6`, `unix`, `unix-connect`, ..
+    /// `udp4`, `udp6`, `tcp4`, `tcp6`, or `unix` / `unix-connect` for a local socket
+    /// (`path`). TLS (`tls4`, `tls6`) isn't supported: a warning is logged and nothing is sent.
+    /// Over TCP, messages are dropped while there is no connection.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[settings_doc(default = "udp4")]
     pub protocol: Option<String>,
-    /// the socket of `unix` / `unix-connect`
+    /// The socket of `unix` / `unix-connect`, usually `/dev/log`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// The process ID named in each message. Not set: the process's own.
     #[serde(
         skip_serializing_if = "Option::is_none",
         deserialize_with = "string_or_number"
     )]
     pub pid: Option<String>,
-    /// the host named in each message
+    /// The host named in each message.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[settings_doc(default = "localhost")]
     pub localhost: Option<String>,
-    /// `BSD` (RFC 3164, the default) or `5424` (RFC 5424)
+    /// The message format: `BSD` (RFC 3164) or `5424` (RFC 5424, with UTC timestamps).
     #[serde(
         rename = "type",
         skip_serializing_if = "Option::is_none",
         deserialize_with = "string_or_number"
     )]
+    #[settings_doc(default = "BSD")]
     pub kind: Option<String>,
+    /// The application named in each message.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[settings_doc(default = "Zigbee2MQTT")]
     pub app_name: Option<String>,
-    /// appended to each message
+    /// Appended to each message (`"\n"`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eol: Option<String>,
-    /// `local0` (default) .. `local7`, `user`, `daemon`, ..
+    /// The syslog facility: `local0` to `local7`, `user`, `daemon`, .. A winston-syslog option
+    /// zigbee2mqtt's schema doesn't list.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[settings_doc(own, default = "local0")]
     pub facility: Option<String>,
 }
 

@@ -65,7 +65,7 @@ export function readDevices(dir: string): Device[] {
   if (!fs.existsSync(file)) {
     console.warn(
       `${file} is missing, the device pages are left out. Generate it with\n` +
-        '  cargo run --release --bin print-definition -- --site docs/devices/devices.json',
+        '  cargo run --bin print-definition -- --site docs/devices/devices.json',
     )
     return []
   }

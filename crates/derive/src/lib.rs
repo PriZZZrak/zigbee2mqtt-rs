@@ -12,12 +12,16 @@
 //!   variable, named as in zigbee2mqtt.
 //! * [`RequiresRestart`]: whether changing a setting takes effect only after a restart
 //!   (`restart_required` of zigbee2mqtt's `bridge/request/options`).
+//! * [`SettingsDoc`]: the settings reference of the documentation site, from the fields' doc
+//!   comments.
 //!
-//! The `app` crate's settings (`app::config`) derive both.
+//! The `app` crate's settings (`app::config`) derive them.
 
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{Data, DeriveInput, Fields, FieldsNamed, LitStr, parse_macro_input};
+
+mod doc;
 
 /// Implements `crate::config::EnvField` for a settings struct: each field is overridden by the
 /// variable `ZIGBEE2MQTT_CONFIG_<PATH>_<FIELD>` (zigbee2mqtt's naming: the setting's path,
@@ -218,4 +222,28 @@ fn expand_restart(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> 
             }
         }
     })
+}
+
+/// Implements `crate::config::SettingsDoc` for a settings struct: each field's key, doc comment
+/// (written for users: it is the reference's text), type and default (from the struct's
+/// `Default`). A field whose type is another settings struct recurses into it.
+///
+/// * `#[settings_doc(kind = "..")]` on a field: the type as the reference shows it (`pan_id`:
+///   a number or `GENERATE`);
+/// * `#[settings_doc(default = "..")]`: the default shown, for a setting whose default is decided
+///   where it is used (JSON text, else a string);
+/// * `#[settings_doc(entry = "<ieee>")]`: the key a map's entries are shown with;
+/// * `#[settings_doc(own)]`: a setting of zigbee2mqtt-rs only;
+/// * `#[settings_doc(env_json)]`: a struct its variable sets as a whole, as JSON;
+/// * `#[settings_doc(skip)]`: left out;
+/// * `#[settings_doc(unsupported("a", "b"))]` on the struct: zigbee2mqtt settings that are read
+///   but have no effect.
+///
+/// `#[env(skip)]` on a field means no variable overrides it.
+#[proc_macro_derive(SettingsDoc, attributes(settings_doc))]
+pub fn derive_settings_doc(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+    doc::expand(&input)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
 }

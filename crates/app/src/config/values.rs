@@ -31,6 +31,16 @@ macro_rules! names {
             }
         }
 
+        impl super::SettingsDoc for $t {
+            fn kind() -> String {
+                super::reference::one_of(&[$($name),+])
+            }
+
+            fn default_value(&self) -> Option<serde_json::Value> {
+                Some(serde_json::Value::from(self.as_str()))
+            }
+        }
+
         impl std::str::FromStr for $t {
             type Err = NotAllowed;
 
@@ -136,6 +146,16 @@ names!(LogOutput {
     File => "file",
     Syslog => "syslog",
 });
+
+impl super::SettingsDoc for Vec<LogOutput> {
+    fn kind() -> String {
+        "list of `console`, `file`, `syslog`".into()
+    }
+
+    fn default_value(&self) -> Option<serde_json::Value> {
+        serde_json::to_value(self).ok()
+    }
+}
 
 #[cfg(test)]
 mod tests {

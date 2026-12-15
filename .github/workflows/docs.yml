@@ -1,6 +1,8 @@
 # The documentation site (docs/, VitePress) on GitHub Pages:
 # https://founek2.github.io/zigbee2mqtt-rs/
-# The device pages are rendered from the bundled definitions (`print-definition --site`).
+# The device pages are rendered from the bundled definitions (`print-definition --site`), the
+# settings reference from the settings' doc comments (`print-definition --settings`), the
+# command line of the getting started page from `--help`.
 # Pull requests only build it (dead links fail the build). A release deploys it: ci/release.sh
 # pushes the tag `zigbee2mqtt-rs-{version}` of the main package (the other crates' tags, like
 # `zigbee2mqtt-rs-ezsp-{version}`, don't match), so the site documents the released version.
@@ -15,6 +17,9 @@ on:
     paths:
       - "docs/**"
       - "crates/devices/**"
+      - "crates/app/src/config/**"
+      - "examples/configuration.yaml"
+      - "src/main.rs"
       - "src/bin/print-definition.rs"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
@@ -39,7 +44,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Device data
         working-directory: .
-        run: cargo run --release --locked --bin print-definition -- --site docs/devices/devices.json
+        run: cargo run --locked --bin print-definition -- --site docs/devices/devices.json
+      - name: Settings reference
+        working-directory: .
+        run: cargo run --locked --bin print-definition -- --settings docs/reference/settings.json
+      - name: Command line help
+        working-directory: .
+        run: cargo run --locked --bin zigbee2mqtt-rs -- --help > docs/guide/help.txt
       - uses: actions/setup-node@v5
         with:
           node-version: 26

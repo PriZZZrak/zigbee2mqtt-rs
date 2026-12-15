@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vitepress'
 import { repo, repoLink, versionLabel, versionLink } from './version'
@@ -13,6 +14,14 @@ const socialImage = `${site}og-image.png`
 /** The URL of a page from its path in docs/ (`guide/ota.md`, `devices/index.md`). */
 function pageUrl(relativePath: string): string {
   return site + relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+}
+
+/** `--help` of the getting started page, generated (`npm run reference`); a stand-in when it isn't. */
+const helpFile = path.join(__dirname, '../guide/help.txt')
+if (!fs.existsSync(helpFile)) {
+  const generate = 'cargo run --bin zigbee2mqtt-rs -- --help > docs/guide/help.txt'
+  console.warn(`${helpFile} is missing, the command line help is left out. Generate it with\n  ${generate}`)
+  fs.writeFileSync(helpFile, `(generate with: ${generate})\n`)
 }
 
 /** Pages of docs/ that are working notes, not part of the site. */
@@ -159,6 +168,7 @@ export default defineConfig({
         text: 'Reference',
         items: [
           { text: 'Compatibility', link: '/reference/compatibility' },
+          { text: 'Settings', link: '/reference/settings' },
           { text: 'MQTT / WebSocket API', link: '/reference/api' },
         ],
       },

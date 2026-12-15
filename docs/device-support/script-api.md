@@ -4,56 +4,166 @@ description: "Reference of the Rhai device script API of zigbee2mqtt-rs: definit
 
 # Device script API
 
-Basic building block define natively in rust and exposed into Rhai script via functions. Additional tweaks and extensions can be define in Rhai. Every device will have Rhai script definition - follows similar design as zigbee-herdsman-converters.
+Every device zigbee2mqtt-rs supports is described by a script in [Rhai](https://rhai.rs), a definition. The
+scripts follow zigbee-herdsman-converters, so a zigbee2mqtt definition translates almost line by line. Common
+features (on/off, lights, batteries, Tuya datapoints, ...) are ready-made building blocks written in Rust, and the
+script puts them together.
 
-Layout: one folder per brand, one file per device: `crates/devices/definitions/<brand>/<device>.rhai` (e.g. `crates/devices/definitions/sonoff/snzb_02ld.rhai`). Porting a definition from zigbee-herdsman-converters is described by the Claude Code skill in `.claude/skills/migrate-converter/`.
-
-The full mapping of zigbee-herdsman-converters constructs to the Rhai API is
-[`rhai-api.md`](../../.claude/skills/migrate-converter/references/rhai-api.md). To add a device
-yourself, start with [Support new devices](support-new-devices.md).
+* The built-in definitions are in [`crates/devices/definitions/`](../../crates/devices/definitions/), one file per
+  device (`sonoff/snzb_02ld.rhai`). They are the best examples.
+* Your own go into the external definitions directory. How to write, load and test one:
+  [Support new devices](support-new-devices.md).
+* Every function, mapped to its zigbee-herdsman-converters name:
+  [`rhai-api.md`](../../.claude/skills/migrate-converter/references/rhai-api.md).
 
 ## A definition
 
+A script calls `device(#{ ... })` once:
+
 ```rhai
+// Acme SP-120: plug with power monitoring
 device(#{
-    zigbee_model: ["lumi.plug.maeu01"],          // and/or fingerprint: [#{ model_id, manufacturer_name, type, endpoints, priority }]
-    white_label: [ #{ vendor, model, description, fingerprint: [...] } ],   // herdsman whiteLabel with fingerprint
-    model: "SP-EUC01", vendor: "Aqara", description: "Smart plug EU",
-    device_type: "Router",                        // forceDeviceType
-    exposes: [ e::switch_(), e::power(), e::numeric("x", access::STATE).with_unit("W") ],
-    extend:  [ battery(#{ voltage: true }), ias_zone_alarm(#{ zone_type: "contact", zone_attributes: ["alarm_1"] }) ],
-    from_zigbee: [ fz::on_off(), #{ cluster: "genBasic", types: ["attributeReport"], convert: |msg, meta| #{ ... } } ],
-    to_zigbee:   [ tz::on_off(), #{ key: ["x"], convert_set: |key, value, meta| #{ actions: [...], state: #{...} },
-                                               convert_get: |key, meta| [ zcl::read("cluster", ["attr"]) ] } ],
+    zigbee_model: ["SP-120"],
+    model: "SP-120",
+    vendor: "Acme",
+    description: "Smart plug with power monitoring",
+
+    extend: [
+        on_off(),
+        electricity_meter(#{ cluster: "electrical" }),
+    ],
+    exposes: [
+        e::enum_("mode", access::ALL, ["comfort", "eco"]).with_description("Operating mode"),
+    ],
+    from_zigbee: [ /* converters from Zigbee messages to state */ ],
+    to_zigbee: [ /* converters from /set and /get to Zigbee requests */ ],
     configure: [ zcl::bind("genOnOff"), zcl::report("genOnOff", "onOff", 0, 3600, 0) ],
-    poll: #{ interval: 1800, option: "x_poll_interval", actions: [ zcl::read("genDeviceTempCfg", ["currentTemperature"]) ] },
 });
 ```
 
-## Notes
+| Key | Holds | zigbee-herdsman-converters |
+|---|---|---|
+| `zigbee_model` | model IDs that match | `zigbeeModel` |
+| `fingerprint` | `#{ model_id, manufacturer_name }` maps that match | `fingerprint` |
+| `model`, `vendor`, `description` | what the web UI shows | same |
+| `white_label` | other brands of the same device, `#{ vendor, model, description, fingerprint }` | `whiteLabel` |
+| `extend` | [ready-made features](#extends) | `extend` |
+| `exposes` | [features](#exposes) not coming from an extend; a closure `\|device, options\| [..]` when they depend on the device | `exposes` |
+| `options` | extra device options | `options` |
+| `from_zigbee`, `to_zigbee` | [converters](#converters) | `fromZigbee`, `toZigbee` |
+| `configure` | [actions](#actions) run when the device is configured | `configure` |
+| `endpoints` | endpoint names, `[["l1", 1], ["l2", 2]]` | `endpoint` |
+| `ota` | `true` when the device can be [updated](../guide/ota.md) | `ota` |
+| `poll` | actions repeated on an interval, `#{ interval, option, actions }` | polling in `onEvent` |
+| `on_event` | actions on `deviceAnnounce`, `deviceJoined`, ... | `onEvent` |
 
-* Modern extends (native): `on_off`, `light`, `battery`, `ias_zone_alarm`, `temperature`, `humidity`, `identify`,
-  `binary` / `numeric` / `enum_lookup` (any attribute, incl. custom clusters), `custom_cluster(name, id, #{..})`
-  (`deviceAddCustomCluster`, names are per definition), `bind_cluster`, `force_power_source`, `quirk_checkin_interval`.
-* Tuya: `tuya::base(#{ time_start, force_time_updates })`, `tuya::light(#{..})`, `tuya::electricity_measurement_poll()`,
-  datapoints `tuya::dp_value(dp)` / `tuya::send_dp(dp, tuya::DP_VALUE, v)`.
-* SONOFF: `sonoff::ewelink_cluster()`, `sonoff::external_switch_trigger_mode()`, `sonoff::inching_control_set()`,
-  `sonoff::external_switch_actions(#{ min_version, model_id })` (exposes depend on the device's firmware).
-* `zcl::save_attributes(cluster, #{..})` = herdsman `saveClusterAttributeKeyValue`, `zcl::set_power_source(..)`.
-* Device lookup follows herdsman `findByDevice`: candidates by modelID, fingerprint (priority) before zigbee model, then a
-  white label with a matching fingerprint changes model / vendor / description (e.g. an eWeLink branded SNZB-04 is
-  `SNZB-04_eWeLink`, like in zigbee2mqtt).
-* `/set` follows zigbee2mqtt: the whole message is `meta.message`, `state` / `brightness` first (last for OFF), a
-  converter handling several keys runs once, the optimistic state is published once.
-* Definitions are loaded lazily: at startup only an index (model IDs, fingerprints, white labels' fingerprints) is
-  built. The bundled definitions' index is read from the scripts' text when zigbee2mqtt-rs is built; your own
-  (external) scripts are evaluated at startup, so an error in one is reported right away. A script is compiled when a
-  paired or joining device needs it, and only its functions are kept (needed by Rhai converters). White labels share
-  the body of their definition. A changed script needs a restart, except an external one saved through the frontend's
-  converter editor or `bridge/request/converter/save` (indexed again right away).
-* Script converters are pure: `from_zigbee` returns a state map, `to_zigbee` returns actions
-  (`zcl::read/write/command/bind/report`), Rust executes them.
+`zigbee_model`, `fingerprint` and `model` are read without running the script, so they must be plain values: no
+variables or function calls.
+
+## Exposes
+
+Exposes describe what the device has, for the web UI and Home Assistant. They are under `e::`, with herdsman's names:
+
+```rhai
+exposes: [
+    e::temperature(),
+    e::battery(),
+    e::numeric("auto_off", access::ALL).with_unit("min").with_value_min(0).with_value_max(120),
+    e::binary("led_indicator", access::ALL, "ON", "OFF").with_category("config"),
+    e::enum_("mode", access::STATE_SET, ["comfort", "eco"]),
+],
+```
+
+`access::` is `STATE`, `SET`, `GET`, `STATE_SET`, `STATE_GET` or `ALL`. The builders are herdsman's in snake case
+(`with_description`, `with_unit`, `with_label`, `with_preset`, ...).
+
+## Extends
+
+An extend brings exposes, converters and reporting for one feature:
+
+* Switches and lights: `on_off`, `light`, `window_covering`.
+* Sensors: `battery`, `temperature`, `humidity`, `occupancy`, `illuminance`, `ias_zone_alarm` (contact, water leak,
+  smoke), `electricity_meter`, `gas_meter`.
+* Any single attribute: `binary`, `numeric`, `enum_lookup`, also on a manufacturer cluster.
+* `custom_cluster` declares a cluster zigbee-herdsman doesn't know; `identify`, `bind_cluster`, `link_quality`, ...
+
+Vendor features are in modules named after the vendor: `tuya::`, `lumi::`, `sonoff::`, `ikea::`, `legrand::`,
+`shelly::`, `somfy::`, `sunricher::`, `develco::`, `schneider_electric::`. Tuya datapoint devices are covered in
+[Support new devices](support-new-devices.md#tuya-datapoint-devices).
+
+## Converters
+
+zigbee-herdsman-converters' converters are under `fz::` and `tz::` (`fz::on_off()`, `tz::power_on_behavior()`).
+Your own are maps with a closure.
+
+**From Zigbee:** gets a message and returns the state to publish, or `()` for nothing.
+
+```rhai
+#{ cluster: "genOnOff", types: ["attributeReport", "readResponse"],
+   convert: |msg, meta| #{ mode: if msg.data["32770"] == 1 { "eco" } else { "comfort" } } }
+```
+
+* `msg`: `cluster`, `type`, `endpoint`, `endpoint_name`, `data` (attributes by name, unknown ones by their ID as a
+  string), `linkquality`.
+* `meta`: `state` (current state), `options` (device options), `device` (`ieee_address`, `model_id`,
+  `manufacturer_name`, `sw_build_id`, ...).
+
+**To Zigbee:** handles keys of `/set` and `/get`. `convert_set` returns the actions to send and the state to
+publish; `convert_get` returns actions.
+
+```rhai
+#{ key: ["mode"],
+   convert_set: |key, value, meta| {
+       let v = get_from_lookup(value, #{ comfort: 0, eco: 1 });
+       #{ actions: [zcl::write("genOnOff", 0x8002, "enum8", v)], state: #{ mode: value } }
+   },
+   convert_get: |key, meta| [zcl::read("genOnOff", [0x8002])] }
+```
+
+Converters only describe the work; zigbee2mqtt-rs sends it after the converter returns.
+
+## Actions
+
+| Action | Does |
+|---|---|
+| `zcl::read(cluster, [attributes])` | reads attributes |
+| `zcl::write(cluster, attribute, type, value)` | writes an attribute with its ZCL data type (`"uint8"`, `"enum8"`, `"bool"`, ...) |
+| `zcl::command(cluster, command, #{ parameters })` | sends a cluster command by name |
+| `zcl::bind(cluster)` | binds the cluster to the coordinator |
+| `zcl::report(cluster, attribute, min, max, change)` | configures reporting |
+| `zcl::wait(ms)` | pauses before the next action |
+| `zcl::optional(action)` | an action whose failure is ignored |
+
+Each takes an optional last map: `#{ endpoint: 2, manufacturer_code: 0x1234, disable_response: true }`. Attributes
+and clusters can be given by name or by number.
+
+## Helpers
+
+| Function | Does |
+|---|---|
+| `log_debug(text)`, `log_info`, `log_warning`, `log_error` | write to the log |
+| `json_stringify(value)` | a map or array as text |
+| `get_from_lookup(value, #{ .. })` | looks a value up, with herdsman's error for an unknown one |
+| `store_get(meta, key)`, `store_put(meta, key, value)`, `store_clear(meta, key)` | keep values per device between messages (cleared when it leaves or at a restart) |
+| `precision_round(value, digits)`, `to_number(value)` | numbers as herdsman rounds and parses them |
+| `battery_voltage_to_percentage(mv, "3V_2100")` | herdsman's battery curves |
+| `date_now()`, `date_iso()` | the current time |
+
+## Rhai tips
+
 * Rhai keywords get a trailing underscore: `e::switch_()`, `e::enum_()`.
-* Script functions cannot see top-level `const`s at call time; use module constants such as `lumi::MANUFACTURER_CODE`.
-* Exposes, options (calibration / precision / converter options) and precision rounding follow
-  herdsman-converters' `prepareDefinition` / `postProcessConvertedFromZigbeeMessage`.
+* Constants defined at the top of a script aren't visible inside closures. Use a literal or a function that returns
+  the value.
+* Integer division truncates: `5 / 2 == 2`. Write `5.0 / 2` for a decimal result.
+* A missing map key is `()`. Test it with `"key" in map` or `type_of(x) == "()"`.
+
+::: details How definitions are loaded
+At startup only an index (model IDs, fingerprints) is built: read from the built-in scripts' text when
+zigbee2mqtt-rs is compiled, and by running your own scripts, so an error in one shows right away. A script is
+compiled when a device needs it. A device is matched like in zigbee-herdsman-converters: fingerprints before model
+IDs, then a white label with a matching fingerprint. Your own definition wins over a built-in one.
+
+`/set` is handled like in zigbee2mqtt: `state` and `brightness` first (`state: OFF` last), a converter handling
+several keys runs once, and the new state is published once. Exposes, calibration and precision options follow
+herdsman's rules.
+:::

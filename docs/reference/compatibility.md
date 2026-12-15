@@ -4,96 +4,101 @@ description: "How compatible zigbee2mqtt-rs is with zigbee2mqtt: MQTT, WebSocket
 
 # Compatibility with zigbee2mqtt
 
-- MQTT 100% compatible
-- websocket 100% compatible to re-use original web-UI (implemented topics and requests: [docs/api.md](../reference/api.md))
-- configuration.yaml and database.db: a subset of the features, see [Configuration](../guide/configuration.md)
+zigbee2mqtt-rs is meant as a drop-in replacement for zigbee2mqtt 2.14.4. It publishes the same MQTT topics and
+payloads, serves the same web UI, and reads and writes zigbee2mqtt's files, so you can switch in both directions.
+Devices behave as with zigbee-herdsman-converters 26.139.0.
 
-## Features
+## At a glance
 
-- ✅ Device join (tested on a Dongle-E with EmberZNet 7.4.1: Nous DZ, Tuya - TS0205_smoke_2)
-- ✅ Device control (implemented, not yet tested on hardware)
-- ✅ Device active data read (implemented, not yet tested on hardware)
-- ✅ Availability (zigbee2mqtt `availability`: active devices pinged, passive devices timed out, `<device>/availability`)
-- ✅ OTA firmware updates on request or scheduled (zigbee2mqtt `ota_update` API, zigbee-OTA index + own index)
-- ✅ Home Assistant MQTT discovery (zigbee2mqtt `homeassistant`, identical discovery messages)
-- ✅ Groups and scenes (`scene_store` / `scene_recall` / `scene_add` / `scene_remove`, device endpoints and groups)
-- ✅ Autogenerate definition for unknown device
-- ✅ Green Power devices (commissioning, generic `GreenPower_<id>` definitions with `action` / `payload`, the vendor
-  definitions: EnOcean PTM 215Z / 215ZE / 216Z, Philips Hue Tap, Legrand, Sunricher, LED-Trading, Schneider
-  Electric / ELKO PowerTag; implemented, not yet tested on hardware)
+| Area | | Notes |
+|---|---|---|
+| MQTT topics and payloads | ✅ | the same, `bridge/info` reports version `2.14.4` |
+| Web UI | ✅ | zigbee2mqtt's (windfront 2.15.5), served as it is |
+| Bridge API (MQTT and WebSocket) | ✅ | almost every request, see the [API reference](api.md) |
+| `configuration.yaml` | ✅ | the same format, a few [differences](#configuration) |
+| `database.db`, `coordinator_backup.json` | ✅ | the same formats; an existing network is resumed |
+| Devices | ✅ | ported from zigbee-herdsman-converters; a [device's page](../devices/index.md) tells what is left out and whether it was tried on hardware |
+| Devices without a definition | ✅ | a definition is generated from their clusters |
+| Groups and scenes | ✅ | |
+| Availability | ✅ | |
+| [Home Assistant](../guide/home-assistant.md) | ✅ | the same entities and IDs |
+| [OTA updates](../guide/ota.md) | ✅ | tested against a simulated device only |
+| Green Power devices | ✅ | not tested on hardware |
+| External converters | 🟡 | Rhai scripts instead of JavaScript, see [Support new devices](../device-support/support-new-devices.md) |
+| External extensions (JavaScript) | ❌ | `bridge/extensions` is always empty |
+| Touchlink | ❌ | not planned |
 
-Not planned:
-- Touchlink
+## Coordinators
 
-## Verified (`cargo test`)
+| Adapter | Tested |
+|---|---|
+| EmberZNet (`ember`) | on hardware: Sonoff ZBDongle-E with EmberZNet 7.4.1 to 9.1.x |
+| Z-Stack (`zstack`) | against a simulator only; CC2531 (Z-Stack 1.2) isn't supported |
+| deCONZ (`deconz`) | against a simulator only |
 
-* All definitions produce the same `exposes` and `options` JSON as zigbee2mqtt (compared against
-  zigbee-herdsman-converters 26.139.0 with the migrate-converter skill's `rhaiport compare`).
-* Converters: SNZB-04 contact/battery, SP-EUC01 on/off, electrical measurement with divisors, Lumi `0xFF01`/`0xF7`
-  struct decoding in Rhai, Lumi setting writes with manufacturer code; Nous DZ electrical measurement with stored divisors,
-  power outage memory / indicator mode, measurement polling and its option; TS0205_smoke_2 smoke/tamper/battery and
-  configure; Tuya time sync payload; fingerprint priority.
-* MCCGQ11LM Lumi struct (voltage → battery 2850..3000 mV, trigger / power outage count, contact); ZBMINIR2 eWeLink
-  cluster attributes (incl. manufacturer specific `radioPower`), inching payload with checksum, firmware dependent
-  actions; SNZB-02LD custom cluster enum / scaled numeric; SNZB-02 temperature filter, white labels, fingerprints with
-  endpoints; ZBMINI `onWithTimedOff`; QT06_2 Tuya datapoints both ways, forced hourly time sync; HG08007 TS0505B
-  transition fix, brightness restore after off with transition, RGB → xy (red fix), color temperature presets and
-  clamping, color sync, effects, Tuya do-not-disturb / color power-on behavior; color math against herdsman values.
-* ZCL/ZDO codecs, database round-trip with unknown fields.
-* Home Assistant discovery: the messages for every bundled device and the bridge are identical to what zigbee2mqtt
-  2.14.4's extension publishes for the same exposes (both with defaults and with event entities / legacy action
-  sensor, checked by running zigbee2mqtt's code on the dump of
-  `cargo test dump_discovery_for_comparison -- --ignored`); groups of lights, switches on several endpoints
-  and covers are compared on every test run with a fixture generated by zigbee2mqtt's code (`groups_match_zigbee2mqtt`,
-  byte-identical). How to run the comparisons and regenerate the fixture: the `ha-discovery` skill in
-  `.claude/skills/`; startup read-back (unchanged
-  skipped, stale cleared), device triggers, rename, removal, group membership changes, Home Assistant birth message;
-  startup against a real MQTT broker.
-* End-to-end WebSocket test against the binary: auth (4401), retained dump + cached states, `bridge/devices`
-  payload, request/response with `transaction`, rename with config write-back, `/set` routing, `options`,
-  `bridge/health`, `networkmap`, bind / reporting requests (see [docs/api.md](../reference/api.md#tests)).
-* The original web UI (windfront 2.15.5) is served (HTML, assets, SPA routes).
-* The adapters run against [`zigbee-sim`](https://crates.io/crates/zigbee-sim), which speaks real ASH/EZSP and
-  ZNP bytes over an in-memory pipe and keeps its network across reconnects like a dongle's NV memory:
-  * EmberZNet 7.4.4 (EZSP v13): resume, reset on network key mismatch, restore from backup on PAN mismatch
-    (hashed TC link key, frame counter), forming without a network, permit join, backup contents; custom command
-    encodings compared with zigbee-herdsman.
-  * Z-Stack 3.x.0: commissioning, backup, permit join, restore onto a new adapter (key, frame counter, IEEE
-    address), a plug joining and being interviewed through the controller, OTA check and update end to end
-    (download, install, announce); startup strategy decisions and both NIB layouts (110 / 116 bytes) against
-    herdsman.
-  * deCONZ (ConBee II, firmware 0x26780700): writing the configured network, resume, a changed configuration,
-    restore onto a new stick (IEEE address), permit join, a plug joining and answering, confirms and the resend
-    with APS acknowledgements, install codes; the driver's frame handling, the parameter check and Green Power
-    frames against herdsman's code.
-  * Not covered: joining over EZSP. zigbee-sim 0.4.0 only accepts the well-known transient key imported for EUI64
-    `0000000000000000`, zigbee-herdsman uses `ffffffffffffffff`; the test is `#[ignore]`d until the simulator
-    accepts it.
+::: details Known differences per adapter
+* **Z-Stack:** when a frame isn't confirmed or answered, zigbee2mqtt-rs retries and pauses like zigbee-herdsman
+  but skips its route discovery, network address check and association table rewrite. ZDO requests use
+  `ZDO_SEND_DATA`, which current Z-Stack 3.x.0 builds implement (older firmware hasn't been checked).
+* **deCONZ:** as in zigbee-herdsman, no transmit power setting, no leave notifications, no device list in the
+  backup, and `deconz_options.json` isn't read. Unlike zigbee-herdsman, a lost port stops the program (its
+  supervisor restarts it), and the backup holds the current frame counter.
+* **All:** per-device link keys aren't in the backup (zigbee-herdsman leaves them out by default too).
+:::
 
-## Not verified / known gaps
+How to set up each one: [Coordinators](../guide/coordinators.md).
 
-* Per device hardware verification and porting gaps: [the device list](../devices/index.md) and each device's page.
-* Home Assistant: definitions cannot override discovery payloads (herdsman's `meta.overrideHaDiscoveryPayload`). Discovery output was
-  compared with zigbee2mqtt 2.14.4's extension for all bundled devices (identical), not yet with a live Home
-  Assistant.
-* Tested on Dongle-E hardware (EmberZNet 7.4.1 to 9.1.X, EZSP v13 to v19): network resume, backup, pairing (Nous DZ,
-  TS0205_smoke_2).
-* Z-Stack is tested against a simulator only. Not verified: CC2531 / Z-Stack 1.2 (not supported), the simulator
-  keeps no NIB (the NIB rewrite on restore is covered by unit tests only), the recovery of a failed
-  `AF_DATA_CONFIRM` or a missing response leaves out herdsman's route discovery, network address check and
-  association table rewrite (zigbee-znp lacks the commands; the retries and pauses are there), and ZDO requests use the generic `ZDO_SEND_DATA` command, so the firmware
-  must implement it (current Z-Stack 3.x.0 builds do; older firmware has not been checked).
-* deCONZ is tested against a simulator only. As in zigbee-herdsman: no transmit power setting, no leave
-  notifications (the firmware sends none), the backup has no device list, and `deconz_options.json` (firmware debug
-  log) isn't read. Unlike zigbee-herdsman, a lost port stops the program (zigbee-herdsman reopens it), and the
-  backup reads the current frame counter (zigbee-herdsman keeps the one read at start).
-* Per-device link keys are not part of the backup (zigbee-herdsman does not include them either by default).
-* Green Power follows zigbee-herdsman's controller: the coordinator registers endpoint 242 (on EmberZNet with the
-  Green Power group in the multicast table; an NCP that refuses `setMulticastTableEntry` is warned about and keeps
-  running), commissioning (with a commissioning reply for devices that receive), decommissioning, channel requests,
-  decryption of fully encrypted frames with the device's key (the MIC is not checked, as in herdsman), commissioning
-  mode with `permit_join`, and removal by a pairing. Not tested on hardware.
-* Interview: herdsman's quirks (Lumi end devices, Tuya `TS*` / `_TZ*`) mark a partly failed interview as successful.
-* Configure steps are best effort (failures logged, device still marked configured).
-* MQTT / WebSocket API coverage (requests, `bridge/*` topics, groups, ...): [docs/api.md](../reference/api.md).
-* `bridge/info.version` reports `2.14.4` (the emulated zigbee2mqtt API version).
+## Configuration
+
+`configuration.yaml` has zigbee2mqtt's format; every setting, and the ones that are read but have no effect, are in
+the [Settings reference](settings.md). Where zigbee2mqtt-rs behaves differently:
+
+* Defaults: logs go to the console only (zigbee2mqtt: console and file), and `ota.disable_automatic_update_check`
+  is `true`. Log lines have the console's format, not zigbee2mqtt's.
+* Settings of zigbee2mqtt-rs only: `mqtt.enabled` (run without a broker), `frontend.package_dir`,
+  `advanced.cache_state_save_interval`, `advanced.log_syslog.facility`.
+* `ZIGBEE2MQTT_CONFIG_*` variables are never written to `configuration.yaml` (removing a variable brings back the
+  file's value), an invalid number is an error instead of `NaN`, and a variable for a setting zigbee2mqtt-rs doesn't
+  use is logged and ignored. A setting a variable sets can't be changed through `bridge/request/options` (the web UI
+  gets an error naming the variable).
+* A setting that needs a restart asks for one only when its value changed. zigbee2mqtt asks on every save of a
+  settings tab that contains one, as the web UI sends the whole tab.
+* `bridge/info` reports the settings in effect: variables applied, and unsupported settings with the value
+  zigbee2mqtt-rs uses (`advanced.log_console_json: false`).
+* `passlist` / `blocklist` also apply to Green Power devices: zigbee2mqtt lets a blocked or unlisted Green Power
+  device join (zigbee-herdsman creates it on its commissioning frame without asking the join filter); zigbee2mqtt-rs
+  ignores its commissioning.
+* Availability: changed settings apply to the next check (zigbee2mqtt reads them the same way, yet asks for a
+  restart).
+* MQTT: `server_name` changes the name the broker's certificate is checked against, not the SNI (always the host).
+  MQTT 3.1 (`version: 3`) isn't supported.
+* Syslog: TLS isn't supported, messages are dropped (not queued) while a TCP connection is down, and RFC 5424
+  timestamps are UTC.
+
+## Other differences
+
+* Device definitions can't override Home Assistant discovery payloads (zigbee-herdsman-converters'
+  `meta.overrideHaDiscoveryPayload`).
+* Like zigbee-herdsman, a partly failed interview of a Lumi end device or a Tuya `TS*` / `_TZ*` device counts as
+  successful. Configure steps that fail are logged, and the device is still marked configured.
+* Green Power follows zigbee-herdsman: commissioning (also with `permit_join`), decommissioning, channel requests
+  and encrypted frames (the MIC isn't checked, as in zigbee-herdsman).
+
+## How it is checked
+
+::: details Tests that compare with zigbee2mqtt
+Most comparisons run zigbee2mqtt's own code on the same input and expect identical output:
+
+* Every device definition produces the same exposes and options as zigbee-herdsman-converters 26.139.0; converters
+  have tests with values taken from zigbee-herdsman-converters.
+* `bridge/info`, `bridge/devices`, `bridge/groups` and `bridge/definitions` match zigbee2mqtt's for the same
+  `configuration.yaml` and `database.db`.
+* Home Assistant discovery is identical to zigbee2mqtt's for every bundled device, the bridge and groups. It hasn't
+  been tried with a live Home Assistant yet.
+* End-to-end tests start the program and use the WebSocket API like the web UI does
+  ([API reference](api.md#tests)).
+* The adapters run against [`zigbee-sim`](https://crates.io/crates/zigbee-sim), a simulated coordinator that speaks
+  real EZSP, Z-Stack and deCONZ bytes: starting, resuming and restoring a network, backups, permit join, a device
+  joining and being interviewed (Z-Stack, deCONZ), OTA updates end to end. A device joining over EZSP isn't covered
+  yet, as the simulator doesn't accept zigbee-herdsman's transient key.
+:::

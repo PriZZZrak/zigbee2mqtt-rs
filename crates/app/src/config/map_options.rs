@@ -1,42 +1,76 @@
 //! `map_options` (zigbee2mqtt settings): the colors of the graphviz network map.
 
 use serde::{Deserialize, Serialize};
-use zigbee2mqtt_rs_derive::{EnvOverride, RequiresRestart};
+use zigbee2mqtt_rs_derive::{EnvOverride, RequiresRestart, SettingsDoc};
 
 use protocol::types::DeviceType;
 
 #[derive(
-    Debug, Clone, Default, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart,
+    Debug,
+    Clone,
+    Default,
+    PartialEq,
+    Deserialize,
+    Serialize,
+    EnvOverride,
+    RequiresRestart,
+    SettingsDoc,
 )]
 #[serde(default)]
 pub struct MapOptions {
+    /// The graphviz rendering of the map.
     pub graphviz: GraphvizOptions,
 }
 
 #[derive(
-    Debug, Clone, Default, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart,
+    Debug,
+    Clone,
+    Default,
+    PartialEq,
+    Deserialize,
+    Serialize,
+    EnvOverride,
+    RequiresRestart,
+    SettingsDoc,
 )]
 #[serde(default)]
 pub struct GraphvizOptions {
+    /// The colors of the nodes and links (CSS colors, `#rrggbb`).
     pub colors: GraphvizColors,
 }
 
 #[derive(
-    Debug, Clone, Default, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart,
+    Debug,
+    Clone,
+    Default,
+    PartialEq,
+    Deserialize,
+    Serialize,
+    EnvOverride,
+    RequiresRestart,
+    SettingsDoc,
 )]
 #[serde(default)]
 pub struct GraphvizColors {
+    /// The fill of a node.
     pub fill: FillColors,
+    /// The text of a node.
     pub font: FontColors,
+    /// A link between two nodes.
     pub line: LineColors,
 }
 
 /// `map_options.graphviz.colors.fill`
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart)]
+#[derive(
+    Debug, Clone, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart, SettingsDoc,
+)]
 #[serde(default)]
 pub struct FillColors {
+    /// End devices.
     pub enddevice: String,
+    /// The coordinator.
     pub coordinator: String,
+    /// Routers.
     pub router: String,
 }
 
@@ -51,11 +85,16 @@ impl Default for FillColors {
 }
 
 /// `map_options.graphviz.colors.font`
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart)]
+#[derive(
+    Debug, Clone, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart, SettingsDoc,
+)]
 #[serde(default)]
 pub struct FontColors {
+    /// The coordinator.
     pub coordinator: String,
+    /// Routers.
     pub router: String,
+    /// End devices.
     pub enddevice: String,
 }
 
@@ -70,10 +109,14 @@ impl Default for FontColors {
 }
 
 /// `map_options.graphviz.colors.line`
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart)]
+#[derive(
+    Debug, Clone, PartialEq, Deserialize, Serialize, EnvOverride, RequiresRestart, SettingsDoc,
+)]
 #[serde(default)]
 pub struct LineColors {
+    /// A link in use for routing.
     pub active: String,
+    /// Any other link.
     pub inactive: String,
 }
 

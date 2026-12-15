@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "devices": "cd .. && cargo run --release --bin print-definition -- --site docs/devices/devices.json",
+    "devices": "cd .. && cargo run --bin print-definition -- --site docs/devices/devices.json",
+    "reference": "cd .. && cargo run --bin print-definition -- --settings docs/reference/settings.json && cargo run --bin zigbee2mqtt-rs -- --help > docs/guide/help.txt",
     "dev": "vitepress dev",
     "build": "vitepress build",
     "preview": "vitepress preview"

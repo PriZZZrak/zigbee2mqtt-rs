@@ -1,60 +1,36 @@
-# Example configuration for zigbee2mqtt-rs (copy to data/configuration.yaml).
-# Same format as zigbee2mqtt; settings not listed here are ignored by the PoC.
+# Example configuration for zigbee2mqtt-rs: copy it to data/configuration.yaml.
+# Same format as zigbee2mqtt's; every setting is described in the settings reference:
+# https://founek2.github.io/zigbee2mqtt-rs/reference/settings
 mqtt:
   base_topic: zigbee2mqtt
   server: mqtt://localhost:1883
   # user: my_user
   # password: my_password
 serial:
-  # Sonoff ZBDongle-E (EmberZNet 7.4.x), software flow control
+  # the coordinator, e.g. a Sonoff ZBDongle-E
   port: /dev/serial/by-id/usb-ITEAD_SONOFF_Zigbee_3.0_USB_Dongle_Plus_V2_xxxxxxxx-if00-port0
-  # ember (EmberZNet, default) or zstack (Texas Instruments Z-Stack 3: CC2652P / CC2652R / CC1352P,
-  # e.g. Sonoff ZBDongle-P: port /dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_xxxx-if00-port0)
+  # ember (EmberZNet, e.g. Sonoff ZBDongle-E), zstack (Z-Stack, e.g. Sonoff ZBDongle-P, CC2652)
+  # or deconz (ConBee, RaspBee)
   adapter: ember
-  baudrate: 115200
-  rtscts: false
 frontend:
   port: 8080
   # auth_token: change_me
-  # url: http://zigbee.local:8080   # public URL, used for the Home Assistant device links
-  # zigbee2mqtt-rs extension: built frontend, see scripts/fetch-assets.sh
-  package_dir: assets/frontend
-# Home Assistant MQTT discovery (zigbee2mqtt `homeassistant`); `homeassistant: true` uses these defaults.
+  # url: http://zigbee.local:8080   # public URL, linked from Home Assistant's device pages
+# Home Assistant MQTT discovery
 homeassistant:
   enabled: false
-  discovery_topic: homeassistant
-  status_topic: homeassistant/status
-  legacy_action_sensor: false        # also an `action` sensor, reset to "" after each action
-  experimental_event_entities: false # also an `event` entity for actions
-# Device availability (online / offline in the frontend, <device>/availability topics).
-# `availability: true` uses the zigbee2mqtt defaults shown here; per device: `availability: false`
-# or `availability: {timeout: 60}` under `devices.<ieee>`.
+# online / offline of each device on <device>/availability
 availability:
   enabled: false
-  active:
-    timeout: 10            # minutes without a message before a router / mains device is pinged
-    max_jitter: 30000      # ms
-    backoff: true          # ping less often while a device stays offline
-    pause_on_backoff_gt: 0
-  passive:
-    timeout: 1500          # minutes without a message before a battery device is offline
-# OTA firmware updates (on request only)
-ota:
-  disable_automatic_update_check: true   # true: devices' own queries do not trigger an update check
-  update_check_interval: 1440            # minutes, when automatic checks are enabled
-  # zigbee_ota_override_index_location: ota/index.json   # own index (URL or path, relative to data dir)
-  image_block_request_timeout: 150000    # ms
-  image_block_response_delay: 250        # ms between image blocks
-  default_maximum_data_size: 50          # bytes per block
 advanced:
-  # Reuse the values of your existing zigbee2mqtt installation to keep paired devices.
-  # GENERATE creates new values on first start and writes them back to this file. As in
-  # zigbee2mqtt, missing values are its defaults and network_key may be '!secret network_key'
-  # (read from secret.yaml next to this file); any other invalid value stops the start.
+  # Reuse the values of your zigbee2mqtt installation to keep the paired devices. GENERATE
+  # creates new values at the first start and writes them back to this file.
   pan_id: GENERATE
   ext_pan_id: GENERATE
   network_key: GENERATE
   channel: 11
   last_seen: ISO_8601
   log_level: info
+  # logs go to the console only; add `file` for log files in data/log, as zigbee2mqtt
+  log_output: [console]
 devices: {}

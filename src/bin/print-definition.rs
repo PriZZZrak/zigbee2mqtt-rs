@@ -1,6 +1,7 @@
 //! `print-definition [options] <model ID>...`: the `bridge/devices` definition payload matched
 //! for each model ID, as one JSON line each (used to compare scripts with herdsman-converters).
-//! `print-definition --site <file>` writes the supported devices of the documentation site.
+//! `print-definition --site <file>` writes the supported devices of the documentation site,
+//! `print-definition --settings <file>` its settings reference.
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -13,6 +14,7 @@ use zigbee2mqtt_rs::print_definition::{
 
 const USAGE: &str = r#"Usage: print-definition [options] <model ID>...
        print-definition --site <file>
+       print-definition --settings <file>
        print-definition --batch [--devices DIR]
 
 Prints {"model_id", "definition"} (or {"model_id", "error"}) per model ID, one JSON line each.
@@ -29,7 +31,9 @@ Options:
                         prints one JSON line per model ID, or `{"error": ..}` for a bad request
   --site FILE           write the supported devices of the documentation site (devices.json)
                         from the bundled definitions and docs/verified.yaml (run in the
-                        repository root)"#;
+                        repository root)
+  --settings FILE       write the settings reference of the documentation site
+                        (settings.json) from the settings' doc comments"#;
 
 fn parse(args: &[String]) -> Result<(PrintOptions, Vec<String>), String> {
     let mut options = PrintOptions::default();
@@ -81,6 +85,13 @@ fn main() -> ExitCode {
             }
         };
     }
+    if let Some(i) = args.iter().position(|a| a == "--settings") {
+        let Some(out) = args.get(i + 1) else {
+            eprintln!("error: --settings needs a file\n\n{USAGE}");
+            return ExitCode::from(2);
+        };
+        return write_settings(std::path::Path::new(out));
+    }
     if args.iter().any(|a| a == "--batch") {
         return batch(&args);
     }
@@ -97,6 +108,24 @@ fn main() -> ExitCode {
         Err(e) => {
             eprintln!("error: {e:#}");
             ExitCode::from(2)
+        }
+    }
+}
+
+/// `--settings`: every setting with its doc comment, type, default, restart flag and variable.
+fn write_settings(out: &std::path::Path) -> ExitCode {
+    let settings = app::config::settings_reference();
+    let written = serde_json::to_string_pretty(&settings)
+        .map_err(std::io::Error::other)
+        .and_then(|json| std::fs::write(out, json + "\n"));
+    match written {
+        Ok(()) => {
+            eprintln!("{} settings written to {}", settings.len(), out.display());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("error: {}: {e}", out.display());
+            ExitCode::FAILURE
         }
     }
 }
