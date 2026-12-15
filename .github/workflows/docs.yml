@@ -1,17 +1,16 @@
 # The documentation site (docs/, VitePress) on GitHub Pages:
 # https://founek2.github.io/zigbee2mqtt-rs/
 # The device pages are rendered from the bundled definitions (`print-definition --site`).
-# Pull requests only build it (dead links fail the build); main deploys it.
+# Pull requests only build it (dead links fail the build). A release deploys it: ci/release.sh
+# pushes the tag `zigbee2mqtt-rs-{version}` of the main package (the other crates' tags, like
+# `zigbee2mqtt-rs-ezsp-{version}`, don't match), so the site documents the released version.
+# workflow_dispatch deploys the branch or tag it is run on.
 name: Docs
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "docs/**"
-      - "crates/devices/**"
-      - "src/bin/print-definition.rs"
-      - ".github/workflows/docs.yml"
+    tags:
+      - "zigbee2mqtt-rs-[0-9]*"
   pull_request:
     paths:
       - "docs/**"
