@@ -16,4 +16,7 @@ for data in devices/devices.json reference/settings.json guide/help.txt; do
 done
 
 npm ci
+# the ~4400 device pages need about 3 GB of heap (3.5 GB resident at the peak; 380 MB without
+# them); Node's default limit is lower on a machine with 8 GB of memory (about 2 GB)
+export NODE_OPTIONS="--max-old-space-size=${DOCS_HEAP_MB:-4096}${NODE_OPTIONS:+ $NODE_OPTIONS}"
 DOCS_REF="${1:-${TAG_NAME:-}}" npm run build
