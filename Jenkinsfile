@@ -12,7 +12,7 @@
 //   5. the documentation site (ci/jenkins/docs-build.sh)
 //   6. the site on GitHub Pages (ci/jenkins/docs-publish.sh, the gh-pages branch)
 //
-// Branches only build the binaries and the site (which fails on dead links). Run on a multibranch
+// Branches only build the binaries; the site is built only to be published. Run on a multibranch
 // pipeline with tag discovery; tags are built automatically only with a build strategy for tags
 // (basic-branch-build-strategies plugin), otherwise start the tag's job by hand.
 //
@@ -39,6 +39,7 @@ pipeline {
                     }
                 }
                 stage('Docs data') {
+                    when { tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP' }
                     steps {
                         // with the release binaries of 'Build binaries', no debug build
                         sh 'ci/docs-data.sh --prebuilt'
@@ -64,6 +65,11 @@ pipeline {
             }
         }
         stage('Docs') {
+            // not even the agent for a build that publishes nothing
+            when {
+                beforeAgent true
+                tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP'
+            }
             agent { label 'docker-node' }
             stages {
                 stage('Build docs') {
@@ -73,7 +79,6 @@ pipeline {
                     }
                 }
                 stage('Publish docs') {
-                    when { tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP' }
                     steps {
                         withCredentials([string(credentialsId: 'github-zigbee2mqtt-rs', variable: 'GITHUB_TOKEN')]) {
                             sh 'ci/jenkins/docs-publish.sh'

@@ -9,8 +9,12 @@
 #
 #   ./ci/cross-build.sh
 #
+# Set CROSS_TARGET_DIR to compile in a persistent directory instead of target/cross (ci/lib.sh).
+#
 # Requires cross (`cargo install cross --git https://github.com/cross-rs/cross`) with docker or
-# podman for its build containers.
+# podman for its build containers. Run inside a container that starts cross's containers through
+# the host's docker, set CROSS_CONTAINER_IN_CONTAINER=true: cross then maps the paths it mounts
+# (the checkout, CARGO_HOME, CROSS_TARGET_DIR) to the host's, so they must be on volumes.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

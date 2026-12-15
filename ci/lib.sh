@@ -12,10 +12,15 @@ IMAGES="${IMAGES:-${IMAGE:-docker-registry-write.iotdomu.cz/founek2/zigbee2mqtt-
 ARCHES="${ARCHES:-amd64 arm64}"
 read -ra images <<<"${IMAGES}"
 
-# ci/cross-build.sh's target directory (its own, so cross's containers don't share build
-# scripts with the host's builds in ./target) and the binaries it leaves, bin/<arch>/zigbee2mqtt-rs
-CROSS_TARGET_DIR=target/cross
-BIN_DIR="${CROSS_TARGET_DIR}/bin"
+# ci/cross-build.sh's target directory: its own, so cross's containers don't share build scripts
+# with the host's builds in ./target. CROSS_TARGET_DIR moves it to a directory that outlives the
+# checkout (a CI cache, e.g. a persistent volume): a release then compiles only the workspace's
+# crates, not its dependencies. Cargo locks it while building, so jobs may share it.
+CROSS_TARGET_DIR="${CROSS_TARGET_DIR:-target/cross}"
+# What the build leaves in the checkout (never in the shared cache, which another job may be
+# writing): the binaries, bin/<arch>/zigbee2mqtt-rs, and the release's archives (dist/)
+BIN_DIR=target/cross/bin
+DIST_DIR=target/cross/dist
 
 # The docker architecture of this machine (amd64, arm64): the one whose binaries run here.
 host_arch() {

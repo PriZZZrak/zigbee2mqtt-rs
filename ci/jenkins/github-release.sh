@@ -48,7 +48,7 @@ github() {
 }
 
 # --- the files ---------------------------------------------------------------------------------
-dist="${CROSS_TARGET_DIR}/dist/$version"
+dist="${DIST_DIR}/$version"
 rm -rf "$dist"
 mkdir -p "$dist"
 assets=()
