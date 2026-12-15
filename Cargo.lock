@@ -2333,6 +2333,7 @@ dependencies = [
  "tokio",
  "tokio-serial",
  "tracing",
+ "zigbee-deconz",
  "zigbee-primitives",
  "zigbee-sim",
  "zigbee-znp",

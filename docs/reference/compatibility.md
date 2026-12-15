@@ -53,7 +53,7 @@ Not planned:
   payload, request/response with `transaction`, rename with config write-back, `/set` routing, `options`,
   `bridge/health`, `networkmap`, bind / reporting requests (see [docs/api.md](../reference/api.md#tests)).
 * The original web UI (windfront 2.15.5) is served (HTML, assets, SPA routes).
-* Both adapters run against [`zigbee-sim`](https://crates.io/crates/zigbee-sim), which speaks real ASH/EZSP and
+* The adapters run against [`zigbee-sim`](https://crates.io/crates/zigbee-sim), which speaks real ASH/EZSP and
   ZNP bytes over an in-memory pipe and keeps its network across reconnects like a dongle's NV memory:
   * EmberZNet 7.4.4 (EZSP v13): resume, reset on network key mismatch, restore from backup on PAN mismatch
     (hashed TC link key, frame counter), forming without a network, permit join, backup contents; custom command
@@ -62,6 +62,10 @@ Not planned:
     address), a plug joining and being interviewed through the controller, OTA check and update end to end
     (download, install, announce); startup strategy decisions and both NIB layouts (110 / 116 bytes) against
     herdsman.
+  * deCONZ (ConBee II, firmware 0x26780700): writing the configured network, resume, a changed configuration,
+    restore onto a new stick (IEEE address), permit join, a plug joining and answering, confirms and the resend
+    with APS acknowledgements, install codes; the driver's frame handling, the parameter check and Green Power
+    frames against herdsman's code.
   * Not covered: joining over EZSP. zigbee-sim 0.4.0 only accepts the well-known transient key imported for EUI64
     `0000000000000000`, zigbee-herdsman uses `ffffffffffffffff`; the test is `#[ignore]`d until the simulator
     accepts it.
@@ -79,6 +83,10 @@ Not planned:
   `AF_DATA_CONFIRM` or a missing response leaves out herdsman's route discovery, network address check and
   association table rewrite (zigbee-znp lacks the commands; the retries and pauses are there), and ZDO requests use the generic `ZDO_SEND_DATA` command, so the firmware
   must implement it (current Z-Stack 3.x.0 builds do; older firmware has not been checked).
+* deCONZ is tested against a simulator only. As in zigbee-herdsman: no transmit power setting, no leave
+  notifications (the firmware sends none), the backup has no device list, and `deconz_options.json` (firmware debug
+  log) isn't read. Unlike zigbee-herdsman, a lost port stops the program (zigbee-herdsman reopens it), and the
+  backup reads the current frame counter (zigbee-herdsman keeps the one read at start).
 * Per-device link keys are not part of the backup (zigbee-herdsman does not include them either by default).
 * Green Power follows zigbee-herdsman's controller: the coordinator registers endpoint 242 (on EmberZNet with the
   Green Power group in the multicast table; an NCP that refuses `setMulticastTableEntry` is warned about and keeps

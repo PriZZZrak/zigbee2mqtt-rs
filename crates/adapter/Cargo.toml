@@ -3,7 +3,7 @@ name = "zigbee2mqtt-rs-adapter"
 version = "0.1.4"
 edition = "2024"
 authors = ["Martin Skalický"]
-description = "Coordinator adapters of zigbee2mqtt-rs: EmberZNet (EZSP) and Z-Stack (ZNP), brought up the way zigbee-herdsman does"
+description = "Coordinator adapters of zigbee2mqtt-rs: EmberZNet (EZSP), Z-Stack (ZNP) and deCONZ (ConBee, RaspBee), brought up the way zigbee-herdsman does"
 readme = "README.md"
 license = "MIT"
 repository = "https://github.com/founek2/zigbee2mqtt-rs"
@@ -31,6 +31,7 @@ tokio-serial = { workspace = true }
 tracing = { workspace = true }
 zigbee-primitives = { workspace = true }
 zigbee-sim = { workspace = true, optional = true }
+zigbee-deconz = { version = "0.4.2", default-features = false }
 zigbee-znp = "0.4.0"
 zigbee2mqtt-rs-ezsp = { workspace = true }
 

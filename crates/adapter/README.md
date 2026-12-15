@@ -1,6 +1,6 @@
 # zigbee2mqtt-rs-adapter
 
-Coordinator adapters of zigbee2mqtt-rs: EmberZNet (EZSP) and Z-Stack (ZNP), brought up the way zigbee-herdsman does.
+Coordinator adapters of zigbee2mqtt-rs: EmberZNet (EZSP), Z-Stack (ZNP) and deCONZ (ConBee, RaspBee), brought up the way zigbee-herdsman does.
 
 > [!WARNING]
 > This crate is internal to [zigbee2mqtt-rs](https://github.com/founek2/zigbee2mqtt-rs) and is

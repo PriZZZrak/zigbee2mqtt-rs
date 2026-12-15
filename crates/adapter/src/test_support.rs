@@ -149,3 +149,52 @@ pub mod ezsp {
         .expect("adapter starts")
     }
 }
+
+/// A ConBee II (deCONZ firmware 0x26780700).
+pub mod deconz {
+    use std::path::Path;
+
+    use tokio::sync::mpsc;
+    use zigbee_sim::{SimDevice, SimNcp, Simulator};
+
+    use crate::deconz::DeconzAdapter;
+    use crate::{AdapterEvent, NetworkConfig};
+
+    /// The stick's factory IEEE address (dresden elektronik's OUI).
+    pub const COORDINATOR: u64 = 0x0021_2eff_ff01_0203;
+
+    /// The network the tests configure.
+    pub fn network() -> NetworkConfig {
+        NetworkConfig {
+            pan_id: 0x1a62,
+            ext_pan_id: [0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0x01],
+            network_key: [7; 16],
+            channel: 20,
+        }
+    }
+
+    /// A stick with `devices` in range, as shipped: a coordinator without a network.
+    pub async fn simulator(devices: Vec<SimDevice>) -> Simulator {
+        simulator_with(COORDINATOR, devices).await
+    }
+
+    /// [`simulator`] with the factory IEEE address `ieee`.
+    pub async fn simulator_with(ieee: u64, devices: Vec<SimDevice>) -> Simulator {
+        let sim = super::simulator(SimNcp::Deconz, ieee, devices);
+        crate::deconz::designate_coordinator(super::connect(&sim))
+            .await
+            .expect("the simulator takes the coordinator role");
+        sim
+    }
+
+    /// The adapter started on `sim`.
+    pub async fn start(
+        sim: &Simulator,
+        network: NetworkConfig,
+        backup: &Path,
+    ) -> (DeconzAdapter, mpsc::Receiver<AdapterEvent>) {
+        DeconzAdapter::start_with(super::connect(sim), "sim", network, backup)
+            .await
+            .expect("adapter starts")
+    }
+}

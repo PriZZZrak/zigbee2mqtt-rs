@@ -1,5 +1,5 @@
-//! Coordinator adapters of zigbee2mqtt-rs: Silicon Labs EmberZNet (EZSP) and Texas Instruments
-//! Z-Stack (ZNP).
+//! Coordinator adapters of zigbee2mqtt-rs: Silicon Labs EmberZNet (EZSP), Texas Instruments
+//! Z-Stack (ZNP) and dresden elektronik deCONZ.
 //!
 //! <div class="warning">
 //!
@@ -22,6 +22,7 @@
 //! * [`ezsp`]: Silicon Labs EmberZNet NCPs (e.g. Sonoff ZBDongle-E), `serial.adapter: ember`.
 //! * [`znp`]: Texas Instruments Z-Stack 3 (CC2652P / CC2652R / CC1352P, e.g. Sonoff ZBDongle-P),
 //!   `serial.adapter: zstack`.
+//! * [`deconz`]: dresden elektronik ConBee / RaspBee (I, II, III), `serial.adapter: deconz`.
 //!
 //! [`start`] opens the port ([`port`]: a serial device or a `tcp://` connection) and starts the
 //! adapter `serial.adapter` names. Incoming traffic arrives as [`AdapterEvent`]s on the channel it
@@ -33,6 +34,7 @@
 //! adapter queue does.
 
 pub mod backup;
+pub mod deconz;
 mod error;
 pub mod ezsp;
 mod green_power;
@@ -244,6 +246,8 @@ pub enum AdapterKind {
     Ember,
     /// Z-Stack 3 (ZNP)
     Zstack,
+    /// deCONZ (ConBee, RaspBee)
+    Deconz,
 }
 
 impl AdapterKind {
@@ -252,8 +256,9 @@ impl AdapterKind {
         Ok(match setting {
             None | Some("ember") => Self::Ember,
             Some("zstack") => Self::Zstack,
+            Some("deconz") => Self::Deconz,
             Some(other) => anyhow::bail!(
-                "serial.adapter '{other}' is not supported, use 'ember' (EmberZNet, e.g. Sonoff ZBDongle-E) or 'zstack' (Z-Stack, e.g. Sonoff ZBDongle-P / CC2652P)"
+                "serial.adapter '{other}' is not supported, use 'ember' (EmberZNet, e.g. Sonoff ZBDongle-E), 'zstack' (Z-Stack, e.g. Sonoff ZBDongle-P / CC2652P) or 'deconz' (ConBee / RaspBee)"
             ),
         })
     }
@@ -322,6 +327,11 @@ async fn start_family(
                 znp::ZnpAdapter::start(port, baudrate, rtscts, network, backup_path).await?;
             Ok((Box::new(adapter), events))
         }
+        AdapterKind::Deconz => {
+            let (adapter, events) =
+                deconz::DeconzAdapter::start(port, baudrate, rtscts, network, backup_path).await?;
+            Ok((Box::new(adapter), events))
+        }
     }
 }
 
@@ -340,7 +350,11 @@ mod tests {
             AdapterKind::from_setting(Some("zstack")).unwrap(),
             AdapterKind::Zstack
         );
-        assert!(AdapterKind::from_setting(Some("deconz")).is_err());
+        assert_eq!(
+            AdapterKind::from_setting(Some("deconz")).unwrap(),
+            AdapterKind::Deconz
+        );
+        assert!(AdapterKind::from_setting(Some("zigate")).is_err());
     }
 
     /// A serial port that isn't there is [`AdapterError::Port`] (zigbee2mqtt then logs its start
