@@ -6,6 +6,7 @@ mod alarms;
 mod attributes;
 mod basic_switch;
 mod buffer;
+mod cube;
 mod curtain;
 mod extends;
 mod helpers;
@@ -34,6 +35,7 @@ pub use alarms::{
 };
 use attributes::{Cx, numeric_attributes};
 pub use basic_switch::{fz_operation_mode_basic, tz_switch_operation_mode_basic};
+pub use cube::tz_cube_operation_mode;
 pub use curtain::{
     ReadPositionOn, fz_curtain_options, fz_curtain_position, fz_curtain_position_tilt,
     fz_curtain_status, read_position_on_report, tz_curtain_hand_open,
@@ -170,6 +172,21 @@ pub fn fz_specific(o: LumiOptions) -> FromZigbee {
         vec![],
         Arc::new(move |msg, meta| convert(msg, meta, o, &msg.data)),
     )
+}
+
+/// [`fz_specific`] with the requests herdsman's converter sends itself (ZNCLBL01LM's position
+/// read once the motor stops, the firmware version of keys 13 / 238, CTP-R01's pending
+/// operation mode), which a responder sends here.
+pub fn specific(o: LumiOptions) -> Extend {
+    Extend {
+        from_zigbee: vec![fz_specific(o)],
+        responders: vec![Responder {
+            cluster: "manuSpecificLumi".into(),
+            types: REPORT.to_vec(),
+            respond: RespondImpl::Native(Arc::new(attributes::effects)),
+        }],
+        ..Default::default()
+    }
 }
 
 /// `lumi_power`: `genAnalogInput` `presentValue` as power.

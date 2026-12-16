@@ -44,6 +44,7 @@ fn lumi_wall_switch_settings() {
             cluster: "genAnalogInput".into(),
             attributes: vec!["presentValue".into()],
             manufacturer_code: None,
+            disable_response: false,
         })]
     );
     // operation mode report with the endpoint name

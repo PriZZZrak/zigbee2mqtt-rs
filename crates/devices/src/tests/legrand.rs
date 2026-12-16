@@ -168,7 +168,7 @@ fn legrand_remote() {
         ZclAction::read("genPowerCfg", ["batteryVoltage"])
             .endpoint(1)
             .manufacturer(LEGRAND)
-            .disable_response(true),
+            .disable_default_response(true),
     );
     let announce: Vec<&Action> = def
         .on_event

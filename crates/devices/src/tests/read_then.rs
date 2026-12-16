@@ -76,6 +76,7 @@ fn the_closure_gets_the_values_and_its_captures() {
             cluster: "genOnOff".into(),
             attributes: vec!["onOff".into()],
             manufacturer_code: Some(0x1234),
+            disable_response: false,
         })
     );
     assert_eq!(

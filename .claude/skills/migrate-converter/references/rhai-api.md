@@ -206,6 +206,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `fz.level_config` / `tz.level_config` | `fz::level_config()` / `tz::level_config()` |
 | `fz.lighting_ballast_configuration` / `tz.ballast_config` | `fz::lighting_ballast_configuration()` / `tz::ballast_config()` |
 | `tz.battery_percentage_remaining` | `tz::battery_percentage_remaining()` |
+| `tz.power_source` | `tz::power_source()` (`power_source` and `charging`) |
 | `m.pressure({reporting, fzConvert})` | `pressure(#{ reporting: #{..} or false, from_zigbee: lumi::fz_pressure() })` (`from_zigbee` replaces the numeric's converter) |
 | `m.identify({isSleepy: true, endpointNames: ["l1"]})` | `identify(#{ is_sleepy: true, endpoint_names: ["l1"] })` |
 | `m.genericGreenPower()` | `generic_green_power()` (the commands of a Green Power device as `action` / `payload`) |
@@ -520,6 +521,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   * `lumi::fz_basic(#{ voltage_to_percentage: #{ min, max } })` (`lumi_basic`),
     `lumi::fz_specific(..)` (`lumi_specific`), `lumi::fz_basic_raw(..)` (`lumi_basic_raw`). The map
     is the definition's `meta.battery` and may be left out (`lumi::fz_basic()`).
+    `lumi::fz_specific` is an extend (it stays at its place in `from_zigbee`): its responder
+    sends what herdsman's converter sends itself, ZNCLBL01LM's position read once the motor stops,
+    the firmware version of keys 13 / 238 (ZNCLBL01LM, PS-S04D, TH-S04D) and CTP-R01's pending
+    operation mode (`lumi::tz_cube_operation_mode()`, `lumi_cube_operation_mode`).
   * `lumi::fz_action()` (`lumi_action`), `lumi::fz_contact()`, `lumi::fz_power()`,
     `lumi::fz_temperature()`, `lumi::fz_on_off()`, `lumi::fz_action_analog()` (cubes),
     `lumi::fz_action_on()` / `fz_action_off()` / `fz_action_step()` / `fz_action_move()` /
@@ -541,13 +546,15 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
     `lumi::tz_smart_panel()`; `lumi::manu_specific_cluster()` (`addManuSpecificLumiCluster`),
     FP1E buttons `lumi::fp1e_spatial_learning()`, `lumi::fp1e_restart_device()`. `lumi::indicator_light()`
     (`lumiIndicatorLight()`).
-  * Curtains (ZNCLDJ11LM / 12LM / 14LM, ZNGZDJ11LM / 16LM; they branch on the model like
-    herdsman): `lumi::fz_curtain_position()`, `fz_curtain_position_tilt()`, `fz_curtain_status()`,
+  * Curtains (ZNCLDJ11LM / 12LM / 14LM, ZNGZDJ11LM / 16LM, ZNJLBL01LM, ZNCLBL01LM with its
+    terminal position bookkeeping; they branch on the model like herdsman): `lumi::fz_curtain_position()`, `fz_curtain_position_tilt()`, `fz_curtain_status()`,
     `fz_curtain_options()`, `lumi::tz_curtain_position_state()`, `tz_curtain_options()`,
     `tz_curtain_hand_open()`, `tz_curtain_reverse()`,
     `tz_curtain_limits_calibration_zncldj14lm()`, and the extend
     `lumi::read_position_on_report("genAnalogOutput" | "genMultistateOutput" | "genBasic")`
-    (`lumiReadPositionOnReport`).
+    (`lumiReadPositionOnReport`). The `lumiCurtain*` extends, `lumi_curtain_limits_calibration`
+    and the C3's automatic calibration are the base module `crates/devices/definitions/aqara/base/curtain.rhai`
+    (`import "curtain";`).
   * Modern extends with herdsman's arguments as a map (lookups as `[name, value]` pairs):
     `lumi::on_off(#{ power_outage_memory: "binary" | "enum", operation_mode, lock_relay,
     endpoint_names, device_temperature, power_outage_count })`, `lumi::action(#{ action_lookup,
@@ -853,7 +860,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `ep.command(cluster, cmd, payload, {manufacturerCode: null})` | add `manufacturer_code: ()` to the options of `zcl::read/write/command`: sent without a manufacturer code, not even the custom cluster's |
 | `ep.write(cluster, {...}, {srcEndpoint: 110})` | add `src_endpoint: 110` to the options of `zcl::read/write/command` (the coordinator endpoint it is sent from) |
 | `ep.read(cluster, [...], {sendPolicy: "queue"})`, `{disableRecovery: true}`, `{timeout: 3000}` | add `send_policy: "queue"` (herdsman's names: `immediate`, `bulk`, `queue`, `keep-payload`, `keep-command`, `keep-cmd-undiv`), `disable_recovery: true` or `timeout: 3000` (milliseconds the response is waited for, instead of 10 s) to the options of `zcl::read/write/command`. Port them wherever herdsman passes them, `bosch.manufacturerOptions` (which carries `sendPolicy: "immediate"`) included. Without one the request gets herdsman's default for its command |
-| options of any `zcl::` function | snake_case keys only, each function accepts the ones it reads: `endpoint` (all); `manufacturer_code` (`()` for herdsman's `null`), `profile`, `send_policy`, `disable_recovery`, `src_endpoint`, `timeout` (requests: `read`, `write`, `command`, `command_response`, `send_report`); `disable_response`, `disable_default_response` (`write`, `command`, `send_report`); `tsn` (`command_response`); `direction` (`send_report`). Any other key (herdsman's `manufacturerCode`) or a value of the wrong type is an error |
+| options of any `zcl::` function | snake_case keys only, each function accepts the ones it reads: `endpoint` (all); `manufacturer_code` (`()` for herdsman's `null`), `profile`, `send_policy`, `disable_recovery`, `src_endpoint`, `timeout` (requests: `read`, `write`, `command`, `command_response`, `send_report`); `disable_response`, `disable_default_response` (`read`, `write`, `command`, `send_report`; a read with `disable_response` is only sent and reads nothing); `tsn` (`command_response`); `direction` (`send_report`). Any other key (herdsman's `manufacturerCode`) or a value of the wrong type is an error |
 | `ep.read("genBasic", ["modelId"], {manufacturerCode})` | `zcl::read("genBasic", ["modelId"], #{ manufacturer_code: 0x115f, endpoint: 1 })` |
 | `ep.write("manuSpecificLumi", {0x0201: {value: 1, type: 0x10}}, {manufacturerCode, disableResponse})` | `zcl::write("manuSpecificLumi", 0x0201, "bool", 1, #{ manufacturer_code: lumi::MANUFACTURER_CODE, disable_response: true })`. The data type is required: look it up in herdsman's cluster definition (zigbee-herdsman `src/zspec/zcl/definition/cluster.ts`) |
 | `ep.report(cluster, {measuredValue: 2150}, {direction: Zcl.Direction.SERVER_TO_CLIENT, srcEndpoint: 1, disableResponse: true})` (the coordinator acting as a bound sensor) | `zcl::send_report("msTemperatureMeasurement", [["measuredValue", 2150]], #{ direction: "server_to_client", src_endpoint: 1, disable_response: true })`: a Report Attributes command, the attributes as `zcl::write`'s list (`[name, type, value]` for another type); `zcl::report` is `configureReporting` (`crates/devices/definitions/shelly/sbtr_001aeu.rhai`) |
@@ -865,6 +872,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `device.meta.openingMode = mode; device.save()` | `zcl::set_device_meta("openingMode", mode)`; read back as `meta.device.meta.openingMode` (also `device.meta` in an exposes function) |
 | `meta.deviceExposesChanged()` | `zcl::exposes_changed()` (zigbee2mqtt republishes `bridge/devices` and the Home Assistant discovery) |
 | `utils.ignoreErrors(() => ..., ["UNSUPPORTED_ATTRIBUTE"])` | `zcl::ignore_status([actions], ["UNSUPPORTED_ATTRIBUTE"])`: a response with a listed ZCL status skips the rest of the actions and isn't an error |
+| `device.softwareBuildID = \`0.0.0_00${device.applicationVersion}\`; device.save()` | `zcl::computed(\|meta\| [zcl::set_sw_build_id(..)])` with `meta.device.app_version` (`crates/devices/definitions/aqara/ctp_r01.rhai`) |
 | `device.modelID = "70E838TY"; device.save()` | `zcl::set_model_id("70E838TY")` (the definition is looked up again right away; zigbee2mqtt keeps its definition until it resolves the device again) |
 | `if (device.powerSource === "Unknown") { device.powerSource = "Mains (single phase)"; device.save(); }` | `zcl::set_power_source_when_unknown("Mains (single phase)")` |
 | `try { await ep.read(...) } catch {}` / `.catch(...)` | `zcl::optional(zcl::read(...))` |

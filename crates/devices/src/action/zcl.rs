@@ -56,6 +56,8 @@ pub enum ZclAction {
         cluster: String,
         attributes: Vec<String>,
         manufacturer_code: Option<u16>,
+        /// `{disableResponse}`: the read is sent, its response not waited for (nothing read)
+        disable_response: bool,
     },
     Write {
         endpoint: Option<u8>,
@@ -184,6 +186,7 @@ impl ZclAction {
             cluster: cluster.into(),
             attributes: attributes.into_iter().map(Into::into).collect(),
             manufacturer_code: None,
+            disable_response: false,
         }
     }
 
@@ -288,6 +291,9 @@ impl ZclAction {
         if let Self::Command(ZclCommand {
             disable_response, ..
         })
+        | Self::Read {
+            disable_response, ..
+        }
         | Self::Write {
             disable_response, ..
         }

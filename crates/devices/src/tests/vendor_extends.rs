@@ -49,6 +49,7 @@ fn read_mfr(cluster: &str, attrs: &[&str], mfr: u16) -> Action {
         cluster: cluster.into(),
         attributes: attrs.iter().map(ToString::to_string).collect(),
         manufacturer_code: Some(mfr),
+        disable_response: false,
     })
 }
 

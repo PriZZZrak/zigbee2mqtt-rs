@@ -1,9 +1,8 @@
-//! The Lumi curtain motors (ZNCLDJ11LM / 12LM / 14LM, ZNGZDJ11LM / 16LM): `lumi.fromZigbee.
-//! lumi_curtain_*`, `lumi.toZigbee.lumi_curtain_*` and `lumiReadPositionOnReport`.
+//! The Lumi curtain motors (ZNCLDJ11LM / 12LM / 14LM, ZNGZDJ11LM / 16LM, ZNJLBL01LM,
+//! ZNCLBL01LM): `lumi.fromZigbee.lumi_curtain_*`, `lumi.toZigbee.lumi_curtain_*` and
+//! `lumiReadPositionOnReport`.
 //!
-//! Like herdsman the converters branch on the model. The branches of ZNCLBL01LM (its terminal
-//! position bookkeeping, `goToLiftPercentage`) are not ported: that model uses other converters
-//! that aren't either.
+//! Like herdsman the converters branch on the model.
 
 use std::str::FromStr;
 use std::sync::Arc;
@@ -12,6 +11,8 @@ use anyhow::{Result, bail};
 use serde_json::{Map, Value as Json, json};
 
 use super::helpers::{lumi, lumi_write_to};
+
+pub(in crate::vendors::lumi) mod terminal;
 use crate::converters::{cluster_command, fz, read};
 use crate::exposes::{Expose, access, presets};
 use crate::extends::invert_cover;
@@ -24,7 +25,7 @@ use crate::{
 use protocol::js;
 use protocol::types::OpenClose;
 use protocol::zcl::dt;
-use protocol::zcl::specific::closures_window_covering::Stop;
+use protocol::zcl::specific::closures_window_covering::{GoToLiftPercentage, Stop};
 
 /// `entity.write(cluster, {attribute: value})`, the data type from the cluster.
 fn write(cluster: &str, attribute: &str, value: Json) -> ZclAction {
@@ -84,7 +85,7 @@ fn position_tilt(msg: &ZclMessage, meta: &Meta) -> Payload {
     let flip = |v: f64| number_json(if invert { 100.0 - v } else { v });
     let mut p = Payload::new();
     if let Some(v) = percent("currentPositionLiftPercentage") {
-        let position = if invert { 100.0 - v } else { v };
+        let position = terminal::normalize(meta, msg.endpoint, if invert { 100.0 - v } else { v });
         let closed = if invert {
             position > 0.0
         } else {
@@ -159,11 +160,14 @@ pub fn tz_curtain_position_state() -> ToZigbee {
     ToZigbee::new(["state", "position"])
         .on_set(position_state_set)
         .on_get(|_, set| {
-            Ok(if set.meta.model == "ZNJLBL01LM" {
+            Ok(match set.meta.model {
                 // the device doesn't support reading the position (Koenkk/zigbee2mqtt#23056)
-                vec![]
-            } else {
-                vec![read("genAnalogOutput", &["presentValue"])]
+                "ZNJLBL01LM" => vec![],
+                "ZNCLBL01LM" => vec![read(
+                    "closuresWindowCovering",
+                    &["currentPositionLiftPercentage"],
+                )],
+                _ => vec![read("genAnalogOutput", &["presentValue"])],
             })
         })
         .with_options(vec![presets::invert_cover()])
@@ -196,19 +200,31 @@ fn position_state_set(key: &str, value: &Json, set: &SetMeta) -> Result<SetResul
         None => value.clone(),
     };
     let target = assert_number(&value, None)?;
+    terminal::remember_target(&set.meta, set.endpoint_id(), target, true);
     let position = if invert_cover(&set.meta) {
         100.0 - target
     } else {
         target
     };
-    let write = write("genAnalogOutput", "presentValue", number_json(position));
+    let write = if model == "ZNCLBL01LM" {
+        let go = GoToLiftPercentage {
+            percentageliftvalue: js::to_uint8(position),
+        };
+        cluster_command(go)
+    } else {
+        Action::Zcl(write(
+            "genAnalogOutput",
+            "presentValue",
+            number_json(position),
+        ))
+    };
     let mut state = Payload::new();
     // ZNJLBL01LM reads its position back when the motor stops (Koenkk/zigbee2mqtt#33254)
     if model != "ZNJLBL01LM" {
         state.set("position", value);
     }
     Ok(SetResult {
-        actions: vec![Action::Zcl(write)],
+        actions: vec![write],
         state,
     })
 }

@@ -20,9 +20,13 @@ fn options(args: &Map) -> RhaiResult<LumiOptions> {
 }
 
 /// Registers `name()` and `name(#{ voltage_to_percentage })`.
-fn with_options(m: &mut Module, name: &str, f: fn(LumiOptions) -> FromZigbee) {
+fn with_options<T: Clone + Send + Sync + 'static>(
+    m: &mut Module,
+    name: &str,
+    f: fn(LumiOptions) -> T,
+) {
     FuncRegistration::new(name).set_into_module(m, move || f(LumiOptions::default()));
-    FuncRegistration::new(name).set_into_module(m, move |args: Map| -> RhaiResult<FromZigbee> {
+    FuncRegistration::new(name).set_into_module(m, move |args: Map| -> RhaiResult<T> {
         Ok(f(options(&args)?))
     });
 }
@@ -40,7 +44,10 @@ pub(in crate::script) fn lumi_module() -> Module {
     );
     with_options(&mut m, "fz_basic", lumi::fz_basic);
     with_options(&mut m, "fz_basic_raw", lumi::fz_basic_raw);
-    with_options(&mut m, "fz_specific", lumi::fz_specific);
+    // an extend: the converter and the responder sending what herdsman's converter sends
+    with_options(&mut m, "fz_specific", lumi::specific);
+    FuncRegistration::new("tz_cube_operation_mode")
+        .set_into_module(&mut m, lumi::tz_cube_operation_mode);
     FuncRegistration::new("fz_power").set_into_module(&mut m, lumi::fz_power);
     FuncRegistration::new("fz_contact").set_into_module(&mut m, lumi::fz_contact);
     FuncRegistration::new("fz_smoke").set_into_module(&mut m, lumi::fz_smoke);

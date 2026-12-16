@@ -312,3 +312,26 @@ async fn a_request_waits_for_its_own_timeout() {
     assert!(e.to_string().contains("timeout after 3s"), "{e:#}");
     assert_eq!(start.elapsed(), std::time::Duration::from_secs(3));
 }
+
+/// herdsman `endpoint.read(cluster, attributes, {disableResponse: true})`: the read is sent and
+/// returns `{}` right away, without waiting for the response.
+#[tokio::test(start_paused = true)]
+async fn a_read_without_response_is_only_sent() {
+    const IEEE: Ieee = Ieee(0x8c65_a3ff_fe00_0001);
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("read-no-response", &[trv()], Some(sleepy.link()));
+    sleepy.wake(true);
+    let read = ZclAction::read("hvacThermostat", ["localTemp"]).disable_response(true);
+    let start = tokio::time::Instant::now();
+    // the device never answers
+    let values = c
+        .execute_zcl(IEEE, &read, &ZclOptions::default())
+        .await
+        .unwrap();
+    assert!(values.is_empty());
+    assert_eq!(start.elapsed(), std::time::Duration::ZERO);
+    let frames = sleepy.take_delivered_to();
+    assert_eq!(frames.len(), 1);
+    // Read Attributes of localTemp (0x0000)
+    assert_eq!(frames[0].1[2..], [cmd::READ, 0, 0]);
+}

@@ -39,6 +39,10 @@ pub(super) fn register(m: &mut Module) {
     FuncRegistration::new("set_model_id").set_into_module(m, |id: &str| {
         Action::set_device_field(DeviceField::ModelId, id)
     });
+    // `device.softwareBuildID = ..; device.save()`
+    FuncRegistration::new("set_sw_build_id").set_into_module(m, |id: &str| {
+        Action::set_device_field(DeviceField::SwBuildId, id)
+    });
     // `meta.deviceExposesChanged()`
     FuncRegistration::new("exposes_changed").set_into_module(m, || Action::ExposesChanged);
     // `device.meta[key] = value; device.save()`

@@ -180,6 +180,7 @@ pub(super) fn native_read(cluster: &str, attrs: &[&str]) -> Action {
         cluster: cluster.into(),
         attributes: attrs.iter().map(ToString::to_string).collect(),
         manufacturer_code: None,
+        disable_response: false,
     })
 }
 

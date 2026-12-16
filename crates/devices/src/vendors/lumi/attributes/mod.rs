@@ -5,23 +5,27 @@
 //! in herdsman (`getFromLookup`), which fails the whole conversion: [`numeric_attributes`] returns
 //! an error then, and the converter publishes nothing.
 //!
-//! Not ported yet (covers, a later phase): the curtain keys (107 and 1032 - 1065 of ZNCLBL01LM /
-//! ZNJLBL01LM, with ZNCLBL01LM's position bookkeeping), the firmware version overwrite
-//! of keys 13 / 238 (ZNCLBL01LM, PS-S04D) and CTP-R01's pending operation mode switch of key 247
-//! (only its lookup of the reported mode is ported).
+//! What herdsman does here besides the payload (ZNCLBL01LM's read of the position once its motor
+//! stops, the firmware version of keys 13 / 238, CTP-R01's pending operation mode switch of key
+//! 247) needs requests: [`effects`] returns them, for the responder of `lumi_specific`.
 
 use anyhow::{Result, anyhow};
 use serde_json::{Map, Value as Json, json};
 
 use super::buffer::buffer_to_data_object;
+use super::cube;
+use curtains::{curtain_keys, key_107};
 use sensors::{config_keys, key_100, power_keys, state_keys};
 use switches::switch_keys;
 
+mod curtains;
+mod effects;
 mod sensors;
 mod switches;
 use crate::converters::VoltageToPercentage;
 use crate::utils::{assert_number, get_from_lookup};
 use crate::{Meta, Payload, PayloadExt, ZclMessage, number_json};
+pub(super) use effects::effects;
 use protocol::types::OnOff;
 
 /// What the conversion depends on besides the data.
@@ -42,7 +46,8 @@ impl Cx<'_> {
 /// `numericAttributes2Payload(msg, meta, model, options, dataObject)`
 pub(super) fn numeric_attributes(cx: &Cx, data: &Map<String, Json>) -> Result<Payload> {
     let mut p = Payload::new();
-    for (key, value) in data {
+    // in JavaScript's order: some keys read what an earlier one stored (107 and 1057)
+    for (key, value) in protocol::js::entries(data) {
         let Ok(k) = key.parse::<u32>() else {
             named_key(cx, key, value, &mut p)?;
             continue;
@@ -50,9 +55,15 @@ pub(super) fn numeric_attributes(cx: &Cx, data: &Map<String, Json>) -> Result<Pa
         match k {
             0..=17 => basic_keys(cx, k, value, &mut p)?,
             100 => key_100(cx, value, &mut p)?,
+            107 if cx.is(&["ZNCLBL01LM"]) => key_107(cx, data, value, &mut p)?,
             101..=107 => state_keys(cx, k, value, &mut p)?,
             149..=166 => power_keys(cx, k, value, &mut p)?,
+            // the firmware version (set by `effects`)
+            238 if cx.is(&["ZNCLBL01LM"]) => {
+                assert_number(value, None)?;
+            }
             238..=338 => config_keys(cx, k, value, &mut p)?,
+            1032..=1065 => curtain_keys(cx, k, value, &mut p)?,
             512..=1300 => switch_keys(cx, k, value, &mut p)?,
             65281 => {
                 let inner = value.as_object().cloned().unwrap_or_default();
@@ -177,6 +188,10 @@ fn basic_keys(cx: &Cx, k: u32, v: &Json, p: &mut Payload) -> Result<()> {
             let t = get_from_lookup(v, &names(&[(1, "toggle"), (2, "momentary")]))?.clone();
             p.set("switch_type", t);
         }
+        // the firmware version (set by `effects`)
+        13 if cx.is(&FIRMWARE_13) => {
+            assert_number(v, None)?;
+        }
         11 if cx.is(&["RTCGQ11LM"]) => {
             p.set("illuminance", number_json(assert_number(v, None)?));
         }
@@ -184,6 +199,9 @@ fn basic_keys(cx: &Cx, k: u32, v: &Json, p: &mut Payload) -> Result<()> {
     }
     Ok(())
 }
+
+/// The models whose key 13 is the firmware version (zigbee2mqtt#15745).
+const FIRMWARE_13: [&str; 3] = ["ZNCLBL01LM", "PS-S04D", "TH-S04D"];
 
 /// The numbered attributes of a `0x00F7` struct.
 pub(super) fn struct_247(v: &Json) -> Result<Map<String, Json>> {
@@ -219,7 +237,8 @@ pub(super) fn numeric_attributes_lookup(data: &Map<String, Json>) -> Result<Map<
 /// `0x00F7`: a struct of further numbered attributes.
 pub(super) fn key_247(cx: &Cx, v: &Json, p: &mut Payload) -> Result<()> {
     let data = struct_247(v)?;
-    if cx.is(&["CTP-R01"]) {
+    // a pending switch of the operation mode publishes the new one (`effects`)
+    if cx.is(&["CTP-R01"]) && !cube::switch_pending(cx.meta) {
         let mode = data.get("155").unwrap_or(&Json::Null);
         let m = get_from_lookup(mode, &names(&[(0, "action_mode"), (1, "scene_mode")]))?.clone();
         p.set("operation_mode", m);

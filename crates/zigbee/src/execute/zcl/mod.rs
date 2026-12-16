@@ -191,9 +191,12 @@ impl Zigbee {
             ZclAction::Read {
                 attributes,
                 manufacturer_code,
+                disable_response,
                 ..
             } => {
-                return self.zcl_read(&t, attributes, *manufacturer_code).await;
+                return self
+                    .zcl_read(&t, attributes, *manufacturer_code, *disable_response)
+                    .await;
             }
             ZclAction::Write {
                 attributes,
@@ -355,16 +358,20 @@ impl Zigbee {
     }
 
     /// Reads attributes; returns the values read (failures are reported only when all failed).
+    /// With `disable_response` the read is only sent: nothing comes back (herdsman's `{}`).
     async fn zcl_read(
         &self,
         t: &ZclTarget<'_>,
         attributes: &[String],
         manufacturer_code: Option<u16>,
+        disable_response: bool,
     ) -> Result<Map<String, Json>> {
         let clusters = t.clusters();
         let (ids, manufacturer_code) =
             resolve_read(&clusters, t.cluster, attributes, manufacturer_code)?;
-        let req = t.global(cmd::READ, zcl::encode_read(&ids), manufacturer_code);
+        let req = t
+            .global(cmd::READ, zcl::encode_read(&ids), manufacturer_code)
+            .wait(!disable_response);
         let mut values = Map::new();
         let Some(f) = self.zcl_request(req).await? else {
             return Ok(values);

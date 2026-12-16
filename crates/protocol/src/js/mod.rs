@@ -250,6 +250,21 @@ pub fn to_int32(v: f64) -> i32 {
     to_uint32(v) as i32
 }
 
+/// The entries of an object in the order JavaScript iterates them (`for .. in`,
+/// `Object.entries`): the keys that are array indices (`"0"` to `"4294967294"`, no leading
+/// zeros) ascending, then the other keys in insertion order.
+pub fn entries(map: &serde_json::Map<String, Json>) -> Vec<(&String, &Json)> {
+    let index = |k: &str| {
+        k.parse::<u32>()
+            .ok()
+            .filter(|i| *i != u32::MAX && i.to_string() == k)
+    };
+    let mut indices: Vec<_> = map.iter().filter_map(|e| Some((index(e.0)?, e))).collect();
+    indices.sort_by_key(|(i, _)| *i);
+    let others = map.iter().filter(|(k, _)| index(k).is_none());
+    indices.into_iter().map(|(_, e)| e).chain(others).collect()
+}
+
 /// `Math.round(v)`: the nearest integer, halves towards +infinity (`-2.5` -> `-2`). Unlike
 /// `(v + 0.5).floor()`, exact for values just below a half (`0.49999999999999994` -> `0`).
 pub fn math_round(v: f64) -> f64 {
@@ -314,6 +329,18 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    /// `Object.keys({b: 1, 10: 1, 2: 1, "02": 1, a: 1, 4294967295: 1})` is
+    /// `["2", "10", "b", "02", "a", "4294967295"]`.
+    #[test]
+    fn entries_in_javascript_order() {
+        let v = json!({"b": 1, "10": 1, "2": 1, "02": 1, "a": 1, "4294967295": 1});
+        let keys: Vec<_> = entries(v.as_object().unwrap())
+            .into_iter()
+            .map(|e| e.0.as_str())
+            .collect();
+        assert_eq!(keys, ["2", "10", "b", "02", "a", "4294967295"]);
+    }
 
     #[test]
     fn integers_have_no_fraction() {
