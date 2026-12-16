@@ -12,9 +12,10 @@
 //   5. the documentation site (ci/jenkins/docs-build.sh)
 //   6. the site on GitHub Pages (ci/jenkins/docs-publish.sh, the gh-pages branch)
 //
-// Branches only build the binaries; the site is built only to be published. Run on a multibranch
-// pipeline with tag discovery; tags are built automatically only with a build strategy for tags
-// (basic-branch-build-strategies plugin), otherwise start the tag's job by hand.
+// Only release tags are built: a branch push runs no stage. Run on a multibranch pipeline with
+// tag discovery; tags are built automatically only with a build strategy for tags
+// (basic-branch-build-strategies plugin), otherwise start the tag's job by hand. With that
+// strategy alone (no "regular branches" strategy) branch pushes don't start a build at all.
 //
 // docker-rust needs cross with docker, jq, curl and `docker login` to the registries of
 // ci/lib.sh; docker-node needs node with npm and git. Credentials: `Jenkins-iot`
@@ -32,6 +33,11 @@ pipeline {
 
     stages {
         stage('Rust') {
+            // only release tags; a branch push builds nothing, not even the agent
+            when {
+                beforeAgent true
+                tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP'
+            }
             agent { label 'docker-rust' }
             stages {
                 stage('Build binaries') {
@@ -40,7 +46,6 @@ pipeline {
                     }
                 }
                 stage('Docs data') {
-                    when { tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP' }
                     steps {
                         // with the release binaries of 'Build binaries', no debug build
                         sh 'ci/docs-data.sh --prebuilt'
@@ -49,7 +54,6 @@ pipeline {
                     }
                 }
                 stage('GitHub release') {
-                    when { tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP' }
                     steps {
                         withCredentials([usernamePassword(credentialsId: 'Jenkins-iot', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
                             sh 'ci/jenkins/github-release.sh'
@@ -57,7 +61,6 @@ pipeline {
                     }
                 }
                 stage('Docker image') {
-                    when { tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP' }
                     steps {
                         // the binaries of 'Build binaries': cross finds them built
                         sh 'ci/build_all.sh'
@@ -66,7 +69,6 @@ pipeline {
             }
         }
         stage('Docs') {
-            // not even the agent for a build that publishes nothing
             when {
                 beforeAgent true
                 tag pattern: 'zigbee2mqtt-rs-\\d.*', comparator: 'REGEXP'
