@@ -2298,7 +2298,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "anyhow",
  "futures",
@@ -2344,7 +2344,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-api"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2372,7 +2372,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "futures",
@@ -2413,7 +2413,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-devices"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2458,7 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-protocol"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "aes",
  "anyhow",
@@ -2471,7 +2471,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-transport"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2493,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-zigbee"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "chrono",
