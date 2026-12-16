@@ -251,3 +251,64 @@ async fn a_reporting_is_sent_with_the_actions_data_type() {
         assert_eq!(frames[0][2..], expected);
     }
 }
+
+/// A Shelly BLU TRV, which takes the room temperature as a report of a bound sensor.
+fn trv() -> serde_json::Value {
+    json!({
+        "id": 2, "type": "EndDevice", "ieeeAddr": Ieee(0x8c65_a3ff_fe00_0001), "nwkAddr": 0x5151,
+        "manufName": "Shelly", "modelId": "BLU TRV", "epList": [1],
+        "endpoints": {"1": {"epId": 1, "inClusterList": [0, 0x0201], "outClusterList": [0x0402]}},
+        "interviewCompleted": true, "meta": {}
+    })
+}
+
+/// herdsman's `endpoint.report("msTemperatureMeasurement", {measuredValue: 2150},
+/// {direction: SERVER_TO_CLIENT, disableResponse: true})`: a global Report Attributes command,
+/// server to client, asking for no default response, the attribute with the cluster's type.
+#[tokio::test]
+async fn a_report_is_sent_as_the_attributes_server() {
+    const IEEE: Ieee = Ieee(0x8c65_a3ff_fe00_0001);
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("report-attributes", &[trv()], Some(sleepy.link()));
+    sleepy.wake(true);
+    let report = ZclAction::Report {
+        endpoint: Some(1),
+        cluster: "msTemperatureMeasurement".into(),
+        attributes: vec![("measuredValue".into(), None, json!(2150))],
+        manufacturer_code: None,
+        server_to_client: true,
+        disable_response: true,
+    };
+    // returns without an answer from the device
+    c.execute_zcl(IEEE, &report, &ZclOptions::default())
+        .await
+        .unwrap();
+    let frames = sleepy.take_delivered_to();
+    assert_eq!(frames.len(), 1);
+    let (endpoint, frame) = &frames[0];
+    assert_eq!(*endpoint, 1);
+    // global, server to client, disable default response
+    assert_eq!(frame[0], 0x18);
+    // Report Attributes; measuredValue (0x0000) int16 2150
+    assert_eq!(frame[2..], [cmd::REPORT, 0, 0, dt::INT16, 0x66, 0x08]);
+}
+
+/// herdsman's `{timeout: 3000}`: the response is waited for that long instead of 10 s.
+#[tokio::test(start_paused = true)]
+async fn a_request_waits_for_its_own_timeout() {
+    const IEEE: Ieee = Ieee(0x8c65_a3ff_fe00_0001);
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("request-timeout", &[trv()], Some(sleepy.link()));
+    sleepy.wake(true);
+    let read = ZclAction::read("hvacThermostat", ["localTemp"]);
+    let options = ZclOptions {
+        timeout_ms: Some(3000),
+        disable_recovery: true,
+        ..ZclOptions::default()
+    };
+    let start = tokio::time::Instant::now();
+    // the device never answers
+    let e = c.execute_zcl(IEEE, &read, &options).await.unwrap_err();
+    assert!(e.to_string().contains("timeout after 3s"), "{e:#}");
+    assert_eq!(start.elapsed(), std::time::Duration::from_secs(3));
+}

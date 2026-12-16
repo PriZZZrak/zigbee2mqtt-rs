@@ -1,4 +1,4 @@
-//! The requests of `zcl::`: read, write, command, command_response, report, bind, ...
+//! The requests of `zcl::`: read, write, command, command_response, report, send_report, bind, ...
 
 use rhai::{Array, Dynamic, FuncRegistration, Map, Module};
 use serde_json::Value as Json;
@@ -82,11 +82,20 @@ fn write(
 /// `ep.write(cluster, {a: 1, b: 2})`: `[[name, value], ..]` in herdsman's order, each also
 /// `[name, type, value]`; without a type the cluster's
 fn write_all(cluster: &str, attributes: Array, opts: &Map) -> RhaiResult<Action> {
-    const SHAPE: &str = "write: each attribute is [name, value] or [name, type, value]";
-    let attributes = attributes
+    let attributes = attribute_list("write", attributes)?;
+    write_attributes("write", cluster, attributes, opts, &[])
+}
+
+/// `[[name, value], ..]` of `function`, each also `[name, type, value]`.
+fn attribute_list(
+    function: &str,
+    attributes: Array,
+) -> RhaiResult<Vec<(String, Option<u8>, Json)>> {
+    let shape = || format!("{function}: each attribute is [name, value] or [name, type, value]");
+    attributes
         .into_iter()
         .map(|entry| {
-            let entry = entry.into_array().map_err(|_| SHAPE)?;
+            let entry = entry.into_array().map_err(|_| shape())?;
             match entry.as_slice() {
                 [name, value] => Ok((attr_name(name), None, to_json(value))),
                 [name, t, value] => Ok((
@@ -94,11 +103,37 @@ fn write_all(cluster: &str, attributes: Array, opts: &Map) -> RhaiResult<Action>
                     Some(data_type(&t.to_string())?),
                     to_json(value),
                 )),
-                _ => Err(SHAPE.into()),
+                _ => Err(shape().into()),
             }
         })
-        .collect::<RhaiResult<Vec<_>>>()?;
-    write_attributes("write", cluster, attributes, opts, &[])
+        .collect()
+}
+
+/// herdsman `endpoint.report(cluster, {a: 1, ..}, options)`: `zcl::send_report(cluster, [[name,
+/// value], ..], options)` (each entry also `[name, type, value]`, as `zcl::write`'s);
+/// `direction: "server_to_client"` is herdsman's `{direction: Zcl.Direction.SERVER_TO_CLIENT}`
+fn send_report(cluster: &str, attributes: Array, opts: &Map) -> RhaiResult<Action> {
+    let o = Options::new("send_report", opts, &[REQUEST, RESPONSE, &["direction"]])?;
+    let server_to_client = match opts.get("direction").map(ToString::to_string).as_deref() {
+        None | Some("client_to_server") => false,
+        Some("server_to_client") => true,
+        Some(other) => {
+            return err(format!(
+                "zcl::send_report: direction '{other}', use client_to_server or server_to_client"
+            ));
+        }
+    };
+    o.wrap(
+        ZclAction::Report {
+            endpoint: o.endpoint()?,
+            cluster: cluster.into(),
+            attributes: attribute_list("send_report", attributes)?,
+            manufacturer_code: o.manufacturer_code()?,
+            server_to_client,
+            disable_response: false,
+        }
+        .disable_response(o.flag("disable_response")?),
+    )
 }
 
 /// zcl::write(cluster, attribute, type, <the local time since 2000 when it runs>, options);
@@ -324,6 +359,10 @@ pub(super) fn register(m: &mut Module) {
             report(c, &a, [min, max], &change, &o)
         },
     );
+    FuncRegistration::new("send_report")
+        .set_into_module(m, move |c: &str, a: Array| send_report(c, a, &none()));
+    FuncRegistration::new("send_report")
+        .set_into_module(m, |c: &str, a: Array, o: Map| send_report(c, a, &o));
     FuncRegistration::new("bind").set_into_module(m, move |c: &str| bind(c, &none()));
     FuncRegistration::new("bind").set_into_module(m, |c: &str, o: Map| bind(c, &o));
     FuncRegistration::new("unbind_if_bound")

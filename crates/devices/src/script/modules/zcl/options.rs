@@ -12,9 +12,9 @@ use protocol::zcl::SendPolicy;
 
 /// herdsman's request options, accepted by every function that sends a request: `profile:
 /// 0xc001` (`{profileId}`), `send_policy: "immediate"` (`{sendPolicy}`), `disable_recovery:
-/// true` (`{disableRecovery}`), `src_endpoint: 110` (`{srcEndpoint}`), `manufacturer_code`
-/// (`()` is herdsman's `{manufacturerCode: null}`: no manufacturer code, not even the
-/// cluster's).
+/// true` (`{disableRecovery}`), `src_endpoint: 110` (`{srcEndpoint}`), `timeout: 3000`
+/// (`{timeout}`, milliseconds), `manufacturer_code` (`()` is herdsman's `{manufacturerCode:
+/// null}`: no manufacturer code, not even the cluster's).
 pub(super) const REQUEST: &[&str] = &[
     "endpoint",
     "manufacturer_code",
@@ -22,6 +22,7 @@ pub(super) const REQUEST: &[&str] = &[
     "send_policy",
     "disable_recovery",
     "src_endpoint",
+    "timeout",
 ];
 
 /// The response flags of a write or a command (`{disableResponse}`,
@@ -93,6 +94,7 @@ impl<'a> Options<'a> {
             send_policy,
             disable_recovery: self.flag("disable_recovery")?,
             src_endpoint: self.int("src_endpoint")?,
+            timeout_ms: self.int("timeout")?,
             no_manufacturer_code: self
                 .map
                 .get("manufacturer_code")

@@ -42,6 +42,22 @@ impl ZclTarget<'_> {
         .options(&self.options)
     }
 
+    /// The request of a write or a report: the attribute records with their data types.
+    fn records(&self, command: u8, r: &Records<'_>) -> Result<ZclRequest> {
+        let (attrs, manufacturer_code) = resolve_write(
+            &self.clusters(),
+            self.cluster,
+            r.attributes,
+            r.manufacturer_code,
+        )?;
+        // herdsman's `disableResponse` still sends the command: only its response isn't
+        // waited for
+        let payload = zcl::encode_write(&attrs)?;
+        Ok(self
+            .global(command, payload, manufacturer_code)
+            .wait(!r.disable_response))
+    }
+
     /// Cluster / attribute names known to the device (its custom clusters first).
     fn clusters(&self) -> Clusters<'_> {
         self.def
@@ -137,6 +153,7 @@ impl Zigbee {
             | ZclAction::Unbind { .. }
             | ZclAction::ConfigureReporting { .. }
             | ZclAction::SaveAttributes { .. }
+            | ZclAction::Report { .. }
             | ZclAction::Response { .. } => {
                 tracing::debug!("group {id}: skipping device specific request {action:?}");
                 return Ok(());
@@ -184,8 +201,26 @@ impl Zigbee {
                 disable_response,
                 ..
             } => {
-                self.zcl_write(&t, attributes, *manufacturer_code, *disable_response)
-                    .await?;
+                let w = Records {
+                    attributes,
+                    manufacturer_code: *manufacturer_code,
+                    disable_response: *disable_response,
+                };
+                self.zcl_write(&t, &w).await?;
+            }
+            ZclAction::Report {
+                attributes,
+                manufacturer_code,
+                server_to_client,
+                disable_response,
+                ..
+            } => {
+                let r = Records {
+                    attributes,
+                    manufacturer_code: *manufacturer_code,
+                    disable_response: *disable_response,
+                };
+                self.zcl_report(&t, &r, *server_to_client).await?;
             }
             ZclAction::Bind { to, .. } => self.zcl_bind(&t, to.as_ref(), false).await?,
             ZclAction::Unbind { .. } => {
@@ -351,19 +386,8 @@ impl Zigbee {
         Ok(values)
     }
 
-    async fn zcl_write(
-        &self,
-        t: &ZclTarget<'_>,
-        attributes: &[(String, Option<u8>, Json)],
-        manufacturer_code: Option<u16>,
-        disable_response: bool,
-    ) -> Result<()> {
-        let (attrs, manufacturer_code) =
-            resolve_write(&t.clusters(), t.cluster, attributes, manufacturer_code)?;
-        // herdsman's `disableResponse` still sends a Write: only its response isn't waited for
-        let req = t
-            .global(cmd::WRITE, zcl::encode_write(&attrs)?, manufacturer_code)
-            .wait(!disable_response);
+    async fn zcl_write(&self, t: &ZclTarget<'_>, w: &Records<'_>) -> Result<()> {
+        let req = t.records(cmd::WRITE, w)?;
         if let Some(f) = self.zcl_request(req).await?
             && f.header.command == cmd::WRITE_RSP
         {
@@ -371,6 +395,20 @@ impl Zigbee {
                 format!("write {}", t.cluster_name)
             })?;
         }
+        Ok(())
+    }
+
+    /// [`ZclAction::Report`]: herdsman `endpoint.report`, the attributes as a write's in a
+    /// Report Attributes command (asking for no default response, herdsman's default for a
+    /// global command).
+    async fn zcl_report(
+        &self,
+        t: &ZclTarget<'_>,
+        r: &Records<'_>,
+        server_to_client: bool,
+    ) -> Result<()> {
+        let req = t.records(cmd::REPORT, r)?.reply(server_to_client, None);
+        self.zcl_request(req).await?;
         Ok(())
     }
 
@@ -440,6 +478,13 @@ impl Zigbee {
         });
         Ok(())
     }
+}
+
+/// The attributes of a [`ZclAction::Write`] or [`ZclAction::Report`].
+struct Records<'a> {
+    attributes: &'a [(String, Option<u8>, Json)],
+    manufacturer_code: Option<u16>,
+    disable_response: bool,
 }
 
 /// A [`ZclAction::ConfigureReporting`]'s record.

@@ -23,6 +23,9 @@ pub struct ZclOptions {
     pub src_endpoint: Option<u8>,
     /// `{manufacturerCode: null}`: sent without a manufacturer code, the cluster's included
     pub no_manufacturer_code: bool,
+    /// `{timeout}` in milliseconds: how long the response is waited for (`None`: herdsman's
+    /// 10 s)
+    pub timeout_ms: Option<u32>,
 }
 
 impl ZclOptions {
@@ -62,6 +65,21 @@ pub enum ZclAction {
         manufacturer_code: Option<u16>,
         /// herdsman `disableResponse`: a Write (not a Write No Response, which herdsman never
         /// sends) whose write response isn't waited for or checked.
+        disable_response: bool,
+    },
+    /// herdsman `endpoint.report(cluster, attributes, options)`: a Report Attributes command
+    /// to the device, the attributes as a [`Self::Write`]'s (Shelly's BLU TRV gets the room
+    /// temperature as the report of a bound sensor). Groups skip it.
+    Report {
+        endpoint: Option<u8>,
+        cluster: String,
+        /// `(attribute name or id, explicit data type, value)`
+        attributes: Vec<(String, Option<u8>, Json)>,
+        manufacturer_code: Option<u16>,
+        /// herdsman `{direction: Zcl.Direction.SERVER_TO_CLIENT}`: sent as a server reporting
+        /// to a client (herdsman's default is client to server)
+        server_to_client: bool,
+        /// herdsman `disableResponse`: not waited for
         disable_response: bool,
     },
     /// herdsman `endpoint.bind(cluster, target)`, recorded in the database.
@@ -220,6 +238,7 @@ impl ZclAction {
             Self::Command(ZclCommand { endpoint, .. })
             | Self::Read { endpoint, .. }
             | Self::Write { endpoint, .. }
+            | Self::Report { endpoint, .. }
             | Self::Bind { endpoint, .. }
             | Self::Unbind { endpoint, .. }
             | Self::ConfigureReporting { endpoint, .. }
@@ -240,6 +259,9 @@ impl ZclAction {
         }
         | Self::Write {
             manufacturer_code, ..
+        }
+        | Self::Report {
+            manufacturer_code, ..
         } = &mut self
         {
             *manufacturer_code = code;
@@ -259,14 +281,17 @@ impl ZclAction {
         self
     }
 
-    /// herdsman's `{disableResponse}` of a write or command: sent without waiting for its
-    /// response.
+    /// herdsman's `{disableResponse}` of a write, report or command: sent without waiting for
+    /// its response.
     #[must_use]
     pub fn disable_response(mut self, disable: bool) -> Self {
         if let Self::Command(ZclCommand {
             disable_response, ..
         })
         | Self::Write {
+            disable_response, ..
+        }
+        | Self::Report {
             disable_response, ..
         } = &mut self
         {
@@ -294,6 +319,9 @@ impl ZclAction {
                 cluster, endpoint, ..
             }
             | Self::Write {
+                cluster, endpoint, ..
+            }
+            | Self::Report {
                 cluster, endpoint, ..
             }
             | Self::Bind {

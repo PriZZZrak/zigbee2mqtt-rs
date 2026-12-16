@@ -67,6 +67,14 @@ impl SetRequest {
         }
     }
 
+    /// The endpoint the request goes to: `Some(None)` when it isn't known, `None` for a group.
+    pub(crate) fn endpoint(&self) -> Option<Option<u8>> {
+        match self.target {
+            OwnedTarget::Endpoint(ep) => Some(ep),
+            OwnedTarget::Group(_) => None,
+        }
+    }
+
     /// The request's [`SetMeta`] with `meta`.
     pub(crate) fn set_meta<'a>(&'a self, meta: Meta<'a>) -> SetMeta<'a> {
         self.set_meta_with(meta, &self.message)

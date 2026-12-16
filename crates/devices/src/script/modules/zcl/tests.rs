@@ -174,7 +174,8 @@ fn request_options_wrap_the_action() {
         }
     );
     let script = r#"zcl::read("genPowerCfg", ["batteryVoltage"],
-        #{ send_policy: "immediate", disable_recovery: true, profile: 0xc001, src_endpoint: 110 })"#;
+        #{ send_policy: "immediate", disable_recovery: true, profile: 0xc001, src_endpoint: 110,
+           timeout: 3000 })"#;
     assert_eq!(
         eval(script).unwrap(),
         Action::WithOptions {
@@ -184,6 +185,7 @@ fn request_options_wrap_the_action() {
                 disable_recovery: true,
                 src_endpoint: Some(110),
                 no_manufacturer_code: false,
+                timeout_ms: Some(3000),
             },
             action: Box::new(read.clone()),
         }
@@ -244,4 +246,44 @@ fn unknown_or_invalid_options_are_errors() {
         eval(r#"zcl::read("genBasic", ["zclVersion"], #{ manufacturer_code: () })"#),
         Ok(Action::WithOptions { options, .. }) if options.no_manufacturer_code
     ));
+}
+
+/// herdsman `endpoint.report(cluster, {measuredValue: 2150}, {direction: SERVER_TO_CLIENT,
+/// srcEndpoint: 1, disableResponse: true, disableDefaultResponse: true})`.
+#[test]
+fn send_report_takes_herdsmans_options() {
+    let script = r#"zcl::send_report("msTemperatureMeasurement", [["measuredValue", 2150]],
+        #{ direction: "server_to_client", src_endpoint: 1, disable_response: true,
+           disable_default_response: true })"#;
+    let report = ZclAction::Report {
+        endpoint: None,
+        cluster: "msTemperatureMeasurement".into(),
+        attributes: vec![("measuredValue".into(), None, serde_json::json!(2150))],
+        manufacturer_code: None,
+        server_to_client: true,
+        disable_response: true,
+    };
+    assert_eq!(
+        eval(script),
+        Ok(Action::WithOptions {
+            options: ZclOptions {
+                src_endpoint: Some(1),
+                ..ZclOptions::default()
+            },
+            action: Box::new(report),
+        })
+    );
+    let plain = eval(r#"zcl::send_report("msOccupancySensing", [["occupancy", "bitmap8", 1]])"#);
+    assert!(matches!(
+        plain,
+        Ok(Action::Zcl(ZclAction::Report { server_to_client: false, disable_response: false, ref attributes, .. }))
+            if attributes[0].1 == Some(zcl::dt::BITMAP8)
+    ));
+    let wrong =
+        eval(r#"zcl::send_report("msOccupancySensing", [["occupancy", 1]], #{ direction: "up" })"#);
+    assert!(
+        wrong
+            .unwrap_err()
+            .contains("zcl::send_report: direction 'up', use client_to_server or server_to_client")
+    );
 }

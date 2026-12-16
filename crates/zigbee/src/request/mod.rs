@@ -163,17 +163,25 @@ impl Requests {
 
     /// The response `waiter` waits for, or a timeout (counted from the first poll: after the
     /// request was sent).
-    async fn wait<K: Eq + Hash, V, E>(
+    async fn wait<K: Eq + Hash, V, E>(&self, waiter: Waiter<'_, K, V, E>, what: &str) -> Result<V> {
+        self.wait_for(waiter, what, None).await
+    }
+
+    /// [`Self::wait`] for `timeout` (herdsman's `{timeout}` of the request; `None`: the default
+    /// of 10 s).
+    async fn wait_for<K: Eq + Hash, V, E>(
         &self,
         mut waiter: Waiter<'_, K, V, E>,
         what: &str,
+        timeout: Option<Duration>,
     ) -> Result<V> {
-        match tokio::time::timeout(self.timeout, &mut waiter.rx).await {
+        let timeout = timeout.unwrap_or(self.timeout);
+        match tokio::time::timeout(timeout, &mut waiter.rx).await {
             Ok(Ok(r)) => Ok(r),
             Ok(Err(_)) => bail!("{what}: request cancelled"),
             Err(_) => Err(ResponseTimeout {
                 what: what.to_string(),
-                timeout: self.timeout,
+                timeout,
             }
             .into()),
         }
@@ -247,6 +255,8 @@ pub(super) struct ZclRequest {
     pub disable_recovery: bool,
     /// herdsman `sendPolicy` (`None`: [`SendPolicy::default_for`] the command).
     pub send_policy: Option<SendPolicy>,
+    /// herdsman `{timeout}`: how long the response is waited for (`None`: 10 s).
+    pub timeout: Option<Duration>,
 }
 
 impl ZclRequest {
@@ -269,6 +279,7 @@ impl ZclRequest {
             disable_default_response: None,
             disable_recovery: false,
             send_policy: None,
+            timeout: None,
         }
     }
 
@@ -313,8 +324,9 @@ impl ZclRequest {
     }
 
     /// herdsman's options of the request: profile (else Home Automation), send policy,
-    /// `disableRecovery`, source endpoint (else the coordinator's endpoint 1), `manufacturerCode:
-    /// null` (after the manufacturer code is set: it drops the cluster's).
+    /// `disableRecovery`, source endpoint (else the coordinator's endpoint 1), timeout (else
+    /// 10 s), `manufacturerCode: null` (after the manufacturer code is set: it drops the
+    /// cluster's).
     pub fn options(self, options: &ZclOptions) -> Self {
         Self {
             manufacturer_code: self
@@ -324,6 +336,9 @@ impl ZclRequest {
             src_endpoint: options.src_endpoint.unwrap_or(COORDINATOR_ENDPOINT),
             send_policy: options.send_policy,
             disable_recovery: options.disable_recovery,
+            timeout: options
+                .timeout_ms
+                .map(|ms| Duration::from_millis(ms.into())),
             ..self
         }
     }
@@ -443,6 +458,7 @@ impl Zigbee {
             response,
             src_endpoint,
             disable_recovery,
+            timeout,
             ..
         } = req;
         let link = self.link()?;
@@ -469,7 +485,7 @@ impl Zigbee {
         let expects = response.map(|c| (cluster, c));
         let response = || {
             let waiter = self.requests.zcl.register(key.clone(), expects);
-            self.requests.wait(waiter, &what)
+            self.requests.wait_for(waiter, &what, timeout)
         };
         let reply = link.request(unicast, response).await?;
         Ok(Some(reply))

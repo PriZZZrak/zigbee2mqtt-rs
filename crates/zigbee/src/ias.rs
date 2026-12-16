@@ -23,6 +23,7 @@ const IMMEDIATE: ZclOptions = ZclOptions {
     disable_recovery: false,
     src_endpoint: None,
     no_manufacturer_code: false,
+    timeout_ms: None,
 };
 
 /// ssIasZone `enrollRsp` ([`ss_ias_zone::EnrollRsp::accept`]), not waiting for an answer.

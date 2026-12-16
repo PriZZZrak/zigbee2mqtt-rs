@@ -119,11 +119,16 @@ fn request_options_go_into_the_request() {
         disable_recovery: true,
         src_endpoint: Some(110),
         no_manufacturer_code: false,
+        timeout_ms: Some(3000),
     };
     let req = read().options(&options);
     assert_eq!(
         (req.profile, req.send_policy, req.disable_recovery),
         (0xc001, Some(SendPolicy::Queue), true)
+    );
+    assert_eq!(
+        (plain.timeout, req.timeout),
+        (None, Some(Duration::from_secs(3)))
     );
     assert_eq!((plain.src_endpoint, req.src_endpoint), (1, 110));
     // herdsman's `{manufacturerCode: null}` drops even the cluster's code

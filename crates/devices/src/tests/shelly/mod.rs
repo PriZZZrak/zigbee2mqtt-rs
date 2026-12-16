@@ -1,10 +1,11 @@
-//! Shelly devices: BLU sensors and buttons, the RPC cluster and multi-endpoint devices.
+//! Shelly devices: BLU sensors, buttons and the TRV, the RPC cluster and multi-endpoint devices.
 
 mod blu;
 mod endpoints;
 mod power;
 mod presence;
 mod rpc;
+mod trv;
 mod ws90;
 
 use serde_json::Value as Json;

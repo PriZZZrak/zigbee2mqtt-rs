@@ -8,7 +8,10 @@
 //! * `tz::on_off().convert_set(key, value, meta)`: `#{ actions, state }`.
 //! * `tz::on_off().convert_get(key, meta)`: the actions.
 //! * `cluster_attribute_value(msg, cluster, attribute)`: an attribute cached on the message's
-//!   endpoint (herdsman `msg.endpoint.getClusterAttributeValue(cluster, attribute)`), or `()`.
+//!   endpoint (herdsman `msg.endpoint.getClusterAttributeValue(cluster, attribute)`), or `()`;
+//!   in a `/set` converter `cluster_attribute_value(meta, ..)` reads the endpoint of the request
+//!   (herdsman's `entity`), anywhere `cluster_attribute_value(1, ..)` reads endpoint 1
+//!   (`device.getEndpoint(1)`).
 //!
 //! A native converter needs the real message and `Meta`, which a script only sees as maps. While
 //! a script converter runs, an owned copy of its context is kept here, and a native converter it
@@ -261,16 +264,29 @@ fn convert_get(store: &DeviceStore, tz: &ToZigbee, key: &str) -> RhaiResult<Arra
     Ok(actions.into_iter().map(Dynamic::from).collect())
 }
 
-/// `cluster_attribute_value(msg, cluster, attribute)`: the attribute cached on the endpoint of
-/// the converter's message.
-fn cluster_attribute_value(cluster: &str, attribute: &str) -> RhaiResult<Dynamic> {
-    let context = current("cluster_attribute_value")?;
-    let Some(msg) = &context.msg else {
-        return Err("cluster_attribute_value: only inside a fromZigbee converter".into());
+/// `cluster_attribute_value(entity, cluster, attribute)`: the attribute cached on the endpoint
+/// `entity` (an ID), else on the endpoint of the converter's message or `/set` request.
+fn cluster_attribute_value(
+    entity: &Dynamic,
+    cluster: &str,
+    attribute: &str,
+) -> RhaiResult<Dynamic> {
+    const CALLER: &str = "cluster_attribute_value";
+    let context = current(CALLER)?;
+    let endpoint = match (entity.as_int(), &context.msg, &context.set) {
+        (Ok(id), ..) => u8::try_from(id).map_err(|_| format!("{CALLER}: bad endpoint {id}"))?,
+        (Err(_), Some(msg), _) => msg.endpoint,
+        (Err(_), None, Some(set)) => set
+            .endpoint()
+            .ok_or_else(|| format!("{CALLER}: a group has no cached attributes"))?
+            .unwrap_or_else(|| context.device.default_endpoint()),
+        (Err(_), None, None) => {
+            return Err(format!("{CALLER}: give the endpoint ID outside a converter").into());
+        }
     };
     let value = context
         .device
-        .endpoint(msg.endpoint)
+        .endpoint(endpoint)
         .and_then(|e| e.cached_attribute(cluster, attribute));
     Ok(value.map_or(Dynamic::UNIT, to_dyn))
 }
@@ -328,11 +344,12 @@ pub(super) fn register(engine: &mut Engine, store: &Arc<DeviceStore>) {
         .register_into_engine(engine, move |tz: &mut ToZigbee, key: &str, _meta: Map| {
             convert_get(&s, tz, key)
         });
-    // the `msg` argument mirrors herdsman's `msg.endpoint`; the converter's own message is used
+    // a map (`msg`, `meta`) mirrors herdsman's `msg.endpoint` / `entity`: the converter's own
+    // message or request is used
     FuncRegistration::new("cluster_attribute_value")
         .with_volatility(true)
-        .register_into_engine(engine, |_msg: Map, cluster: &str, attribute: &str| {
-            cluster_attribute_value(cluster, attribute)
+        .register_into_engine(engine, |entity: Dynamic, cluster: &str, attribute: &str| {
+            cluster_attribute_value(&entity, cluster, attribute)
         });
 }
 
