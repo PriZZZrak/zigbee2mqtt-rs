@@ -62,6 +62,9 @@ pub const BROADCAST_ROUTERS: u16 = 0xfffc;
 pub const BROADCAST_RX_ON_WHEN_IDLE: u16 = 0xfffd;
 /// The profile of inter-PAN (Touchlink) frames, zigbee-herdsman `TOUCHLINK_PROFILE_ID`.
 pub const TOUCHLINK_PROFILE: u16 = 0xc05e;
+/// The touchlink cluster: the inter-PAN frames herdsman passes on (also Signify's
+/// `manuSpecificPhilipsPairing`, the same ID with its manufacturer code).
+pub const TOUCHLINK_CLUSTER: u16 = 0x1000;
 
 /// A boxed future, so [`Adapter`] can be used as a trait object.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -286,6 +289,14 @@ pub trait Adapter: Send + Sync {
 /// herdsman's text of an adapter without inter-PAN (deCONZ).
 fn inter_pan_unsupported<'a>() -> BoxFuture<'a, AdapterResult<()>> {
     Box::pin(async { Err(AdapterError::Other(anyhow::anyhow!("not supported"))) })
+}
+
+/// Where an inter-PAN frame goes.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum InterPanTo {
+    Device(Ieee),
+    /// herdsman's broadcast (`BroadcastAddress.SLEEPY` on EmberZNet, 0xffff on Z-Stack)
+    Everyone,
 }
 
 /// zigbee-herdsman's `interpanLock`: set while the radio is on a Touchlink channel, when

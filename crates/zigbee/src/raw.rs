@@ -8,10 +8,10 @@ use adapter::Destination;
 use anyhow::{Result, anyhow, bail};
 use serde_json::Value as Json;
 
-use super::request::{InterPanReply, ZclReply, ZclRequest};
+use super::request::{InterPanReply, ZclReply, ZclRequest, inter_pan_zcl};
 use super::{CoreResult, Zigbee};
 use protocol::types::Ieee;
-use protocol::zcl::{self, Frame};
+use protocol::zcl;
 
 /// Where a raw frame goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,15 +60,14 @@ pub struct RawZcl {
 }
 
 impl RawZcl {
-    /// herdsman `sendRaw` with `interPan`: a cluster specific command, client to server,
-    /// sequence number 0, no default response; the frame and the `(cluster, command)` of its
-    /// response.
+    /// herdsman `sendRaw` with `interPan`: the frame ([`inter_pan_zcl`]), its cluster and
+    /// its command (with the response to wait for).
     fn inter_pan_frame(&self) -> Result<(Vec<u8>, u16, &'static zcl::Command)> {
         let cluster_name = cluster_name(&self.cluster)?;
         let (cluster, command) = zcl::lookup_command(&cluster_name, self.command.clone())?;
         let payload = command.encode_payload(&self.payload)?;
-        let frame = Frame::request(true, command.id, 0, self.manufacturer_code, payload);
-        Ok((frame.encode(), cluster, command))
+        let zcl = inter_pan_zcl(command.id, self.manufacturer_code, payload);
+        Ok((zcl, cluster, command))
     }
 
     /// The request: cluster, command and payload resolved and encoded; it waits for the

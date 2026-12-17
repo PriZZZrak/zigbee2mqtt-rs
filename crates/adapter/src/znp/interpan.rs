@@ -11,6 +11,7 @@ use zigbee_znp::Request;
 use zigbee_znp::ids::addr_mode;
 
 use super::{DEFAULT_RADIUS, ZnpAdapter};
+use crate::InterPanTo as To;
 use protocol::types::Ieee;
 
 /// herdsman `checkInterpanLock`'s text.
@@ -30,20 +31,11 @@ const INTER_PAN_CLEAR: u8 = 0;
 const INTER_PAN_SET: u8 = 1;
 const INTER_PAN_REGISTER: u8 = 2;
 
-/// Where an inter-PAN frame goes.
-#[derive(Clone, Copy)]
-enum To {
-    Device(Ieee),
-    Everyone,
-}
-
-impl To {
-    /// `dataRequestExtended`'s address mode and address.
-    fn address(self) -> (u8, u64) {
-        match self {
-            Self::Device(ieee) => (addr_mode::IEEE, ieee.0),
-            Self::Everyone => (addr_mode::SHORT, 0xffff),
-        }
+/// `dataRequestExtended`'s address mode and address.
+fn address(to: To) -> (u8, u64) {
+    match to {
+        To::Device(ieee) => (addr_mode::IEEE, ieee.0),
+        To::Everyone => (addr_mode::SHORT, 0xffff),
     }
 }
 
@@ -94,7 +86,7 @@ impl ZnpAdapter {
     /// herdsman `dataRequestExtended(.., 0xfe, 0xffff, 12, cluster, 30, data, 10000, false)`:
     /// the data confirm isn't waited for.
     async fn inter_pan_request(&self, to: To, cluster: u16, zcl: &[u8]) -> Result<()> {
-        let (addr_mode, destination) = to.address();
+        let (addr_mode, destination) = address(to);
         (self.znp)
             .request_ok(Request::AfDataRequestExt {
                 addr_mode,

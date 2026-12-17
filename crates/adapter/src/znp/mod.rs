@@ -36,9 +36,6 @@ use protocol::zdo;
 
 /// `AF_DEFAULT_RADIUS` (`DEF_NWK_RADIUS`)
 const DEFAULT_RADIUS: u8 = 30;
-/// The touchlink cluster: its frames from an IEEE address are inter-PAN ones (endpoint 12,
-/// registered with [`crate::TOUCHLINK_PROFILE`]).
-const TOUCHLINK_CLUSTER: u16 = 0x1000;
 /// Payloads up to this size fit `AF_DATA_REQUEST`, longer ones use the extended request.
 const MAX_AF_DATA: usize = 128;
 
@@ -318,8 +315,12 @@ async fn event_loop(
 async fn forward(indication: Indication, events: &mpsc::Sender<AdapterEvent>, confirms: &Confirms) {
     let event = match indication {
         Indication::Incoming(m) => {
-            // an inter-PAN frame (Touchlink) to the endpoint registered for them
-            if let Some(source) = m.source_ieee.filter(|_| m.cluster == TOUCHLINK_CLUSTER) {
+            // an inter-PAN frame (Touchlink): the touchlink cluster from an IEEE address, to
+            // the endpoint registered for them with `crate::TOUCHLINK_PROFILE`
+            if let Some(source) = m
+                .source_ieee
+                .filter(|_| m.cluster == crate::TOUCHLINK_CLUSTER)
+            {
                 let _ = events
                     .send(AdapterEvent::InterPan {
                         source: Ieee(source.0),

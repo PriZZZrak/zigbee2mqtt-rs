@@ -399,10 +399,19 @@ pub(super) fn default_response(
     }
 }
 
-/// An inter-PAN ZCL frame as herdsman's Touchlink makes it: cluster specific, client to
-/// server, sequence number 0, no default response.
+/// An inter-PAN ZCL frame as herdsman makes it (Touchlink, `sendRaw` with `interPan`):
+/// cluster specific, client to server, sequence number 0, no default response.
+pub(super) fn inter_pan_zcl(
+    command: u8,
+    manufacturer_code: Option<u16>,
+    payload: Vec<u8>,
+) -> Vec<u8> {
+    Frame::request(true, command, 0, manufacturer_code, payload).encode()
+}
+
+/// [`inter_pan_zcl`] of a command of herdsman's table.
 pub(super) fn inter_pan_frame<C: ClusterCommand>(command: &C) -> Vec<u8> {
-    Frame::request(true, C::ID, 0, None, command.payload()).encode()
+    inter_pan_zcl(C::ID, None, command.payload())
 }
 
 impl Zigbee {

@@ -1,4 +1,4 @@
-//! The network's runtime that isn't stored: interviews and configures in progress, permit join
+//! The network's runtime that isn't stored: interviews and configures in progress, permit join,
 //! the last joined device and the Touchlink operation.
 
 use std::collections::{HashMap, HashSet};

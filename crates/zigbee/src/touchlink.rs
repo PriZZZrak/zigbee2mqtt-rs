@@ -9,12 +9,12 @@
 
 use std::time::Duration;
 
+use adapter::TOUCHLINK_CLUSTER;
 use anyhow::Result;
 
-use super::request::inter_pan_frame;
+use super::request::{inter_pan_frame, inter_pan_zcl};
 use super::{CoreError, CoreResult, Link, Zigbee};
 use protocol::types::Ieee;
-use protocol::zcl::Frame;
 use protocol::zcl::specific::ClusterCommand;
 use protocol::zcl::specific::touchlink::{IdentifyRequest, ResetToFactoryNew, ScanRequest};
 
@@ -31,7 +31,6 @@ const IDENTIFY_BEFORE_RESET: Duration = Duration::from_secs(2);
 
 /// herdsman-converters' `ClusterHueTouchlink`: `manuSpecificPhilipsPairing` (the touchlink
 /// cluster's ID with Signify's manufacturer code), command `hueResetRequest`.
-const HUE_PAIRING_CLUSTER: u16 = 0x1000;
 const SIGNIFY: u16 = 0x100b;
 const HUE_RESET_REQUEST: u8 = 0x00;
 /// The pause after a Hue reset request ("try not to completely flood the airspace").
@@ -155,14 +154,11 @@ impl Zigbee {
 
     async fn factory_reset(&self, link: &Link, ieee: Ieee, channel: u8) -> Result<()> {
         let transaction = self.identify(link, ieee, channel).await?;
-        tokio::time::sleep(IDENTIFY_BEFORE_RESET).await;
-        tracing::debug!("Reset to factory new '{ieee}'");
-        send(
+        reset_identified(
             link,
             ieee,
-            &ResetToFactoryNew {
-                transaction_id: transaction,
-            },
+            transaction,
+            format!("Reset to factory new '{ieee}'"),
         )
         .await
     }
@@ -186,16 +182,7 @@ impl Zigbee {
         // the device answered: identify it (a bulb flashes)
         tracing::debug!("Identifying");
         send(link, ieee, &identify_request(transaction)).await?;
-        tokio::time::sleep(IDENTIFY_BEFORE_RESET).await;
-        tracing::debug!("Reset to factory new");
-        send(
-            link,
-            ieee,
-            &ResetToFactoryNew {
-                transaction_id: transaction,
-            },
-        )
-        .await
+        reset_identified(link, ieee, transaction, "Reset to factory new".into()).await
     }
 
     /// Broadcasts a scan request; the device that answered.
@@ -209,8 +196,8 @@ impl Zigbee {
     }
 }
 
-/// `hueResetRequest`'s frame (herdsman `sendRaw` with `interPan`): cluster specific, client to
-/// server, Signify's manufacturer code, sequence 0, no default response; the extended PAN ID
+/// `hueResetRequest`'s frame (herdsman `sendRaw` with `interPan`, [`inter_pan_zcl`]) with
+/// Signify's manufacturer code: the extended PAN ID
 /// (`IEEE_ADDR`), the serial count and the serial numbers (`LIST_UINT32`).
 fn hue_reset_request(extended_pan_id: u64, serial_numbers: &[u32]) -> Result<Vec<u8>> {
     let mut payload = extended_pan_id.to_le_bytes().to_vec();
@@ -220,19 +207,29 @@ fn hue_reset_request(extended_pan_id: u64, serial_numbers: &[u32]) -> Result<Vec
     for serial in serial_numbers {
         payload.extend_from_slice(&serial.to_le_bytes());
     }
-    let frame = Frame::request(true, HUE_RESET_REQUEST, 0, Some(SIGNIFY), payload);
-    Ok(frame.encode())
+    Ok(inter_pan_zcl(HUE_RESET_REQUEST, Some(SIGNIFY), payload))
 }
 
 async fn hue_reset_on_every_channel(link: &Link, zcl: &[u8]) -> Result<()> {
     for channel in SCAN_CHANNELS {
         set_channel(link, channel).await?;
-        match link.inter_pan_broadcast(HUE_PAIRING_CLUSTER, zcl).await {
+        match link.inter_pan_broadcast(TOUCHLINK_CLUSTER, zcl).await {
             Ok(()) => tokio::time::sleep(HUE_RESET_PAUSE).await,
             Err(e) => tracing::warn!("Hue reset request failed to send: 'Error: {e:#}'"),
         }
     }
     Ok(())
+}
+
+/// After the identify request of `transaction`: the pause, then the reset to factory new
+/// (logged with herdsman's `log`, which differs between its two callers).
+async fn reset_identified(link: &Link, ieee: Ieee, transaction: u32, log: String) -> Result<()> {
+    tokio::time::sleep(IDENTIFY_BEFORE_RESET).await;
+    tracing::debug!("{log}");
+    let reset = ResetToFactoryNew {
+        transaction_id: transaction,
+    };
+    send(link, ieee, &reset).await
 }
 
 fn identify_request(transaction: u32) -> IdentifyRequest {

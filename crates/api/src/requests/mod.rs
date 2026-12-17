@@ -3,8 +3,8 @@
 //!
 //! Requests are handled by area: the bridge itself (`bridge.rs`), devices (`device.rs`),
 //! bindings (`bind.rs`), reporting (`reporting.rs`), groups (`group.rs`), OTA updates
-//! (`ota.rs`) and Touchlink (`touchlink.rs`). Each area lists its requests in a table (`router.rs`) with the type their payload
-//! is parsed into (`payload.rs`).
+//! (`ota.rs`) and Touchlink (`touchlink.rs`). Each area lists its requests in a table
+//! (`router.rs`) with the type their payload is parsed into (`payload.rs`).
 
 mod action;
 mod bind;

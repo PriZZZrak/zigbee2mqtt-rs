@@ -8,17 +8,16 @@ use anyhow::{Result, bail};
 use rsezsp::SlStatus;
 
 use super::{EzspAdapter, Request};
-use crate::{AdapterEvent, BROADCAST_RX_ON_WHEN_IDLE, TOUCHLINK_PROFILE};
+use crate::InterPanTo as To;
+use crate::{AdapterEvent, BROADCAST_RX_ON_WHEN_IDLE, TOUCHLINK_CLUSTER, TOUCHLINK_PROFILE};
 use protocol::types::Ieee;
+use protocol::zcl::Reader;
 
 /// herdsman `checkInterpanLock`'s text.
 pub(super) const LOCKED: &str = "[INTERPAN MODE] Cannot execute non-InterPAN commands.";
 
 /// herdsman `QUEUE_NETWORK_DOWN_DEFER_MSEC`: the adapter settles after the channel is restored.
 const RESTORE_PAUSE: Duration = Duration::from_millis(1500);
-
-/// The touchlink cluster, the only one herdsman passes on.
-const TOUCHLINK_CLUSTER: u16 = 0x1000;
 
 // MAC frame control: data frame, long source address, short or long destination
 const MAC_FRAME_TYPE_DATA: u16 = 0x0001;
@@ -42,14 +41,6 @@ const BROADCAST: u8 = 0x08;
 const MULTICAST: u8 = 0x0c;
 /// `EmberTransmitPriority.NORMAL`
 const PRIORITY_NORMAL: u8 = 1;
-
-/// Where an inter-PAN frame goes.
-#[derive(Clone, Copy)]
-enum To {
-    Device(Ieee),
-    /// herdsman `BroadcastAddress.SLEEPY` (0xfffd)
-    Everyone,
-}
 
 /// The MAC frame of an inter-PAN ZCL frame from this coordinator (`pan`, `eui64`), as herdsman
 /// writes it.
@@ -79,7 +70,7 @@ fn mac_frame(pan: u16, eui64: Ieee, to: To, cluster: u16, zcl: &[u8]) -> Vec<u8>
 /// herdsman `ezspMacFilterMatchMessageHandler`: the touchlink frame in a MAC frame, else `None`
 /// (logged).
 pub(super) fn incoming(mac: &[u8], lqi: u8) -> Option<AdapterEvent> {
-    let mut r = Bytes(mac);
+    let mut r = Reader::new(mac);
     let frame_control = r.u16()? & !MAC_ACK_REQUIRED;
     r.take(1)?; // sequence
     r.take(2)?; // destination PAN
@@ -89,9 +80,9 @@ pub(super) fn incoming(mac: &[u8], lqi: u8) -> Option<AdapterEvent> {
         _ => return invalid("macFrameControl", frame_control),
     };
     let _source_pan = r.u16()?;
-    let source = Ieee(u64::from_le_bytes(r.take(8)?.try_into().ok()?));
-    if r.0.len() < STUB_NWK_SIZE + INTERPAN_APS_UNICAST_BROADCAST_SIZE {
-        return invalid("length", r.0.len());
+    let source = Ieee(r.ieee()?);
+    if r.remaining() < STUB_NWK_SIZE + INTERPAN_APS_UNICAST_BROADCAST_SIZE {
+        return invalid("length", r.remaining());
     }
     let nwk_frame_control = r.u16()?;
     if nwk_frame_control != STUB_NWK_FRAME_CONTROL {
@@ -105,7 +96,7 @@ pub(super) fn incoming(mac: &[u8], lqi: u8) -> Option<AdapterEvent> {
         return invalid("apsFrameControl", aps_frame_control);
     }
     // the APS header from its frame control on
-    let aps_len = r.0.len() + 1;
+    let aps_len = r.remaining() + 1;
     match mode {
         UNICAST | BROADCAST if aps_len >= INTERPAN_APS_UNICAST_BROADCAST_SIZE => {}
         MULTICAST if aps_len >= INTERPAN_APS_MULTICAST_SIZE => {
@@ -120,32 +111,13 @@ pub(super) fn incoming(mac: &[u8], lqi: u8) -> Option<AdapterEvent> {
         source,
         cluster,
         lqi,
-        data: r.0.to_vec(),
+        data: r.rest().to_vec(),
     })
 }
 
 fn invalid<T: std::fmt::Display>(what: &str, value: T) -> Option<AdapterEvent> {
     tracing::debug!("ezspMacFilterMatchMessageHandler INVALID InterPAN {what} '{value}'.");
     None
-}
-
-/// Little endian reads that end in `None`.
-struct Bytes<'a>(&'a [u8]);
-
-impl<'a> Bytes<'a> {
-    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
-        let (head, rest) = self.0.split_at_checked(n)?;
-        self.0 = rest;
-        Some(head)
-    }
-
-    fn u8(&mut self) -> Option<u8> {
-        Some(self.take(1)?[0])
-    }
-
-    fn u16(&mut self) -> Option<u16> {
-        Some(u16::from_le_bytes(self.take(2)?.try_into().ok()?))
-    }
 }
 
 impl EzspAdapter {

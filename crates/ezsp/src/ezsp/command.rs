@@ -1450,6 +1450,69 @@ impl Command for SetSourceRouteDiscoveryMode {
     const ID: FrameId = FrameId::SET_SOURCE_ROUTE_DISCOVERY_MODE;
 }
 
+/// `setLogicalAndRadioChannel` — move the radio to another channel without leaving the
+/// network (Touchlink's inter-PAN frames). Frame id `0x00b9`.
+///
+/// zigbee2mqtt-rs patch. Reference: `zigbee-herdsman` `ezspSetLogicalAndRadioChannel`.
+/// Hardware: not captured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetLogicalAndRadioChannel {
+    /// The channel, 11 to 26.
+    pub channel: u8,
+}
+
+status_response!(
+    /// Whether the channel was set.
+    SetLogicalAndRadioChannelResponse
+);
+
+impl EzspEncode for SetLogicalAndRadioChannel {
+    fn encode(&self, out: &mut Writer) -> Result<(), EzspError> {
+        out.u8(self.channel);
+        Ok(())
+    }
+}
+
+impl Command for SetLogicalAndRadioChannel {
+    type Response = SetLogicalAndRadioChannelResponse;
+    const ID: FrameId = FrameId::SET_LOGICAL_AND_RADIO_CHANNEL;
+}
+
+/// `sendRawMessage` — send a whole MAC frame as it is (Touchlink's inter-PAN frames). Frame
+/// id `0x0051`.
+///
+/// zigbee2mqtt-rs patch. Reference: `zigbee-herdsman` `ezspSendRawMessage`, which uses this id
+/// for every version.
+/// Hardware: not captured.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SendRawMessage {
+    /// The MAC frame, from its frame control on.
+    pub message: Vec<u8>,
+    /// `EmberTransmitPriority` (0: high, 1: normal, 2: scan okay).
+    pub priority: u8,
+    /// Whether to use clear channel assessment.
+    pub use_cca: bool,
+}
+
+status_response!(
+    /// Whether the frame was accepted for sending.
+    SendRawMessageResponse
+);
+
+impl EzspEncode for SendRawMessage {
+    fn encode(&self, out: &mut Writer) -> Result<(), EzspError> {
+        out.length_prefixed(&self.message)?;
+        out.u8(self.priority);
+        out.u8(u8::from(self.use_cca));
+        Ok(())
+    }
+}
+
+impl Command for SendRawMessage {
+    type Response = SendRawMessageResponse;
+    const ID: FrameId = FrameId::SEND_RAW_MESSAGE;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1982,67 +2045,4 @@ mod tests {
                 .is_err()
         );
     }
-}
-
-/// `setLogicalAndRadioChannel` — move the radio to another channel without leaving the
-/// network (Touchlink's inter-PAN frames). Frame id `0x00b9`.
-///
-/// zigbee2mqtt-rs patch. Reference: `zigbee-herdsman` `ezspSetLogicalAndRadioChannel`.
-/// Hardware: not captured.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SetLogicalAndRadioChannel {
-    /// The channel, 11 to 26.
-    pub channel: u8,
-}
-
-status_response!(
-    /// Whether the channel was set.
-    SetLogicalAndRadioChannelResponse
-);
-
-impl EzspEncode for SetLogicalAndRadioChannel {
-    fn encode(&self, out: &mut Writer) -> Result<(), EzspError> {
-        out.u8(self.channel);
-        Ok(())
-    }
-}
-
-impl Command for SetLogicalAndRadioChannel {
-    type Response = SetLogicalAndRadioChannelResponse;
-    const ID: FrameId = FrameId::SET_LOGICAL_AND_RADIO_CHANNEL;
-}
-
-/// `sendRawMessage` — send a whole MAC frame as it is (Touchlink's inter-PAN frames). Frame
-/// id `0x0051`.
-///
-/// zigbee2mqtt-rs patch. Reference: `zigbee-herdsman` `ezspSendRawMessage`, which uses this id
-/// for every version.
-/// Hardware: not captured.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SendRawMessage {
-    /// The MAC frame, from its frame control on.
-    pub message: Vec<u8>,
-    /// `EmberTransmitPriority` (0: high, 1: normal, 2: scan okay).
-    pub priority: u8,
-    /// Whether to use clear channel assessment.
-    pub use_cca: bool,
-}
-
-status_response!(
-    /// Whether the frame was accepted for sending.
-    SendRawMessageResponse
-);
-
-impl EzspEncode for SendRawMessage {
-    fn encode(&self, out: &mut Writer) -> Result<(), EzspError> {
-        out.length_prefixed(&self.message)?;
-        out.u8(self.priority);
-        out.u8(u8::from(self.use_cca));
-        Ok(())
-    }
-}
-
-impl Command for SendRawMessage {
-    type Response = SendRawMessageResponse;
-    const ID: FrameId = FrameId::SEND_RAW_MESSAGE;
 }
