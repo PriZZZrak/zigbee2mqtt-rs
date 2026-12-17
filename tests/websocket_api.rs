@@ -1081,6 +1081,19 @@ async fn install_code_permit_join_and_blocklist() {
     assert_eq!(r["error"], "Invalid payload");
 
     // touchlink: zigbee2mqtt's payload checks; without a coordinator the operation fails
+    let hue = |params: Json| json!({"action": "philips_hue_factory_reset", "params": params});
+    let r = request(&mut ws, "action", hue(json!({"serial_numbers": ["12345"]}))).await;
+    assert_eq!(
+        r["error"],
+        "serial_numbers must be an array of 6-character hex strings"
+    );
+    let r = request(
+        &mut ws,
+        "action",
+        hue(json!({"serial_numbers": ["12345a"]})),
+    )
+    .await;
+    assert_eq!(r["error"], "no coordinator adapter connected");
     let r = request(
         &mut ws,
         "touchlink/identify",

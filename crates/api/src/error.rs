@@ -104,6 +104,15 @@ pub(super) enum ApiError {
         error: ConvertError,
     },
 
+    // --- zigbee-herdsman-converters converters/actions.ts (`philips_hue_factory_reset`)
+    /// Node's message of the `assert` without a message of its own.
+    #[error(
+        "The expression evaluated to a falsy value:\n\n  (0, node_assert_1.default)(typeof extendedPanId === \"string\" && /^0x[a-f0-9]{{16}}$/i.test(extendedPanId))\n"
+    )]
+    HueResetExtendedPanId,
+    #[error("serial_numbers must be an array of 6-character hex strings")]
+    HueResetSerialNumbers,
+
     // --- zigbee2mqtt-rs
     #[error("Request '{0}' is not supported by zigbee2mqtt-rs yet")]
     UnsupportedRequest(String),
@@ -111,8 +120,6 @@ pub(super) enum ApiError {
     InterviewFailed(String),
     #[error("Invalid group ID")]
     InvalidGroupId,
-    #[error("Action '{0}' is not supported (needs Touchlink)")]
-    NeedsTouchlink(&'static str),
     /// zigbee2mqtt: `JavaScript file must have '.mjs', '.js' or '.cjs' extension`
     #[error("Device definition file must have '.rhai' extension")]
     NotRhai,
@@ -250,6 +257,16 @@ mod tests {
                  clear cache: false) (Error: Device didn't respond)",
             ),
             (ApiError::InvalidAction, "Invalid action"),
+            // zigbee-herdsman-converters converters/actions.ts
+            (
+                ApiError::HueResetSerialNumbers,
+                "serial_numbers must be an array of 6-character hex strings",
+            ),
+            (
+                ApiError::HueResetExtendedPanId,
+                "The expression evaluated to a falsy value:\n\n  (0, node_assert_1.default)(typeof \
+                 extendedPanId === \"string\" && /^0x[a-f0-9]{16}$/i.test(extendedPanId))\n",
+            ),
             (
                 ApiError::TouchlinkResetFailed,
                 "Failed to factory reset device through Touchlink",

@@ -313,6 +313,42 @@ async fn one_operation_at_a_time_and_stop_restores_a_cancelled_one() {
     assert_eq!(radio.calls(), [Call::Restore], "nothing to restore");
 }
 
+/// herdsman-converters' `philips_hue_factory_reset`: Signify's `hueResetRequest` on every
+/// channel, a second apart.
+#[tokio::test(start_paused = true)]
+async fn hue_reset_is_broadcast_on_every_channel() {
+    let radio = Radio::with(&[]);
+    let core = radio.core();
+    let start = Instant::now();
+
+    (core.touchlink_hue_reset(0xdddd_dddd_dddd_ddd1, &[0x0012_3456, 0x00ab_cdef]))
+        .await
+        .unwrap();
+
+    let mut frame = vec![0x15, 0x0b, 0x10, 0x00, 0x00, 0xd1];
+    frame.extend_from_slice(&[0xdd; 7]);
+    frame.extend_from_slice(&[2, 0x56, 0x34, 0x12, 0x00, 0xef, 0xcd, 0xab, 0x00]);
+    let mut expected = vec![];
+    for channel in SCAN_CHANNELS {
+        expected.extend([Call::Channel(channel), Call::Broadcast(frame.clone())]);
+    }
+    expected.push(Call::Restore);
+    assert_eq!(radio.calls(), expected);
+    assert_eq!(start.elapsed(), Duration::from_secs(16));
+    assert!(!core.lock().session.touchlink_running());
+}
+
+#[tokio::test(start_paused = true)]
+async fn hue_reset_waits_for_another_touchlink_operation() {
+    let radio = Radio::with(&[]);
+    let core = radio.core();
+    assert!(core.lock().session.start_touchlink());
+
+    let err = core.touchlink_hue_reset(1, &[1]).await.unwrap_err();
+    assert_eq!(err.to_string(), "Touchlink operation already in progress");
+    assert!(radio.calls().is_empty());
+}
+
 /// herdsman's deCONZ adapter: the first call fails, and so does the restore.
 #[tokio::test(start_paused = true)]
 async fn an_adapter_without_inter_pan_is_not_supported() {

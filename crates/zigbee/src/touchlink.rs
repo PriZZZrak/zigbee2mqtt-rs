@@ -14,6 +14,7 @@ use anyhow::Result;
 use super::request::inter_pan_frame;
 use super::{CoreError, CoreResult, Link, Zigbee};
 use protocol::types::Ieee;
+use protocol::zcl::Frame;
 use protocol::zcl::specific::ClusterCommand;
 use protocol::zcl::specific::touchlink::{IdentifyRequest, ResetToFactoryNew, ScanRequest};
 
@@ -27,6 +28,14 @@ const SCAN_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// The pause between the identify request and the reset (the device flashes meanwhile).
 const IDENTIFY_BEFORE_RESET: Duration = Duration::from_secs(2);
+
+/// herdsman-converters' `ClusterHueTouchlink`: `manuSpecificPhilipsPairing` (the touchlink
+/// cluster's ID with Signify's manufacturer code), command `hueResetRequest`.
+const HUE_PAIRING_CLUSTER: u16 = 0x1000;
+const SIGNIFY: u16 = 0x100b;
+const HUE_RESET_REQUEST: u8 = 0x00;
+/// The pause after a Hue reset request ("try not to completely flood the airspace").
+const HUE_RESET_PAUSE: Duration = Duration::from_secs(1);
 
 /// A device that answered a Touchlink scan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +74,23 @@ impl Zigbee {
         let link = self.start_touchlink()?;
         let done = self.factory_reset_first(link).await;
         self.end_touchlink(link, done).await
+    }
+
+    /// herdsman-converters' `philips_hue_factory_reset` action: broadcasts Signify's
+    /// `hueResetRequest` for the bulbs with `serial_numbers` (the 6 hex digits printed on them,
+    /// as numbers) on every channel, telling them to join `extended_pan_id`.
+    ///
+    /// herdsman-converters doesn't wait for the channel to be restored; this does, so a
+    /// Touchlink operation started right after can't have its channel moved back under it.
+    pub async fn touchlink_hue_reset(
+        &self,
+        extended_pan_id: u64,
+        serial_numbers: &[u32],
+    ) -> CoreResult<()> {
+        let zcl = hue_reset_request(extended_pan_id, serial_numbers)?;
+        let link = self.start_touchlink()?;
+        let sent = hue_reset_on_every_channel(link, &zcl).await;
+        self.end_touchlink(link, sent).await
     }
 
     /// herdsman `Touchlink.stop` (in `Controller.stop`): restores the channel of an operation
@@ -181,6 +207,32 @@ impl Zigbee {
         };
         self.inter_pan_request(&request, SCAN_TIMEOUT).await
     }
+}
+
+/// `hueResetRequest`'s frame (herdsman `sendRaw` with `interPan`): cluster specific, client to
+/// server, Signify's manufacturer code, sequence 0, no default response; the extended PAN ID
+/// (`IEEE_ADDR`), the serial count and the serial numbers (`LIST_UINT32`).
+fn hue_reset_request(extended_pan_id: u64, serial_numbers: &[u32]) -> Result<Vec<u8>> {
+    let mut payload = extended_pan_id.to_le_bytes().to_vec();
+    // herdsman-converters' `serialCount` is the list's length, a `UINT8`
+    let count = u8::try_from(serial_numbers.len());
+    payload.push(count.map_err(|_| anyhow::anyhow!("At most 255 serial numbers"))?);
+    for serial in serial_numbers {
+        payload.extend_from_slice(&serial.to_le_bytes());
+    }
+    let frame = Frame::request(true, HUE_RESET_REQUEST, 0, Some(SIGNIFY), payload);
+    Ok(frame.encode())
+}
+
+async fn hue_reset_on_every_channel(link: &Link, zcl: &[u8]) -> Result<()> {
+    for channel in SCAN_CHANNELS {
+        set_channel(link, channel).await?;
+        match link.inter_pan_broadcast(HUE_PAIRING_CLUSTER, zcl).await {
+            Ok(()) => tokio::time::sleep(HUE_RESET_PAUSE).await,
+            Err(e) => tracing::warn!("Hue reset request failed to send: 'Error: {e:#}'"),
+        }
+    }
+    Ok(())
 }
 
 fn identify_request(transaction: u32) -> IdentifyRequest {

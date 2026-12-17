@@ -1,7 +1,7 @@
 # Touchlink plan
 
-Status: phases 1 to 3 built (December 2026), not yet tried on hardware; phase 4 is left for
-later. Ported from zigbee2mqtt 2.14.4 and
+Status: phases 1 to 3 and `philips_hue_factory_reset` built (December 2026), not yet tried on
+hardware; the raw inter-PAN `action` is left for later. Ported from zigbee2mqtt 2.14.4 and
 zigbee-herdsman 11.3.0 (`controller/touchlink.ts`, the adapters' `*InterPAN*` methods).
 
 Touchlink (ZLL commissioning) talks to devices that are not on our network. Its frames are
@@ -293,7 +293,9 @@ These are optional and can be a later phase. `bridge/request/action` already ref
 
 Phase 1 can be built and tested against a fake adapter. Phases 2 and 3 are independent.
 
-Done: phases 1 to 3. The simulators can't speak inter-PAN, so the adapters are tested byte by
+Done: phases 1 to 3, and of phase 4 `philips_hue_factory_reset` (`Zigbee::touchlink_hue_reset`).
+Unlike herdsman-converters, it waits for the channel restore before it answers, so the next
+Touchlink operation can't have its channel moved back under it. The simulators can't speak inter-PAN, so the adapters are tested byte by
 byte instead of with sim tests: the EmberZNet MAC frames and their parsing
 (`crates/adapter/src/ezsp/interpan/tests.rs`), the Z-Stack requests against a fake NCP
 (`crates/adapter/src/znp/interpan/tests.rs`), and the core on a fake radio on a paused clock

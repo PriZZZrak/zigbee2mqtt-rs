@@ -118,6 +118,11 @@ impl Link {
         (self.unkeyed(self.adapter.send_inter_pan_unicast(to, cluster, zcl))).await
     }
 
+    /// herdsman `sendZclFrameInterPANBroadcast` with `disableResponse`.
+    pub(crate) async fn inter_pan_broadcast(&self, cluster: u16, zcl: &[u8]) -> Result<()> {
+        (self.unkeyed(self.adapter.send_inter_pan_broadcast(cluster, zcl))).await
+    }
+
     /// herdsman `sendZclFrameInterPANBroadcast`: broadcasts an inter-PAN frame and waits for
     /// `response` (made before the frame goes out, so the waiter is registered first),
     /// holding its place in the queue meanwhile.
