@@ -226,7 +226,7 @@ fn features_sensors() {
 // osThermostat(programmingOperationModes): the thermostat of the OS_Thermostat models
 fn os_thermostat(programming_operation_modes) {
     [
-        custom_cluster("hvacThermostat", 513, #{ "minSetpointDeadBand": #{ id: 25, type: 40 }, "sensorUsed": #{ id: 61440, type: 48 }, "extTempCalibration": #{ id: 61452, type: 40 } }),
+        custom_cluster("hvacThermostat", 513, #{ "minSetpointDeadBand": #{ id: 25, type: 40, write: true, min: 5, max: 25 }, "sensorUsed": #{ id: 61440, type: 48, write: true, max: 255 }, "extTempCalibration": #{ id: 61452, type: 40, write: true } }),
         device_endpoints(#{ endpoints: [["1", 1], ["2", 2]], multi_endpoint_skip: ["local_temperature", "outdoor_temperature", "occupied_heating_setpoint", "system_mode", "running_state", "programming_operation_mode", "local_temperature_calibration", "min_heat_setpoint_limit", "max_heat_setpoint_limit", "weekly_schedule"] }),
         thermostat(#{ local_temperature_calibration: #{ values: #{ "min": -9, "max": 9, "step": 0.1 } }, setpoints_limit: [["minHeatSetpointLimit", #{ "min": 5, "max": 15, "step": 0.1 }], ["maxHeatSetpointLimit", #{ "min": 20, "max": 45, "step": 0.1 }]], running_state: #{ values: ["idle", "heat"] }, setpoints: #{ values: #{ "occupiedHeatingSetpoint": #{ "min": 5, "max": 45, "step": 0.1 } } }, system_mode: #{ values: ["off", "heat"] }, programming_operation_mode: #{ values: programming_operation_modes }, weekly_schedule: #{ values: ["heat"] } }),
         extend(#{ configure: [zcl::setup_reporting(#{ cluster: "hvacThermostat", attribute: "programingOperMode", config: #{ min: 0, max: 3600, change: 0 } })] }),
