@@ -87,8 +87,10 @@ pub enum StartResult {
     Reset,
 }
 
-/// Something the coordinator received or noticed.
+/// Something the coordinator received or noticed. Non-exhaustive: a new event is a compatible
+/// change, which a `match` outside this crate ignores with a wildcard arm.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum AdapterEvent {
     /// An APS frame; profile 0 is ZDO (`data` starts with the ZDO sequence number).
     Message {

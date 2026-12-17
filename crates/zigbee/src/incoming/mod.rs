@@ -97,6 +97,8 @@ impl Zigbee {
                 tracing::error!("Adapter disconnected: {reason}");
                 self.emit(CoreEvent::AdapterDisconnected { reason });
             }
+            // an event of a newer adapter crate
+            other => tracing::debug!("Unhandled adapter event {other:?}"),
         }
     }
 
