@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // Prints a zigbee-herdsman-converters definition the way zigbee2mqtt publishes it in
-// `bridge/devices` (exposes incl. linkquality, options), plus what is needed to port it.
+// `bridge/devices` (exposes incl. linkquality, options) and its custom clusters as
+// `bridge/definitions` has them, plus what is needed to port it (and to compare a port: the
+// fromZigbee `(cluster, type)` pairs and the toZigbee keys).
 //
 //   node hc-definition.js <model> [--model-id <zigbee modelID>] [--manufacturer <name>]
 //                         [--app-version <n>] [--sw-build-id <version>] [--dummy]
@@ -18,6 +20,7 @@
 const hc = require('zigbee-herdsman-converters');
 const { parse } = require('./lib/args');
 const {
+  customClustersOf,
   findByModel,
   plain,
   sourceOf,
@@ -60,6 +63,9 @@ const linkquality = () =>
     .withValueMax(255)
     .withCategory('diagnostic');
 
+/** A converter's `convert` with an empty body (`fz.ignore_*`, `m.ignoreClusterReport`). */
+const doesNothing = (convert) => /^[^{]*=>\s*\{\s*\}$|^[^{]*\{\s*\}$/.test(String(convert));
+
 /** The definition of `model` for the device `opts` describes (see the usage). */
 function describe(model, opts) {
   const found = findByModel(model);
@@ -69,10 +75,9 @@ function describe(model, opts) {
   const { def: raw, file, whiteLabel } = found;
   const def = hc.prepareDefinition(raw);
   const firstFingerprint = whiteLabel?.fingerprint?.[0];
-  const device = stubDevice(
-    opts.dummy
-      ? { isDummyDevice: true }
-      : {
+  const fields = opts.dummy
+    ? { isDummyDevice: true }
+    : {
           modelID:
             opts['model-id'] ??
             firstFingerprint?.modelID ??
@@ -86,9 +91,9 @@ function describe(model, opts) {
             opts['app-version'] === undefined
               ? undefined
               : Number(opts['app-version']),
-          softwareBuildID: opts['sw-build-id'],
-        },
-  );
+        softwareBuildID: opts['sw-build-id'],
+      };
+  const device = stubDevice(fields);
   const exposes =
     typeof def.exposes === 'function' ? def.exposes(device, {}) : def.exposes;
   const wl = whiteLabel && {
@@ -117,9 +122,26 @@ function describe(model, opts) {
     exposes_are_dynamic: typeof def.exposes === 'function',
     meta: raw.meta,
     from_zigbee_clusters: [...new Set(def.fromZigbee.map((c) => c.cluster))],
-    to_zigbee_keys: [...new Set(def.toZigbee.flatMap((c) => c.key))].filter(
-      (k) => !GENERIC_KEYS.has(k),
-    ),
+    // a converter without keys takes any key (zigbee2mqtt's publish.ts): Tuya's datapoints
+    // converter, whose keys are the datapoints of `meta.tuyaDatapoints` it can write (a
+    // converter with `to`; the others throw "No datapoint defined")
+    to_zigbee_keys: [
+      ...new Set(
+        def.toZigbee.flatMap((c) =>
+          c.key ??
+          (def.meta?.tuyaDatapoints ?? [])
+            .filter((dp) => dp[1] && dp[2]?.to)
+            .map((dp) => dp[1]),
+        ),
+      ),
+    ].filter((k) => !GENERIC_KEYS.has(k)),
+    // the (cluster, message type) pairs the fromZigbee converters take
+    // (`fz.ignore_*` and `ignoreClusterReport`, whose convert does nothing, left out)
+    from_zigbee: def.fromZigbee
+      .filter((c) => !doesNothing(c.convert))
+      .flatMap((c) => [c.type].flat().map((t) => [String(c.cluster), t])),
+    // as zigbee2mqtt publishes them in `bridge/definitions`
+    custom_clusters: plain(customClustersOf(raw, fields)),
     exposes: plain([...exposes, linkquality()]),
     options: plain(def.options ?? []),
   };

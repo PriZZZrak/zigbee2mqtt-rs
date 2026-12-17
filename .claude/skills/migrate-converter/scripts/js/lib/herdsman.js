@@ -82,6 +82,48 @@ function stubDevice(fields) {
   };
 }
 
+/**
+ * The custom clusters a definition adds to a device (`device.customClusters`, which zigbee2mqtt
+ * publishes in `bridge/definitions`): each `onEvent` hook of the definition and of its extends
+ * runs once with a `start` event (as zigbee2mqtt does at startup), on a device whose
+ * `addCustomCluster` is zigbee-herdsman's own. Timers are not started, nothing is printed, and a hook that
+ * fails is skipped: only what a hook adds synchronously counts (`deviceAddCustomCluster`'s does).
+ */
+function customClustersOf(raw, fields) {
+  const { Device } = require('zigbee-herdsman/dist/controller/model/device');
+  const device = {
+    ...stubDevice(fields.isDummyDevice ? {} : fields),
+    _customClusters: {},
+    get customClusters() {
+      return this._customClusters;
+    },
+  };
+  device.addCustomCluster = Device.prototype.addCustomCluster.bind(device);
+  const hooks = [raw.onEvent, ...(raw.extend ?? []).flatMap((e) => e.onEvent ?? [])];
+  const event = {
+    type: 'start',
+    data: { device, options: {}, state: {}, deviceExposesChanged: () => {} },
+  };
+  // nothing a hook starts or prints may reach the batch protocol on stdout
+  const timers = { setTimeout, setInterval };
+  const write = process.stdout.write;
+  globalThis.setTimeout = globalThis.setInterval = () => ({ unref() {}, ref() {} });
+  process.stdout.write = () => true;
+  try {
+    for (const hook of hooks.filter((h) => typeof h === 'function')) {
+      try {
+        Promise.resolve(hook(event)).catch(() => {});
+      } catch {
+        // a hook that needs a real device
+      }
+    }
+  } finally {
+    Object.assign(globalThis, timers);
+    process.stdout.write = write;
+  }
+  return device._customClusters;
+}
+
 /** A value as JSON has it (expose objects to plain data). */
 function plain(x) {
   return JSON.parse(JSON.stringify(x));
@@ -98,6 +140,7 @@ function sourceOf(file) {
 
 module.exports = {
   allDefinitions,
+  customClustersOf,
   definitionsOf,
   deviceFiles,
   distFiles,

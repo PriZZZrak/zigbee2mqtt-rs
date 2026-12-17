@@ -7,6 +7,7 @@
 
 mod clusters;
 mod commands;
+mod custom_payload;
 mod foundation;
 mod frame;
 mod reader;
@@ -23,6 +24,7 @@ pub use commands::{
     Command, CommandSet, buffalo, command_id, decode_command, encode_command, has_response,
     lookup as lookup_command,
 };
+pub use custom_payload::CustomClusterPayload;
 pub use foundation::encode_foundation;
 pub use frame::{
     Frame, Header, cmd, encode_configure_reporting, encode_read, encode_read_reporting_config,

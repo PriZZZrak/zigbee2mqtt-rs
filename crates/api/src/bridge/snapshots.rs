@@ -15,7 +15,7 @@ use model::database::{
     BindTarget, DeviceRecord, EndpointRecord, InterviewState, SceneInfo, scene_list,
 };
 use protocol::types::{DeviceType, Ieee};
-use protocol::zcl::{self, CustomAttribute, CustomCluster};
+use protocol::zcl::{self, CustomClusterPayload};
 
 /// What a bind can point to: herdsman leaves out a bind whose target is not in the database.
 struct Targets {
@@ -115,98 +115,8 @@ struct Member {
 #[derive(Serialize)]
 struct DefinitionsPayload<'a> {
     clusters: &'a RawValue,
-    custom_clusters: BTreeMap<String, BTreeMap<&'a str, ClusterPayload<'a>>>,
+    custom_clusters: BTreeMap<String, BTreeMap<&'a str, CustomClusterPayload<'a>>>,
     actions: &'a RawValue,
-}
-
-/// A custom cluster as herdsman defines it (`ClusterDefinition`); one named like a cluster of
-/// herdsman's table holds that cluster's attributes and commands too (herdsman's
-/// `addCustomCluster` merges them).
-#[derive(Serialize)]
-struct ClusterPayload<'a> {
-    name: &'a str,
-    #[serde(rename = "ID")]
-    id: u16,
-    attributes: BTreeMap<&'a str, Entry<'a, AttributePayload<'a>>>,
-    commands: BTreeMap<&'a str, Entry<'a, &'a zcl::Command>>,
-    #[serde(rename = "commandsResponse")]
-    commands_response: BTreeMap<&'a str, Entry<'a, &'a zcl::Command>>,
-    #[serde(rename = "manufacturerCode", skip_serializing_if = "Option::is_none")]
-    manufacturer_code: Option<u16>,
-}
-
-/// An attribute or command of a custom cluster: of herdsman's table as it writes it, or the
-/// definition's own.
-#[derive(Serialize)]
-#[serde(untagged)]
-enum Entry<'a, T> {
-    Table(&'a RawValue),
-    Own(T),
-}
-
-/// herdsman's `{...existing, ...added}`: the table's entries, those of the custom cluster
-/// replacing the ones with their names.
-fn merged<'a, T>(
-    table: Option<&'a indexmap::IndexMap<&'static str, &'static RawValue>>,
-    own: impl IntoIterator<Item = (&'a str, T)>,
-) -> BTreeMap<&'a str, Entry<'a, T>> {
-    let table = table.into_iter().flatten();
-    let mut out: BTreeMap<_, _> = table.map(|(k, v)| (*k, Entry::Table(v))).collect();
-    out.extend(own.into_iter().map(|(k, v)| (k, Entry::Own(v))));
-    out
-}
-
-#[derive(Serialize)]
-struct AttributePayload<'a> {
-    name: &'a str,
-    #[serde(rename = "ID")]
-    id: u16,
-    #[serde(rename = "type")]
-    data_type: u8,
-    #[serde(rename = "manufacturerCode", skip_serializing_if = "Option::is_none")]
-    manufacturer_code: Option<u16>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    write: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    min: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max: Option<i64>,
-    #[serde(rename = "maxLen", skip_serializing_if = "Option::is_none")]
-    max_len: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    default: Option<&'a Json>,
-}
-
-impl<'a> ClusterPayload<'a> {
-    fn of(c: &'a CustomCluster) -> Self {
-        let attribute = |a: &'a CustomAttribute| AttributePayload {
-            name: &a.name,
-            id: a.id,
-            data_type: a.data_type,
-            manufacturer_code: a.manufacturer_code,
-            write: a.write,
-            min: a.min,
-            max: a.max,
-            max_len: a.max_len,
-            default: a.default.as_ref(),
-        };
-        let table = zcl::herdsman_cluster_raw(&c.name);
-        let commands = |list: &'a [zcl::Command]| list.iter().map(|c| (&*c.name, c));
-        Self {
-            name: &c.name,
-            id: c.id,
-            attributes: merged(
-                table.map(|t| &t.attributes),
-                (c.attributes.iter()).map(|a| (&*a.name, attribute(a))),
-            ),
-            commands: merged(table.map(|t| &t.commands), commands(&c.commands)),
-            commands_response: merged(
-                table.map(|t| &t.commands_response),
-                commands(&c.commands_response),
-            ),
-            manufacturer_code: c.manufacturer_code,
-        }
-    }
 }
 
 /// A device with what its payload is built from.
@@ -285,9 +195,7 @@ impl Bridge {
             custom_clusters: (definitions.iter())
                 .map(|(ieee, def)| {
                     let clusters = def.custom_clusters.iter();
-                    let clusters = clusters
-                        .map(|c| (&*c.name, ClusterPayload::of(c)))
-                        .collect();
+                    let clusters = clusters.map(|c| (&*c.name, c.payload())).collect();
                     (ieee.to_string(), clusters)
                 })
                 .collect(),

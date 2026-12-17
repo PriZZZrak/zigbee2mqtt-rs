@@ -3,8 +3,10 @@
 Runs js/hc-definition.js --batch (herdsman-converters, needs NODE_PATH, see hc-setup.sh) and the
 `zigbee2mqtt-rs print-definition --batch` (the Rhai script), one process of each per run, each loading its
 definitions once; then diffs model / vendor / description, ota, exposes and options the way
-zigbee2mqtt publishes them in `bridge/devices`. Exit code 0 means
-identical."""
+zigbee2mqtt publishes them in `bridge/devices`, the custom clusters the way it publishes them in
+`bridge/definitions`, the zigbee models and white labels the definition matches, the
+`(cluster, message type)` pairs of its fromZigbee converters and the keys of its toZigbee ones.
+Exit code 0 means identical."""
 
 import argparse
 import contextlib
@@ -19,6 +21,38 @@ from typing import IO
 
 from ..paths import DEVICES, JS, ROOT
 from . import command
+
+CHECKED = [
+    "model",
+    "vendor",
+    "description",
+    "ota",
+    "exposes",
+    "options",
+    "custom clusters",
+    "zigbee models",
+    "white labels",
+    "fromZigbee",
+    "toZigbee",
+]
+
+# toZigbee converters herdsman's prepareDefinition adds to every definition (hc-definition.js
+# leaves them out; the Rhai side lists them)
+GENERIC_KEYS = frozenset(
+    [
+        "scene_store",
+        "scene_recall",
+        "scene_add",
+        "scene_remove",
+        "scene_remove_all",
+        "scene_rename",
+        "read",
+        "write",
+        "command",
+        "reset",
+        "zclcommand",
+    ]
+)
 
 
 class CompareError(Exception):
@@ -55,7 +89,7 @@ class Comparison:
         elif self.exposes_only:
             out.append("identical: exposes, options")
         else:
-            out.append("identical: model, vendor, description, ota, exposes, options")
+            out.append(f"identical: {', '.join(CHECKED)}")
         return out
 
 
@@ -204,6 +238,45 @@ def diff(path: str, a, b, out: list[str]) -> None:
         out.append(f"{path}: herdsman {dump(a)} != Rhai {dump(b)}")
 
 
+def definition_checks(hc: dict, rhai: dict, out: list[str]) -> None:
+    """What the definition does besides its `bridge/devices` payload: its custom clusters
+    (`bridge/definitions`), what it matches, and what its converters take."""
+    diff("custom_clusters", hc.get("custom_clusters") or {}, rhai.get("custom_clusters") or {}, out)
+    if not hc.get("white_label_of"):
+        # a white label compares the base definition's zigbee models and white labels: its own
+        # are its fingerprint
+        set_diff("zigbee_model", hc.get("zigbee_model") or [], rhai.get("zigbee_model") or [], out)
+        white_labels(hc, rhai, out)
+    pairs = lambda d: [tuple(p) for p in d.get("from_zigbee") or []]  # noqa: E731
+    set_diff("fromZigbee", pairs(hc), pairs(rhai), out)
+    keys = lambda d: [k for k in d.get("to_zigbee_keys") or [] if k not in GENERIC_KEYS]  # noqa: E731
+    set_diff("toZigbee keys", keys(hc), keys(rhai), out)
+
+
+def set_diff(what: str, hc: list, rhai: list, out: list[str]) -> None:
+    """Entries of one side that the other lacks (order and repetition don't matter)."""
+    show = lambda xs: ", ".join(sorted(map(str, xs)))  # noqa: E731
+    if missing := set(hc) - set(rhai):
+        out.append(f"{what}: missing in Rhai: {show(missing)}")
+    if extra := set(rhai) - set(hc):
+        out.append(f"{what}: only in Rhai: {show(extra)}")
+
+
+def white_labels(hc: dict, rhai: dict, out: list[str]) -> None:
+    """The white labels by model, with the vendor and description each has (the definition's
+    when it names none, as zigbee2mqtt fills them in)."""
+    hc_wl, rhai_wl = hc.get("white_label") or [], rhai.get("white_label") or []
+    set_diff("white_label", [w["model"] for w in hc_wl], [w["model"] for w in rhai_wl], out)
+    by_model = {w["model"]: w for w in rhai_wl}
+    for w in hc_wl:
+        if (r := by_model.get(w["model"])) is None:
+            continue
+        for key in ("vendor", "description"):
+            a, b = w.get(key) or hc.get(key), r.get(key) or rhai.get(key)
+            if a != b:
+                out.append(f"white_label[{w['model']}].{key}: herdsman {a!r} != Rhai {b!r}")
+
+
 def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: bool = False) -> Comparison:
     hc = hc_definition(model, device)
     fp = (hc.get("fingerprint") or [{}])[0]
@@ -240,6 +313,8 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
         c.problems.append(f"ota: herdsman {hc.get('ota')!r}, Rhai supports_ota {rhai.get('supports_ota')!r}")
     diff("exposes", hc["exposes"], rhai["exposes"], c.problems)
     diff("options", hc["options"], rhai["options"], c.problems)
+    if not exposes_only:
+        definition_checks(hc, rhai, c.problems)
     c.notes.append(
         f"{model}: compared with zigbee-herdsman-converters {hc['herdsman_converters']} "
         f"(device modelID {model_id!r}, manufacturer {manufacturer!r})"

@@ -170,9 +170,23 @@ it's right; that's what `rhaiport compare` and the tests below are for.
 rp compare <MODEL>      # needs NODE_PATH and rp from step 1
 ```
 
-This loads the Rhai script through the real registry (`zigbee2mqtt-rs print-definition`) and diffs model / vendor / description / ota / exposes / options against herdsman-converters.
-Iterate until it prints `identical`. Every reported difference is something the frontend or Home
-Assistant would show differently. If a difference is intended (e.g. a newer herdsman fix that was
+This loads the Rhai script through the real registry (`zigbee2mqtt-rs print-definition`) and diffs
+against herdsman-converters:
+
+* model / vendor / description / ota / exposes / options, as `bridge/devices` publishes them;
+* the custom clusters, as `bridge/definitions` publishes them (herdsman's side runs the
+  definition's `onEvent` start hooks, so a `deviceAddCustomCluster` attribute or command
+  parameter with a different `type`, `write`, `max`, … shows up);
+* the zigbee models and white labels (model, vendor, description) the definition matches;
+* the `(cluster, message type)` pairs its fromZigbee converters take (`fz.ignore_*` and other
+  converters that do nothing are left out), and the keys of its toZigbee converters.
+
+The last ones catch a converter that was left out while the exposes still match: a battery that
+never updates, a `/set` key with nothing behind it. Configure (binds, reporting) is not compared:
+check it against the source by hand.
+
+Iterate until it prints `identical`. Every reported difference is something the frontend, Home
+Assistant or the device's behaviour would show differently. If a difference is intended (e.g. a newer herdsman fix that was
 deliberately kept), say so in the script's header comment and in your summary.
 
 `--model-id` / `--manufacturer` / `--app-version` / `--sw-build-id` pick the device to match when the defaults (first

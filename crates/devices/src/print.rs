@@ -1,12 +1,13 @@
 //! The `bridge/devices` definition payload of a device (`zigbee2mqtt-rs print-definition`), to compare a script
 //! with herdsman-converters (the migrate-converter skill's `rhaiport compare`).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use serde_json::json;
+use serde_json::{Value as Json, json};
 
-use crate::{Location, Registry, Source};
+use crate::{Definition, Location, Registry, Source};
 use model::database::DeviceRecord;
 use protocol::types::DeviceType;
 
@@ -74,7 +75,7 @@ pub fn print_with(
         let line = match registry.find_device(&dev).or_else(by_model) {
             Some(def) => {
                 let mut payload = def.payload((!options.dummy).then_some(&dev));
-                payload["zigbee_model"] = json!(def.zigbee_model);
+                add_matching_and_converters(&mut payload, &def);
                 json!({"model_id": model_id, "definition": payload})
             }
             None => {
@@ -85,6 +86,32 @@ pub fn print_with(
         writeln!(out, "{line}")?;
     }
     Ok(all)
+}
+
+/// What `rhaiport compare` checks besides the `bridge/devices` payload: the definition's
+/// `zigbee_model`, its white labels, its custom clusters (as `bridge/definitions` publishes them),
+/// the `(cluster, type)` pairs of its fromZigbee converters and responders and the keys of its
+/// toZigbee converters.
+fn add_matching_and_converters(payload: &mut Json, def: &Definition) {
+    payload["zigbee_model"] = json!(def.zigbee_model);
+    let white_label = def
+        .white_label
+        .iter()
+        .map(|w| json!({"model": w.model, "vendor": w.vendor, "description": w.description}));
+    payload["white_label"] = white_label.collect();
+    let clusters = def.custom_clusters.iter().map(|c| (&*c.name, c.payload()));
+    payload["custom_clusters"] = json!(clusters.collect::<BTreeMap<_, _>>());
+    // a responder is a fromZigbee converter in herdsman-converters
+    let converters = (def.from_zigbee.iter()).map(|c| (&c.cluster, &c.types));
+    let responders = (def.responders.iter()).map(|r| (&r.cluster, &r.types));
+    let from_zigbee = (converters.chain(responders))
+        .flat_map(|(cluster, types)| types.iter().map(move |t| json!([cluster, t.to_string()])));
+    payload["from_zigbee"] = from_zigbee.collect();
+    let keys = def
+        .to_zigbee
+        .iter()
+        .flat_map(|c| c.keys.iter().map(|k| Json::from(k.as_str())));
+    payload["to_zigbee_keys"] = keys.collect();
 }
 
 /// `zigbee2mqtt-rs print-definition --site <file>`: the supported devices of the documentation site
@@ -98,4 +125,35 @@ pub fn write_site_devices(docs_dir: &std::path::Path, out: &std::path::Path) -> 
     }
     std::fs::write(out, serde_json::to_vec(&devices)?)?;
     Ok(devices.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What `rhaiport compare` reads besides the `bridge/devices` payload, for IKEA's NYMANE
+    /// pendant (herdsman-converters `ikea.m.addCustomClusterManuSpecificIkeaUnknown`, `m.light`).
+    #[test]
+    fn prints_matching_custom_clusters_and_converters() {
+        let registry = load_registry(None).unwrap();
+        let mut out = vec![];
+        let ids = ["NYMANE PENDANT".to_string()];
+        assert!(print_with(&registry, &ids, &PrintOptions::default(), &mut out).unwrap());
+        let line: Json = serde_json::from_slice(&out).unwrap();
+        let def = &line["definition"];
+        assert_eq!(def["zigbee_model"], json!(["NYMANE PENDANT"]));
+        assert_eq!(def["white_label"], json!([]));
+        assert_eq!(
+            def["custom_clusters"],
+            json!({"manuSpecificIkeaUnknown": {
+                "name": "manuSpecificIkeaUnknown", "ID": 0xfc7c, "manufacturerCode": 0x117c,
+                "attributes": {}, "commands": {}, "commandsResponse": {},
+            }})
+        );
+        let from_zigbee = def["from_zigbee"].as_array().unwrap();
+        assert!(from_zigbee.contains(&json!(["genOnOff", "attributeReport"])));
+        assert!(from_zigbee.contains(&json!(["lightingColorCtrl", "readResponse"])));
+        let keys = def["to_zigbee_keys"].as_array().unwrap();
+        assert!(keys.contains(&json!("state")) && keys.contains(&json!("color_temp")));
+    }
 }
