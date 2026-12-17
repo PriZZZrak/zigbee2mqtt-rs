@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color_temp: true, power_outage_memory: "switch", level_config: #{ features: ["on_level"] } }),
         lumi::zigbee_ota(),
     ],

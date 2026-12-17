@@ -21,7 +21,7 @@ device(#{
     from_zigbee: [lumi::occupancy(), lumi::fz_specific(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } }), fz::battery(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } })],
     to_zigbee: [lumi::tz_detection_interval(), lumi::tz_motion_sensitivity()],
 
-    extend: [quirk_checkin_interval("1_HOUR"), lumi::zigbee_ota()],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR"), lumi::zigbee_ota()],
 
     configure: [
         zcl::read("genPowerCfg", ["batteryVoltage"], #{ endpoint: 1 }),

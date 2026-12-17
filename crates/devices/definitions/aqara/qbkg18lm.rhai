@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::zigbee_ota(),
         device_endpoints(#{ endpoints: [["left", 1], ["right", 2]] }),
         lumi::on_off(#{ power_outage_memory: "binary", operation_mode: true, endpoint_names: ["left", "right"] }),

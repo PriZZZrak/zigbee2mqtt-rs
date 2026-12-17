@@ -24,7 +24,7 @@ device(#{
     from_zigbee: [fz::on_off(), lumi::fz_power(), lumi::fz_specific()],
     to_zigbee: [tz::on_off(), lumi::tz_power(), lumi::tz_switch_type(), lumi::tz_switch_power_outage_memory(), lumi::tz_led_disabled_night()],
 
-    extend: [lumi::zigbee_ota(), force_power_source("Mains (single phase)")],
+    extend: [lumi::manu_specific_cluster(), lumi::zigbee_ota(), force_power_source("Mains (single phase)")],
 
     configure: [
         zcl::write("manuSpecificLumi", 0x0009, "uint8", 1, #{ endpoint: 1, manufacturer_code: lumi::MANUFACTURER_CODE, disable_response: true }),

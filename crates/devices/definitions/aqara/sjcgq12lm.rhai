@@ -24,5 +24,5 @@ device(#{
 
     configure: [zcl::ensure_ias_enrollment(1)],
 
-    extend: [quirk_checkin_interval("1_HOUR"), lumi::zigbee_ota()],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR"), lumi::zigbee_ota()],
 });

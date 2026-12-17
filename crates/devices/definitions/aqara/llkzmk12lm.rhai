@@ -26,6 +26,7 @@ device(#{
     to_zigbee: [tz::on_off()],
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::switch_type(),
         lumi::power_on_behavior(#{ lookup: [["on", 0], ["previous", 1], ["off", 2], ["toggle", 3]] }),
         lumi::operation_mode(#{ description: "Decoupled mode for 1st relay", endpoint_name: "l1" }),

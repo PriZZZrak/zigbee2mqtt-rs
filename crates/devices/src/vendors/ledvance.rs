@@ -2,7 +2,7 @@
 //! cluster and `ledvance_commands` (`set_transition`, `remember_state`).
 
 use anyhow::Result;
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 
 use crate::exposes::{access, presets};
 use crate::light::{LightArgs, light};
@@ -48,6 +48,24 @@ fn ledvance_set(key: &str, value: &Json) -> Result<Vec<Action>> {
     })
 }
 
+/// `ledvanceExtend.addmanuSpecificOsramCluster()`
+fn osram_cluster() -> CustomCluster {
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificOsram",
+        "ID": 0xfc0f,
+        "attributes": {},
+        "commands": {
+            "saveStartupParams": {"name": "saveStartupParams", "ID": 0x01, "parameters": []},
+            "resetStartupParams": {"name": "resetStartupParams", "ID": 0x02, "parameters": []},
+            "setPowerOnState": {"name": "setPowerOnState", "ID": 0x0c,
+                                "parameters": [{"name": "mode", "type": dt::UINT8}]},
+        },
+        "commandsResponse": {
+            "saveStartupParamsRsp": {"name": "saveStartupParamsRsp", "ID": 0x00, "parameters": []},
+        },
+    }))
+}
+
 /// A command of the OSRAM cluster (`saveStartupParams` 0x01, `resetStartupParams` 0x02).
 fn osram_command(id: u8) -> Action {
     Action::Zcl(ZclAction::command("manuSpecificOsram", id, vec![]).manufacturer(Some(OSRAM)))
@@ -76,8 +94,7 @@ pub fn tz_ledvance_commands() -> ToZigbee {
 /// `ledvanceLight(args)`: `args` as passed to `m.light` (with the LEDVANCE defaults applied).
 pub fn ledvance_light(args: &LightArgs) -> Extend {
     let mut ext = light(args);
-    ext.custom_clusters
-        .push(CustomCluster::new(0xfc0f, "manuSpecificOsram", &[], None));
+    ext.custom_clusters.push(osram_cluster());
     ext.to_zigbee.push(tz_ledvance_commands());
     ext
 }

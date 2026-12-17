@@ -33,6 +33,7 @@ device(#{
     ],
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color_temp: true, color: #{ modes: ["xy"] }, color_temp_range: [153, 370] }),
         force_power_source("Mains (single phase)"),
         identify(),

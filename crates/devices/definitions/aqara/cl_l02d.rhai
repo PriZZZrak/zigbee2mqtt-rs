@@ -28,6 +28,7 @@ device(#{
     ],
 
     extend: [
+        lumi::manu_specific_cluster(),
         device_endpoints(#{ endpoints: [["white", 1], ["rgb", 2]] }),
         lumi::light(#{ color_temp: true, endpoint_names: ["white"] }),
         lumi::light(#{

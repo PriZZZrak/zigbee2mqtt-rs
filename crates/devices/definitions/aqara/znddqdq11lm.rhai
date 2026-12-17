@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color_temp: true, color_temp_range: [154, 370], color: false, power_outage_memory: "enum" }),
         identify(),
         force_power_source("Mains (single phase)"),

@@ -33,5 +33,5 @@ device(#{
         lumi::tz_overload_protection(),
     ],
 
-    extend: [lumi::zigbee_ota()],
+    extend: [lumi::manu_specific_cluster(), lumi::zigbee_ota()],
 });

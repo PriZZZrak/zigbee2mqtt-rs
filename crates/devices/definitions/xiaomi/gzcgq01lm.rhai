@@ -15,5 +15,5 @@ device(#{
         lumi::fz_specific(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } }),
     ],
 
-    extend: [quirk_checkin_interval("1_HOUR"), illuminance()],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR"), illuminance()],
 });

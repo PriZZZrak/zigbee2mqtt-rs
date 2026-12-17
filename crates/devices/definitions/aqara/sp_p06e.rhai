@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::zigbee_ota(),
         lumi::on_off(#{ power_outage_memory: "enum", device_temperature: false }),
         electricity_meter(#{ cluster: "electrical", power: #{ divisor: 1, multiplier: 1 }, voltage: false, current: false }),

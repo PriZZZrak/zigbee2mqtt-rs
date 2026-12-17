@@ -20,6 +20,7 @@ device(#{
     to_zigbee: [lumi::tz_button_switch_mode()],
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::zigbee_ota(),
         lumi::on_off(#{ power_outage_memory: "enum", endpoint_names: ["relay", "usb"] }),
         lumi::led_disabled_night(),

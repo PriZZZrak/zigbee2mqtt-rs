@@ -19,6 +19,7 @@ device(#{
     to_zigbee: [lumi::tz_detection_period()],
 
     extend: [
+        lumi::manu_specific_cluster(),
         quirk_checkin_interval("1_HOUR"),
         lumi::zigbee_ota(),
         illuminance(#{ reporting: false }),

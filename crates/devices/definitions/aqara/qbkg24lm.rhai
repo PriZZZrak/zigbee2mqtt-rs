@@ -25,5 +25,5 @@ device(#{
     from_zigbee: [fz::on_off(), lumi::fz_power(), lumi::action_multistate(), lumi::fz_operation_mode_basic(), lumi::fz_specific(), lumi::fz_basic()],
     to_zigbee: [tz::on_off(), lumi::tz_power(), lumi::tz_switch_operation_mode_basic()],
 
-    extend: [lumi::zigbee_ota(), lumi::prevent_reset()],
+    extend: [lumi::manu_specific_cluster(), lumi::zigbee_ota(), lumi::prevent_reset()],
 });

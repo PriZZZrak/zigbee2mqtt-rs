@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::zigbee_ota(),
         lumi::on_off(#{ power_outage_memory: "enum" }),
         lumi::power(),

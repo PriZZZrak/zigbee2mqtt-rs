@@ -14,7 +14,7 @@ device(#{
     from_zigbee: [lumi::action_multistate(), lumi::fz_specific(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } }), fz::command_toggle()],
     to_zigbee: [lumi::tz_click_mode(), lumi::tz_operation_mode_opple()],
 
-    extend: [quirk_checkin_interval("1_HOUR")],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR")],
 
     configure: [
         zcl::write("manuSpecificLumi", 0x0009, "uint8", 1, #{ endpoint: 1, manufacturer_code: lumi::MANUFACTURER_CODE, disable_response: true }),

@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::zigbee_ota(),
         lumi::prevent_leave(),
         device_endpoints(#{ endpoints: [["up", 1], ["down", 4]] }),

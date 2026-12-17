@@ -8,6 +8,7 @@ device(#{
     description: "Embedded spot led light",
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color_temp: true, power_outage_memory: "switch" }),
     ],
 });

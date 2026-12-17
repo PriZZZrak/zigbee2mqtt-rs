@@ -11,6 +11,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         device_endpoints(#{ endpoints: [["1", 1], ["2", 2], ["usb", 3]] }),
         force_power_source("Mains (single phase)"),
         lumi::zigbee_ota(),

@@ -26,7 +26,7 @@ device(#{
     from_zigbee: [fz::battery(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } }), lumi::action_multistate(), lumi::fz_specific(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } }), fz::command_toggle()],
     to_zigbee: [lumi::tz_click_mode(), lumi::tz_operation_mode_opple()],
 
-    extend: [quirk_checkin_interval("1_HOUR")],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR")],
 
     configure: [
         // "event" mode, then multiple clicks (1: single clicks only, 2: multiple)

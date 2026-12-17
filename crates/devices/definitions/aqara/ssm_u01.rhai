@@ -25,7 +25,7 @@ device(#{
     from_zigbee: [fz::on_off(), fz::device_temperature(), lumi::fz_specific(), lumi::fz_power()],
     to_zigbee: [lumi::tz_switch_type(), tz::on_off(), lumi::tz_switch_power_outage_memory(), lumi::tz_led_disabled_night()],
 
-    extend: [lumi::zigbee_ota(), force_power_source("Mains (single phase)")],
+    extend: [lumi::manu_specific_cluster(), lumi::zigbee_ota(), force_power_source("Mains (single phase)")],
 
     configure: [
         zcl::bind("genOnOff", #{ endpoint: 1 }),

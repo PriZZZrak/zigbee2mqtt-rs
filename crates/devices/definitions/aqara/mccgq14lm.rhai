@@ -12,7 +12,7 @@ device(#{
 
     from_zigbee: [fz::ias_contact_alarm_1(), lumi::fz_specific(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } }), fz::battery(#{ voltage_to_percentage: #{ min: 2850, max: 3000 } })],
 
-    extend: [quirk_checkin_interval("1_HOUR")],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR")],
 
     configure: [zcl::read("genPowerCfg", ["batteryVoltage"], #{ endpoint: 1 })],
 });

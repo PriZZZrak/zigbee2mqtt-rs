@@ -11,6 +11,7 @@ device(#{
     from_zigbee: [fz::on_off(), lumi::action_multistate(), lumi::fz_specific()],
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::zigbee_ota(),
         lumi::prevent_reset(),
         device_endpoints(#{ endpoints: [["up", 1], ["down", 2]] }),

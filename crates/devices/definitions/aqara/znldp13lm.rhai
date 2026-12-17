@@ -13,6 +13,7 @@ device(#{
     device_type: "Router",
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color_temp: true, power_outage_memory: "switch" }),
         force_power_source("Mains (single phase)"),
         lumi::zigbee_ota(),

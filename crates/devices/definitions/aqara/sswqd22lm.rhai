@@ -15,6 +15,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color: false, color_temp: true, color_temp_range: [166, 370], level_config: #{ features: ["on_transition_time", "off_transition_time", "on_level"] } }),
         numeric(#{ name: "min_brightness", value_min: 0, value_max: 99, unit: "%", cluster: "manuSpecificLumi",
                    attribute: #{ id: 0x0515, type: 0x20 }, description: "Minimum brightness level",

@@ -31,6 +31,7 @@ device(#{
     ],
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::light(#{ color_temp: true, color: true, color_temp_range: [111, 500] }),
         lumi::power_on_behavior(#{ lookup: [["off", 0], ["on", 1], ["reverse", 2], ["restore", 3]] }),
         identify(),

@@ -30,7 +30,7 @@ device(#{
     ],
     to_zigbee: [lumi::tz_operation_mode_opple()],
 
-    extend: [quirk_checkin_interval("1_HOUR")],
+    extend: [lumi::manu_specific_cluster(), quirk_checkin_interval("1_HOUR")],
 
     configure: [
         zcl::write("manuSpecificLumi", 0x0009, "uint8", 1, #{ endpoint: 1, manufacturer_code: lumi::MANUFACTURER_CODE }),

@@ -26,7 +26,7 @@ device(#{
     from_zigbee: [fz::on_off(), lumi::action_multistate(), lumi::fz_specific()],
     to_zigbee: [tz::on_off(), lumi::tz_switch_operation_mode_opple(), lumi::tz_switch_power_outage_memory(), lumi::tz_flip_indicator_light(), lumi::tz_led_disabled_night(), lumi::tz_switch_mode_switch()],
 
-    extend: [lumi::prevent_reset()],
+    extend: [lumi::manu_specific_cluster(), lumi::prevent_reset()],
 
     configure: [
         zcl::write("manuSpecificLumi", 0x0009, "uint8", 1, #{ endpoint: 1, manufacturer_code: lumi::MANUFACTURER_CODE, disable_response: true }),

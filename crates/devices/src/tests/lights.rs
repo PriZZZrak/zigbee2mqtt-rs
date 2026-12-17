@@ -96,6 +96,30 @@ fn ledvance_light_commands() {
             ("manuSpecificOsram", &CommandKey::Id(id), Some(0x110c))
         );
     }
+
+    // addmanuSpecificOsramCluster: the commands herdsman's cluster names
+    let osram = def
+        .custom_clusters
+        .iter()
+        .find(|c| c.name == "manuSpecificOsram")
+        .expect("manuSpecificOsram");
+    let ids = |list: &[protocol::zcl::Command]| {
+        list.iter()
+            .map(|c| (c.name.clone(), c.id))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ids(&osram.commands),
+        [
+            ("saveStartupParams".into(), 0x01),
+            ("resetStartupParams".into(), 0x02),
+            ("setPowerOnState".into(), 0x0c)
+        ]
+    );
+    assert_eq!(
+        ids(&osram.commands_response),
+        [("saveStartupParamsRsp".into(), 0x00)]
+    );
 }
 
 /// `m.light()` without arguments plus the tint converters: `muller_licht_light()` (404001).

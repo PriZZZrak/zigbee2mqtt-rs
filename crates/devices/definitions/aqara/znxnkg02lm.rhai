@@ -12,6 +12,7 @@ device(#{
     ],
 
     extend: [
+        lumi::manu_specific_cluster(),
         quirk_checkin_interval("1_HOUR"),
         lumi::prevent_reset(),
         lumi::command_mode(),

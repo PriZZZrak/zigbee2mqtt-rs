@@ -10,6 +10,7 @@ device(#{
     device_type: "Router",
 
     extend: [
+        lumi::manu_specific_cluster(),
         force_power_source("Mains (single phase)"),
         lumi::zigbee_ota(),
         device_endpoints(#{ endpoints: [["left", 1], ["right", 2]] }),

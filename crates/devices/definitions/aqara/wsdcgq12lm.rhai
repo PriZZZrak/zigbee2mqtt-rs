@@ -17,6 +17,7 @@ device(#{
     from_zigbee: [lumi::fz_specific()],
 
     extend: [
+        lumi::manu_specific_cluster(),
         temperature(),
         humidity(),
         // the more precise scaledValue when the device reports it

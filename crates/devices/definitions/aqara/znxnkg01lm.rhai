@@ -9,6 +9,7 @@ device(#{
     ota: true,
 
     extend: [
+        lumi::manu_specific_cluster(),
         lumi::prevent_reset(),
         device_endpoints(#{ endpoints: [["left", 1], ["center", 2], ["right", 3]] }),
         lumi::on_off(#{ power_outage_memory: "binary", endpoint_names: ["left", "center", "right"] }),
