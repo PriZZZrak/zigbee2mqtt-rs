@@ -18,12 +18,12 @@ console reads it, and zigbee-herdsman checks a write of the attribute by name ag
 
 ## Done
 
-* `CustomAttribute` (`crates/protocol/src/zcl/clusters.rs`) holds `write`, `report`, `scene`,
+* `CustomAttribute` (`crates/protocol/src/zcl/clusters/custom.rs`) holds `write`, `report`, `scene`,
   `required`, `min`, `max`, `maxLen` and `default`; Rhai's `custom_cluster(..)` reads them, and
   native clusters are written as herdsman's literals (`CustomCluster::from_herdsman`).
 * Writes and reads of an attribute given by name are checked as herdsman's `Endpoint.write` /
   `read` check them (`AttributeRules` in `crates/protocol/src/zcl/restrictions.rs`, called by
-  `resolve_write` / `resolve_read` in `crates/zigbee/src/execute/zcl/resolve.rs`), with the
+  `resolve_records` / `resolve_read` in `crates/zigbee/src/execute/zcl/resolve.rs`), with the
   custom attributes over herdsman's table. An attribute given by number is written as it is.
 * `rhaiport compare` / `cmp` compare each definition's `custom_clusters` with herdsman's
   (`device.customClusters` after the `start` event), and rhaiport emits the fields.

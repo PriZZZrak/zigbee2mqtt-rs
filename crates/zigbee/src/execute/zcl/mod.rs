@@ -13,7 +13,7 @@ use devices::{Answer, Definition, ZclAction, ZclCommand, ZclOptions, encode_resp
 use model::database::{BindRecord, BindTarget, Change, DeviceRecord, ReportingRecord};
 use protocol::types::Ieee;
 use protocol::zcl::{self, Clusters, cmd};
-use resolve::{resolve_command, resolve_read, resolve_report, resolve_write};
+use resolve::{RecordCommand, resolve_command, resolve_read, resolve_records};
 
 mod resolve;
 
@@ -43,23 +43,19 @@ impl ZclTarget<'_> {
     }
 
     /// The request of a write or a report: the attribute records with their data types.
-    fn records(&self, command: u8, r: &Records<'_>) -> Result<ZclRequest> {
-        let resolve = if command == cmd::WRITE {
-            resolve_write
-        } else {
-            resolve_report
-        };
-        let (attrs, manufacturer_code) = resolve(
+    fn records(&self, command: RecordCommand, r: &Records<'_>) -> Result<ZclRequest> {
+        let (attrs, manufacturer_code) = resolve_records(
             &self.clusters(),
             self.cluster,
             r.attributes,
             r.manufacturer_code,
+            command,
         )?;
         // herdsman's `disableResponse` still sends the command: only its response isn't
         // waited for
         let payload = zcl::encode_write(&attrs)?;
         Ok(self
-            .global(command, payload, manufacturer_code)
+            .global(command.id(), payload, manufacturer_code)
             .wait(!r.disable_response))
     }
 
@@ -136,8 +132,13 @@ impl Zigbee {
                 manufacturer_code,
                 ..
             } => {
-                let (attrs, manufacturer_code) =
-                    resolve_write(&clusters, cluster, attributes, *manufacturer_code)?;
+                let (attrs, manufacturer_code) = resolve_records(
+                    &clusters,
+                    cluster,
+                    attributes,
+                    *manufacturer_code,
+                    RecordCommand::Write,
+                )?;
                 (
                     false,
                     cmd::WRITE,
@@ -405,7 +406,7 @@ impl Zigbee {
     }
 
     async fn zcl_write(&self, t: &ZclTarget<'_>, w: &Records<'_>) -> Result<()> {
-        let req = t.records(cmd::WRITE, w)?;
+        let req = t.records(RecordCommand::Write, w)?;
         if let Some(f) = self.zcl_request(req).await?
             && f.header.command == cmd::WRITE_RSP
         {
@@ -425,7 +426,9 @@ impl Zigbee {
         r: &Records<'_>,
         server_to_client: bool,
     ) -> Result<()> {
-        let req = t.records(cmd::REPORT, r)?.reply(server_to_client, None);
+        let req = t
+            .records(RecordCommand::Report, r)?
+            .reply(server_to_client, None);
         self.zcl_request(req).await?;
         Ok(())
     }

@@ -5,7 +5,7 @@ use anyhow::{Result, anyhow};
 use serde_json::Value as Json;
 
 use devices::ZclCommand;
-use protocol::zcl::Clusters;
+use protocol::zcl::{Clusters, cmd};
 
 /// The attribute IDs of a read and its manufacturer code: given, that of a manufacturer
 /// specific attribute, or the cluster's (herdsman's `getOptionsWithDefaults(..,
@@ -37,35 +37,33 @@ pub(super) fn resolve_read(
 /// One attribute of a write: `(id, data type, value)`.
 pub(super) type WriteRecord = (u16, u8, Json);
 
-/// The records of a write and its manufacturer code (like [`resolve_read`]). An attribute
-/// given by name is checked as herdsman's `processAttributeWrite` does (writable, within its
-/// restrictions; `null` is its default); one given by number is written as it is.
-pub(super) fn resolve_write(
-    clusters: &Clusters<'_>,
-    cluster: u16,
-    attributes: &[(String, Option<u8>, Json)],
-    manufacturer_code: Option<u16>,
-) -> Result<(Vec<WriteRecord>, Option<u16>)> {
-    resolve_records(clusters, cluster, attributes, manufacturer_code, true)
+/// The global commands sending attribute records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum RecordCommand {
+    /// herdsman's `Endpoint.write`: an attribute given by name is checked as
+    /// `processAttributeWrite` does (writable, within its restrictions; `null` is its default)
+    Write,
+    /// herdsman's `Endpoint.report`, which checks nothing
+    Report,
 }
 
-/// The records of a report (herdsman's `Endpoint.report`, which checks nothing) and its
-/// manufacturer code.
-pub(super) fn resolve_report(
-    clusters: &Clusters<'_>,
-    cluster: u16,
-    attributes: &[(String, Option<u8>, Json)],
-    manufacturer_code: Option<u16>,
-) -> Result<(Vec<WriteRecord>, Option<u16>)> {
-    resolve_records(clusters, cluster, attributes, manufacturer_code, false)
+impl RecordCommand {
+    pub(super) fn id(self) -> u8 {
+        match self {
+            Self::Write => cmd::WRITE,
+            Self::Report => cmd::REPORT,
+        }
+    }
 }
 
-fn resolve_records(
+/// The records of a write or a report and its manufacturer code (like [`resolve_read`]); an
+/// attribute given by number is sent as it is.
+pub(super) fn resolve_records(
     clusters: &Clusters<'_>,
     cluster: u16,
     attributes: &[(String, Option<u8>, Json)],
     manufacturer_code: Option<u16>,
-    write: bool,
+    command: RecordCommand,
 ) -> Result<(Vec<WriteRecord>, Option<u16>)> {
     let mut attribute_manufacturer = None;
     let attrs = attributes
@@ -79,7 +77,7 @@ fn resolve_records(
                 .or(known_type)
                 .ok_or_else(|| anyhow!("data type of attribute '{name}' unknown"))?;
             let value = match clusters.attribute_rules(cluster, name) {
-                Some(rules) if write => rules.process_write(value)?,
+                Some(rules) if command == RecordCommand::Write => rules.process_write(value)?,
                 _ => value.clone(),
             };
             Ok((id, dt, value))
@@ -159,7 +157,8 @@ mod tests {
         assert_eq!(read("322", Some(0x1234)), (vec![322], Some(0x1234)));
 
         let write = vec![("322".to_string(), Some(dt::BOOL), json!(true))];
-        let (_, code) = resolve_write(&clusters, 0xfcc0, &write, None).unwrap();
+        let (_, code) =
+            resolve_records(&clusters, 0xfcc0, &write, None, RecordCommand::Write).unwrap();
         assert_eq!(code, Some(0x115f));
 
         // a standard cluster of a device without custom clusters has none
@@ -176,7 +175,8 @@ mod tests {
         let none = Clusters::default();
         let write = |cluster, name: &str, value: Json| {
             let attrs = [(name.to_string(), None, value)];
-            resolve_write(&none, cluster, &attrs, None).map(|(records, _)| records)
+            resolve_records(&none, cluster, &attrs, None, RecordCommand::Write)
+                .map(|(records, _)| records)
         };
         // sunricher.ts `tz.setModel`
         assert_eq!(
@@ -202,9 +202,9 @@ mod tests {
             [(0x0010, dt::INT8, json!(0))]
         );
         let by_id = [("5".to_string(), Some(dt::CHAR_STR), json!("x"))];
-        assert!(resolve_write(&none, 0x0000, &by_id, None).is_ok());
+        assert!(resolve_records(&none, 0x0000, &by_id, None, RecordCommand::Write).is_ok());
         let model = [("modelId".to_string(), None, json!("x"))];
-        assert!(resolve_report(&none, 0x0000, &model, None).is_ok());
+        assert!(resolve_records(&none, 0x0000, &model, None, RecordCommand::Report).is_ok());
 
         // custom attributes have their own rules: sonoff.ts TRVZB widens the calibration
         let trvzb = [CustomCluster {
@@ -217,7 +217,16 @@ mod tests {
             ..CustomCluster::new(0x0201, "hvacThermostat", &[], None)
         }];
         let attrs = [("localTemperatureCalibration".into(), None, json!(127))];
-        assert!(resolve_write(&Clusters::new(&trvzb), 0x0201, &attrs, None).is_ok());
+        assert!(
+            resolve_records(
+                &Clusters::new(&trvzb),
+                0x0201,
+                &attrs,
+                None,
+                RecordCommand::Write
+            )
+            .is_ok()
+        );
     }
 
     /// herdsman's `Endpoint.read`: `processAttributePreRead` refuses `read: false`.
