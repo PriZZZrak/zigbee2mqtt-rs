@@ -9,6 +9,7 @@ use serde_json::{Map, Value as Json};
 
 use super::commands::Command;
 use super::dt;
+use super::restrictions::{AttributeRules, Restrictions};
 
 pub struct Attribute {
     pub id: u16,
@@ -138,13 +139,14 @@ pub struct CustomAttribute {
     pub name: String,
     pub data_type: u8,
     pub manufacturer_code: Option<u16>,
-    /// herdsman's `write`: the attribute may be written (shown in `bridge/definitions`)
+    /// herdsman's `write`: the attribute may be written by name (shown in `bridge/definitions`,
+    /// checked by [`AttributeRules::process_write`])
     pub write: bool,
     /// herdsman's `report`, `scene` and `required` flags (shown in `bridge/definitions`)
     pub report: bool,
     pub scene: bool,
     pub required: bool,
-    /// herdsman's `min` / `max` of the value (shown in `bridge/definitions`)
+    /// herdsman's `min` / `max` of the value (shown in `bridge/definitions`, checked on writes)
     pub min: Option<i64>,
     pub max: Option<i64>,
     /// herdsman's `maxLen` of a string value (shown in `bridge/devices`)
@@ -162,6 +164,27 @@ impl CustomAttribute {
             name: name.into(),
             data_type,
             ..Self::default()
+        }
+    }
+
+    /// What herdsman checks before writing or reading it.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "herdsman's bounds are JavaScript numbers"
+    )]
+    pub fn rules(&self) -> AttributeRules {
+        AttributeRules {
+            id: self.id,
+            name: self.name.clone(),
+            write: self.write,
+            read: None,
+            default: self.default.clone(),
+            restrictions: Restrictions {
+                min: self.min.map(|m| m as f64),
+                max: self.max.map(|m| m as f64),
+                max_len: self.max_len.and_then(|l| usize::try_from(l).ok()),
+                ..Restrictions::default()
+            },
         }
     }
 
@@ -326,6 +349,23 @@ impl<'a> Clusters<'a> {
             .or_else(|| custom.iter().find(|a| a.manufacturer_code.is_none()))
             .map(|a| a.name.clone())
             .or_else(|| find_attribute_name_for(cluster, attr, manufacturer_code))
+    }
+
+    /// The rules herdsman checks before writing or reading the attribute `name` of `cluster`
+    /// (`getClusterAttribute` by name, the custom clusters' attributes over the table's);
+    /// `None` for an attribute given by number, which herdsman writes as it is.
+    pub fn attribute_rules(&self, cluster: u16, name: &str) -> Option<AttributeRules> {
+        if let Some(a) = self
+            .custom_by_id(cluster)
+            .flat_map(|c| &c.attributes)
+            .find(|a| a.name == name)
+        {
+            return Some(a.rules());
+        }
+        let raw = herdsman_cluster_raw(&cluster_by_id(cluster)?.name)?
+            .attributes
+            .get(name)?;
+        serde_json::from_str(raw.get()).ok()
     }
 
     /// `(id, data type, manufacturer code)` of an attribute given by name or number.

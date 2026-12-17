@@ -13,7 +13,7 @@ use devices::{Answer, Definition, ZclAction, ZclCommand, ZclOptions, encode_resp
 use model::database::{BindRecord, BindTarget, Change, DeviceRecord, ReportingRecord};
 use protocol::types::Ieee;
 use protocol::zcl::{self, Clusters, cmd};
-use resolve::{resolve_command, resolve_read, resolve_write};
+use resolve::{resolve_command, resolve_read, resolve_report, resolve_write};
 
 mod resolve;
 
@@ -44,7 +44,12 @@ impl ZclTarget<'_> {
 
     /// The request of a write or a report: the attribute records with their data types.
     fn records(&self, command: u8, r: &Records<'_>) -> Result<ZclRequest> {
-        let (attrs, manufacturer_code) = resolve_write(
+        let resolve = if command == cmd::WRITE {
+            resolve_write
+        } else {
+            resolve_report
+        };
+        let (attrs, manufacturer_code) = resolve(
             &self.clusters(),
             self.cluster,
             r.attributes,

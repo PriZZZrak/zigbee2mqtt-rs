@@ -19,6 +19,9 @@ pub(super) fn resolve_read(
     let resolved = attributes
         .iter()
         .map(|a| {
+            if let Some(rules) = clusters.attribute_rules(cluster, a) {
+                rules.process_pre_read()?;
+            }
             clusters
                 .resolve_attribute(cluster, a)
                 .ok_or_else(|| anyhow!("unknown attribute '{a}'"))
@@ -34,12 +37,35 @@ pub(super) fn resolve_read(
 /// One attribute of a write: `(id, data type, value)`.
 pub(super) type WriteRecord = (u16, u8, Json);
 
-/// The records of a write and its manufacturer code (like [`resolve_read`]).
+/// The records of a write and its manufacturer code (like [`resolve_read`]). An attribute
+/// given by name is checked as herdsman's `processAttributeWrite` does (writable, within its
+/// restrictions; `null` is its default); one given by number is written as it is.
 pub(super) fn resolve_write(
     clusters: &Clusters<'_>,
     cluster: u16,
     attributes: &[(String, Option<u8>, Json)],
     manufacturer_code: Option<u16>,
+) -> Result<(Vec<WriteRecord>, Option<u16>)> {
+    resolve_records(clusters, cluster, attributes, manufacturer_code, true)
+}
+
+/// The records of a report (herdsman's `Endpoint.report`, which checks nothing) and its
+/// manufacturer code.
+pub(super) fn resolve_report(
+    clusters: &Clusters<'_>,
+    cluster: u16,
+    attributes: &[(String, Option<u8>, Json)],
+    manufacturer_code: Option<u16>,
+) -> Result<(Vec<WriteRecord>, Option<u16>)> {
+    resolve_records(clusters, cluster, attributes, manufacturer_code, false)
+}
+
+fn resolve_records(
+    clusters: &Clusters<'_>,
+    cluster: u16,
+    attributes: &[(String, Option<u8>, Json)],
+    manufacturer_code: Option<u16>,
+    write: bool,
 ) -> Result<(Vec<WriteRecord>, Option<u16>)> {
     let mut attribute_manufacturer = None;
     let attrs = attributes
@@ -52,7 +78,11 @@ pub(super) fn resolve_write(
             let dt = dt
                 .or(known_type)
                 .ok_or_else(|| anyhow!("data type of attribute '{name}' unknown"))?;
-            Ok((id, dt, value.clone()))
+            let value = match clusters.attribute_rules(cluster, name) {
+                Some(rules) if write => rules.process_write(value)?,
+                _ => value.clone(),
+            };
+            Ok((id, dt, value))
         })
         .collect::<Result<Vec<_>>>()?;
     let manufacturer_code =
@@ -101,6 +131,7 @@ mod tests {
 
     use super::*;
     use devices::{CommandKey, CustomCluster};
+    use protocol::zcl::CustomAttribute;
     use protocol::zcl::dt;
 
     /// herdsman's `manuSpecificLumi` (lib/lumi.ts): `manufacturerCode` on the cluster only.
@@ -135,6 +166,71 @@ mod tests {
         let none = Clusters::new(&[]);
         let (_, code) = resolve_read(&none, 0x0006, &["onOff".into()], None).unwrap();
         assert_eq!(code, None);
+    }
+
+    /// herdsman's `Endpoint.write` checks an attribute given by name with
+    /// `processAttributeWrite` (its table: `genBasic.modelId` is read only, `hvacThermostat`'s
+    /// `localTemperatureCalibration` is -25..25), one given by number not; `report` checks nothing.
+    #[test]
+    fn writes_by_name_are_checked() {
+        let none = Clusters::default();
+        let write = |cluster, name: &str, value: Json| {
+            let attrs = [(name.to_string(), None, value)];
+            resolve_write(&none, cluster, &attrs, None).map(|(records, _)| records)
+        };
+        // sunricher.ts `tz.setModel`
+        assert_eq!(
+            write(0x0000, "modelId", json!("ZG9030A-MW"))
+                .unwrap_err()
+                .to_string(),
+            "Status 'NOT_AUTHORIZED' modelId (5) is not writable"
+        );
+        // toZigbee.ts `thermostat_local_temperature_calibration`: `Math.round(value * 10)`
+        assert_eq!(
+            write(0x0201, "localTemperatureCalibration", json!(30))
+                .unwrap_err()
+                .to_string(),
+            "Status 'INVALID_VALUE' localTemperatureCalibration requires max of 25"
+        );
+        assert_eq!(
+            write(0x0201, "localTemperatureCalibration", json!(-25)).unwrap(),
+            [(0x0010, dt::INT8, json!(-25))]
+        );
+        // `null` writes the default
+        assert_eq!(
+            write(0x0201, "localTemperatureCalibration", Json::Null).unwrap(),
+            [(0x0010, dt::INT8, json!(0))]
+        );
+        let by_id = [("5".to_string(), Some(dt::CHAR_STR), json!("x"))];
+        assert!(resolve_write(&none, 0x0000, &by_id, None).is_ok());
+        let model = [("modelId".to_string(), None, json!("x"))];
+        assert!(resolve_report(&none, 0x0000, &model, None).is_ok());
+
+        // custom attributes have their own rules: sonoff.ts TRVZB widens the calibration
+        let trvzb = [CustomCluster {
+            attributes: vec![CustomAttribute {
+                min: Some(-127),
+                max: Some(127),
+                ..CustomAttribute::new(0x0010, "localTemperatureCalibration", dt::INT8)
+                    .writable(None)
+            }],
+            ..CustomCluster::new(0x0201, "hvacThermostat", &[], None)
+        }];
+        let attrs = [("localTemperatureCalibration".into(), None, json!(127))];
+        assert!(resolve_write(&Clusters::new(&trvzb), 0x0201, &attrs, None).is_ok());
+    }
+
+    /// herdsman's `Endpoint.read`: `processAttributePreRead` refuses `read: false`.
+    #[test]
+    fn unreadable_attribute() {
+        let none = Clusters::default();
+        assert_eq!(
+            resolve_read(&none, 0x0024, &["newMobileNode".into()], None)
+                .unwrap_err()
+                .to_string(),
+            "Status 'NOT_AUTHORIZED' newMobileNode (1) is not readable"
+        );
+        assert!(resolve_read(&none, 0x0024, &["1".into()], None).is_ok());
     }
 
     /// herdsman `zclCommand`: a command with a response command is sent with

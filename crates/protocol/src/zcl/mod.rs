@@ -11,6 +11,7 @@ mod custom_payload;
 mod foundation;
 mod frame;
 mod reader;
+mod restrictions;
 mod send_policy;
 pub mod specific;
 pub mod status;
@@ -32,6 +33,7 @@ pub use frame::{
     parse_status_records, write_records,
 };
 pub use reader::Reader;
+pub use restrictions::{AttributeRules, Restrictions};
 pub use send_policy::SendPolicy;
 pub use status::{ZclStatusError, status_name};
 pub use types::{UTC_EPOCH, data_type_from_name, dt, parse_lumi_struct, write_value};

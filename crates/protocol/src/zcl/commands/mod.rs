@@ -14,12 +14,11 @@ use anyhow::{Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
-use super::status::status_name;
+use super::restrictions::Restrictions;
 use super::types::{dt, write_value};
 
 /// ZCL statuses of herdsman's `ZclStatusError`s thrown here.
 const UNSUP_COMMAND: u8 = 0x81;
-const INVALID_VALUE: u8 = 0x87;
 const UNSUPPORTED_CLUSTER: u8 = 0xc3;
 
 /// A cluster specific command (client to server, or a response of the server: herdsman's
@@ -45,23 +44,8 @@ struct Parameter {
     name: String,
     #[serde(rename = "type")]
     data_type: u16,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    min: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    min_excl: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max_excl: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    length: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    min_len: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max_len: Option<usize>,
-    /// Values outside the restrictions with a special meaning (keys of herdsman's `special`)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    special: Option<Map<String, Json>>,
+    #[serde(flatten)]
+    restrictions: Restrictions,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     conditions: Vec<Condition>,
 }
@@ -116,14 +100,7 @@ impl Command {
         self.parameters.push(Parameter {
             name: name.into(),
             data_type,
-            min: None,
-            max: None,
-            min_excl: None,
-            max_excl: None,
-            length: None,
-            min_len: None,
-            max_len: None,
-            special: None,
+            restrictions: Restrictions::default(),
             conditions: vec![],
         });
         self
@@ -133,7 +110,7 @@ impl Command {
     #[must_use]
     pub fn max(mut self, max: f64) -> Self {
         if let Some(p) = self.parameters.last_mut() {
-            p.max = Some(max);
+            p.restrictions.max = Some(max);
         }
         self
     }
@@ -239,51 +216,10 @@ impl Condition {
 impl Parameter {
     /// herdsman `processParameterWrite` / `processRestrictions`.
     fn check(&self, value: &Json) -> Result<()> {
-        let special = |v: &Json| {
-            let key = v.as_str().map_or_else(|| v.to_string(), String::from);
-            self.special.as_ref().is_some_and(|s| s.contains_key(&key))
-        };
-        if special(value) {
+        if self.restrictions.is_special(value) {
             return Ok(());
         }
-        let name = &self.name;
-        let invalid = |what: String| {
-            anyhow!(
-                "Status '{}' {name} requires {what}",
-                status_name(INVALID_VALUE)
-            )
-        };
-        if let Some(v) = value.as_f64() {
-            if let Some(min) = self.min.filter(|m| v < *m) {
-                return Err(invalid(format!("min of {min}")));
-            }
-            if let Some(min) = self.min_excl.filter(|m| v <= *m) {
-                return Err(invalid(format!("min exclusive of {min}")));
-            }
-            if let Some(max) = self.max.filter(|m| v > *m) {
-                return Err(invalid(format!("max of {max}")));
-            }
-            if let Some(max) = self.max_excl.filter(|m| v >= *m) {
-                return Err(invalid(format!("max exclusive of {max}")));
-            }
-        }
-        let len = match value {
-            Json::String(s) => Some(s.len()),
-            Json::Array(a) => Some(a.len()),
-            _ => None,
-        };
-        if let Some(len) = len {
-            if let Some(l) = self.length.filter(|l| len != *l) {
-                return Err(invalid(format!("length of {l}")));
-            }
-            if let Some(l) = self.min_len.filter(|l| len < *l) {
-                return Err(invalid(format!("min length of {l}")));
-            }
-            if let Some(l) = self.max_len.filter(|l| len > *l) {
-                return Err(invalid(format!("max length of {l}")));
-            }
-        }
-        Ok(())
+        self.restrictions.check(&self.name, value)
     }
 }
 

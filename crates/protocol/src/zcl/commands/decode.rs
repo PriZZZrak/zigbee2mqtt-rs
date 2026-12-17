@@ -63,19 +63,14 @@ impl Parameter {
     /// herdsman `processParameterRead`: a special value as it is, the type's non-value as `NaN`
     /// (`null` here) unless it is the parameter's minimum or maximum, else the restrictions.
     fn process_read(&self, value: Json) -> Option<Json> {
-        let special = self.special.as_ref().is_some_and(|s| {
-            let key = value
-                .as_str()
-                .map_or_else(|| value.to_string(), String::from);
-            s.contains_key(&key)
-        });
+        let special = self.restrictions.is_special(&value);
         if special {
             return Some(value);
         }
         if let (Some(invalid), Some(v)) = (non_value(self.data_type), value.as_f64())
             && v == invalid
         {
-            let bound = self.min == Some(v) || self.max == Some(v);
+            let bound = self.restrictions.min == Some(v) || self.restrictions.max == Some(v);
             return Some(if bound { value } else { Json::Null });
         }
         self.check(&value).ok()?;
