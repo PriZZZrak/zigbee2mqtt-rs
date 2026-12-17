@@ -14,16 +14,23 @@ device(#{
     ota: true,
     extend: [
         custom_cluster(CLUSTER, 0xfc11, #{
-            comfortTemperatureMax: #{ id: 0x0003, type: "int16" },
-            comfortTemperatureMin: #{ id: 0x0004, type: "int16" },
-            comfortHumidityMin: #{ id: 0x0005, type: "uint16" },
-            comfortHumidityMax: #{ id: 0x0006, type: "uint16" },
-            temperatureUnits: #{ id: 0x0007, type: "uint16" },
-            temperatureCalibration: #{ id: 0x2003, type: "int16" },
-            humidityCalibration: #{ id: 0x2004, type: "int16" },
-            remoteSensorData: #{ id: 0x601e, type: "array" },
-            longitude: #{ id: 0x5016, type: "int32" },
-            latitude: #{ id: 0x5017, type: "int32" },
+            comfortTemperatureMax: #{ id: 0x0003, type: "int16", write: true },
+            comfortTemperatureMin: #{ id: 0x0004, type: "int16", write: true },
+            comfortHumidityMin: #{ id: 0x0005, type: "uint16", write: true },
+            comfortHumidityMax: #{ id: 0x0006, type: "uint16", write: true },
+            temperatureUnits: #{ id: 0x0007, type: "uint16", write: true },
+            temperatureCalibration: #{ id: 0x2003, type: "int16", write: true },
+            humidityCalibration: #{ id: 0x2004, type: "int16", write: true },
+            remoteSensorData: #{ id: 0x601e, type: "array", write: true },
+            longitude: #{ id: 0x5016, type: "int32", write: true, min: -2147483648 },
+            latitude: #{ id: 0x5017, type: "int32", write: true, min: -2147483648 },
+        }, #{
+            commands: #{
+                getCurrentWeatherInfo: #{ id: 0x14, parameters: [#{ name: "data", type: "list_uint8" }] },
+            },
+            commands_response: #{
+                getCurrentWeatherInfoReply: #{ id: 0x14, parameters: [#{ name: "data", type: "list_uint8" }] },
+            },
         }),
         battery(),
         temperature(#{ reporting: #{ min: 5, max: 1800, change: 20 } }),

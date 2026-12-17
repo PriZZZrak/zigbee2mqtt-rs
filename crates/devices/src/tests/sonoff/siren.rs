@@ -37,6 +37,26 @@ fn snzb_09p_alerts_and_status() {
         convert(&reg, &def, &dev, raw(&[0x19, 0x08, 0x0e, 0x04, 0x01])),
         json!({})
     );
+    // `alertCommand`'s LIST_UINT8 has no length parameter before it, so herdsman can't decode
+    // the command (`ZclFrame` throws) and the alert arrives raw, as above; the converter also
+    // takes the decoded command
+    assert!(
+        def.clusters()
+            .decode_command(0xfc11, None, false, 0x0f, &[4, 1])
+            .is_none()
+    );
+    let alert = |data: &[u8]| {
+        msg(
+            "customClusterEwelink",
+            "commandAlertCommand",
+            json!({"data": data}),
+        )
+    };
+    assert_eq!(
+        convert(&reg, &def, &dev, alert(&[4, 2])),
+        json!({"alarm_type": "scene", "siren_on": "ON"})
+    );
+    assert_eq!(convert(&reg, &def, &dev, alert(&[4])), json!({}));
     let status = |s: u8| {
         msg(
             "customClusterEwelink",

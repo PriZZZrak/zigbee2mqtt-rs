@@ -33,9 +33,9 @@ pub use switch::{
 
 use serde_json::json;
 
-use crate::{Action, CustomAttribute, CustomCluster, Extend, ZclAction};
+use crate::{Action, CustomCluster, Extend, ZclAction};
 use model::database::DeviceRecord;
-use protocol::zcl::dt;
+use protocol::zcl::{buffalo, dt};
 
 pub const CLUSTER: &str = "customClusterEwelink";
 
@@ -44,56 +44,52 @@ pub const MANUFACTURER_CODE: u16 = 0x1286;
 
 /// `sonoffExtend.addCustomClusterEwelink()`
 pub fn ewelink_cluster() -> Extend {
-    let a = CustomAttribute::new;
-    let mut attributes = vec![
-        a(0x0001, "networkLed", dt::BOOL),
-        a(0x0002, "backLight", dt::BOOL),
-        a(0x0010, "faultCode", dt::INT32),
-        a(0x0012, "radioPower", dt::INT16),
-    ];
-    attributes.push(CustomAttribute {
-        manufacturer_code: Some(MANUFACTURER_CODE),
-        ..a(0x0012, "radioPowerWithManuCode", dt::INT16)
-    });
-    attributes.extend([
-        a(0x0014, "delayedPowerOnState", dt::BOOL),
-        a(0x0015, "delayedPowerOnTime", dt::UINT16),
-        a(0x0016, "externalTriggerMode", dt::UINT8),
-        a(0x0017, "detachRelayMode", dt::BOOL),
-        a(0x0018, "deviceWorkMode", dt::UINT8),
-        a(0x0019, "detachRelayMode2", dt::BITMAP8),
-        a(0x5001, "motorTravelCalibrationAction", dt::UINT8),
-        a(0x5011, "lackWaterCloseValveTimeout", dt::UINT16),
-        a(0x5012, "motorTravelCalibrationStatus", dt::UINT8),
-        a(0x5013, "motorRunStatus", dt::UINT8),
-        a(0x6038, "singleSwitchMode", dt::BOOL),
-        a(0x7004, "acCurrentCurrentValue", dt::UINT32),
-        a(0x7005, "acCurrentVoltageValue", dt::UINT32),
-        a(0x7006, "acCurrentPowerValue", dt::UINT32),
-        a(0x7007, "outlet_control_protect", dt::UINT8),
-        a(0x7009, "energyToday", dt::UINT32),
-        a(0x700a, "energyMonth", dt::UINT32),
-        a(0x700b, "energyYesterday", dt::UINT32),
-        a(0x001d, "setCalibrationAction", dt::CHAR_STR),
-        a(0x001e, "calibrationStatus", dt::UINT8),
-        a(0x0020, "calibrationProgress", dt::UINT8),
-        a(0x4001, "minBrightnessThreshold", dt::UINT8),
-        a(0x4002, "maxBrightnessThreshold", dt::UINT8),
-        a(0x4003, "dimmingLightRate", dt::UINT8),
-        a(0x001f, "transitionTime", dt::UINT32),
-        a(0x4006, "levelForCalibration", dt::UINT8),
-        a(0x0022, "programmableStepperSequence", dt::ARRAY),
-        a(0x0028, "detachRelayActionEvent", dt::UINT8),
-    ]);
     Extend {
-        custom_clusters: vec![CustomCluster {
-            id: 0xfc11,
-            name: CLUSTER.into(),
-            attributes,
-            manufacturer_code: None,
-            commands: vec![],
-            commands_response: vec![],
-        }],
+        custom_clusters: vec![CustomCluster::from_herdsman(json!({
+            "name": CLUSTER,
+            "ID": 0xfc11,
+            "attributes": {
+                "networkLed": {"name": "networkLed", "ID": 0x0001, "type": dt::BOOL, "write": true},
+                "backLight": {"name": "backLight", "ID": 0x0002, "type": dt::BOOL, "write": true},
+                "faultCode": {"name": "faultCode", "ID": 0x0010, "type": dt::INT32, "write": true, "min": -2147483648},
+                "radioPower": {"name": "radioPower", "ID": 0x0012, "type": dt::INT16, "write": true, "min": -32768},
+                "radioPowerWithManuCode": {"name": "radioPowerWithManuCode", "ID": 0x0012, "type": dt::INT16,
+                                           "manufacturerCode": MANUFACTURER_CODE, "write": true, "min": -32768},
+                "delayedPowerOnState": {"name": "delayedPowerOnState", "ID": 0x0014, "type": dt::BOOL, "write": true},
+                "delayedPowerOnTime": {"name": "delayedPowerOnTime", "ID": 0x0015, "type": dt::UINT16, "write": true, "max": 0xffff},
+                "externalTriggerMode": {"name": "externalTriggerMode", "ID": 0x0016, "type": dt::UINT8, "write": true, "max": 0xff},
+                "detachRelayMode": {"name": "detachRelayMode", "ID": 0x0017, "type": dt::BOOL, "write": true},
+                "deviceWorkMode": {"name": "deviceWorkMode", "ID": 0x0018, "type": dt::UINT8, "write": true, "max": 0xff},
+                "detachRelayMode2": {"name": "detachRelayMode2", "ID": 0x0019, "type": dt::BITMAP8, "write": true},
+                "motorTravelCalibrationAction": {"name": "motorTravelCalibrationAction", "ID": 0x5001, "type": dt::UINT8, "write": true, "max": 0xff},
+                "lackWaterCloseValveTimeout": {"name": "lackWaterCloseValveTimeout", "ID": 0x5011, "type": dt::UINT16, "write": true, "max": 0xffff},
+                "motorTravelCalibrationStatus": {"name": "motorTravelCalibrationStatus", "ID": 0x5012, "type": dt::UINT8, "write": true, "max": 0xff},
+                "motorRunStatus": {"name": "motorRunStatus", "ID": 0x5013, "type": dt::UINT8, "write": true, "max": 0xff},
+                "singleSwitchMode": {"name": "singleSwitchMode", "ID": 0x6038, "type": dt::BOOL, "write": true},
+                "acCurrentCurrentValue": {"name": "acCurrentCurrentValue", "ID": 0x7004, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "acCurrentVoltageValue": {"name": "acCurrentVoltageValue", "ID": 0x7005, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "acCurrentPowerValue": {"name": "acCurrentPowerValue", "ID": 0x7006, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "outlet_control_protect": {"name": "outlet_control_protect", "ID": 0x7007, "type": dt::UINT8, "write": true, "max": 0xff},
+                "energyToday": {"name": "energyToday", "ID": 0x7009, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "energyMonth": {"name": "energyMonth", "ID": 0x700a, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "energyYesterday": {"name": "energyYesterday", "ID": 0x700b, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "setCalibrationAction": {"name": "setCalibrationAction", "ID": 0x001d, "type": dt::CHAR_STR, "write": true},
+                "calibrationStatus": {"name": "calibrationStatus", "ID": 0x001e, "type": dt::UINT8, "write": true, "max": 0xff},
+                "calibrationProgress": {"name": "calibrationProgress", "ID": 0x0020, "type": dt::UINT8, "write": true, "max": 0xff},
+                "minBrightnessThreshold": {"name": "minBrightnessThreshold", "ID": 0x4001, "type": dt::UINT8, "write": true, "max": 0xff},
+                "maxBrightnessThreshold": {"name": "maxBrightnessThreshold", "ID": 0x4002, "type": dt::UINT8, "write": true, "max": 0xff},
+                "dimmingLightRate": {"name": "dimmingLightRate", "ID": 0x4003, "type": dt::UINT8, "write": true, "max": 0xff},
+                "transitionTime": {"name": "transitionTime", "ID": 0x001f, "type": dt::UINT32, "write": true, "max": 0xffff_ffff_u32},
+                "levelForCalibration": {"name": "levelForCalibration", "ID": 0x4006, "type": dt::UINT8},
+                "programmableStepperSequence": {"name": "programmableStepperSequence", "ID": 0x0022, "type": dt::ARRAY, "write": true},
+                "detachRelayActionEvent": {"name": "detachRelayActionEvent", "ID": 0x0028, "type": dt::UINT8},
+            },
+            "commands": {
+                "protocolData": {"name": "protocolData", "ID": 0x01,
+                                 "parameters": [{"name": "data", "type": buffalo::LIST_UINT8}]},
+            },
+            "commandsResponse": {},
+        }))],
         ..Default::default()
     }
 }

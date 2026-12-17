@@ -1,7 +1,7 @@
 // SONOFF SNZB-09P — Siren
 // Port of the zigbee-herdsman-converters definition (src/devices/sonoff.ts).
-// The alert the siren reports (command 0x0f of the eWeLink cluster) arrives as a raw frame: the
-// cluster has no client-side commands, as in herdsman. `alarmStatus` is read on start, join,
+// The alert the siren reports (command 0x0f of the eWeLink cluster, `alertCommand`) is decoded,
+// or arrives as a raw frame when it doesn't decode. `alarmStatus` is read on start, join,
 // announce and interview from firmware 1.1.9. `power_supply_mode` reads the battery when the
 // siren is on external power (a responder), and the battery reports only 100% then.
 
@@ -22,13 +22,15 @@ device(#{
     extend: [
         custom_cluster(CLUSTER, 0xfc11, #{
             powerSupplyMode: #{ id: 0x0024, type: "enum8" },
-            alarmSoundEnable: #{ id: 0x2026, type: "bool" },
-            alarmLightEnable: #{ id: 0x2022, type: "bool" },
-            alarmSoundType: #{ id: 0x2023, type: "enum8" },
-            alarmVolumeLevel: #{ id: 0x2024, type: "enum8" },
-            alarmDuration: #{ id: 0x2025, type: "uint16" },
+            alarmSoundEnable: #{ id: 0x2026, type: "bool", write: true },
+            alarmLightEnable: #{ id: 0x2022, type: "bool", write: true },
+            alarmSoundType: #{ id: 0x2023, type: "enum8", write: true },
+            alarmVolumeLevel: #{ id: 0x2024, type: "enum8", write: true },
+            alarmDuration: #{ id: 0x2025, type: "uint16", write: true },
             alarmStatus: #{ id: 0x202e, type: "uint8" },
-            spilt: #{ id: 0x2000, type: "uint8" },
+            spilt: #{ id: 0x2000, type: "uint8", write: true },
+        }, #{
+            commands: #{ alertCommand: #{ id: 0x0f, parameters: [#{ name: "data", type: "list_uint8" }] } },
         }),
         // alarmStatus (0x202e) only exists from firmware 1.1.9; unknown firmware counts as unsupported
         extend(#{
@@ -147,11 +149,17 @@ device(#{
     ],
     from_zigbee: [
         // fzLocal.snzb_09p_alert: `data` = [4, alarm type]
-        #{ cluster: CLUSTER, types: ["raw"],
+        #{ cluster: CLUSTER, types: ["commandAlertCommand", "raw"],
            convert: |msg, meta| {
-               let f = msg.data.raw;
-               if f.len() < 5 || f[2] != 0x0f || f[3] != 4 { return (); }
-               alarm_state(f[4])
+               let data = if msg.type == "raw" {
+                   let f = msg.data.raw;
+                   if f.len() < 5 || f[2] != 0x0f { return (); }
+                   f.extract(3)
+               } else {
+                   msg.data.data
+               };
+               if data == () || data.len() < 2 || data[0] != 4 { return (); }
+               alarm_state(data[1])
            } },
         // fzLocal.snzb_09p_alarm_status
         #{ cluster: CLUSTER, types: ["attributeReport", "readResponse"],
