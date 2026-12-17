@@ -286,14 +286,33 @@ impl App {
     /// Merges `update` into the cached state and publishes the full state (zigbee2mqtt
     /// `cache_state`). Optimistic groups of the device follow (zigbee2mqtt groups extension).
     pub fn publish_state(&self, ieee: Ieee, update: Payload) {
-        self.publish_member_state(ieee, update.clone());
+        self.publish_device_update(ieee, update, false);
+    }
+
+    /// [`Self::publish_state`] of a message the device sent (zigbee2mqtt's receive extension),
+    /// which its `throttle` option may hold back.
+    pub fn publish_received(&self, ieee: Ieee, update: Payload) {
+        self.publish_device_update(ieee, update, true);
+    }
+
+    fn publish_device_update(&self, ieee: Ieee, update: Payload, received: bool) {
+        let state = self.cache_state(ieee, update.clone());
+        self.emit(AppEvent::StateChanged {
+            ieee,
+            state,
+            received,
+        });
         self.sync_groups_from_member(ieee, &update);
     }
 
     /// [`Self::publish_state`] without updating the device's groups (the update comes from one).
     fn publish_member_state(&self, ieee: Ieee, update: Payload) {
         let state = self.cache_state(ieee, update);
-        self.emit(AppEvent::StateChanged { ieee, state });
+        self.emit(AppEvent::StateChanged {
+            ieee,
+            state,
+            received: false,
+        });
     }
 
     /// zigbee2mqtt `publishEntityState`: `update` is merged into the cached state of `key` (a

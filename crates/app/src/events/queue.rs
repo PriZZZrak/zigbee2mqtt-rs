@@ -284,6 +284,7 @@ mod tests {
         Event::App(AppEvent::StateChanged {
             ieee: LAMP,
             state: Payload::from_iter([("brightness".to_string(), json!(n))]),
+            received: true,
         })
     }
 

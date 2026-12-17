@@ -364,7 +364,7 @@ impl Zigbee {
             payload.set("elapsed", elapsed);
         }
         payload.set("linkquality", json!(msg.linkquality));
-        host.publish_state(EntityId::Device(ieee), payload);
+        host.publish_received(ieee, payload);
     }
 
     /// The definition's `onEvent` actions for `event` (e.g. a Tuya `dataQuery` on

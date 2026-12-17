@@ -20,8 +20,14 @@ use zigbee::{Changed, CoreEvent};
 /// removed on request.
 #[derive(Debug, Clone)]
 pub enum AppEvent {
-    /// The cached state of a device changed; `state` is the full merged state.
-    StateChanged { ieee: Ieee, state: Payload },
+    /// The cached state of a device changed; `state` is the full merged state. `received`:
+    /// the change comes from a message of the device (zigbee2mqtt's receive extension), the
+    /// only state the device's `throttle` option holds back.
+    StateChanged {
+        ieee: Ieee,
+        state: Payload,
+        received: bool,
+    },
     /// The cached state of a group changed; `state` is the full merged state.
     GroupStateChanged { id: u16, state: Payload },
     /// The device was removed on request.

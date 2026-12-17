@@ -435,7 +435,7 @@ async fn home_assistant_coming_online_republishes_states() {
     assert_eq!((bridge_state.retain, bridge_state.qos), (true, 1));
     let mut republished = false;
     while let Ok(e) = events.try_recv() {
-        if let Event::App(AppEvent::StateChanged { ieee, state }) = e {
+        if let Event::App(AppEvent::StateChanged { ieee, state, .. }) = e {
             republished |= ieee.to_string() == PLUG && state["state"] == "ON";
         }
     }

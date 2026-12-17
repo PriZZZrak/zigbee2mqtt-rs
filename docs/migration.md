@@ -1583,5 +1583,5 @@ Every problem in [architecture.md 3.2](architecture.md#32-problems), and where i
 | 12 public fields, global log state, schema path, secrets under the lock, one crate | 5.2, 9.0c, 4.5, 4.5, 9 |
 
 Not part of the migration; they become features once it is done (architecture.md section 5):
-`debounce` / `throttle` / `filtered_*` in the API publisher, `meta.overrideHaDiscoveryPayload`,
+`debounce` / `filtered_*` in the API publisher (`throttle` is there now, `bridge/throttle.rs`), `meta.overrideHaDiscoveryPayload`,
 Green Power, a second API.

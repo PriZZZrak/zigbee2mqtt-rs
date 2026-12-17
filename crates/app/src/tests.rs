@@ -98,7 +98,7 @@ async fn changed_poll_interval_restarts_the_poll() {
 fn published(events: &mut Events) -> Vec<Payload> {
     std::iter::from_fn(|| events.try_recv().ok())
         .filter_map(|e| match e {
-            Event::App(AppEvent::StateChanged { ieee, state }) if ieee == IEEE => Some(state),
+            Event::App(AppEvent::StateChanged { ieee, state, .. }) if ieee == IEEE => Some(state),
             _ => None,
         })
         .collect()

@@ -33,6 +33,11 @@ pub trait Host: Send + Sync {
     fn state(&self, id: EntityId) -> Arc<Payload>;
     /// Merges `update` into the cached state of a device or group and publishes it.
     fn publish_state(&self, id: EntityId, update: Payload);
+    /// [`Self::publish_state`] of the state converted from a message the device sent
+    /// (zigbee2mqtt's receive extension, where the device's `throttle` option applies).
+    fn publish_received(&self, ieee: Ieee, update: Payload) {
+        self.publish_state(EntityId::Device(ieee), update);
+    }
     /// zigbee2mqtt `result.membersState` of a group command: the members' optimistic states.
     fn publish_members_state(&self, group: u16, states: &[(Ieee, Payload)]);
     /// zigbee2mqtt `advanced.elapsed`: milliseconds since the device's previous published

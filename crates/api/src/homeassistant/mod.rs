@@ -321,7 +321,7 @@ impl Discovery {
             }),
             // members or options changed: unchanged configs are not republished
             Event::Changed(Changed::Groups) => self.discover_groups(),
-            Event::App(AppEvent::StateChanged { ieee, state }) => {
+            Event::App(AppEvent::StateChanged { ieee, state, .. }) => {
                 self.on_publish_entity_state(ieee, &state);
             }
             Event::Core(CoreEvent::DeviceJoined { ieee })

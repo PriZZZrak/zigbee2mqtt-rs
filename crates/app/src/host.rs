@@ -65,6 +65,10 @@ impl Host for App {
         }
     }
 
+    fn publish_received(&self, ieee: Ieee, update: Payload) {
+        App::publish_received(self, ieee, update);
+    }
+
     fn publish_members_state(&self, group: u16, states: &[(Ieee, Payload)]) {
         App::publish_members_state(self, group, states);
     }

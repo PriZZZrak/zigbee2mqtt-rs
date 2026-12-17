@@ -12,6 +12,7 @@ mod state;
 mod stop_tests;
 #[cfg(test)]
 pub(super) mod test_support;
+mod throttle;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -54,6 +55,8 @@ pub struct Bridge {
     pending: parking_lot::Mutex<coalesce::Pending>,
     /// The publisher task's queue ([`coalesce`]), set when it starts
     outgoing: std::sync::OnceLock<mpsc::Sender<coalesce::Outgoing>>,
+    /// Devices with the `throttle` option ([`throttle`])
+    throttles: parking_lot::Mutex<throttle::Throttles>,
     /// The publisher and `bridge/health`, stopped by [`Bridge::stop`]
     pub(super) tasks: Tasks,
     /// Taking requests and the requests in flight, stopped by [`Bridge::stop_requests`]
@@ -81,6 +84,7 @@ impl Bridge {
             memory_mb: crate::sysinfo::total_memory_mb(),
             pending: parking_lot::Mutex::default(),
             outgoing: std::sync::OnceLock::new(),
+            throttles: parking_lot::Mutex::default(),
             requests: tasks.child(),
             tasks,
         })
@@ -100,6 +104,7 @@ impl Bridge {
         (self.tasks).spawn(async move { this.publish_converters().await });
         self.publish_cached_states();
         self.spawn_health();
+        self.spawn_throttle();
         self.spawn_publisher(events);
         let this = self.clone();
         self.requests.spawn(async move {
@@ -135,8 +140,16 @@ impl Bridge {
                 self.mark(Snapshots::DEVICES | Snapshots::INFO | Snapshots::DEFINITIONS);
             }
             Event::Changed(Changed::Info) => self.mark(Snapshots::INFO),
-            Event::App(AppEvent::StateChanged { ieee, state }) => {
-                self.publish_device_state(ieee, state);
+            Event::App(AppEvent::StateChanged {
+                ieee,
+                state,
+                received,
+            }) => {
+                if received {
+                    self.publish_received_state(ieee, state);
+                } else {
+                    self.publish_device_state(ieee, state);
+                }
             }
             Event::Core(CoreEvent::DeviceJoined { ieee }) => {
                 let device = self.event_device(ieee);
