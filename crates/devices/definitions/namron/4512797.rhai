@@ -28,7 +28,7 @@ device(#{
            } }],
 
     extend: [
-        custom_cluster("namronPrivateE004", 57348, #{ "levelUpStepSize": #{ id: 2, type: 32 }, "levelDownStepSize": #{ id: 3, type: 32 }, "colorTempUpStepSize": #{ id: 4, type: 32 }, "colorTempDownStepSize": #{ id: 5, type: 32 }, "levelColorMode": #{ id: 6, type: 48 } }),
+        custom_cluster("namronPrivateE004", 57348, #{ "levelUpStepSize": #{ id: 2, type: 32, write: true }, "levelDownStepSize": #{ id: 3, type: 32, write: true }, "colorTempUpStepSize": #{ id: 4, type: 32, write: true }, "colorTempDownStepSize": #{ id: 5, type: 32, write: true }, "levelColorMode": #{ id: 6, type: 48, write: true } }),
         battery(#{ voltage: true }),
         commands_on_off(),
         commands_level_ctrl(),

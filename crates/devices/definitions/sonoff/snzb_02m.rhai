@@ -9,9 +9,9 @@ device(#{
     ota: true,
     extend: [
         custom_cluster("customClusterEwelink", 0xfc11, #{
-            temperatureCalibration: #{ id: 0x2003, type: "int16" },
-            humidityCalibration: #{ id: 0x2004, type: "int16" },
-            pressureCalibration: #{ id: 0x2007, type: "int16" },
+            temperatureCalibration: #{ id: 0x2003, type: "int16", write: true },
+            humidityCalibration: #{ id: 0x2004, type: "int16", write: true },
+            pressureCalibration: #{ id: 0x2007, type: "int16", write: true },
         }),
         custom_cluster("msPressureMeasurement", 0x0403, #{ pressure: #{ id: 0x0004, type: "int32" } }),
         // official cluster

@@ -21,7 +21,7 @@ device(#{
     to_zigbee: [tz::thermostat_occupied_heating_setpoint(), tz::thermostat_keypad_lockout()],
 
     extend: [
-        custom_cluster("wiserDeviceInfo", 65027, #{ "deviceInfo": #{ id: 32, type: 66 } }),
+        custom_cluster("wiserDeviceInfo", 65027, #{ "deviceInfo": #{ id: 32, type: 66, write: true } }),
     ],
 
     configure: [

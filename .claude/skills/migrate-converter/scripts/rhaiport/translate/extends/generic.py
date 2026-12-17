@@ -316,8 +316,22 @@ def custom_cluster(args):
     for key, a in c.get("attributes", {}).items():
         if not isinstance(a, dict) or "ID" not in a or "type" not in a:
             raise Unsupported("custom cluster attribute")
-        code = a.get("manufacturerCode")
-        extra = f", manufacturer_code: {code}" if code is not None else ""
+        extra = ""
+        # herdsman's attribute fields, published in `bridge/definitions`
+        for hc_key, rhai_key in (
+            ("manufacturerCode", "manufacturer_code"),
+            ("write", "write"),
+            ("min", "min"),
+            ("max", "max"),
+            ("maxLen", "max_len"),
+            ("default", '"default"'),  # a reserved word in Rhai
+        ):
+            value = a.get(hc_key)
+            if value is None:
+                continue
+            if hc_key in ("min", "max") and not isinstance(value, int):
+                raise Unsupported(f"custom cluster attribute {hc_key} {value!r}")
+            extra += f", {rhai_key}: {rhai_map(value)}"
         attrs.append(f"{q(key)}: #{{ id: {a['ID']}, type: {a['type']}{extra} }}")
     # the cluster's own code: the default of reads, writes and commands without one
     options = []

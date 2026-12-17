@@ -11,7 +11,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("seMetering", 1794, #{ "deviceModel": #{ id: 61440, type: 48 }, "deviceAddress": #{ id: 61441, type: 35 }, "readPeriod": #{ id: 61442, type: 32 }, "dateRelease": #{ id: 61443, type: 65 }, "deviceName": #{ id: 61444, type: 65 }, "devicePassword": #{ id: 61445, type: 65 } }),
+        custom_cluster("seMetering", 1794, #{ "deviceModel": #{ id: 61440, type: 48, write: true, max: 255 }, "deviceAddress": #{ id: 61441, type: 35, write: true, max: 4294967295 }, "readPeriod": #{ id: 61442, type: 32, write: true, max: 255 }, "dateRelease": #{ id: 61443, type: 65 }, "deviceName": #{ id: 61444, type: 65 }, "devicePassword": #{ id: 61445, type: 65, write: true } }),
         numeric(#{ name: "device_temperature", cluster: "genDeviceTempCfg", attribute: "currentTemperature", reporting: false, description: "Temperature of the device", unit: "°C", access: "STATE_GET", entity_category: "diagnostic" }),
         electricity_meter(),
         local::el_meter(),

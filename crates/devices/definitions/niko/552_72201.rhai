@@ -20,8 +20,8 @@ device(#{
     to_zigbee: [tz::light_onoff_brightness(), tz::level_config(), local::tz_led_enable(true), local::tz_led_color()],
 
     extend: [
-        custom_cluster("manuSpecificNikoConfig", 64512, #{ "switchOperationMode": #{ id: 0, type: 48 }, "outletLedColor": #{ id: 256, type: 34 }, "outletChildLock": #{ id: 257, type: 32 }, "ledEnable": #{ id: 260, type: 32 }, "ledState": #{ id: 261, type: 24 }, "ledSyncMode": #{ id: 263, type: 27 } }, #{ manufacturer_code: 4703 }),
-        custom_cluster("manuSpecificNikoState", 64513, #{ "switchActionReporting": #{ id: 1, type: 24 }, "switchAction": #{ id: 2, type: 27 } }, #{ manufacturer_code: 4703 }),
+        custom_cluster("manuSpecificNikoConfig", 64512, #{ "switchOperationMode": #{ id: 0, type: 48, write: true, max: 255 }, "outletLedColor": #{ id: 256, type: 34, write: true, max: 16777215 }, "outletChildLock": #{ id: 257, type: 32, write: true, max: 255 }, "ledEnable": #{ id: 260, type: 32, write: true, max: 255 }, "ledState": #{ id: 261, type: 24, write: true, max: 3 }, "ledSyncMode": #{ id: 263, type: 27, write: true } }, #{ manufacturer_code: 4703 }),
+        custom_cluster("manuSpecificNikoState", 64513, #{ "switchActionReporting": #{ id: 1, type: 24, write: true }, "switchAction": #{ id: 2, type: 27, write: true, max: 524287 } }, #{ manufacturer_code: 4703 }),
     ],
 
     configure: [

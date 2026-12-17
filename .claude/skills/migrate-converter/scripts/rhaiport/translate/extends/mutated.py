@@ -12,7 +12,9 @@ from .thermostat import m_thermostat
 
 # lib/philips.ts philips2Cluster (addManuSpecificPhilips2Cluster)
 PHILIPS2_CLUSTER = (
-    'custom_cluster("manuSpecificPhilips2", 64515, #{ "state": #{ id: 2, type: 65 } }, #{ manufacturer_code: 4107 })'
+    'custom_cluster("manuSpecificPhilips2", 64515, #{ "state": #{ id: 2, type: 65, write: true } }, '
+    '#{ manufacturer_code: 4107, commands: #{ "multiColor": #{ id: 0, parameters: '
+    '[#{ "name": "data", "type": 1008 }] } } })'
 )
 
 

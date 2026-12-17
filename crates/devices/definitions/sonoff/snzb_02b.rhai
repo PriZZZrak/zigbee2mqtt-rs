@@ -10,8 +10,8 @@ device(#{
     ota: true,
     extend: [
         custom_cluster("customClusterEwelink", 0xfc11, #{
-            temperatureCalibration: #{ id: 0x2003, type: "int16" },
-            humidityCalibration: #{ id: 0x2004, type: "int16" },
+            temperatureCalibration: #{ id: 0x2003, type: "int16", write: true },
+            humidityCalibration: #{ id: 0x2004, type: "int16", write: true },
         }),
         // official cluster
         battery(),

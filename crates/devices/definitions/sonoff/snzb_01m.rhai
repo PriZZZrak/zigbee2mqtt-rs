@@ -26,6 +26,6 @@ device(#{
     ])],
     extend: [
         battery(#{ percentage: true, percentage_reporting: true }),
-        custom_cluster("customSonoffSnzb01m", 0xfc12, #{ keyActionEvent: #{ id: 0x0000, type: "uint8" } }),
+        custom_cluster("customSonoffSnzb01m", 0xfc12, #{ keyActionEvent: #{ id: 0x0000, type: "uint8", write: true, max: 255 } }),
     ],
 });

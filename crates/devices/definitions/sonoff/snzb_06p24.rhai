@@ -9,9 +9,9 @@ device(#{
     ota: true,
     extend: [
         custom_cluster("customClusterEwelink", 0xfc11, #{
-            occupancyZoneEnable: #{ id: 0x2016, type: "bitmap16" },
-            illuminationCompensationOffset: #{ id: 0x2018, type: "int16" },
-            radarSensitivitySetting: #{ id: 0x2021, type: "int8" },
+            occupancyZoneEnable: #{ id: 0x2016, type: "bitmap16", write: true },
+            illuminationCompensationOffset: #{ id: 0x2018, type: "int16", write: true, min: -1000, max: 1000 },
+            radarSensitivitySetting: #{ id: 0x2021, type: "int8", write: true, min: -6, max: 6 },
         }),
         // official cluster
         illuminance(#{ reporting: false }),

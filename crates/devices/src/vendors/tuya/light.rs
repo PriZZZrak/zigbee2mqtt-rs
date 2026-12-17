@@ -16,8 +16,7 @@ use crate::utils::assert_number;
 use crate::utils::to_number;
 use crate::utils::{get_from_lookup, table};
 use crate::{
-    Action, CustomCluster, Extend, FromZigbee, Payload, REPORT, SetResult, ToZigbee, ZclAction,
-    number_json,
+    Action, Extend, FromZigbee, Payload, REPORT, SetResult, ToZigbee, ZclAction, number_json,
 };
 use protocol::zcl::dt;
 
@@ -248,15 +247,9 @@ pub fn tuya_light(args: &TuyaLightArgs) -> Extend {
         ext.to_zigbee.push(tz_color_power_on_behavior());
         ext.exposes.push(color_pob);
     }
-    // addTuyaLightingColorCtrlCluster
-    ext.custom_clusters.push(CustomCluster::new(
-        0x0300,
-        "lightingColorCtrl",
-        &[
-            (0xf000, "tuyaRgbMode", dt::UINT8),
-            (0xf001, "tuyaBrightness", dt::UINT8),
-        ],
-        None,
-    ));
+    ext.custom_clusters.extend([
+        super::clusters::lighting_color_ctrl(),
+        super::clusters::manu_specific_tuya_3(),
+    ]);
     ext
 }

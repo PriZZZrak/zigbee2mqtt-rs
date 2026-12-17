@@ -13,7 +13,7 @@ use crate::exposes::{Expose, access};
 use crate::extends::expose_endpoints;
 use crate::light::{LightArgs, light};
 use crate::{Action, Extend, Meta, ZclAction};
-use protocol::zcl::{CustomCluster, dt};
+use protocol::zcl::{CustomCluster, buffalo, dt};
 
 /// `Zcl.ManufacturerCode.SIGNIFY_NETHERLANDS_B_V`
 pub const MANUFACTURER: u16 = 0x100b;
@@ -47,22 +47,47 @@ fn read_state() -> Action {
     Action::Zcl(ZclAction::read("manuSpecificPhilips2", ["state"]).manufacturer(Some(MANUFACTURER)))
 }
 
+/// herdsman-converters' `philips2Cluster` (`lib/philips.ts`).
 fn philips2_cluster() -> CustomCluster {
-    CustomCluster::new(
-        0xfc03,
-        "manuSpecificPhilips2",
-        &[(0x0002, "state", dt::OCTET_STR)],
-        None,
-    )
-    .manufacturer(MANUFACTURER)
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificPhilips2",
+        "ID": 0xfc03,
+        "manufacturerCode": MANUFACTURER,
+        "attributes": {
+            "state": {"name": "state", "ID": 0x0002, "type": dt::OCTET_STR, "write": true},
+        },
+        "commands": {
+            "multiColor": {"name": "multiColor", "ID": 0x00,
+                           "parameters": [{"name": "data", "type": buffalo::BUFFER}]},
+        },
+        "commandsResponse": {},
+    }))
+}
+
+/// `addManuSpecificPhilips3Cluster()`
+fn philips3_cluster() -> CustomCluster {
+    let command = |id: u8| {
+        let name = format!("command{id}");
+        (
+            name.clone(),
+            json!({"name": name, "ID": id,
+                              "parameters": [{"name": "data", "type": buffalo::BUFFER}]}),
+        )
+    };
+    let commands: serde_json::Map<_, _> = [1, 2, 3, 4, 7].into_iter().map(command).collect();
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificPhilips3",
+        "ID": 0xfc01,
+        "manufacturerCode": MANUFACTURER,
+        "attributes": {},
+        "commands": commands,
+        "commandsResponse": {},
+    }))
 }
 
 /// `addManuSpecificPhilips2Cluster()` / `addManuSpecificPhilips3Cluster()`
 pub fn custom_clusters() -> Vec<CustomCluster> {
-    vec![
-        philips2_cluster(),
-        CustomCluster::new(0xfc01, "manuSpecificPhilips3", &[], None).manufacturer(MANUFACTURER),
-    ]
+    vec![philips2_cluster(), philips3_cluster()]
 }
 
 /// The effect, gradient and Philips2 exposes (`hueEffect` / `gradient`).

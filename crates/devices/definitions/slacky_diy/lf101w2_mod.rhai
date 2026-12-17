@@ -9,7 +9,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 61442, type: 32 }, "maxLevel": #{ id: 61443, type: 32 } }),
+        custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 61442, type: 32, write: true, max: 255 }, "maxLevel": #{ id: 61443, type: 32, write: true, max: 255 } }),
         light(#{ color_temp: #{ range: [454, 500], startup: false }, color: #{ modes: ["xy"] }, turns_off_at_brightness1: true, level_config: #{ features: ["on_transition_time", "off_transition_time", "execute_if_off", "on_level", "current_level_startup"] }, configure_reporting: true }),
         extend(#{ exposes: [e::light_color_options()] }),
         numeric(#{ name: "min_level", cluster: "genLevelCtrl", attribute: "minLevel", description: "Minimum value of level", value_min: 1, value_max: 254 }),

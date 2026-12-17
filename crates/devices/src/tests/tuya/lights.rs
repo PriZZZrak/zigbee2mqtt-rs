@@ -102,6 +102,15 @@ fn tuya_light_min_brightness_power_on_behavior_and_move_condition() {
     // TS0052: minBrightness "attribute", powerOnBehavior, switchType
     let (def, dev) = tdev("TS0052", "_TZ3000_xxxxxxxx");
     assert_eq!(def.model, "TS0052");
+    // tuyaLight adds addTuyaLightingColorCtrlCluster and addManuSpecificTuya3Cluster
+    let custom = |name: &str| def.custom_clusters.iter().find(|c| c.name == name);
+    assert!(custom("lightingColorCtrl").is_some());
+    let tuya3 = custom("manuSpecificTuya3").expect("manuSpecificTuya3");
+    let pob = tuya3
+        .attributes
+        .iter()
+        .find(|a| a.name == "powerOnBehavior");
+    assert!(pob.is_some_and(|a| a.id == 0xd010 && a.write && a.max == Some(0xff)));
     // herdsman parses the first two hex digits: 0x20ff -> 32, but 0x0aff ("aff") -> 0xaf
     for (raw, min) in [(0x20ff, 32), (0x0aff, 0xaf)] {
         let report = msg("genLevelCtrl", "attributeReport", json!({"64512": raw}));

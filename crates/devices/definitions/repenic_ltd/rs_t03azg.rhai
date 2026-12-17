@@ -10,7 +10,7 @@ device(#{
     extend: [
         on_off(#{ power_on_behavior: false }),
         electricity_meter(),
-        custom_cluster("repenicPrivateE00B", 57355, #{ "remoteMode": #{ id: 0, type: 48 } }),
+        custom_cluster("repenicPrivateE00B", 57355, #{ "remoteMode": #{ id: 0, type: 48, write: true, max: 255 } }),
         enum_lookup(#{ name: "remote_mode", cluster: "repenicPrivateE00B", attribute: "remoteMode", description: "Remote controller mode: with load or remote only", lookup: [["load", 0], ["remote", 1]] }),
     ],
 });

@@ -20,7 +20,7 @@ device(#{
     to_zigbee: [local::tz_ac_louver_position(), local::tz_preset(), local::tz_quiet_fan(), local::tz_swing_mode(), tz::fan_mode(), tz::thermostat_local_temperature(), tz::thermostat_occupied_cooling_setpoint(), tz::thermostat_occupied_heating_setpoint(), tz::thermostat_programming_operation_mode(), tz::thermostat_system_mode()],
 
     extend: [
-        custom_cluster("manuSpecificPhilips2", 64515, #{ "state": #{ id: 2, type: 65 } }, #{ manufacturer_code: 4107, commands: #{ "multiColor": #{ id: 0, parameters: [#{ "name": "data", "type": 1008 }] } } }),
+        custom_cluster("manuSpecificPhilips2", 64515, #{ "state": #{ id: 2, type: 65, write: true } }, #{ manufacturer_code: 4107, commands: #{ "multiColor": #{ id: 0, parameters: [#{ "name": "data", "type": 1008 }] } } }),
     ],
 
     configure: [

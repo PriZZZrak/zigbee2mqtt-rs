@@ -11,9 +11,9 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("genOnOffSwitchCfg", 7, #{ "customSwitchType": #{ id: 61440, type: 48 }, "customDeviceModelNumber": #{ id: 61442, type: 48 } }),
+        custom_cluster("genOnOffSwitchCfg", 7, #{ "customSwitchType": #{ id: 61440, type: 48, write: true, max: 255 }, "customDeviceModelNumber": #{ id: 61442, type: 48, write: true, max: 255 } }),
         custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 2, type: 32 }, "maxLevel": #{ id: 3, type: 32 } }),
-        custom_cluster("genScenes", 5, #{ "customSceneId": #{ id: 61440, type: 32 }, "customGroupId": #{ id: 61441, type: 33 } }),
+        custom_cluster("genScenes", 5, #{ "customSceneId": #{ id: 61440, type: 32, write: true, max: 255 }, "customGroupId": #{ id: 61441, type: 33, write: true, max: 65535 } }),
         device_endpoints(#{ endpoints: [["1", 1], ["2", 2], ["3", 3], ["4", 4], ["5", 5], ["6", 6]] }),
         battery(#{ percentage_reporting_config: #{ min: 3600, max: 14400, change: 0 } }),
         commands_on_off(#{ endpoint_names: ["1", "2", "3", "4", "5", "6"] }),

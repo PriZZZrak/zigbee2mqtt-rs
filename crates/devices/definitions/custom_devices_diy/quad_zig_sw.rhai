@@ -26,7 +26,7 @@ device(#{
     to_zigbee: [local::tz_multi_zig_sw_switch_type()],
 
     extend: [
-        custom_cluster("genOnOffSwitchCfg", 7, #{ "switchType": #{ id: 0, type: 48 } }),
+        custom_cluster("genOnOffSwitchCfg", 7, #{ "switchType": #{ id: 0, type: 48, write: true, min: 0, max: 2 } }),
     ],
 
     configure: [

@@ -24,6 +24,6 @@ device(#{
     extend: [
         battery(),
         force_power_source("Battery"),
-        custom_cluster("3rButtonSpecialCluster", 65281, #{ "cancelDoubleClick": #{ id: 0, type: 32 } }, #{ manufacturer_code: 4659 }),
+        custom_cluster("3rButtonSpecialCluster", 65281, #{ "cancelDoubleClick": #{ id: 0, type: 32, write: true, max: 255 } }, #{ manufacturer_code: 4659 }),
     ],
 });

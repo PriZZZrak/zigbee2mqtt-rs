@@ -78,13 +78,13 @@ device(#{
     ota: true,
     extend: [
         custom_cluster("customClusterEwelink", 0xfc11, #{
-            networkLed: #{ id: 0x0001, type: "bool" },
+            networkLed: #{ id: 0x0001, type: "bool", write: true },
             faultCode: #{ id: 0x0010, type: "uint32" },
-            limitsOfThresholdValue: #{ id: 0x7003, type: "char_str" },
+            limitsOfThresholdValue: #{ id: 0x7003, type: "char_str", write: true },
             acCurrentCurrentValue: #{ id: 0x7004, type: "uint32" },
             acCurrentVoltageValue: #{ id: 0x7005, type: "uint32" },
             acCurrentPowerValue: #{ id: 0x7006, type: "uint32" },
-            outlet_control_protect: #{ id: 0x7007, type: "uint8" },
+            outlet_control_protect: #{ id: 0x7007, type: "uint8", write: true, max: 255 },
             energyToday: #{ id: 0x7009, type: "uint32" },
             energyMonth: #{ id: 0x700a, type: "uint32" },
             energyYesterday: #{ id: 0x700b, type: "uint32" },
@@ -94,7 +94,7 @@ device(#{
             acVoltageMaxOverload: #{ id: 0x700f, type: "uint32" },
             acPowerMaxOverloadEnable: #{ id: 0x7010, type: "uint8" },
             acPowerMaxOverload: #{ id: 0x7011, type: "uint32" },
-            totalEnergyConsumption: #{ id: 0x701e, type: "uint32" },
+            totalEnergyConsumption: #{ id: 0x701e, type: "uint32", max: 4294967295 },
         }),
         on_off(#{ power_on_behavior: true, skip_duplicate_transaction: true, configure_reporting: true }),
         binary(#{

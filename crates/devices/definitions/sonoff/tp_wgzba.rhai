@@ -57,7 +57,7 @@ device(#{
             temporaryMode: #{ id: 0x6014, type: "uint8" },
             temporaryModeTime: #{ id: 0x6015, type: "uint32" },
             temporaryModeTemp: #{ id: 0x6016, type: "int16" },
-            weeklyScheduleActiveNum: #{ id: 0x601d, type: "uint8" },
+            weeklyScheduleActiveNum: #{ id: 0x601d, type: "uint8", write: true },
             hvacMessageNotification: #{ id: 0x6030, type: "array" },
             temperatureControlThreshold: #{ id: 0x601f, type: "struct" },
             radarSensitivityLevel: #{ id: 0x6020, type: "uint8" },

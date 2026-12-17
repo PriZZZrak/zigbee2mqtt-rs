@@ -12,7 +12,7 @@ device(#{
     extend: [
         gas_meter(#{ cluster: "metering", power: false }),
         battery(#{ voltage: true, low_status: true }),
-        custom_cluster("seMetering", 1794, #{ "setSummationDelivered": #{ id: 61440, type: 37, manufacturer_code: 34952 } }),
+        custom_cluster("seMetering", 1794, #{ "setSummationDelivered": #{ id: 61440, type: 37, manufacturer_code: 34952, write: true } }),
         numeric(#{ name: "gas_counter_set", cluster: "seMetering", attribute: "setSummationDelivered", description: "Write absolute gas meter value", access: "SET", value_min: 0, value_max: 281474976710655 }),
     ],
 });

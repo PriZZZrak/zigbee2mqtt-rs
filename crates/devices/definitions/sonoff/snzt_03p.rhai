@@ -8,7 +8,7 @@ device(#{
     description: "Smart Motion Sensor",
     ota: true,
     extend: [
-        custom_cluster("customClusterEwelink", 0xfc11, #{ illuminationCompensationOffset: #{ id: 0x2018, type: "int16" } }),
+        custom_cluster("customClusterEwelink", 0xfc11, #{ illuminationCompensationOffset: #{ id: 0x2018, type: "int16", write: true } }),
         occupancy(#{ reporting: false }),
         illuminance(#{ reporting: false }),
         battery(#{ percentage: true, voltage: false }),

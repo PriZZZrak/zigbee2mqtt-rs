@@ -12,7 +12,7 @@ device(#{
 
     extend: [
         custom_cluster("seMetering", 1794, #{  }, #{ commands: #{ "resetEnergyMeters": #{ id: 128, parameters: [] } } }),
-        custom_cluster("haElectricalMeasurement", 2820, #{ "customAdjustCurrent": #{ id: 61447, type: 57 }, "customAdjustVoltage": #{ id: 61448, type: 57 }, "customAdjustPower": #{ id: 61449, type: 57 } }),
+        custom_cluster("haElectricalMeasurement", 2820, #{ "customAdjustCurrent": #{ id: 61447, type: 57, write: true, max: 4294967295 }, "customAdjustVoltage": #{ id: 61448, type: 57, write: true, max: 4294967295 }, "customAdjustPower": #{ id: 61449, type: 57, write: true, max: 4294967295 } }),
         on_off(#{ power_on_behavior: true }),
         binary(#{ name: "key_lock", value_on: ["LOCK", 1], value_off: ["UNLOCK", 0], cluster: "genOnOff", attribute: #{ id: 61440, type: 16 }, description: "Key lock enable/disable" }),
         enum_lookup(#{ name: "led_control", lookup: [["off", 0], ["on", 1], ["on/off", 2], ["off/on", 3]], cluster: "genOnOff", attribute: #{ id: 61441, type: 48 }, description: "Led control" }),

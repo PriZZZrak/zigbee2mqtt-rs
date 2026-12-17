@@ -21,7 +21,7 @@ device(#{
     to_zigbee: [tz::light_onoff_brightness(), tz::level_config(), tz::ballast_config(), local::tz_wiser_dimmer_mode()],
 
     extend: [
-        custom_cluster("lightingBallastCfg", 769, #{ "wiserControlMode": #{ id: 57344, type: 48, manufacturer_code: 4190 } }),
+        custom_cluster("lightingBallastCfg", 769, #{ "wiserControlMode": #{ id: 57344, type: 48, manufacturer_code: 4190, write: true, max: 255 } }),
     ],
 
     configure: [

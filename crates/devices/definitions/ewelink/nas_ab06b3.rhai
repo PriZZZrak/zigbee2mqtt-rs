@@ -11,7 +11,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("customEwelinkSiren", 64529, #{ "alarmSoundMode": #{ id: 8225, type: 32 }, "alarmSoundLevel": #{ id: 8226, type: 32 }, "alarmSoundTime": #{ id: 8227, type: 35 } }),
+        custom_cluster("customEwelinkSiren", 64529, #{ "alarmSoundMode": #{ id: 8225, type: 32, write: true, max: 255 }, "alarmSoundLevel": #{ id: 8226, type: 32, write: true, max: 255 }, "alarmSoundTime": #{ id: 8227, type: 35, write: true, max: 4294967295 } }),
         local::siren_alarm(),
         ias_zone_alarm(#{ zone_type: "generic", zone_attributes: ["battery_low"] }),
         battery(#{ percentage: true, percentage_reporting: true, percentage_reporting_config: #{ min: 3600, max: 7200, change: 2 } }),

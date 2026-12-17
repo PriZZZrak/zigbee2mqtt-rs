@@ -36,7 +36,7 @@ device(#{
     to_zigbee: [tz::cover_position_tilt(), tz::cover_state(), #{ key: ["calibration"], convert_set: |key, value, meta| { let v = switch value { "stop" => 0, "calibrate" => 1, "calibrate_reverse" => 2 }; if v == () { throw `calibration: invalid value '${js_string(value)}'`; } #{ actions: [zcl::write("closuresWindowCovering", "tuyaMotorReversal", "enum8", v)], state: #{ calibration: value } } }, convert_get: |key, meta| [zcl::read("closuresWindowCovering", ["tuyaMotorReversal"])] }],
 
     extend: [
-        custom_cluster("closuresWindowCovering", 258, #{ "tuyaMovingState": #{ id: 61440, type: 48 }, "tuyaCalibration": #{ id: 61441, type: 48 }, "tuyaMotorReversal": #{ id: 61442, type: 48 }, "moesCalibrationTime": #{ id: 61443, type: 33 }, "tuyaSwitchType": #{ id: 32768, type: 48 } }),
+        tuya::cover_cluster(),
         tuya::datapoints([
             [1, "state", #{ lookup: #{ "open": 0, "stop": 1, "close": 2 } }],
             [2, "position", "coverPosition"],

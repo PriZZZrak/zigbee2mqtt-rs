@@ -22,7 +22,7 @@ device(#{
     to_zigbee: [tz::thermostat_local_temperature(), tz::thermostat_occupancy(), tz::thermostat_occupied_heating_setpoint(), tz::thermostat_temperature_display_mode(), tz::thermostat_keypad_lockout(), tz::thermostat_system_mode(), tz::thermostat_running_state(), local::tz_peak_demand_icon(), local::tz_outdoor_temperature_display()],
 
     extend: [
-        custom_cluster("hvacThermostat", 513, #{ "stelproOutdoorTemp": #{ id: 16385, type: 41 }, "power": #{ id: 16392, type: 33 }, "energy": #{ id: 16393, type: 35 }, "stelproSystemMode": #{ id: 16412, type: 48 }, "peakDemandIcon": #{ id: 16645, type: 33 } }),
+        custom_cluster("hvacThermostat", 513, #{ "stelproOutdoorTemp": #{ id: 16385, type: 41, write: true, min: -32768, max: 32767 }, "power": #{ id: 16392, type: 33 }, "energy": #{ id: 16393, type: 35 }, "stelproSystemMode": #{ id: 16412, type: 48, write: true, max: 255 }, "peakDemandIcon": #{ id: 16645, type: 33, write: true } }),
     ],
 
     configure: [

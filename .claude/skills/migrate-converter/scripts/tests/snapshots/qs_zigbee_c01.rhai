@@ -22,7 +22,7 @@ device(#{
     to_zigbee: [tz::cover_state(), tz::cover_position_tilt(#{ cover_inverted: true }), tuya::tz_moes_cover_calibration(), tuya::tz_cover_calibration(), tuya::tz_cover_reversal()],
 
     extend: [
-        custom_cluster("closuresWindowCovering", 258, #{ "tuyaMovingState": #{ id: 61440, type: 48 }, "tuyaCalibration": #{ id: 61441, type: 48 }, "tuyaMotorReversal": #{ id: 61442, type: 48 }, "moesCalibrationTime": #{ id: 61443, type: 33 }, "tuyaSwitchType": #{ id: 32768, type: 48 } }),
+        custom_cluster("closuresWindowCovering", 258, #{ "tuyaMovingState": #{ id: 61440, type: 48, write: true, max: 255 }, "tuyaCalibration": #{ id: 61441, type: 48, write: true, max: 255 }, "tuyaMotorReversal": #{ id: 61442, type: 48, write: true, max: 255 }, "moesCalibrationTime": #{ id: 61443, type: 33, write: true, max: 65535 }, "tuyaSwitchType": #{ id: 32768, type: 48, write: true, max: 255 } }),
         tuya::cover_switch_type(),
     ],
 });

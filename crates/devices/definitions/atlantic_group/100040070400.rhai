@@ -17,7 +17,7 @@ device(#{
     to_zigbee: [#{ key: ["running_state"], convert_get: |key, meta| [zcl::read("hvacThermostat", ["heatingDemand"])] }],
 
     extend: [
-        custom_cluster("hvacThermostat", 513, #{ "connectedLoad": #{ id: 17030, type: 33, manufacturer_code: 4699 }, "windowDetection": #{ id: 17034, type: 16, manufacturer_code: 4699 }, "heatingDemand": #{ id: 17068, type: 32, manufacturer_code: 4699 }, "powerBoardTemperature": #{ id: 17075, type: 41, manufacturer_code: 4699 } }),
+        custom_cluster("hvacThermostat", 513, #{ "connectedLoad": #{ id: 17030, type: 33, manufacturer_code: 4699 }, "windowDetection": #{ id: 17034, type: 16, manufacturer_code: 4699, write: true }, "heatingDemand": #{ id: 17068, type: 32, manufacturer_code: 4699 }, "powerBoardTemperature": #{ id: 17075, type: 41, manufacturer_code: 4699 } }),
         identify(),
         thermostat(#{ local_temperature: #{  }, setpoints: #{ values: #{ "occupiedHeatingSetpoint": #{ "min": 7, "max": 28, "step": 0.5 } } }, system_mode: #{ values: ["off", "heat"] }, running_state: #{ values: ["idle", "heat"], to_zigbee: #{ skip: true }, configure: #{ skip: true } } }),
         electricity_meter(#{ cluster: "metering", power: false, energy: #{ multiplier: 1, divisor: 1000 } }),

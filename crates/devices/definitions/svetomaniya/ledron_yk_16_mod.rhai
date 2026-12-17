@@ -9,7 +9,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 2, type: 32 }, "maxLevel": #{ id: 3, type: 32 }, "nightLevel": #{ id: 61440, type: 32 } }),
+        custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 2, type: 32, write: true, max: 255 }, "maxLevel": #{ id: 3, type: 32, write: true, max: 255 }, "nightLevel": #{ id: 61440, type: 32, write: true, max: 255 } }),
         device_endpoints(#{ endpoints: [["1", 1], ["2", 2], ["3", 3], ["4", 4], ["5", 5], ["6", 6], ["7", 7], ["8", 8]] }),
         battery(#{ percentage_reporting_config: #{ min: 3600, max: 14400, change: 0 } }),
         commands_on_off(#{ endpoint_names: ["1", "2", "3", "4", "5", "6", "7", "8"] }),

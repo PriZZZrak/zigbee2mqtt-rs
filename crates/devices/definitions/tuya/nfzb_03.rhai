@@ -20,7 +20,7 @@ device(#{
         tuya::base(),
         device_endpoints(#{ endpoints: [["l1", 1], ["l2", 2], ["l3", 3]] }),
         tuya::on_off(#{ endpoints: ["l1", "l2", "l3"], power_outage_memory: true, switch_type: #{ unless_manufacturer: ["_TZ3210_aracgljk"] }, indicator_mode: true, backlight_mode_off_on: true, inching_switch: true, on_off_countdown: true }),
-        custom_cluster("manuSpecificTuya4", 57344, #{ "random_timing": #{ id: 53249, type: 66 }, "cycle_timing": #{ id: 53250, type: 66 }, "inching": #{ id: 53251, type: 66 } }, #{ commands: #{ "setRandomTiming": #{ id: 247, parameters: [#{ "name": "payload", "type": 1008 }] }, "setCycleTiming": #{ id: 248, parameters: [#{ "name": "payload", "type": 1008 }] }, "setInchingSwitch": #{ id: 251, parameters: [#{ "name": "payload", "type": 1008 }] } } }),
+        tuya::common_private_cluster(),
     ],
 
     configure: [

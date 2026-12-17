@@ -12,16 +12,17 @@ use crate::command_types;
 use crate::converters::{fz, msg_processed, read};
 use crate::exposes::{Expose, access};
 use crate::{
-    Action, CustomCluster, EventHook, Extend, Fields, FromZigbee, Meta, Payload, Poll, Responder,
-    ZclAction, ZclMessage,
+    Action, EventHook, Extend, Fields, FromZigbee, Meta, Payload, Poll, Responder, ZclAction,
+    ZclMessage,
 };
 use protocol::types::Ieee;
+use protocol::zcl::UTC_EPOCH;
 use protocol::zcl::specific::ClusterCommand;
 use protocol::zcl::specific::manu_specific_tuya::{self, McuGatewayConnectionStatus, McuSyncTime};
-use protocol::zcl::{UTC_EPOCH, buffalo, dt};
 
 mod breakers;
 mod buttons;
+mod clusters;
 mod cover;
 mod datapoints;
 mod decoders;
@@ -198,108 +199,12 @@ pub fn time_start_option(default: &str) -> Expose {
     ))
 }
 
-/// `addManuSpecificTuya2Cluster`
-fn manu_specific_tuya_2() -> CustomCluster {
-    CustomCluster::new(
-        0xe002,
-        "manuSpecificTuya2",
-        &[
-            (0xd00a, "alarmTemperatureMax", dt::INT16),
-            (0xd00b, "alarmTemperatureMin", dt::INT16),
-            (0xd00d, "alarmHumidityMax", dt::INT16),
-            (0xd00e, "alarmHumidityMin", dt::INT16),
-            (0xd00f, "alarmHumidity", dt::ENUM8),
-            (0xd006, "alarmTemperature", dt::ENUM8),
-            (0xd010, "unknown", dt::UINT8),
-        ],
-        None,
-    )
-}
-
-/// `addTuyaGenBasicCluster`, `addTuyaGenGroupsCluster`, `addTuyaGenLevelCtrlCluster`: commands
-/// added to a standard cluster.
-fn commands_cluster(id: u16, name: &str, commands: serde_json::Value) -> CustomCluster {
-    CustomCluster::new(id, name, &[], None).with_commands(commands, json!({}))
-}
-
-/// `addManuSpecificTuya3Cluster`
-fn manu_specific_tuya_3() -> CustomCluster {
-    CustomCluster::new(
-        0xe001,
-        "manuSpecificTuya3",
-        &[
-            (0xd010, "powerOnBehavior", dt::ENUM8),
-            (0xd020, "switchMode", dt::ENUM8),
-            (0xd030, "switchType", dt::ENUM8),
-        ],
-        None,
-    )
-    .with_commands(
-        json!({
-            "setOptions1": {"name": "setOptions1", "ID": 0xe5,
-                            "parameters": [{"name": "data", "type": buffalo::BUFFER}]},
-            "setOptions2": {"name": "setOptions2", "ID": 0xe6,
-                            "parameters": [{"name": "data", "type": buffalo::BUFFER}]},
-            "setOptions3": {"name": "setOptions3", "ID": 0xe7,
-                            "parameters": [{"name": "data", "type": buffalo::BUFFER}]},
-        }),
-        json!({}),
-    )
-}
-
 /// `addTuyaCommonPrivateCluster` (`tuya::common_private_cluster()`)
 pub fn common_private_cluster() -> Extend {
     Extend {
-        custom_clusters: vec![CustomCluster::new(
-            0xe000,
-            "manuSpecificTuya4",
-            &[
-                (0xd001, "random_timing", dt::CHAR_STR),
-                (0xd002, "cycle_timing", dt::CHAR_STR),
-                (0xd003, "inching", dt::CHAR_STR),
-            ],
-            None,
-        )
-        .with_commands(
-            json!({
-                "setRandomTiming": {"name": "setRandomTiming", "ID": 0xf7,
-                                    "parameters": [{"name": "payload", "type": buffalo::BUFFER}]},
-                "setCycleTiming": {"name": "setCycleTiming", "ID": 0xf8,
-                                   "parameters": [{"name": "payload", "type": buffalo::BUFFER}]},
-                "setInchingSwitch": {"name": "setInchingSwitch", "ID": 0xfb,
-                                     "parameters": [{"name": "payload", "type": buffalo::BUFFER}]},
-            }),
-            json!({}),
-        )],
+        custom_clusters: vec![clusters::manu_specific_tuya_4()],
         ..Default::default()
     }
-}
-
-/// `addTuyaGenOnOffCluster`
-fn gen_on_off_cluster() -> CustomCluster {
-    CustomCluster::new(
-        0x0006,
-        "genOnOff",
-        &[
-            (0x5000, "tuyaBacklightSwitch", dt::ENUM8),
-            (0x8001, "tuyaBacklightMode", dt::ENUM8),
-            (0x8002, "moesStartUpOnOff", dt::ENUM8),
-            (0x8004, "tuyaOperationMode", dt::ENUM8),
-        ],
-        None,
-    )
-    .with_commands(
-        json!({
-            "tuyaCountdown": {"name": "tuyaCountdown", "ID": 0xf0,
-                              "parameters": [{"name": "data", "type": buffalo::BUFFER}]},
-            "tuyaAction2": {"name": "tuyaAction2", "ID": 0xfc,
-                            "parameters": [{"name": "value", "type": dt::UINT8, "max": 0xff}]},
-            "tuyaAction": {"name": "tuyaAction", "ID": 0xfd, "parameters": [
-                {"name": "value", "type": dt::UINT8, "max": 0xff},
-                {"name": "data", "type": buffalo::BUFFER}]},
-        }),
-        json!({}),
-    )
 }
 
 /// Options of `tuya.modernExtend.tuyaBase()` (`dp` is [`datapoints`]).
@@ -370,34 +275,12 @@ pub fn base(o: &BaseOptions) -> Extend {
             .into_iter()
             .collect(),
         custom_clusters: vec![
-            commands_cluster(
-                0x0000,
-                "genBasic",
-                json!({
-                    "tuyaSetup": {"name": "tuyaSetup", "ID": 0xf0, "parameters": []},
-                }),
-            ),
-            commands_cluster(
-                0x0004,
-                "genGroups",
-                json!({
-                    "miboxerSetZones": {"name": "miboxerSetZones", "ID": 0xf0,
-                                        "parameters": [{"name": "zones", "type": buffalo::LIST_MIBOXER_ZONES}]},
-                }),
-            ),
-            gen_on_off_cluster(),
-            commands_cluster(
-                0x0008,
-                "genLevelCtrl",
-                json!({
-                    "moveToLevelTuya": {"name": "moveToLevelTuya", "ID": 0xf0, "parameters": [
-                        {"name": "level", "type": dt::UINT16, "max": 0xffff},
-                        {"name": "transtime", "type": dt::UINT16, "max": 0xffff},
-                    ]},
-                }),
-            ),
-            manu_specific_tuya_2(),
-            manu_specific_tuya_3(),
+            clusters::gen_basic(),
+            clusters::gen_groups(),
+            clusters::gen_on_off(),
+            clusters::gen_level_ctrl(),
+            clusters::manu_specific_tuya_2(),
+            clusters::manu_specific_tuya_3(),
         ],
         ..Default::default()
     }

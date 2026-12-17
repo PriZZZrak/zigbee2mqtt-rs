@@ -10,11 +10,11 @@ device(#{
 
     extend: [
         device_endpoints(#{ endpoints: [["default", 1], ["buzzer", 2], ["heater", 3], ["led_red", 4], ["led_green", 5], ["ir", 6]], multi_endpoint_skip: ["occupancy", "ir_action", "ir_rom_id"] }),
-        custom_cluster("genAnalogInput", 12, #{ "noiseDetected": #{ id: 4096, type: 16 }, "noiseThreshold": #{ id: 4097, type: 33 }, "noiseTimeout": #{ id: 4098, type: 33 } }),
-        custom_cluster("genMultistateInput", 18, #{ "mswSlaveId": #{ id: 4096, type: 32 }, "mswSerialNumber": #{ id: 4097, type: 35 }, "mswFwVersion": #{ id: 4098, type: 66 }, "mswFwSignature": #{ id: 4099, type: 66 }, "mswBootVersion": #{ id: 4100, type: 66 }, "mswComponentVersion": #{ id: 4101, type: 66 }, "mswComponentSignature": #{ id: 4102, type: 66 } }),
-        custom_cluster("genMultistateOutput", 19, #{ "irRomId": #{ id: 4096, type: 33 } }),
-        custom_cluster("msTemperatureMeasurement", 1026, #{ "temperatureOffset": #{ id: 4096, type: 41 } }),
-        custom_cluster("msOccupancySensing", 1030, #{ "occupancyLevel": #{ id: 4096, type: 33 }, "occupancySensitivity": #{ id: 4097, type: 33 }, "occupancyTimeout": #{ id: 4098, type: 33 } }),
+        custom_cluster("genAnalogInput", 12, #{ "noiseDetected": #{ id: 4096, type: 16 }, "noiseThreshold": #{ id: 4097, type: 33, write: true, max: 65535 }, "noiseTimeout": #{ id: 4098, type: 33, write: true, max: 65535 } }),
+        custom_cluster("genMultistateInput", 18, #{ "mswSlaveId": #{ id: 4096, type: 32, max: 255 }, "mswSerialNumber": #{ id: 4097, type: 35, max: 4294967295 }, "mswFwVersion": #{ id: 4098, type: 66 }, "mswFwSignature": #{ id: 4099, type: 66 }, "mswBootVersion": #{ id: 4100, type: 66 }, "mswComponentVersion": #{ id: 4101, type: 66 }, "mswComponentSignature": #{ id: 4102, type: 66 } }),
+        custom_cluster("genMultistateOutput", 19, #{ "irRomId": #{ id: 4096, type: 33, write: true, max: 65535 } }),
+        custom_cluster("msTemperatureMeasurement", 1026, #{ "temperatureOffset": #{ id: 4096, type: 41, write: true, min: -32768, max: 32767 } }),
+        custom_cluster("msOccupancySensing", 1030, #{ "occupancyLevel": #{ id: 4096, type: 33, max: 65535 }, "occupancySensitivity": #{ id: 4097, type: 33, write: true, max: 65535 }, "occupancyTimeout": #{ id: 4098, type: 33, write: true, max: 65535 } }),
         custom_cluster("wbVoc", 1070, #{ "measuredValue": #{ id: 0, type: 57 } }),
         on_off(#{ power_on_behavior: false, endpoint_names: ["buzzer", "heater", "led_red", "led_green"] }),
         illuminance(#{ reporting: false }),

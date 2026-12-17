@@ -38,7 +38,7 @@ device(#{
     extend: [
         tuya::base(),
         tuya::on_off(#{ switch_type: #{ unless_manufacturer: ["_TZ3210_jqg2a5yn"] }, endpoints: ["l1", "l2"], power_outage_memory: #{ unless_manufacturer: ["_TZ3210_6smingw0", "_TZ3210_jqg2a5yn"] }, on_off_countdown: #{ if_manufacturer: ["_TZ3000_hznzbl0x", "_TZ3210_6smingw0", "_TZ3210_jqg2a5yn"] }, indicator_mode: #{ if_manufacturer: ["_TZ3210_6smingw0", "_TZ3210_jqg2a5yn"] }, backlight_mode_off_on: #{ if_manufacturer: ["_TZ3210_6smingw0", "_TZ3210_jqg2a5yn"] }, inching_switch: #{ if_manufacturer: ["_TZ3210_jqg2a5yn"] } }),
-        custom_cluster("manuSpecificTuya4", 57344, #{ "random_timing": #{ id: 53249, type: 66 }, "cycle_timing": #{ id: 53250, type: 66 }, "inching": #{ id: 53251, type: 66 } }, #{ commands: #{ "setRandomTiming": #{ id: 247, parameters: [#{ "name": "payload", "type": 1008 }] }, "setCycleTiming": #{ id: 248, parameters: [#{ "name": "payload", "type": 1008 }] }, "setInchingSwitch": #{ id: 251, parameters: [#{ "name": "payload", "type": 1008 }] } } }),
+        tuya::common_private_cluster(),
     ],
 
     configure: [

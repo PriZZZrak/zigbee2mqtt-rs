@@ -1,9 +1,10 @@
-//! A custom cluster as `bridge/definitions` publishes it (herdsman `ClusterDefinition`), for
-//! the bridge and `zigbee2mqtt-rs print-definition`.
+//! A custom cluster in herdsman's `ClusterDefinition` shape: read from it
+//! ([`CustomCluster::from_herdsman`], native definitions copying herdsman-converters' literal),
+//! and published as it (`bridge/definitions`, `zigbee2mqtt-rs print-definition`).
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use serde_json::value::RawValue;
 
@@ -68,7 +69,85 @@ struct AttributePayload<'a> {
     default: Option<&'a Json>,
 }
 
+/// herdsman's `ClusterDefinition`.
+#[derive(Deserialize)]
+struct ClusterDefinition {
+    name: String,
+    #[serde(rename = "ID")]
+    id: u16,
+    #[serde(rename = "manufacturerCode")]
+    manufacturer_code: Option<u16>,
+    #[serde(default)]
+    attributes: serde_json::Map<String, Json>,
+    #[serde(default = "no_commands")]
+    commands: Json,
+    #[serde(default = "no_commands", rename = "commandsResponse")]
+    commands_response: Json,
+}
+
+fn no_commands() -> Json {
+    Json::Object(serde_json::Map::new())
+}
+
+/// herdsman's `ClusterOrRawAttributes` entry of a custom cluster.
+#[derive(Deserialize)]
+struct AttributeDefinition {
+    #[serde(rename = "ID")]
+    id: u16,
+    #[serde(rename = "type")]
+    data_type: u8,
+    #[serde(rename = "manufacturerCode")]
+    manufacturer_code: Option<u16>,
+    #[serde(default)]
+    write: bool,
+    min: Option<i64>,
+    max: Option<i64>,
+    #[serde(rename = "maxLen")]
+    max_len: Option<u32>,
+    default: Option<Json>,
+}
+
 impl CustomCluster {
+    /// The cluster herdsman-converters' `deviceAddCustomCluster(name, {..})` declares, from its
+    /// literal (`{name, ID, manufacturerCode?, attributes: {name: {ID, type, write?, min?,
+    /// max?, maxLen?, manufacturerCode?, default?}}, commands, commandsResponse}`), so that
+    /// `bridge/definitions` publishes it as zigbee2mqtt does.
+    ///
+    /// # Panics
+    /// When `definition` isn't in herdsman's shape: it is copied from herdsman-converters'
+    /// source (and every definition is built by the tests).
+    #[must_use]
+    pub fn from_herdsman(definition: Json) -> Self {
+        let def: ClusterDefinition =
+            serde_json::from_value(definition).expect("herdsman's ClusterDefinition");
+        let attributes = (def.attributes.into_iter())
+            .map(|(name, a)| {
+                let a: AttributeDefinition =
+                    serde_json::from_value(a).expect("herdsman's attribute definition");
+                CustomAttribute {
+                    id: a.id,
+                    name,
+                    data_type: a.data_type,
+                    manufacturer_code: a.manufacturer_code,
+                    write: a.write,
+                    min: a.min,
+                    max: a.max,
+                    max_len: a.max_len,
+                    default: a.default,
+                }
+            })
+            .collect();
+        Self {
+            id: def.id,
+            name: def.name,
+            attributes,
+            manufacturer_code: def.manufacturer_code,
+            commands: Vec::new(),
+            commands_response: Vec::new(),
+        }
+        .with_commands(def.commands, def.commands_response)
+    }
+
     /// The cluster as herdsman's `Device.customClusters` holds it and `bridge/definitions`
     /// publishes it: one named like a cluster of herdsman's table merged with that cluster.
     pub fn payload(&self) -> CustomClusterPayload<'_> {
@@ -108,5 +187,69 @@ impl<'a> AttributePayload<'a> {
             max_len: a.max_len,
             default: a.default.as_ref(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::js::stable_stringify;
+    use crate::zcl::{buffalo, dt};
+
+    /// A manufacturer cluster read from herdsman's literal is published as that literal
+    /// (herdsman-converters' `addManuSpecificPhilipsCluster`, as zigbee2mqtt's
+    /// `bridge/definitions` has it).
+    #[test]
+    fn herdsman_literal_published_as_it_is() {
+        let literal = json!({
+            "name": "manuSpecificPhilips",
+            "ID": 0xfc00,
+            "manufacturerCode": 0x100b,
+            "attributes": {
+                "config": {"name": "config", "ID": 0x0031, "type": dt::BITMAP16, "write": true},
+            },
+            "commands": {},
+            "commandsResponse": {
+                "hueNotification": {"name": "hueNotification", "ID": 0x00, "parameters": [
+                    {"name": "button", "type": dt::UINT8, "max": 0xff},
+                    {"name": "unknown1", "type": dt::UINT24, "max": 0x00ff_ffff},
+                    {"name": "data", "type": buffalo::BUFFER},
+                ]},
+            },
+        });
+        let cluster = CustomCluster::from_herdsman(literal.clone());
+        let published = serde_json::to_value(cluster.payload()).unwrap();
+        // as the bus publishes it: keys sorted, JavaScript numbers (a parameter's `max` is kept
+        // as a float)
+        assert_eq!(stable_stringify(&published), stable_stringify(&literal));
+    }
+
+    /// An attribute's `min`, `max`, `maxLen`, manufacturer code and default are kept.
+    #[test]
+    fn attribute_fields_are_read() {
+        let cluster = CustomCluster::from_herdsman(json!({
+            "name": "manuSpecificTuya2", "ID": 0xe002,
+            "attributes": {
+                "alarmTemperatureMax": {"name": "alarmTemperatureMax", "ID": 0xd00a, "type": dt::INT16,
+                                        "write": true, "min": -32768, "max": 32767},
+                "label": {"name": "label", "ID": 0x0001, "type": dt::CHAR_STR, "maxLen": 16,
+                          "manufacturerCode": 0x1234, "default": "x"},
+            },
+        }));
+        let [temperature, label] = &cluster.attributes[..] else {
+            panic!("two attributes")
+        };
+        assert_eq!(
+            (temperature.min, temperature.max, temperature.write),
+            (Some(-32768), Some(32767), true)
+        );
+        assert_eq!(
+            (label.max_len, label.manufacturer_code),
+            (Some(16), Some(0x1234))
+        );
+        assert_eq!(label.default, Some(json!("x")));
+        assert!(cluster.commands.is_empty() && cluster.commands_response.is_empty());
     }
 }

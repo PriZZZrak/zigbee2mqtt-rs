@@ -200,19 +200,19 @@ device(#{
     extend: [
         device_endpoints(#{ endpoints: endpoints }),
         custom_cluster("EnsystecLeakProtect", 0x6604, #{
-            onLine: #{ id: 0x6601, type: "bool" },
-            leakDetect: #{ id: 0x6602, type: "bool" },
-            inputConfig: #{ id: 0x6607, type: "uint8", write: true },
+            onLine: #{ id: 0x6601, type: "bool", max: 255 },
+            leakDetect: #{ id: 0x6602, type: "bool", max: 255 },
+            inputConfig: #{ id: 0x6607, type: "uint8", write: true, max: 255 },
             batteryLow: #{ id: 0x6612, type: "bool" },
         }, #{ manufacturer_code: 0x6666, commands: #{ resetAlarm: #{ id: 0x00, parameters: [] } } }),
         custom_cluster("genOnOff", 6, #{
-            positionPercent: #{ id: 0x6600, type: "uint8", manufacturer_code: 0x6666 },
-            electricValveConnection: #{ id: 0x6601, type: "bool", manufacturer_code: 0x6666 },
+            positionPercent: #{ id: 0x6600, type: "uint8", manufacturer_code: 0x6666, max: 255 },
+            electricValveConnection: #{ id: 0x6601, type: "bool", manufacturer_code: 0x6666, max: 255 },
         }),
         custom_cluster("seMetering", 0x0702, #{
-            currentSummDelivered: #{ id: 0x0000, type: "uint48", write: true },
-            multiplier: #{ id: 0x0301, type: "uint24", write: true },
-            divisor: #{ id: 0x0302, type: "uint24", write: true },
+            currentSummDelivered: #{ id: 0x0000, type: "uint48", write: true, max: 281474976710655 },
+            multiplier: #{ id: 0x0301, type: "uint24", write: true, max: 16777215 },
+            divisor: #{ id: 0x0302, type: "uint24", write: true, max: 16777215 },
         }),
         on_off(#{ power_on_behavior: false, endpoint_names: ["1"], description: "Power on/off" }),
         ias_zone_alarm(#{ zone_type: "water_leak", zone_attributes: ["alarm_1"] }),

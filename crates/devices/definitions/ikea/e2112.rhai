@@ -10,8 +10,8 @@ device(#{
 
     extend: [
         custom_cluster("manuSpecificIkeaUnknown", 64636, #{  }, #{ manufacturer_code: 4476 }),
-        custom_cluster("manuSpecificIkeaVocIndexMeasurement", 64638, #{ "measuredValue": #{ id: 0, type: 57, manufacturer_code: 4476 }, "measuredMinValue": #{ id: 1, type: 57, manufacturer_code: 4476 }, "measuredMaxValue": #{ id: 2, type: 57, manufacturer_code: 4476 } }, #{ manufacturer_code: 4476 }),
-        custom_cluster("pm25Measurement", 1066, #{ "measuredValue": #{ id: 0, type: 57 } }),
+        custom_cluster("manuSpecificIkeaVocIndexMeasurement", 64638, #{ "measuredValue": #{ id: 0, type: 57, write: true }, "measuredMinValue": #{ id: 1, type: 57, write: true }, "measuredMaxValue": #{ id: 2, type: 57, write: true } }, #{ manufacturer_code: 4476 }),
+        custom_cluster("pm25Measurement", 1066, #{ "measuredValue": #{ id: 0, type: 57, write: true } }),
         temperature(),
         humidity(),
         numeric(#{ name: "pm25", cluster: "pm25Measurement", attribute: "measuredValue", reporting: #{ min: "1_MINUTE", max: "2_MINUTES", change: 2 }, description: "Measured PM2.5 (particulate matter) concentration", unit: "µg/m³", access: "STATE_GET" }),

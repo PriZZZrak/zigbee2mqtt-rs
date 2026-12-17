@@ -20,7 +20,7 @@ device(#{
     to_zigbee: [tz::light_onoff_brightness(), tz::level_config(), tz::ballast_config(), tz::ignore("transition")],
 
     extend: [
-        custom_cluster("manuSpecificSchneiderLightSwitchConfiguration", 65303, #{ "ledIndication": #{ id: 0, type: 48 }, "upSceneID": #{ id: 16, type: 32 }, "upGroupID": #{ id: 17, type: 33 }, "downSceneID": #{ id: 32, type: 32 }, "downGroupID": #{ id: 33, type: 33 }, "switchActions": #{ id: 1, type: 48 } }, #{ manufacturer_code: 4190 }),
+        custom_cluster("manuSpecificSchneiderLightSwitchConfiguration", 65303, #{ "ledIndication": #{ id: 0, type: 48, write: true, max: 255 }, "upSceneID": #{ id: 16, type: 32, write: true, max: 255 }, "upGroupID": #{ id: 17, type: 33, write: true, max: 65535 }, "downSceneID": #{ id: 32, type: 32, write: true, max: 255 }, "downGroupID": #{ id: 33, type: 33, write: true, max: 65535 }, "switchActions": #{ id: 1, type: 48, write: true, max: 255 } }, #{ manufacturer_code: 4190 }),
         enum_lookup(#{ name: "indicator_mode", lookup: [["reverse_with_load", 2], ["consistent_with_load", 0], ["always_off", 3], ["always_on", 1], ["flash_on_click", 4]], cluster: "manuSpecificSchneiderLightSwitchConfiguration", attribute: "ledIndication", description: "Set Indicator Mode for smart switch.", endpoint_name: "smart" }),
     ],
 

@@ -22,6 +22,6 @@ device(#{
     to_zigbee: [tz::cover_state(), tz::cover_position_tilt(#{ cover_inverted: true }), tuya::tz_cover_calibration(), tuya::tz_cover_reversal(), tuya::tz_backlight_indicator_mode_1()],
 
     extend: [
-        custom_cluster("closuresWindowCovering", 258, #{ "tuyaMovingState": #{ id: 61440, type: 48 }, "tuyaCalibration": #{ id: 61441, type: 48 }, "tuyaMotorReversal": #{ id: 61442, type: 48 }, "moesCalibrationTime": #{ id: 61443, type: 33 }, "tuyaSwitchType": #{ id: 32768, type: 48 } }),
+        tuya::cover_cluster(),
     ],
 });

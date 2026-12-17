@@ -10,7 +10,7 @@ device(#{
 
     extend: [
         custom_cluster("manuSpecificIkeaUnknown", 64636, #{  }, #{ manufacturer_code: 4476 }),
-        custom_cluster("manuSpecificIkeaMotionSensor", 64641, #{ "onOnlyWhenDark": #{ id: 0, type: 16 }, "onTime": #{ id: 2, type: 33 } }, #{ manufacturer_code: 4476 }),
+        custom_cluster("manuSpecificIkeaMotionSensor", 64641, #{ "onOnlyWhenDark": #{ id: 0, type: 16, write: true }, "onTime": #{ id: 2, type: 33, write: true } }, #{ manufacturer_code: 4476 }),
         occupancy(),
         illuminance(),
         identify(#{ is_sleepy: true }),

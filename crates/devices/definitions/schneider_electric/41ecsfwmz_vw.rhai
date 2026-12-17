@@ -16,7 +16,7 @@ device(#{
     to_zigbee: [#{ key: ["fan_mode", "fan_state"], convert_set: |key, value, meta| { assert_string(value); tz::fan_mode().convert_set(key, if value.to_lower() == "on" { "low" } else { value }, meta) }, convert_get: |key, meta| [zcl::read("hvacFanCtrl", ["fanMode"])] }],
 
     extend: [
-        custom_cluster("manuSpecificSchneiderFanSwitchConfiguration", 64516, #{ "ledIndication": #{ id: 2, type: 32 }, "ledOrientation": #{ id: 96, type: 32 } }, #{ manufacturer_code: 4190 }),
+        custom_cluster("manuSpecificSchneiderFanSwitchConfiguration", 64516, #{ "ledIndication": #{ id: 2, type: 32, write: true, max: 255 }, "ledOrientation": #{ id: 96, type: 32, write: true, max: 255 } }, #{ manufacturer_code: 4190 }),
         enum_lookup(#{ name: "indicator_mode", lookup: [["always_on", 3], ["on_with_timeout_but_as_locator", 4], ["on_with_timeout", 5]], cluster: "manuSpecificSchneiderFanSwitchConfiguration", attribute: "ledIndication", description: "Set Indicator Mode." }),
         enum_lookup(#{ name: "indicator_orientation", lookup: [["horizontal_left", 2], ["horizontal_right", 0], ["vertical_top", 3], ["vertical_bottom", 1]], cluster: "manuSpecificSchneiderFanSwitchConfiguration", attribute: "ledOrientation", description: "Set Indicator Orientation." }),
     ],

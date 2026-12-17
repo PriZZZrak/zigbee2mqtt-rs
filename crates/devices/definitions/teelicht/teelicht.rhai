@@ -9,7 +9,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("teelichtFlicker", 64512, #{ "flickerDepth": #{ id: 0, type: 32 }, "flickerSpeed": #{ id: 1, type: 32 }, "flickerEffect": #{ id: 2, type: 48 }, "powerState": #{ id: 3, type: 48 }, "radioPower": #{ id: 4, type: 48 } }),
+        custom_cluster("teelichtFlicker", 64512, #{ "flickerDepth": #{ id: 0, type: 32, write: true, max: 100 }, "flickerSpeed": #{ id: 1, type: 32, write: true, min: 3, max: 40 }, "flickerEffect": #{ id: 2, type: 48, write: true, max: 1 }, "powerState": #{ id: 3, type: 48, max: 3 }, "radioPower": #{ id: 4, type: 48, write: true, max: 2 } }),
         light(#{ color_temp: #{ range: [370, 555], startup: false }, power_on_behavior: false, effect: false, configure_reporting: true }),
         identify(),
         enum_lookup(#{ name: "power_state", cluster: "teelichtFlicker", attribute: "powerState", description: "On battery, charging over USB, charged, or on USB without a cell.", lookup: [["battery", 0], ["charging", 1], ["charged", 2], ["no_cell", 3]], access: "STATE_GET", reporting: #{ min: 0, max: 3600, change: 0 }, entity_category: "diagnostic" }),

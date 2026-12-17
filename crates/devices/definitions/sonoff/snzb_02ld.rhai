@@ -10,8 +10,8 @@ device(#{
 
     extend: [
         custom_cluster("customSonoffSnzb02ld", 0xfc11, #{
-            temperatureUnits: #{ id: 0x0007, type: "uint16" },
-            temperatureCalibration: #{ id: 0x2003, type: "int16" },
+            temperatureUnits: #{ id: 0x0007, type: "uint16", write: true, max: 65535 },
+            temperatureCalibration: #{ id: 0x2003, type: "int16", write: true, min: -32768 },
         }),
         battery(),
         temperature(#{ reporting: #{ min: 5, max: 3600, change: 20 } }),

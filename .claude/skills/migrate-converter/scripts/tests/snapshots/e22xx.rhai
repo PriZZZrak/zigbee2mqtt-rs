@@ -15,7 +15,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("manuSpecificIkeaSmartPlug", 64645, #{ "childLock": #{ id: 0, type: 16 }, "ledEnable": #{ id: 1, type: 16 } }, #{ manufacturer_code: 4476 }),
+        custom_cluster("manuSpecificIkeaSmartPlug", 64645, #{ "childLock": #{ id: 0, type: 16, write: true }, "ledEnable": #{ id: 1, type: 16, write: true } }, #{ manufacturer_code: 4476 }),
         custom_cluster("manuSpecificIkeaUnknown", 64636, #{  }, #{ manufacturer_code: 4476 }),
         on_off(),
         binary(#{ name: "child_lock", cluster: "manuSpecificIkeaSmartPlug", attribute: #{ id: 0, type: 16 }, entity_category: "config", value_off: ["UNLOCK", 0], value_on: ["LOCK", 1], description: "Enables/disables physical input on the device.", manufacturer_code: 4476 }),

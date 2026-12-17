@@ -23,7 +23,6 @@ use crate::{
 };
 use model::database::DeviceRecord;
 use protocol::types::OpenClose;
-use protocol::zcl::dt;
 
 pub(super) const COVER: &str = "closuresWindowCovering";
 /// The B4Z (`_TZ3000_yruungrl`) reports a stale position after some movements.
@@ -31,18 +30,7 @@ const STALE_POSITION_MODEL: &str = "_TZ3000_yruungrl";
 
 /// `tuya.clusters.addTuyaClosuresWindowCoveringCluster()`
 pub fn cover_cluster() -> CustomCluster {
-    CustomCluster::new(
-        0x0102,
-        COVER,
-        &[
-            (0xf000, "tuyaMovingState", dt::ENUM8),
-            (0xf001, "tuyaCalibration", dt::ENUM8),
-            (0xf002, "tuyaMotorReversal", dt::ENUM8),
-            (0xf003, "moesCalibrationTime", dt::UINT16),
-            (0x8000, "tuyaSwitchType", dt::ENUM8),
-        ],
-        None,
-    )
+    super::clusters::closures_window_covering()
 }
 
 /// `tuya.fz.cover_options`: moving state, calibration, motor reversal, calibration time

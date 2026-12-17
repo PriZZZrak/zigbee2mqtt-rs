@@ -66,9 +66,9 @@ device(#{
     ota: true,
     extend: [
         custom_cluster("customClusterEwelink", 0xfc11, #{
-            networkLed: #{ id: 0x0001, type: "bool" },
+            networkLed: #{ id: 0x0001, type: "bool", write: true },
             faultCode: #{ id: 0x0010, type: "uint32" },
-            radioPower: #{ id: 0x0012, type: "int16" },
+            radioPower: #{ id: 0x0012, type: "int16", write: true },
             acCurrentCurrentValue: #{ id: 0x7004, type: "uint32" },
             acCurrentVoltageValue: #{ id: 0x7005, type: "uint32" },
             acCurrentPowerValue: #{ id: 0x7006, type: "uint32" },

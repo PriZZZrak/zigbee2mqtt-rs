@@ -46,7 +46,7 @@ device(#{
         device_endpoints(#{ endpoints: [["relay", 10], ["pilot_wire", 1], ["ble_ota", 11]] }),
         on_off(#{ endpoint_names: ["relay"], power_on_behavior: false }),
         electricity_meter(#{ endpoint_names: ["relay"], voltage: false, current: false, ac_frequency: false, power_factor: false, apparent_power: false, configure_reporting: true }),
-        custom_cluster("heatzyPilotWire", 64512, #{ "mode": #{ id: 0, type: 32 } }),
+        custom_cluster("heatzyPilotWire", 64512, #{ "mode": #{ id: 0, type: 32, write: true } }),
         enum_lookup(#{ name: "pilot_wire_mode", cluster: "heatzyPilotWire", attribute: #{ id: 0, type: 32 }, lookup: [["off", 0], ["comfort", 1], ["eco", 2], ["frost_protection", 3], ["comfort_-1", 4], ["comfort_-2", 5]], description: "Pilot wire mode", endpoint_name: "pilot_wire", reporting: #{ min: "MIN", max: "MAX", change: 1 } }),
         custom_cluster("heatzyBleOta", 64513, #{ "state": #{ id: 0, type: 32 } }, #{ commands: #{ "startBleOta": #{ id: 0, parameters: [] }, "stopBleOta": #{ id: 1, parameters: [] } } }),
         enum_lookup(#{ name: "ble_ota_status", cluster: "heatzyBleOta", attribute: #{ id: 0, type: 32 }, lookup: [["disabled", 0], ["advertising", 1], ["connected", 2], ["receiving", 3], ["verifying", 4]], description: "Current Bluetooth OTA state", endpoint_name: "ble_ota", access: "STATE_GET", reporting: #{ min: "MIN", max: "MAX", change: 1 } }),

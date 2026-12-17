@@ -12,7 +12,7 @@ device(#{
     ota: true,
 
     extend: [
-        custom_cluster("manuSpecificSchneiderLightSwitchConfiguration", 65303, #{ "ledIndication": #{ id: 0, type: 48 }, "upSceneID": #{ id: 16, type: 32 }, "upGroupID": #{ id: 17, type: 33 }, "downSceneID": #{ id: 32, type: 32 }, "downGroupID": #{ id: 33, type: 33 }, "switchActions": #{ id: 1, type: 48 } }, #{ manufacturer_code: 4190 }),
+        custom_cluster("manuSpecificSchneiderLightSwitchConfiguration", 65303, #{ "ledIndication": #{ id: 0, type: 48, write: true, max: 255 }, "upSceneID": #{ id: 16, type: 32, write: true, max: 255 }, "upGroupID": #{ id: 17, type: 33, write: true, max: 65535 }, "downSceneID": #{ id: 32, type: 32 }, "downGroupID": #{ id: 33, type: 33 }, "switchActions": #{ id: 1, type: 48, write: true, max: 255 } }, #{ manufacturer_code: 4190 }),
         light(#{ effect: false, power_on_behavior: true, configure_reporting: true, level_config: #{ features: ["on_level", "current_level_startup"] } }),
         lighting_ballast(),
         identify(),

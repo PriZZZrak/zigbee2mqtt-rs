@@ -18,7 +18,7 @@ device(#{
 
     extend: [
         light(#{ color: true }),
-        custom_cluster("r3Specialcluster", 64512, #{ "coldDownTime": #{ id: 3, type: 33 }, "localRoutinTime": #{ id: 4, type: 33 }, "luxThreshold": #{ id: 5, type: 33 } }, #{ manufacturer_code: 4877 }),
+        custom_cluster("r3Specialcluster", 64512, #{ "coldDownTime": #{ id: 3, type: 33, write: true, max: 65535 }, "localRoutinTime": #{ id: 4, type: 33, write: true, max: 65535 }, "luxThreshold": #{ id: 5, type: 33, write: true, max: 65535 } }, #{ manufacturer_code: 4877 }),
         illuminance(),
         force_power_source("Mains (single phase)"),
     ],
