@@ -2,12 +2,15 @@
 //! and its checks of an attribute before it is written or read (`processAttributeWrite`,
 //! `processAttributePreRead`).
 
+use std::borrow::Cow;
+
 use anyhow::{Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use super::status::status_name;
 use super::types::dt;
+use crate::js;
 
 const NOT_AUTHORIZED: u8 = 0x7e;
 const INVALID_VALUE: u8 = 0x87;
@@ -59,12 +62,22 @@ impl Restrictions {
         Ok(value)
     }
 
-    /// `value in special`: JavaScript's `in` looks the value up as a string key.
+    /// herdsman's `isStringOrNumber(value) && value in special`: JavaScript's `in` looks the
+    /// value up as a string key, a number as `String(value)` writes it (`255` for 255.0).
     pub fn is_special(&self, value: &Json) -> bool {
-        let key = value
-            .as_str()
-            .map_or_else(|| value.to_string(), String::from);
-        self.special.as_ref().is_some_and(|s| s.contains_key(&key))
+        let Some(special) = &self.special else {
+            return false;
+        };
+        let key = match value {
+            Json::String(s) => Cow::Borrowed(s.as_str()),
+            // integers as they are (also those past 2^53, herdsman's `bigint`s)
+            Json::Number(n) => match n.as_f64() {
+                Some(v) if n.is_f64() => Cow::Owned(js::number_to_string(v)),
+                _ => Cow::Owned(n.to_string()),
+            },
+            _ => return false,
+        };
+        special.contains_key(key.as_ref())
     }
 
     /// herdsman `processRestrictions`: `Status 'INVALID_VALUE' <name> requires ..` for a value
@@ -249,6 +262,7 @@ mod tests {
             "write": true, "max": 254, "special": {"255": "SetToPreviousValue"}}));
         assert_eq!(level.process_write(&json!(200)).unwrap(), json!(200));
         assert_eq!(level.process_write(&json!(255)).unwrap(), json!(255));
+        assert_eq!(level.process_write(&json!(255.0)).unwrap(), json!(255.0));
         assert_eq!(
             level.process_write(&json!(254.5)).unwrap_err().to_string(),
             "Status 'INVALID_VALUE' level requires max of 254"
@@ -281,6 +295,15 @@ mod tests {
             ..Restrictions::default()
         };
         assert!(r.is_special(&json!(255)));
+        // `255.0 in special`: the key is `String(255.0)`, "255"
+        assert!(r.is_special(&json!(255.0)));
+        assert!(r.is_special(&json!("255")));
+        // only strings and numbers (`isStringOrNumber`)
+        let null = Restrictions {
+            special: Some(Map::from_iter([("null".into(), json!("x"))])),
+            ..Restrictions::default()
+        };
+        assert!(!null.is_special(&Json::Null));
         assert!(r.check("x", &json!(255)).is_err());
         // `"é".length` is 1, a surrogate pair 2
         let len = Restrictions {
