@@ -19,6 +19,8 @@ device(#{
             externalTriggerMode: #{ id: 0x0016, type: "uint8", write: true },
             detachRelayMode2: #{ id: 0x0019, type: "bitmap8", write: true },
             detachRelayActionEvent: #{ id: 0x0028, type: "uint8" },
+        }, #{
+            commands: #{ protocolData: #{ id: 0x01, parameters: [#{ name: "data", type: "list_uint8" }] } },
         }),
         on_off(#{ power_on_behavior: true, skip_duplicate_transaction: true, configure_reporting: true }),
         binary(#{

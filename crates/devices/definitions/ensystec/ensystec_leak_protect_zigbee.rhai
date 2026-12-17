@@ -203,7 +203,7 @@ device(#{
             onLine: #{ id: 0x6601, type: "bool", max: 255 },
             leakDetect: #{ id: 0x6602, type: "bool", max: 255 },
             inputConfig: #{ id: 0x6607, type: "uint8", write: true, max: 255 },
-            batteryLow: #{ id: 0x6612, type: "bool" },
+            batteryLow: #{ id: 0x6612, type: "bool", max: 255 },
         }, #{ manufacturer_code: 0x6666, commands: #{ resetAlarm: #{ id: 0x00, parameters: [] } } }),
         custom_cluster("genOnOff", 6, #{
             positionPercent: #{ id: 0x6600, type: "uint8", manufacturer_code: 0x6666, max: 255 },

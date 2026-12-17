@@ -1,6 +1,6 @@
 # Custom cluster attributes lack herdsman's `write` / `min` / `max`
 
-Status: **mostly done** (2026-12-17). Found on 2026-12-09 by the bridge snapshot test
+Status: **done** (2026-12-17), but for the differences below. Found on 2026-12-09 by the bridge snapshot test
 (migration step 8.4).
 
 ## Problem
@@ -26,15 +26,18 @@ console reads it.
   Slacky DIY `genLevelCtrl`); the native clusters of Tuya, Philips, OSRAM / LEDVANCE, Lumi,
   Develco and Legrand are herdsman's literals.
 
-## To do
+## What still differs
 
-Clusters still differing (`rp cmp` over every ported model, 2026-12-17): `lightingBallastCfg`
-(5 models), SONOFF's `customClusterEwelink` (4), `hvacThermostat` (3), Schneider's light switch
-configuration (3), and single models of `remoteKey`, Namron, Candeo, Ensystec, Heiman, Yandex and
-`closuresDoorLock`. Rewrite a native one from herdsman's literal with
-`CustomCluster::from_herdsman`, add the fields to a script's `custom_cluster(..)`, then rerun
-`rp cmp`.
+`rp cmp` over every ported model (2026-12-17) reports these custom cluster differences:
 
-An attribute whose dictionary key differs from its `name` (MiCASAGasCounter's
-`setSummationDelivered`, named `setCurrentSummationDelivered`) can't be expressed: the Rhai map's
-key is the name.
+* An attribute or cluster whose dictionary key differs from its `name` can't be expressed: the
+  key is the name here. herdsman finds it by the key and names decoded messages after `name`.
+  MiCASAGasCounter's `seMetering` attribute `setSummationDelivered` is named
+  `setCurrentSummationDelivered`. ZB-ZL01's cluster `closuresDoorLock` is named
+  `customClusterDoorLock`, so herdsman's messages of the cluster carry that name and its
+  `closuresDoorLock` converters don't match them.
+* HS2AQ-EM's `heimanSpecificAirQuality` leaves out herdsman's commands `setLanguage` (0x011b),
+  `setUnitOfTemperature` (0x011c) and `getTime` (0x011d): a ZCL command ID is one byte, so they
+  can't be sent (`crates/devices/definitions/heiman/base/air_quality.rhai`).
+* WHD02 matches another definition (the Aubess white label of TS000F_power), not a cluster
+  problem.

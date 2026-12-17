@@ -1,6 +1,5 @@
 // Namron 4512797 — Simplify wireless rotary dimmer
 // Port of the zigbee-herdsman-converters definition (src/devices/namron.ts, "4512797").
-// The custom cluster's command buttonEvent is decoded by the script from the raw frame.
 
 device(#{
     zigbee_model: ["4512797", "4512797_98", "4512798"],
@@ -16,19 +15,16 @@ device(#{
         e::action(["hold", "double"]),
     ],
 
-    from_zigbee: [#{ cluster: "namronPrivateE004", types: ["raw"],
-           // commandButtonEvent (ID 0, sent by the device: button, code), decoded from the frame:
-           // the custom cluster's commands aren't known to the decoder
+    // fzLocal.namronSimplifyRotary: other codes (press / turn) are covered by the genOnOff /
+    // genLevelCtrl / lightingColorCtrl commands
+    from_zigbee: [#{ cluster: "namronPrivateE004", types: ["commandButtonEvent"],
            convert: |msg, meta| {
-               let raw = msg.data.raw;
-               let at = if (raw.byte(0) & 0x04) != 0 { 5 } else { 3 };
-               if (raw.byte(0) & 0x0b) != 0x09 || raw.byte(at - 1) != 0 || raw.len() < at + 2 { return (); }
-               let action = switch raw[at + 1] { 4 => "hold", 8 => "double" };
+               let action = switch msg.data.code { 4 => "hold", 8 => "double" };
                if action == () { () } else { #{ action: action } }
            } }],
 
     extend: [
-        custom_cluster("namronPrivateE004", 57348, #{ "levelUpStepSize": #{ id: 2, type: 32, write: true }, "levelDownStepSize": #{ id: 3, type: 32, write: true }, "colorTempUpStepSize": #{ id: 4, type: 32, write: true }, "colorTempDownStepSize": #{ id: 5, type: 32, write: true }, "levelColorMode": #{ id: 6, type: 48, write: true } }),
+        custom_cluster("namronPrivateE004", 57348, #{ "levelUpStepSize": #{ id: 2, type: 32, write: true }, "levelDownStepSize": #{ id: 3, type: 32, write: true }, "colorTempUpStepSize": #{ id: 4, type: 32, write: true }, "colorTempDownStepSize": #{ id: 5, type: 32, write: true }, "levelColorMode": #{ id: 6, type: 48, write: true } }, #{ commands_response: #{ "buttonEvent": #{ id: 0, parameters: [#{ "name": "button", "type": 32 }, #{ "name": "code", "type": 32 }] } } }),
         battery(#{ voltage: true }),
         commands_on_off(),
         commands_level_ctrl(),

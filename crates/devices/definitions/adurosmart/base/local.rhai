@@ -6,9 +6,9 @@ fn remote_key_cluster() {
     custom_cluster("remoteKey", 0xfccc, #{}, #{
         commands: #{
             reportKey: #{ id: 0x00, parameters: [
-                #{ name: "key1Value", type: "uint8", max: 0xff },
-                #{ name: "key2Value", type: "uint8", max: 0xff },
-                #{ name: "keyMode", type: "uint8", max: 0xff },
+                #{ name: "key1Value", type: "uint8" },
+                #{ name: "key2Value", type: "uint8" },
+                #{ name: "keyMode", type: "uint8" },
             ] },
         },
     })

@@ -171,9 +171,6 @@ pub(super) fn register_light(engine: &mut Engine) {
             })
         },
     );
-    engine.register_fn("custom_local_temperature_calibration_range", |_: Map| {
-        extends::custom_local_temperature_calibration_range()
-    });
     // m.windowCovering({controls, stateSource, configureReporting, coverInverted, coverMode,
     // endpointNames}); `disable_report`: the definition's `meta.coverPositionTiltDisableReport`
     engine.register_fn("window_covering", |m: Map| -> RhaiResult<Extend> {

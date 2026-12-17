@@ -169,6 +169,16 @@ pub(super) fn register_thermostat(engine: &mut Engine) {
         extends::thermostat(&args(&m)?).map_err(|e| e.to_string().into())
     });
     // m.thermostatUi({endpointNames, reporting: false}): its other arguments keep their defaults
+    // m.customLocalTemperatureCalibrationRange({min, max})
+    engine.register_fn(
+        "custom_local_temperature_calibration_range",
+        |m: Map| -> RhaiResult<_> {
+            let (min, max) = (number(&m, "min")?, number(&m, "max")?);
+            Ok(extends::custom_local_temperature_calibration_range(
+                min, max,
+            ))
+        },
+    );
     engine.register_fn("thermostat_ui", || extends::thermostat_ui(None, true));
     engine.register_fn("thermostat_ui", |m: Map| -> RhaiResult<_> {
         if let Some(k) = (m.keys()).find(|k| !matches!(k.as_str(), "endpoint_names" | "reporting"))

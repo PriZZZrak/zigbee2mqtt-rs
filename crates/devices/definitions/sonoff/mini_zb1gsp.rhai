@@ -86,6 +86,8 @@ device(#{
             totalEnergyConsumption: #{ id: 0x701e, type: "uint32" },
             totalOutputEnergyConsumption: #{ id: 0x701f, type: "uint32" },
             voltageFrequency: #{ id: 0x7029, type: "uint32" },
+        }, #{
+            commands: #{ protocolData: #{ id: 0x01, parameters: [#{ name: "data", type: "list_uint8" }] } },
         }),
         on_off(#{ power_on_behavior: true, skip_duplicate_transaction: true, configure_reporting: true }),
         binary(#{

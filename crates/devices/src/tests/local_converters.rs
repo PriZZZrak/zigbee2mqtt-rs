@@ -13,13 +13,6 @@ fn def_of(reg: &Registry, dev: &DeviceRecord, model: &str) -> Arc<Definition> {
     def
 }
 
-fn raw_msg(cluster: &str, raw: &[u8]) -> ZclMessage {
-    ZclMessage {
-        raw: raw.to_vec(),
-        ..msg(cluster, "raw", json!({}))
-    }
-}
-
 /// waxman.ts `convertAlerts`: a present alert 0x82 is the low battery, any other present one is
 /// water; recovered alerts (presence 0) count for nothing, and a scalar `aalert` is a list of one.
 #[test]
@@ -81,29 +74,33 @@ fn remote_scene_buttons_are_genbasic_writes() {
     );
 }
 
-/// namron.ts: `commandButtonEvent` of the custom cluster (decoded from the frame here) gives
-/// `hold` for code 4 and `double` for code 8; other codes are covered by the genOnOff / level
-/// commands.
+/// namron.ts: `commandButtonEvent` of the custom cluster (its `commandsResponse`) gives `hold`
+/// for code 4 and `double` for code 8; other codes are covered by the genOnOff / level commands.
 #[test]
-fn namron_button_event_from_the_frame() {
+fn namron_button_event() {
     let reg = registry();
     let dev = device("4512797");
     let def = def_of(&reg, &dev, "4512797");
     let event = |code: u8| {
-        // cluster specific, manufacturer specific, server to client: frame control, manufacturer
-        // code, sequence number, command 0, button, code
-        let frame = [0x1d, 0x5c, 0x13, 0x07, 0x00, 0x01, code];
-        convert(&reg, &def, &dev, raw_msg("namronPrivateE004", &frame))
+        // sent by the device (server to client): command 0, button, code
+        let (name, data) = (def.clusters())
+            .decode_command(0xe004, None, true, 0x00, &[0x01, code])
+            .expect("buttonEvent");
+        assert_eq!(name, "buttonEvent");
+        assert_eq!(
+            Json::Object(data.clone()),
+            json!({"button": 1, "code": code})
+        );
+        let msg = msg(
+            "namronPrivateE004",
+            "commandButtonEvent",
+            Json::Object(data),
+        );
+        convert(&reg, &def, &dev, msg)
     };
     assert_eq!(event(8), json!({"action": "double"}));
     assert_eq!(event(4), json!({"action": "hold"}));
     assert_eq!(event(1), json!({}));
-    // without the manufacturer code
-    let frame = [0x19, 0x07, 0x00, 0x01, 0x04];
-    assert_eq!(
-        convert(&reg, &def, &dev, raw_msg("namronPrivateE004", &frame)),
-        json!({"action": "hold"})
-    );
 }
 
 /// fzLocal.EKO09738_metering: fz.metering with the power divided by 1000; Develco SMRZB-332

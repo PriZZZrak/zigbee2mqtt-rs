@@ -178,9 +178,12 @@ fn commands_from(options: &Map, key: &str) -> RhaiResult<Vec<zcl::Command>> {
         let params = command.get_mut("parameters").and_then(Json::as_array_mut);
         for p in params.into_iter().flatten() {
             if let Some(t) = p.get("type").and_then(Json::as_str) {
-                // herdsman `BuffaloZclDataType.BUFFER`: the bytes as they are, no length
+                // herdsman's `BuffaloZclDataType`s: `BUFFER` (the bytes as they are, no length),
+                // `LIST_UINT8` / `LIST_MIBOXER_ZONES` (their length the parameter before them)
                 let data_type = match t {
                     "buffer" => Some(zcl::buffalo::BUFFER),
+                    "list_uint8" => Some(zcl::buffalo::LIST_UINT8),
+                    "list_miboxer_zones" => Some(zcl::buffalo::LIST_MIBOXER_ZONES),
                     _ => zcl::data_type_from_name(t).map(u16::from),
                 }
                 .ok_or_else(|| format!("custom_cluster: unknown data type '{t}'"))?;

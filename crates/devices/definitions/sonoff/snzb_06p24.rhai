@@ -12,6 +12,8 @@ device(#{
             occupancyZoneEnable: #{ id: 0x2016, type: "bitmap16", write: true },
             illuminationCompensationOffset: #{ id: 0x2018, type: "int16", write: true, min: -1000, max: 1000 },
             radarSensitivitySetting: #{ id: 0x2021, type: "int8", write: true, min: -6, max: 6 },
+        }, #{
+            commands: #{ spatialLearning: #{ id: 0x04, parameters: [#{ name: "data", type: "list_uint8" }] } },
         }),
         // official cluster
         illuminance(#{ reporting: false }),

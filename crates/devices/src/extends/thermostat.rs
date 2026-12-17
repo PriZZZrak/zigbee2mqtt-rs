@@ -73,17 +73,24 @@ impl ThermostatArgs {
 }
 
 /// `m.customLocalTemperatureCalibrationRange({min, max})`: redefines the calibration attribute
-/// (herdsman uses the range to validate writes; writes aren't validated here).
-pub fn custom_local_temperature_calibration_range() -> Extend {
-    Extend {
-        custom_clusters: vec![crate::CustomCluster::new(
-            0x0201,
-            CLUSTER,
-            &[(0x0010, "localTemperatureCalibration", zcl::dt::INT8)],
-            None,
-        )],
-        ..Default::default()
-    }
+/// with the range in tenths (herdsman uses the range to validate writes; writes aren't validated
+/// here).
+pub fn custom_local_temperature_calibration_range(min: f64, max: f64) -> Extend {
+    // `min * 10`: a whole number for the ranges devices have (-12.7 → -127)
+    #[expect(clippy::cast_possible_truncation, reason = "tenths of a few degrees")]
+    let tenths = |v: f64| (v * 10.0).round() as i64;
+    crate::CustomCluster::from_herdsman(serde_json::json!({
+        "name": CLUSTER,
+        "ID": 0x0201,
+        "attributes": {
+            "localTemperatureCalibration": {"name": "localTemperatureCalibration", "ID": 0x0010,
+                "type": zcl::dt::INT8, "write": true, "min": tenths(min), "max": tenths(max),
+                "default": 0},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
+    .into()
 }
 
 /// `m.thermostatUi({endpointNames, reporting})` (`reporting` `false` or its default, its other
@@ -217,7 +224,7 @@ pub fn thermostat(args: &ThermostatArgs) -> anyhow::Result<Extend> {
         climate = climate.with_local_temperature_calibration(r.min, r.max, r.step, access::ALL);
         if r.min != -2.5 || r.max != 2.5 {
             out.custom_clusters
-                .extend(custom_local_temperature_calibration_range().custom_clusters);
+                .extend(custom_local_temperature_calibration_range(r.min, r.max).custom_clusters);
         }
         let tz = t::tz_local_temperature_calibration();
         part(

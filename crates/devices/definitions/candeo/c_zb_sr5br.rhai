@@ -81,10 +81,10 @@ device(#{
         custom_cluster("candeoRotaryRemoteControl", 0xff03, #{}, #{
             commands: #{
                 "rotaryRemoteControl": #{ id: 1, parameters: [
-                    #{ name: "field1", type: 0x20 },
-                    #{ name: "field2", type: 0x20 },
-                    #{ name: "field3", type: 0x20 },
-                    #{ name: "field4", type: 0x20 },
+                    #{ name: "field1", type: 0x20, max: 0xff },
+                    #{ name: "field2", type: 0x20, max: 0xff },
+                    #{ name: "field3", type: 0x20, max: 0xff },
+                    #{ name: "field4", type: 0x20, max: 0xff },
                 ] },
             },
         }),
