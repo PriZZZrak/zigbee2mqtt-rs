@@ -7,6 +7,9 @@ device(#{
     model: "LLKZMK12LM",
     vendor: "Aqara",
     description: "Dual relay module T2",
+    white_label: [
+        #{ vendor: "Aqara", model: "DCM-K01" },
+    ],
     ota: true,
     endpoints: #{ l1: 1, l2: 2 },
     multi_endpoint: true,

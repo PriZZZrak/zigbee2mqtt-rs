@@ -23,6 +23,7 @@ device(#{
     vendor: "SONOFF",
     description: "Temperature and humidity sensor",
     white_label: [
+        #{ vendor: "eWeLink", model: "RHK08" },
         #{ vendor: "eWeLink", model: "SNZB-02_eWeLink", fingerprint: [#{ model_id: "SNZB-02", manufacturer_name: "eWeLink" }] },
         #{ vendor: "eWeLink", model: "CK-TLSR8656-SS5-01(7014)", fingerprint: [#{ model_id: "CK-TLSR8656-SS5-01(7014)", manufacturer_name: "eWeLink" }] },
         #{ vendor: "Zbeacon", model: "TH01", fingerprint: [#{ model_id: "TH01", manufacturer_name: "Zbeacon" }] },

@@ -6,5 +6,8 @@ device(#{
     model: "SA-028/SA-029",
     vendor: "SONOFF",
     description: "Smart Plug",
+    white_label: [
+        #{ vendor: "Woolley", model: "SA-029-1" },
+    ],
     extend: [on_off(), force_power_source("Mains (single phase)")],
 });

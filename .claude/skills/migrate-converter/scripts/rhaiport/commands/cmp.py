@@ -17,7 +17,7 @@ from ..errors import Unsupported
 from ..paths import DEVICES
 from ..translate import exposes_fn
 from . import command
-from .compare import CompareError, Comparison, Device, compare
+from .compare import CompareError, Comparison, Device, compare, own_zigbee_models
 
 
 @dataclass(frozen=True)
@@ -76,7 +76,7 @@ def device_for(d: Definition) -> Device | None:
         # fingerprints with endpoints only: compare finds the script by its model
         candidates = [f for f in d["fingerprint"] if f.get("modelID") and f.get("manufacturerName") not in wl]
     elif not candidates:
-        plain = [z for z in d["zigbee_model"] if "\0" not in z]
+        plain = [z for z in own_zigbee_models(d["zigbee_model"], d["white_label"]) if "\0" not in z]
         return Device(plain[0]) if plain else None
     if not candidates:
         return None
@@ -98,9 +98,15 @@ def variants(d: Definition) -> Iterator[Device]:
         )
 
 
-def _detail(c: Comparison | str) -> str:
-    lines = c.lines() if isinstance(c, Comparison) else c.splitlines()
-    return "\n".join(lines[-8:])
+def _detail(c: Comparison | str, shown: int = 8) -> str:
+    """The count and the first differences of a comparison (the last lines of an error, where
+    its cause is)."""
+    if isinstance(c, str):
+        return "\n".join(c.splitlines()[-shown:])
+    lines = [f"{len(c.problems)} difference(s):"] + ["  - " + x for x in c.problems[:shown]]
+    if len(c.problems) > shown:
+        lines.append(f"  ... {len(c.problems) - shown} more (rhaiport compare {c.model!r} lists them)")
+    return "\n".join(lines)
 
 
 def compare_model(d: Definition, devices: Path = DEVICES) -> Result:

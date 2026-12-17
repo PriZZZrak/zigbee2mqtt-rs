@@ -7,6 +7,8 @@ device(#{
     vendor: "SONOFF",
     description: "Motion sensor",
     white_label: [
+        #{ vendor: "eWeLink", model: "RHK09" },
+        #{ vendor: "eWeLink", model: "SQ510A" },
         #{
             vendor: "eWeLink",
             model: "SNZB-03_eWeLink",

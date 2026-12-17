@@ -24,6 +24,7 @@ device(#{
     vendor: "SONOFF",
     description: "Contact sensor",
     white_label: [
+        #{ vendor: "eWeLink", model: "RHK06" },
         #{ vendor: "eWeLink", model: "SNZB-04_eWeLink", fingerprint: [#{ model_id: "SNZB-04", manufacturer_name: "eWeLink" }] },
         #{ vendor: "eWeLink", model: "CK-TLSR8656-SS5-01(7003)", fingerprint: [#{ model_id: "CK-TLSR8656-SS5-01(7003)", manufacturer_name: "eWeLink" }] },
         // tuya.whitelabel(...)

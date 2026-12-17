@@ -6,5 +6,8 @@ device(#{
     model: "Z111PL0H-1JX",
     vendor: "SONOFF",
     description: "Smart Plug",
+    white_label: [
+        #{ vendor: "Woolley", model: "SA-028-1" },
+    ],
     extend: [on_off(#{ power_on_behavior: false }), force_power_source("Mains (single phase)")],
 });

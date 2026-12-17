@@ -196,8 +196,10 @@ firmware unless `--sw-build-id` gives one to both sides); `--dummy` compares zig
 device instead, and `--exposes-only` compares only exposes and options (another device of the
 definition, whose manufacturer may be a white label's). Check what depends on the endpoints by
 reasoning and with a test on a device with endpoints; `rhaiport compare` never resolves endpoint names. A definition matching only by fingerprint
-endpoints is looked up by its model; when another definition shares its model ID and manufacturer,
-compare it with `--dir` pointing at a directory that holds only its script.
+endpoints is looked up by its model. When its fingerprint needs more than the compared device has
+(a device type, endpoints, dateCode, manufacturerID, ..) and another definition with the same
+model ID matches instead, `rhaiport compare` compares its script on its own. A fingerprint's
+applicationVersion is passed to the device.
 
 To see what a script publishes without herdsman, run the binary directly. It prints one JSON line
 per model ID: the matched definition's `bridge/devices` payload, or an error.

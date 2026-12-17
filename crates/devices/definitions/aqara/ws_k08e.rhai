@@ -6,6 +6,9 @@ device(#{
     model: "WS-K08E",
     vendor: "Aqara",
     description: "Light switch H2 EU (double rocker)",
+    white_label: [
+        #{ vendor: "Aqara", model: "WS-K08D" },
+    ],
     ota: true,
 
     extend: [

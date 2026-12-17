@@ -11,6 +11,8 @@ Exit code 0 means identical."""
 import argparse
 import contextlib
 import json
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -238,7 +240,7 @@ def diff(path: str, a, b, out: list[str]) -> None:
         out.append(f"{path}: herdsman {dump(a)} != Rhai {dump(b)}")
 
 
-def definition_checks(hc: dict, rhai: dict, out: list[str]) -> None:
+def definition_checks(hc: dict, rhai: dict, out: list[str], devices: Path = DEVICES) -> None:
     """What the definition does besides its `bridge/devices` payload: its custom clusters
     (`bridge/definitions`), what it matches, and what its converters take."""
     diff("custom_clusters", hc.get("custom_clusters") or {}, rhai.get("custom_clusters") or {}, out)
@@ -246,7 +248,7 @@ def definition_checks(hc: dict, rhai: dict, out: list[str]) -> None:
         # a white label compares the base definition's zigbee models and white labels: its own
         # are its fingerprint
         set_diff("zigbee_model", hc.get("zigbee_model") or [], rhai.get("zigbee_model") or [], out)
-        white_labels(hc, rhai, out)
+        white_labels(hc, rhai, out, devices)
     pairs = lambda d, key="from_zigbee": {tuple(p) for p in d.get(key) or []}  # noqa: E731
     # a responder covers herdsman's fromZigbee pairs, but it may also do what herdsman does in
     # configure / onEvent (answer a read): an extra one is no difference
@@ -265,19 +267,87 @@ def set_diff(what: str, hc: list, rhai: list, out: list[str]) -> None:
         out.append(f"{what}: only in Rhai: {show(extra)}")
 
 
-def white_labels(hc: dict, rhai: dict, out: list[str]) -> None:
-    """The white labels by model, with the vendor and description each has (the definition's
-    when it names none, as zigbee2mqtt fills them in)."""
-    hc_wl, rhai_wl = hc.get("white_label") or [], rhai.get("white_label") or []
-    set_diff("white_label", [w["model"] for w in hc_wl], [w["model"] for w in rhai_wl], out)
-    by_model = {w["model"]: w for w in rhai_wl}
-    for w in hc_wl:
-        if (r := by_model.get(w["model"])) is None:
-            continue
-        for key in ("vendor", "description"):
-            a, b = w.get(key) or hc.get(key), r.get(key) or rhai.get(key)
-            if a != b:
-                out.append(f"white_label[{w['model']}].{key}: herdsman {a!r} != Rhai {b!r}")
+@cache
+def script_models(devices: Path) -> frozenset[str]:
+    """The models the scripts under `devices` define (a white label may be ported as a script of
+    its own, with the white label's fingerprint)."""
+    return frozenset(m for f in devices.rglob("*.rhai") for m in _MODEL.findall(f.read_text()))
+
+
+_MODEL = re.compile(r'^    model: "([^"]+)",', re.M)
+
+
+def needs_device_details(hc: dict, model_id: str) -> bool:
+    """Whether the definition's fingerprints for `model_id` match on more than the device here has
+    (a device type, endpoints, dateCode, manufacturerID, ..)."""
+    return any(f.get("modelID") == model_id and set(f) - _DEVICE_FIELDS for f in hc.get("fingerprint") or [])
+
+
+_DEVICE_FIELDS = {"modelID", "manufacturerName", "applicationVersion", "priority"}
+
+
+@cache
+def script_alone(model: str, devices: Path) -> Path | None:
+    """A directory holding only the script that defines `model` (with its brand's base modules),
+    or None when no script of its own defines it."""
+    script = next((f for f in sorted(devices.rglob("*.rhai")) if model in _MODEL.findall(f.read_text())), None)
+    if script is None:
+        return None
+    alone = Path(tempfile.mkdtemp(prefix="rhaiport-alone-"))
+    brand = alone / script.parent.name
+    brand.mkdir()
+    shutil.copy(script, brand / script.name)
+    if (base := script.parent / "base").is_dir():
+        shutil.copytree(base, brand / "base")
+    return alone
+
+
+def white_labels(hc: dict, rhai: dict, out: list[str], devices: Path = DEVICES) -> None:
+    """The white labels, each with the vendor and description it has (the definition's when it
+    names none, as zigbee2mqtt fills them in); a model may be listed with several vendors. One
+    missing here is fine when a script of its own defines it."""
+
+    def entries(d: dict) -> set[tuple[str, str, str]]:
+        return {
+            (w["model"], w.get("vendor") or d.get("vendor"), w.get("description") or d.get("description"))
+            for w in d.get("white_label") or []
+        }
+
+    hc_wl, rhai_wl = entries(hc), entries(rhai)
+    missing, extra = hc_wl - rhai_wl, rhai_wl - hc_wl
+    differing = {m for m, *_ in missing} & {m for m, *_ in extra}
+    own = script_models(devices)
+    show = lambda xs: ", ".join(sorted(xs))  # noqa: E731
+    if absent := {m for m, *_ in missing} - differing - own:
+        out.append(f"white_label: missing in Rhai: {show(absent)}")
+    if added := {m for m, *_ in extra} - differing:
+        out.append(f"white_label: only in Rhai: {show(added)}")
+    for m in sorted(differing):
+        a = sorted((v, d) for model, v, d in missing if model == m)
+        b = sorted((v, d) for model, v, d in extra if model == m)
+        out.append(f"white_label[{m}]: herdsman (vendor, description) {a} != Rhai {b}")
+
+
+def claiming_white_label(model_id: str | None, white_labels: list[dict], manufacturer: str | None = None) -> str | None:
+    """The white label whose fingerprint the device matches (the fields it names): findByDevice
+    gives the device the white label."""
+    return next(
+        (
+            w["model"]
+            for w in white_labels
+            for f in w.get("fingerprint") or []
+            if (f.get("modelID") or f.get("manufacturerName"))
+            and f.get("modelID") in (None, model_id)
+            and f.get("manufacturerName") in (None, manufacturer)
+        ),
+        None,
+    )
+
+
+def own_zigbee_models(zigbee_models: list[str], white_labels: list[dict]) -> list[str]:
+    """The zigbee models a device matches the definition itself with (no white label claims
+    them); all of them when the white labels claim every one."""
+    return [m for m in zigbee_models if not claiming_white_label(m, white_labels)] or zigbee_models
 
 
 def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: bool = False) -> Comparison:
@@ -287,7 +357,7 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
     model_id = (
         device.model_id
         or (fp.get("modelID") if hc.get("white_label_of") else None)
-        or (hc.get("zigbee_model") or [None])[0]
+        or (own_zigbee_models(hc.get("zigbee_model") or [], hc.get("white_label") or []) or [None])[0]
         or fp.get("modelID")
         or (hc.get("base_zigbee_model") or [None])[0]
         or base_fp.get("modelID")
@@ -304,9 +374,24 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
     )
     if not model_id:
         raise CompareError("no modelID known for this definition, pass --model-id")
-    rhai = rhai_definition(
-        model, Device(model_id, manufacturer, device.app_version, device.sw_build_id, device.dummy), devices
-    )
+    lookup = model
+    if not hc.get("white_label_of") and (
+        wl := claiming_white_label(model_id, hc.get("white_label") or [], manufacturer)
+    ):
+        # a white label claims the device (every zigbee model or fingerprint of the definition is
+        # one's): it matches the white label, in zigbee2mqtt too
+        hc, lookup = hc_definition(wl, device), wl
+    # a fingerprint matching on applicationVersion (a higher priority one beating another
+    # definition's) needs it on the device
+    app_version = device.app_version
+    if app_version is None and fp.get("modelID") == model_id:
+        app_version = fp.get("applicationVersion")
+    rhai_device = Device(model_id, manufacturer, app_version, device.sw_build_id, device.dummy)
+    rhai = rhai_definition(lookup, rhai_device, devices)
+    if rhai.get("model") != lookup and needs_device_details(hc, model_id) and (alone := script_alone(lookup, devices)):
+        # the fingerprint needs a device type or endpoints, which the device here hasn't: another
+        # definition with the same modelID matched, so the script is compared on its own
+        rhai = rhai_definition(lookup, rhai_device, alone)
 
     c = Comparison(model, exposes_only=exposes_only)
     for key in [] if exposes_only else ["model", "vendor", "description"]:
@@ -317,7 +402,7 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
     diff("exposes", hc["exposes"], rhai["exposes"], c.problems)
     diff("options", hc["options"], rhai["options"], c.problems)
     if not exposes_only:
-        definition_checks(hc, rhai, c.problems)
+        definition_checks(hc, rhai, c.problems, devices)
     c.notes.append(
         f"{model}: compared with zigbee-herdsman-converters {hc['herdsman_converters']} "
         f"(device modelID {model_id!r}, manufacturer {manufacturer!r})"

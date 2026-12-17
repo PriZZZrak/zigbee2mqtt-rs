@@ -7,6 +7,7 @@ device(#{
     vendor: "SONOFF",
     description: "Wireless button",
     white_label: [
+        #{ vendor: "eWeLink", model: "RHK07" },
         #{ vendor: "eWeLink", model: "SNZB-01_eWeLink", fingerprint: [#{ model_id: "SNZB-01", manufacturer_name: "eWeLink" }] },
         #{ vendor: "eWeLink", model: "CK-TLSR8656-SS5-01(7000)", fingerprint: [#{ model_id: "CK-TLSR8656-SS5-01(7000)", manufacturer_name: "eWeLink" }] },
     ],
