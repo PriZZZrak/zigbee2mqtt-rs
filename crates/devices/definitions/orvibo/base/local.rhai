@@ -19,7 +19,7 @@ fn fz_orvibo_raw_2() {
 // clusterManuSpecificOrviboPowerOnBehavior: the custom cluster manuSpecificOrvibo2 (0xff00) with
 // `powerOnBehavior`
 fn cluster_power_on_behavior() {
-    custom_cluster("manuSpecificOrvibo2", 0xff00, #{ "powerOnBehavior": #{ id: 1, type: 32 } })
+    custom_cluster("manuSpecificOrvibo2", 0xff00, #{ "powerOnBehavior": #{ id: 1, type: 32, write: true, max: 255 } })
 }
 
 // orviboSwitchPowerOnBehavior: `power_on_behavior` (1 off, 2 previous) of manuSpecificOrvibo2;

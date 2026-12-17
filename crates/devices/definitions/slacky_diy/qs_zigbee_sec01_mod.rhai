@@ -12,7 +12,7 @@ device(#{
 
     extend: [
         custom_cluster("genOnOffSwitchCfg", 7, #{ "customSwitchType": #{ id: 61440, type: 48, write: true, max: 255 }, "customRelayControl": #{ id: 61441, type: 48, write: true, max: 255 } }),
-        custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 2, type: 32 }, "maxLevel": #{ id: 3, type: 32 } }),
+        custom_cluster("genLevelCtrl", 8, #{ "minLevel": #{ id: 2, type: 32, write: true, max: 255 }, "maxLevel": #{ id: 3, type: 32, write: true, max: 255 } }),
         custom_cluster("genScenes", 5, #{ "customSceneId": #{ id: 61440, type: 32, write: true, max: 255 }, "customGroupId": #{ id: 61441, type: 33, write: true, max: 65535 } }),
         on_off(#{ power_on_behavior: true }),
         commands_on_off(),
