@@ -110,20 +110,41 @@ fn meta_map(meta: &Meta) -> serde_json::Map<String, Json> {
 fn msg_dyn(msg: &ZclMessage, meta: &Meta) -> Dynamic {
     // herdsman hands `raw` messages to converters with the frame as `msg.data`
     let data = if msg.msg_type == MessageType::Raw {
-        serde_json::json!({"raw": msg.raw})
+        to_dyn(&serde_json::json!({"raw": msg.raw}))
     } else {
-        Json::Object(msg.data.clone())
+        attribute_values(&msg.data)
     };
-    to_dyn(&serde_json::json!({
+    let mut map = to_dyn(&serde_json::json!({
         "cluster": msg.cluster,
         "type": msg.msg_type.to_string(),
         "endpoint": msg.endpoint,
         "endpoint_name": meta.endpoint_name_of(msg),
-        "data": data,
         "linkquality": msg.linkquality,
         "tsn": msg.tsn,
         "group_id": msg.group_id,
     }))
+    .try_cast::<Map>()
+    .unwrap_or_default();
+    map.insert("data".into(), data);
+    map.into()
+}
+
+/// The script's `msg.data`: herdsman's `NaN` of a type's non-value (`null` in the message,
+/// as JSON has no `NaN`) is a float `NaN`, which scripts compute with as JavaScript does
+/// (`NaN / 100` is `NaN`, published as `null`).
+fn attribute_values(data: &Payload) -> Dynamic {
+    let values: Map = data
+        .iter()
+        .map(|(key, value)| {
+            let value = if value.is_null() {
+                Dynamic::from_float(f64::NAN)
+            } else {
+                to_dyn(value)
+            };
+            (key.as_str().into(), value)
+        })
+        .collect();
+    values.into()
 }
 
 thread_local! {

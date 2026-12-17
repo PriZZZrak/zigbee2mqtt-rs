@@ -132,7 +132,7 @@ const FAULTS: [&str; 6] = [
 
 /// `formatSonoffTrvzbtFaultCode`: the faults of the low 16 bits, "none" or "unknown".
 fn format_fault_code(value: &Json) -> String {
-    let code = protocol::js::number(value);
+    let code = protocol::js::attribute_number(value);
     if code.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&code) {
         return "unknown".into();
     }
@@ -189,7 +189,7 @@ pub fn motor_travel_calibration_status() -> Extend {
             cluster,
             "motorTravelCalibrationStatus",
             move |v| {
-                let ok = protocol::js::number(v) == 0.0;
+                let ok = protocol::js::attribute_number(v) == 0.0;
                 Some(state(key, json!(if ok { "success" } else { "fail" })))
             },
         )],
@@ -300,5 +300,7 @@ mod tests {
             "temperature_sensor_issue_detected, unknown"
         );
         assert_eq!(format_fault_code(&json!(-1)), "unknown");
+        // the uint32 non-value: herdsman's `NaN`
+        assert_eq!(format_fault_code(&Json::Null), "unknown");
     }
 }

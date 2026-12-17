@@ -104,7 +104,7 @@ const LOUVER_POSITIONS: &[(i64, &str)] = &[
 
 /// `precisionRound(v, 2) / 100`, published when not below -273.15 (`check_absolute`)
 fn hundredths(v: &Json, check_absolute: bool) -> Option<Json> {
-    let value = crate::number::js_precision_round(js::number(v), 2) / 100.0;
+    let value = crate::number::js_precision_round(js::attribute_number(v), 2) / 100.0;
     (!check_absolute || value >= -273.15).then(|| number_json(value))
 }
 
@@ -139,8 +139,9 @@ fn thermostat_values(d: &Payload, dont_map_pi: bool) -> Vec<(&'static str, Json)
     );
     put(
         "local_temperature_calibration",
-        get("localTemperatureCalibration")
-            .map(|v| number_json(crate::number::js_precision_round(js::number(v), 2) / 10.0)),
+        get("localTemperatureCalibration").map(|v| {
+            number_json(crate::number::js_precision_round(js::attribute_number(v), 2) / 10.0)
+        }),
     );
     put(
         "outdoor_temperature",
@@ -148,7 +149,7 @@ fn thermostat_values(d: &Payload, dont_map_pi: bool) -> Vec<(&'static str, Json)
     );
     put(
         "occupancy",
-        get("occupancy").map(|v| json!(js::number(v) % 2.0 > 0.0)),
+        get("occupancy").map(|v| json!(js::attribute_number(v) % 2.0 > 0.0)),
     );
     put(
         "occupied_heating_setpoint",
@@ -168,7 +169,7 @@ fn thermostat_values(d: &Payload, dont_map_pi: bool) -> Vec<(&'static str, Json)
     );
     put(
         "setpoint_change_amount",
-        get("setpointChangeAmount").map(|v| number_json(js::number(v) / 100.0)),
+        get("setpointChangeAmount").map(|v| number_json(js::attribute_number(v) / 100.0)),
     );
     put(
         "setpoint_change_source",
@@ -215,7 +216,14 @@ fn thermostat_values(d: &Payload, dont_map_pi: bool) -> Vec<(&'static str, Json)
     );
     let demand = |v: &Json| {
         let max = if dont_map_pi { 100.0 } else { 255.0 };
-        number_json(map_number_range(js::number(v), 0.0, max, 0.0, 100.0, 0))
+        number_json(map_number_range(
+            js::attribute_number(v),
+            0.0,
+            max,
+            0.0,
+            100.0,
+            0,
+        ))
     };
     put("pi_heating_demand", get("pIHeatingDemand").map(demand));
     put("pi_cooling_demand", get("pICoolingDemand").map(demand));

@@ -126,6 +126,13 @@ pub fn number(v: &Json) -> f64 {
     }
 }
 
+/// `Number(value)` of an attribute value as zigbee-herdsman decodes it: `null` there stands
+/// for the `NaN` herdsman gives a type's non-value (`processAttributePostRead`), which JSON
+/// can't hold, so it is `NaN` here rather than JavaScript's `Number(null)`, 0.
+pub fn attribute_number(v: &Json) -> f64 {
+    if v.is_null() { f64::NAN } else { number(v) }
+}
+
 /// JavaScript `StringToNumber`.
 fn string_to_number(s: &str) -> f64 {
     let t = s.trim();
@@ -439,6 +446,8 @@ mod tests {
     #[test]
     fn number_like_javascript() {
         assert_eq!(number(&json!(null)), 0.0);
+        assert!(attribute_number(&json!(null)).is_nan());
+        assert_eq!(attribute_number(&json!(-5)), -5.0);
         assert_eq!(number(&json!(true)), 1.0);
         assert_eq!(number(&json!(" 12.5 ")), 12.5);
         assert_eq!(number(&json!("")), 0.0);
