@@ -20,6 +20,7 @@ impl Zigbee {
     /// the database afterwards (herdsman's `backup` saves it).
     pub async fn stop(self: &Arc<Self>, adapter_alive: bool) {
         if adapter_alive && self.has_adapter() {
+            self.stop_touchlink().await;
             if let Err(e) = self.permit_join(0, None).await {
                 tracing::error!("Failed to disable join on stop: {e}");
             }

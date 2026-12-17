@@ -56,7 +56,8 @@ const ENDPOINTS: &[Endpoint] = &[
     (11, 0x0104, 0x0400, &[0x0501, 0x000a], &[0x0500, 0x0502]),
     // TERNCY
     (0x6e, 0x0104, 0x0005, &[], &[]),
-    (12, 0xc05e, 0x0005, &[], &[]),
+    // Touchlink: inter-PAN frames are proxied to it
+    (12, crate::TOUCHLINK_PROFILE, 0x0005, &[], &[]),
     // OTA server
     (13, 0x0104, 0x0005, &[0x0019], &[]),
     // Insta / Jung / Gira OTA fallback

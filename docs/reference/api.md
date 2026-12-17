@@ -44,9 +44,9 @@ Unsupported requests get an error response (`Request '<name>' is not supported b
 | `group/options` | ✔ | ✅ |  |
 | `group/members/add` | ✔ | ✅ | genGroups `add`; already being a member counts as success. `skip_disable_reporting` is ignored. |
 | `group/members/remove` | ✔ | ✅ | genGroups `remove`; not being a member counts as success. |
-| `touchlink/scan`                          | ✔  | ➖     |                                                                                                                                                                                        |
-| `touchlink/identify`                      | ✔  | ➖     |                                                                                                                                                                                        |
-| `touchlink/factory_reset`                 | ✔  | ➖     |                                                                                                                                                                                        |
+| `touchlink/scan` | ✔ | ✅ | EmberZNet and Z-Stack, as zigbee-herdsman does it (deCONZ answers `not supported`, like zigbee2mqtt). Not tested on hardware: the simulators don't speak inter-PAN. While an operation runs, other frames and permit join are refused, as in zigbee2mqtt. |
+| `touchlink/identify` | ✔ | ✅ | Like `touchlink/scan`. |
+| `touchlink/factory_reset` | ✔ | ✅ | Like `touchlink/scan`; without `ieee_address` and `channel` the first device that answers a scan is reset. |
 | `group/members/remove_all` |    | ✅ | genGroups `removeAll` on one endpoint (not used by the UI). |
 | `action`                                  | ✔  | 🟡     | `raw` ZCL frames (herdsman `sendRaw`) to an endpoint or a group, global commands `read`, `write`, `writeUndiv`, `writeNoRsp`, `configReport`, `readReportConfig`; the response is herdsman's `ZclPayload`. Not supported: raw ZDO requests, broadcasts, inter-PAN frames, custom `timeout`, and `philips_hue_factory_reset` (needs Touchlink). |
 | `install_code/add`                        | ✔  | ✅     | EmberZNet, Z-Stack and deCONZ (zigbee-sim only accepts hashed Z-Stack keys, so the Z-Stack path is not simulator tested).                                                                     |

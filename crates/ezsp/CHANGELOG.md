@@ -15,6 +15,12 @@ project "implemented" and "seen to work on a device" are different claims.
 
 ### Added
 
+- Touchlink's inter-PAN frames, as `zigbee-herdsman` sends and receives them:
+  `SetLogicalAndRadioChannel` (`0x00b9`), `SendRawMessage` (`0x0051`, the id
+  `zigbee-herdsman` uses for every version) and the `macFilterMatchMessageHandler`
+  callback (`Callback::MacFilterMatchMessage`, `0x0046`) in its three layouts
+  (EZSP 13, 14 to 17, 18 on), with `ProtocolVersion::has_mac_filter_value`. **Not
+  yet verified on hardware.**
 - `SlStatus::BUSY`, `ALLOCATION_FAILED`, `ZIGBEE_DELIVERY_FAILED`,
   `ZIGBEE_MAX_MESSAGE_LIMIT_REACHED` and the narrow `EMBER_NO_BUFFERS`,
   `EMBER_DELIVERY_FAILED`, `EMBER_MAX_MESSAGE_LIMIT_REACHED`, `EMBER_NETWORK_BUSY`,

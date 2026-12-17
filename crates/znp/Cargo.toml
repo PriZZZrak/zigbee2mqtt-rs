@@ -1,0 +1,37 @@
+[package]
+name = "zigbee2mqtt-rs-znp"
+version = "0.4.3"
+edition = "2021"
+rust-version = "1.89"
+authors = ["Pulzar LLC"]
+description = "Texas Instruments Z-Stack ZNP (Monitor and Test API) frames and an async client, Z-Stack 3.x (zigbee2mqtt-rs fork of zigbee-znp)"
+documentation = "https://docs.rs/zigbee2mqtt-rs-znp"
+readme = "README.md"
+include = ["src/**", "README.md", "LICENSE"]
+keywords = ["zigbee", "znp", "z-stack", "ti", "iot"]
+categories = ["embedded", "hardware-support", "network-programming"]
+license = "MIT"
+repository = "https://github.com/founek2/zigbee2mqtt-rs"
+
+[lib]
+name = "zigbee_znp"
+path = "src/lib.rs"
+
+[features]
+default = ["client"]
+## The async client.
+client = ["dep:tokio"]
+
+[dependencies]
+thiserror = { workspace = true }
+tokio = { workspace = true, optional = true, features = ["sync", "time", "rt", "macros", "io-util"] }
+parking_lot = { workspace = true }
+tracing = { workspace = true }
+zigbee-primitives = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "rt-multi-thread", "io-util"] }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"

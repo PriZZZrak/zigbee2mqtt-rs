@@ -26,7 +26,7 @@ Devices behave as with zigbee-herdsman-converters 26.139.0.
 | Green Power devices | ✅ | not tested on hardware |
 | External converters | 🟡 | Rhai scripts instead of JavaScript, see [Support new devices](../device-support/support-new-devices.md) |
 | External extensions (JavaScript) | ❌ | `bridge/extensions` is always empty |
-| Touchlink | ❌ | not planned |
+| Touchlink | 🟡 | scan, identify and factory reset on EmberZNet and Z-Stack, not tested on hardware; `philips_hue_factory_reset` and raw inter-PAN frames aren't supported |
 
 ## Coordinators
 

@@ -88,6 +88,10 @@ impl FrameId {
     pub const INVALID_COMMAND: Self = Self(0x0058);
     /// `setMulticastTableEntry`.
     pub const SET_MULTICAST_TABLE_ENTRY: Self = Self(0x0064);
+    /// `setLogicalAndRadioChannel`.
+    pub const SET_LOGICAL_AND_RADIO_CHANNEL: Self = Self(0x00b9);
+    /// `sendRawMessage` (the id of EZSP 14 on, which zigbee-herdsman uses for every version).
+    pub const SEND_RAW_MESSAGE: Self = Self(0x0051);
 
     /// `stackStatusHandler` callback.
     pub const STACK_STATUS_HANDLER: Self = Self(0x0019);
@@ -99,6 +103,8 @@ impl FrameId {
     pub const TRUST_CENTER_JOIN_HANDLER: Self = Self(0x0024);
     /// `gpepIncomingMessageHandler` callback.
     pub const GPEP_INCOMING_MESSAGE_HANDLER: Self = Self(0x00c5);
+    /// `macFilterMatchMessageHandler` callback.
+    pub const MAC_FILTER_MATCH_MESSAGE_HANDLER: Self = Self(0x0046);
 
     /// Whether this id fits the legacy header's single byte.
     pub const fn fits_legacy(self) -> bool {
@@ -140,11 +146,14 @@ impl FrameId {
             Self::SET_RADIO_POWER => "setRadioPower",
             Self::INVALID_COMMAND => "invalidCommand",
             Self::SET_MULTICAST_TABLE_ENTRY => "setMulticastTableEntry",
+            Self::SET_LOGICAL_AND_RADIO_CHANNEL => "setLogicalAndRadioChannel",
+            Self::SEND_RAW_MESSAGE => "sendRawMessage",
             Self::STACK_STATUS_HANDLER => "stackStatusHandler",
             Self::MESSAGE_SENT_HANDLER => "messageSentHandler",
             Self::INCOMING_MESSAGE_HANDLER => "incomingMessageHandler",
             Self::TRUST_CENTER_JOIN_HANDLER => "trustCenterJoinHandler",
             Self::GPEP_INCOMING_MESSAGE_HANDLER => "gpepIncomingMessageHandler",
+            Self::MAC_FILTER_MATCH_MESSAGE_HANDLER => "macFilterMatchMessageHandler",
             _ => return None,
         })
     }

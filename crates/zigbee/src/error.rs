@@ -25,6 +25,9 @@ pub enum CoreError {
     /// The keys of a `set` / `get` that failed. The other keys were sent.
     #[error("{}", .0.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))]
     Keys(Vec<KeyError>),
+    /// herdsman `Touchlink.lock`: a Touchlink scan, identify or factory reset runs already.
+    #[error("Touchlink operation already in progress")]
+    TouchlinkBusy,
     /// An external definition that can't be saved or removed.
     #[error(transparent)]
     External(devices::ExternalError),

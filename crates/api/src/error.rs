@@ -35,6 +35,8 @@ pub(super) enum ApiError {
     /// `group/add` with an `id` JavaScript's `Number` can't read
     #[error("Group ID must be a number")]
     GroupIdNotANumber,
+    #[error("Failed to factory reset device through Touchlink")]
+    TouchlinkResetFailed,
 
     // --- extension/configure.ts
     #[error("Device '{0}' cannot be configured")]
@@ -248,6 +250,14 @@ mod tests {
                  clear cache: false) (Error: Device didn't respond)",
             ),
             (ApiError::InvalidAction, "Invalid action"),
+            (
+                ApiError::TouchlinkResetFailed,
+                "Failed to factory reset device through Touchlink",
+            ),
+            (
+                CoreError::TouchlinkBusy.into(),
+                "Touchlink operation already in progress",
+            ),
             // extension/externalJS.ts
             (
                 ApiError::InvalidCode {

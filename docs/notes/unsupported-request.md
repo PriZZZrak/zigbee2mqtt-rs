@@ -29,9 +29,9 @@ Any other name gets no response and no log line from the bridge extension. Other
 
 * **Names zigbee2mqtt doesn't know at all** (`device/nope`): zigbee2mqtt sends nothing. Our
   error response is a difference.
-* **Names zigbee2mqtt handles that zigbee2mqtt-rs doesn't** (`touchlink/*`,
-  `extension/save`, `converter/save`, ..): zigbee2mqtt answers. Our error tells the frontend
-  why nothing happens, which is likely worth keeping.
+* **Names zigbee2mqtt handles that zigbee2mqtt-rs doesn't** (`extension/save`, ..):
+  zigbee2mqtt answers. Our error tells the frontend why nothing happens, which is likely worth
+  keeping.
 
 ## To do
 

@@ -6,13 +6,14 @@
 //! `ZDO_SEND_DATA`, and incoming traffic arrives as `AF_INCOMING_MSG`, raw
 //! `ZDO_MSG_CB_INCOMING` frames and join / leave / announce indications.
 
+mod interpan;
 mod nv;
 mod send;
 mod startup;
 mod status;
 
 use std::path::Path;
-use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{AtomicBool, AtomicU8};
 use std::time::Duration;
 
 use crate::port::Port;
@@ -29,12 +30,15 @@ use super::{
     Adapter, AdapterEvent, BROADCAST_ROUTERS, BoxFuture, CoordinatorBackup, HA_PROFILE, JoinScope,
     Multicast, NetworkInfo, StartResult, Unicast,
 };
-use crate::{AdapterResult, NetworkConfig};
+use crate::{AdapterResult, InterPanLock, NetworkConfig};
 use protocol::types::Ieee;
 use protocol::zdo;
 
 /// `AF_DEFAULT_RADIUS` (`DEF_NWK_RADIUS`)
 const DEFAULT_RADIUS: u8 = 30;
+/// The touchlink cluster: its frames from an IEEE address are inter-PAN ones (endpoint 12,
+/// registered with [`crate::TOUCHLINK_PROFILE`]).
+const TOUCHLINK_CLUSTER: u16 = 0x1000;
 /// Payloads up to this size fit `AF_DATA_REQUEST`, longer ones use the extended request.
 const MAX_AF_DATA: usize = 128;
 
@@ -44,6 +48,10 @@ pub struct ZnpAdapter {
     product: u8,
     trans_id: AtomicU8,
     confirms: Confirms,
+    /// set while the radio is on a Touchlink channel
+    inter_pan: InterPanLock,
+    /// herdsman `interpanEndpointRegistered`
+    inter_pan_registered: AtomicBool,
     info: NetworkInfo,
     start_result: StartResult,
 }
@@ -159,6 +167,8 @@ impl ZnpAdapter {
                 product: version.product,
                 trans_id: AtomicU8::new(1),
                 confirms,
+                inter_pan: InterPanLock::default(),
+                inter_pan_registered: AtomicBool::new(false),
                 info,
                 start_result,
             },
@@ -215,6 +225,7 @@ impl Adapter for ZnpAdapter {
     /// For one router there is nothing to prepare: the controller asks the router.
     fn permit_join(&self, seconds: u8, scope: JoinScope) -> BoxFuture<'_, AdapterResult<()>> {
         crate::boxed(async move {
+            self.inter_pan.check(interpan::LOCKED)?;
             match scope {
                 JoinScope::Network => self.permit(seconds).await,
                 JoinScope::Router => Ok(()),
@@ -258,6 +269,31 @@ impl Adapter for ZnpAdapter {
             Ok(())
         })
     }
+
+    fn set_channel_inter_pan(&self, channel: u8) -> BoxFuture<'_, AdapterResult<()>> {
+        crate::boxed(ZnpAdapter::set_channel_inter_pan(self, channel))
+    }
+
+    fn restore_channel_inter_pan(&self) -> BoxFuture<'_, AdapterResult<()>> {
+        crate::boxed(ZnpAdapter::restore_channel_inter_pan(self))
+    }
+
+    fn send_inter_pan_unicast<'a>(
+        &'a self,
+        to: Ieee,
+        cluster: u16,
+        zcl: &'a [u8],
+    ) -> BoxFuture<'a, AdapterResult<()>> {
+        crate::boxed(ZnpAdapter::send_inter_pan_unicast(self, to, cluster, zcl))
+    }
+
+    fn send_inter_pan_broadcast<'a>(
+        &'a self,
+        cluster: u16,
+        zcl: &'a [u8],
+    ) -> BoxFuture<'a, AdapterResult<()>> {
+        crate::boxed(ZnpAdapter::send_inter_pan_broadcast(self, cluster, zcl))
+    }
 }
 
 async fn event_loop(
@@ -282,6 +318,18 @@ async fn event_loop(
 async fn forward(indication: Indication, events: &mpsc::Sender<AdapterEvent>, confirms: &Confirms) {
     let event = match indication {
         Indication::Incoming(m) => {
+            // an inter-PAN frame (Touchlink) to the endpoint registered for them
+            if let Some(source) = m.source_ieee.filter(|_| m.cluster == TOUCHLINK_CLUSTER) {
+                let _ = events
+                    .send(AdapterEvent::InterPan {
+                        source: Ieee(source.0),
+                        cluster: m.cluster,
+                        lqi: m.lqi,
+                        data: m.data,
+                    })
+                    .await;
+                return;
+            }
             if m.source == 0xfffe {
                 tracing::debug!(
                     "Ignoring message from IEEE-addressed source {:?}",

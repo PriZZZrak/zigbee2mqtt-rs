@@ -32,7 +32,7 @@ tracing = { workspace = true }
 zigbee-primitives = { workspace = true }
 zigbee-sim = { workspace = true, optional = true }
 zigbee-deconz = { version = "0.4.2", default-features = false }
-zigbee-znp = "0.4.0"
+zigbee2mqtt-rs-znp = { workspace = true }
 zigbee2mqtt-rs-ezsp = { workspace = true }
 
 [dev-dependencies]

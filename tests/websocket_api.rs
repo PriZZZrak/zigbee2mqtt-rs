@@ -1080,6 +1080,32 @@ async fn install_code_permit_join_and_blocklist() {
     let r = request(&mut ws, "install_code/add", json!({"code": "x"})).await;
     assert_eq!(r["error"], "Invalid payload");
 
+    // touchlink: zigbee2mqtt's payload checks; without a coordinator the operation fails
+    let r = request(
+        &mut ws,
+        "touchlink/identify",
+        json!({"ieee_address": "0x001788010000000a", "transaction": 2}),
+    )
+    .await;
+    assert_eq!(
+        r,
+        json!({"data": {}, "status": "error", "error": "Invalid payload", "transaction": 2})
+    );
+    let target = json!({"ieee_address": "0x001788010000000a", "channel": 15});
+    for (name, payload) in [
+        ("touchlink/scan", json!("")),
+        ("touchlink/identify", target.clone()),
+        ("touchlink/factory_reset", target),
+        ("touchlink/factory_reset", json!({})),
+    ] {
+        let r = request(&mut ws, name, payload).await;
+        assert_eq!(
+            (&r["status"], &r["error"]),
+            (&json!("error"), &json!("no coordinator adapter connected")),
+            "{name}"
+        );
+    }
+
     let r = request(
         &mut ws,
         "permit_join",

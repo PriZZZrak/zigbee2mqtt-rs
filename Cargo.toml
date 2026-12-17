@@ -14,7 +14,8 @@ protocol = { package = "zigbee2mqtt-rs-protocol", version = "0.2.2", path = "cra
 transport = { package = "zigbee2mqtt-rs-transport", version = "0.6.0", path = "crates/transport" }
 zigbee = { package = "zigbee2mqtt-rs-zigbee", version = "0.6.0", path = "crates/zigbee" }
 zigbee2mqtt-rs-derive = { version = "0.2.4", path = "crates/derive" }
-zigbee2mqtt-rs-ezsp = { version = "0.3.4", path = "crates/ezsp" }
+zigbee2mqtt-rs-ezsp = { version = "0.3.5", path = "crates/ezsp" }
+zigbee2mqtt-rs-znp = { version = "0.4.3", path = "crates/znp" }
 
 anyhow = "1.0.105"
 chrono = "0.4.45"

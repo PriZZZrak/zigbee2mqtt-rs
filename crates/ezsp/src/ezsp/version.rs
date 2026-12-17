@@ -58,6 +58,10 @@ impl ProtocolVersion {
     /// information (`sl_zigbee_rx_packet_info_t`; zigbee-herdsman `version < 0x10`).
     pub const GP_PACKET_INFO: Self = Self(0x10);
 
+    /// The version from which `macFilterMatchMessageHandler` names the matched filter by its
+    /// two-byte value rather than its index (zigbee-herdsman `version < 0x12`).
+    pub const MAC_FILTER_VALUE: Self = Self(0x12);
+
     /// Wraps a raw version number.
     pub const fn new(raw: u8) -> Self {
         Self(raw)
@@ -76,6 +80,11 @@ impl ProtocolVersion {
     /// Whether `gpepIncomingMessageHandler` carries the packet information.
     pub const fn has_gp_packet_info(self) -> bool {
         self.0 >= Self::GP_PACKET_INFO.0
+    }
+
+    /// Whether `macFilterMatchMessageHandler` carries the filter's two-byte value.
+    pub const fn has_mac_filter_value(self) -> bool {
+        self.0 >= Self::MAC_FILTER_VALUE.0
     }
 
     /// Whether a status field is four bytes rather than one.

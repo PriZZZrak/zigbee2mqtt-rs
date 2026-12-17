@@ -141,6 +141,26 @@ pub enum Callback {
         last_hop_lqi: u8,
     },
 
+    /// A raw MAC frame that matched one of the NCP's MAC filters: Touchlink's inter-PAN
+    /// frames. Frame id `0x0046`.
+    ///
+    /// zigbee2mqtt-rs patch. Reference: `zigbee-herdsman` `MAC_FILTER_MATCH_MESSAGE_HANDLER`
+    /// (the filter's index below EZSP 18, its value from 18 on; the packet information from
+    /// EZSP 14 on, the last hop's LQI and RSSI before).
+    /// Hardware: not captured.
+    MacFilterMatchMessage {
+        /// The filter that matched: its index below EZSP 18, its value from 18 on.
+        filter: u16,
+        /// `EmberMacPassthroughType`.
+        message_type: u8,
+        /// Link quality of the last hop.
+        last_hop_lqi: u8,
+        /// Signal strength of the last hop, dBm.
+        last_hop_rssi: i8,
+        /// The MAC frame, from its frame control on.
+        payload: Vec<u8>,
+    },
+
     /// A callback this build does not decode.
     ///
     /// Carried rather than dropped so an unfamiliar firmware can be captured
@@ -255,6 +275,7 @@ impl Callback {
                 payload: input.length_prefixed()?.to_vec(),
             }),
             FrameId::GPEP_INCOMING_MESSAGE_HANDLER => Self::decode_gpep(&mut input, version),
+            FrameId::MAC_FILTER_MATCH_MESSAGE_HANDLER => Self::decode_mac_filter(&mut input),
             _ => Ok(Self::Unknown {
                 frame_id,
                 parameters: parameters.to_vec(),
@@ -270,8 +291,42 @@ impl Callback {
             Self::IncomingMessage { .. } => FrameId::INCOMING_MESSAGE_HANDLER,
             Self::MessageSent { .. } => FrameId::MESSAGE_SENT_HANDLER,
             Self::GpepIncomingMessage { .. } => FrameId::GPEP_INCOMING_MESSAGE_HANDLER,
+            Self::MacFilterMatchMessage { .. } => FrameId::MAC_FILTER_MATCH_MESSAGE_HANDLER,
             Self::Unknown { frame_id, .. } => *frame_id,
         }
+    }
+}
+
+impl Callback {
+    fn decode_mac_filter(input: &mut Reader<'_>) -> Result<Self, EzspError> {
+        let version = input.version();
+        let filter = if version.has_mac_filter_value() {
+            input.u16()?
+        } else {
+            u16::from(input.u8()?)
+        };
+        let message_type = input.u8()?;
+        let (last_hop_lqi, last_hop_rssi) = if version.has_wide_status() {
+            // `sl_zigbee_rx_packet_info_t`: sender, sender EUI64, binding index, address
+            // index, lqi, rssi, timestamp
+            let _sender = NodeId::decode(input)?;
+            let _sender_eui64 = Eui64::decode(input)?;
+            let _binding_index = input.u8()?;
+            let _address_index = input.u8()?;
+            let lqi = input.u8()?;
+            let rssi = input.u8()?.cast_signed();
+            let _timestamp = input.u32()?;
+            (lqi, rssi)
+        } else {
+            (input.u8()?, input.u8()?.cast_signed())
+        };
+        Ok(Self::MacFilterMatchMessage {
+            filter,
+            message_type,
+            last_hop_lqi,
+            last_hop_rssi,
+            payload: input.length_prefixed()?.to_vec(),
+        })
     }
 }
 
@@ -395,6 +450,40 @@ mod tests {
         };
         assert_eq!((message_tag, status), (1, SlStatus::OK));
         assert_eq!(payload, [] as [u8; 0]);
+    }
+
+    #[test]
+    fn a_mac_filter_match_has_three_layouts() {
+        let payload = [0x01, 0xcc, 0x00];
+        let expected = |filter| Callback::MacFilterMatchMessage {
+            filter,
+            message_type: 2,
+            last_hop_lqi: 0xd0,
+            last_hop_rssi: -40,
+            payload: payload.to_vec(),
+        };
+        // EZSP 13: index, type, lqi, rssi
+        let v13 = [&[5, 2, 0xd0, 0xd8, 3][..], &payload].concat();
+        // EZSP 14 to 17: index, type, the packet information
+        let info = [
+            &[0xfe, 0xff][..], // sender
+            &[0; 8],           // sender EUI64
+            &[0xff, 0xff],     // binding, address index
+            &[0xd0, 0xd8],     // lqi, rssi
+            &[0; 4],           // timestamp
+        ]
+        .concat();
+        let v14 = [&[5, 2][..], &info, &[3], &payload].concat();
+        // EZSP 18: the filter's value
+        let v18 = [&[0x34, 0x12, 2][..], &info, &[3], &payload].concat();
+        for (version, bytes, filter) in [(0x0d, v13, 5), (0x0e, v14, 5), (0x12, v18, 0x1234)] {
+            let decoded = Callback::decode(
+                FrameId::MAC_FILTER_MATCH_MESSAGE_HANDLER,
+                &bytes,
+                ProtocolVersion::new(version),
+            );
+            assert_eq!(decoded, Ok(expected(filter)), "EZSP {version}");
+        }
     }
 
     #[test]

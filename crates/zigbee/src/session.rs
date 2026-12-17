@@ -1,5 +1,5 @@
 //! The network's runtime that isn't stored: interviews and configures in progress, permit join
-//! and the last joined device.
+//! the last joined device and the Touchlink operation.
 
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
@@ -23,6 +23,9 @@ pub(super) struct Session {
     /// per device: the transaction sequence number of the frame it got a default response to
     /// last, and when (herdsman `_lastDefaultResponseSequenceNumber` / `Time`)
     default_responses: HashMap<Ieee, (u8, Instant)>,
+    /// a Touchlink operation runs, and the radio may be off the network's channel until it
+    /// ends (herdsman `Touchlink.locked`)
+    touchlink: bool,
 }
 
 impl Session {
@@ -104,6 +107,20 @@ impl Session {
         !duplicate
     }
 
+    /// herdsman `Touchlink.lock(true)`: starts a Touchlink operation; `false` when one runs.
+    pub(super) fn start_touchlink(&mut self) -> bool {
+        !std::mem::replace(&mut self.touchlink, true)
+    }
+
+    /// The Touchlink operation ended (its channel restored, or the restore failed).
+    pub(super) fn end_touchlink(&mut self) {
+        self.touchlink = false;
+    }
+
+    pub(super) fn touchlink_running(&self) -> bool {
+        self.touchlink
+    }
+
     /// herdsman `resetTransient` (on a device announce or join).
     pub(super) fn reset_transient(&mut self, ieee: Ieee) {
         self.default_responses.remove(&ieee);
@@ -158,6 +175,17 @@ mod tests {
         assert_eq!(s.end_configure(A, true), 3, "a success adds no attempt");
         s.forget(A);
         assert!(!s.knows(A));
+    }
+
+    #[test]
+    fn one_touchlink_operation_at_a_time() {
+        let mut s = Session::default();
+        assert!(s.start_touchlink());
+        assert!(s.touchlink_running());
+        assert!(!s.start_touchlink(), "already running");
+        s.end_touchlink();
+        assert!(!s.touchlink_running());
+        assert!(s.start_touchlink());
     }
 
     #[test]

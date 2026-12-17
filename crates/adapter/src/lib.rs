@@ -47,6 +47,7 @@ pub mod test_support;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::sync::mpsc;
 
@@ -59,6 +60,8 @@ pub const HA_PROFILE: u16 = 0x0104;
 pub const COORDINATOR_ENDPOINT: u8 = 1;
 pub const BROADCAST_ROUTERS: u16 = 0xfffc;
 pub const BROADCAST_RX_ON_WHEN_IDLE: u16 = 0xfffd;
+/// The profile of inter-PAN (Touchlink) frames, zigbee-herdsman `TOUCHLINK_PROFILE_ID`.
+pub const TOUCHLINK_PROFILE: u16 = 0xc05e;
 
 /// A boxed future, so [`Adapter`] can be used as a trait object.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -104,6 +107,14 @@ pub enum AdapterEvent {
     },
     DeviceLeft {
         ieee: Ieee,
+    },
+    /// An inter-PAN frame of the Touchlink profile ([`TOUCHLINK_PROFILE`]), from a device that
+    /// needn't be in the network: it is known by its IEEE address only.
+    InterPan {
+        source: Ieee,
+        cluster: u16,
+        lqi: u8,
+        data: Vec<u8>,
     },
     /// The coordinator's stack reports the network down; the port still works.
     NetworkDown,
@@ -229,6 +240,39 @@ pub trait Adapter: Send + Sync {
         16
     }
 
+    /// zigbee-herdsman `setChannelInterPAN`: moves the radio to `channel` for inter-PAN frames
+    /// (Touchlink). Until [`Self::restore_channel_inter_pan`], the other frames and permit join
+    /// are refused (herdsman's `interpanLock`).
+    fn set_channel_inter_pan(&self, _channel: u8) -> BoxFuture<'_, AdapterResult<()>> {
+        inter_pan_unsupported()
+    }
+
+    /// zigbee-herdsman `restoreChannelInterPAN`: back to the network's channel, after the pause
+    /// the stack needs.
+    fn restore_channel_inter_pan(&self) -> BoxFuture<'_, AdapterResult<()>> {
+        inter_pan_unsupported()
+    }
+
+    /// zigbee-herdsman `sendZclFrameInterPANToIeeeAddr`: an inter-PAN ZCL frame to one device.
+    fn send_inter_pan_unicast<'a>(
+        &'a self,
+        _to: Ieee,
+        _cluster: u16,
+        _zcl: &'a [u8],
+    ) -> BoxFuture<'a, AdapterResult<()>> {
+        inter_pan_unsupported()
+    }
+
+    /// zigbee-herdsman `sendZclFrameInterPANBroadcast` without the wait for the response,
+    /// which the caller does (the answers arrive as [`AdapterEvent::InterPan`]).
+    fn send_inter_pan_broadcast<'a>(
+        &'a self,
+        _cluster: u16,
+        _zcl: &'a [u8],
+    ) -> BoxFuture<'a, AdapterResult<()>> {
+        inter_pan_unsupported()
+    }
+
     /// Sets the transmit power (dBm) of the running network (`advanced.transmit_power`).
     fn set_transmit_power(&self, _dbm: i8) -> BoxFuture<'_, AdapterResult<()>> {
         Box::pin(async {
@@ -236,6 +280,30 @@ pub trait Adapter: Send + Sync {
                 "setting the transmit power is".into(),
             ))
         })
+    }
+}
+
+/// herdsman's text of an adapter without inter-PAN (deCONZ).
+fn inter_pan_unsupported<'a>() -> BoxFuture<'a, AdapterResult<()>> {
+    Box::pin(async { Err(AdapterError::Other(anyhow::anyhow!("not supported"))) })
+}
+
+/// zigbee-herdsman's `interpanLock`: set while the radio is on a Touchlink channel, when
+/// frames to the network and permit join are refused with the family's `text`.
+#[derive(Debug, Default)]
+pub(crate) struct InterPanLock(AtomicBool);
+
+impl InterPanLock {
+    pub(crate) fn set(&self, locked: bool) {
+        self.0.store(locked, Ordering::Relaxed);
+    }
+
+    /// herdsman `checkInterpanLock`.
+    pub(crate) fn check(&self, text: &'static str) -> anyhow::Result<()> {
+        if self.0.load(Ordering::Relaxed) {
+            anyhow::bail!(text);
+        }
+        Ok(())
     }
 }
 

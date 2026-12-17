@@ -4,7 +4,7 @@
 //! As in herdsman's EmberZNet and Z-Stack adapters, a frame to a device is a job keyed by the
 //! device's network address, and a request holds its place through the wait for its
 //! response (and, on Z-Stack, through the recovery when none came). Group frames, permit
-//! join, install codes and backups are jobs without a key.
+//! join, install codes, backups and inter-PAN (Touchlink) calls are jobs without a key.
 
 use std::future::Future;
 
@@ -12,7 +12,10 @@ use anyhow::Result;
 
 use super::ResponseTimeout;
 use super::queue::RequestQueue;
-use adapter::{Adapter, AdapterError, CoordinatorBackup, JoinScope, Multicast, Unicast};
+use adapter::{
+    Adapter, AdapterError, AdapterResult, BoxFuture, CoordinatorBackup, JoinScope, Multicast,
+    Unicast,
+};
 use protocol::types::Ieee;
 
 /// The coordinator adapter and its request queue.
@@ -80,19 +83,11 @@ impl Link {
     /// Sends a frame to a group (destination endpoint 0xff) or a broadcast address
     /// (herdsman `sendZclFrameToGroup` / `sendZclFrameToAll`).
     pub(crate) async fn multicast(&self, frame: Multicast<'_>) -> Result<()> {
-        let send = self.adapter.send_multicast(frame);
-        self.queue
-            .execute(None, send)
-            .await
-            .map_err(AdapterError::into_anyhow)
+        self.unkeyed(self.adapter.send_multicast(frame)).await
     }
 
     pub(crate) async fn permit_join(&self, seconds: u8, scope: JoinScope) -> Result<()> {
-        let open = self.adapter.permit_join(seconds, scope);
-        self.queue
-            .execute(None, open)
-            .await
-            .map_err(AdapterError::into_anyhow)
+        self.unkeyed(self.adapter.permit_join(seconds, scope)).await
     }
 
     pub(crate) async fn add_install_code(
@@ -101,18 +96,48 @@ impl Link {
         key: Vec<u8>,
         hashed: bool,
     ) -> Result<()> {
-        let add = self.adapter.add_install_code(ieee, key, hashed);
-        self.queue
-            .execute(None, add)
-            .await
-            .map_err(AdapterError::into_anyhow)
+        (self.unkeyed(self.adapter.add_install_code(ieee, key, hashed))).await
     }
 
     pub(crate) async fn backup(&self) -> Result<CoordinatorBackup> {
-        self.queue
-            .execute(None, self.adapter.backup())
-            .await
-            .map_err(AdapterError::into_anyhow)
+        self.unkeyed(self.adapter.backup()).await
+    }
+
+    /// herdsman `setChannelInterPAN`, see [`Adapter::set_channel_inter_pan`].
+    pub(crate) async fn set_channel_inter_pan(&self, channel: u8) -> Result<()> {
+        (self.unkeyed(self.adapter.set_channel_inter_pan(channel))).await
+    }
+
+    /// herdsman `restoreChannelInterPAN`.
+    pub(crate) async fn restore_channel_inter_pan(&self) -> Result<()> {
+        self.unkeyed(self.adapter.restore_channel_inter_pan()).await
+    }
+
+    /// herdsman `sendZclFrameInterPANToIeeeAddr`.
+    pub(crate) async fn inter_pan_unicast(&self, to: Ieee, cluster: u16, zcl: &[u8]) -> Result<()> {
+        (self.unkeyed(self.adapter.send_inter_pan_unicast(to, cluster, zcl))).await
+    }
+
+    /// herdsman `sendZclFrameInterPANBroadcast`: broadcasts an inter-PAN frame and waits for
+    /// `response` (made before the frame goes out, so the waiter is registered first),
+    /// holding its place in the queue meanwhile.
+    pub(crate) async fn inter_pan_request<T>(
+        &self,
+        cluster: u16,
+        zcl: &[u8],
+        response: impl Future<Output = Result<T>>,
+    ) -> Result<T> {
+        let job = async {
+            (self.adapter.send_inter_pan_broadcast(cluster, zcl).await)
+                .map_err(AdapterError::into_anyhow)?;
+            response.await
+        };
+        self.queue.execute(None, job).await
+    }
+
+    /// An adapter call as a job without a key.
+    async fn unkeyed<T>(&self, call: BoxFuture<'_, AdapterResult<T>>) -> Result<T> {
+        (self.queue.execute(None, call).await).map_err(AdapterError::into_anyhow)
     }
 }
 

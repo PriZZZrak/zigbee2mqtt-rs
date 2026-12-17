@@ -59,6 +59,7 @@ mod session;
 pub(crate) mod test_support;
 mod time_service;
 mod timers;
+mod touchlink;
 
 use parking_lot::{Mutex, MutexGuard};
 use std::path::Path;
@@ -75,6 +76,7 @@ pub use host::{ConverterContext, DeviceOptions, Host};
 pub use network_scan::Scan;
 pub use raw::{RawDestination, RawZcl};
 pub use request::{Link, ZclReply};
+pub use touchlink::TouchlinkDevice;
 
 use host::Detached;
 use request::{PendingRequests, Requests};

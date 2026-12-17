@@ -74,6 +74,18 @@ impl Zigbee {
                 self.on_device_joined(nwk, ieee, false);
             }
             AdapterEvent::DeviceLeft { ieee } => self.on_device_left(ieee),
+            AdapterEvent::InterPan {
+                source,
+                cluster,
+                data,
+                ..
+            } => match Frame::parse(&data) {
+                // herdsman's waitress takes it; the controller knows no device by it
+                Ok(frame) => {
+                    self.requests.resolve_inter_pan(source, cluster, &frame);
+                }
+                Err(e) => tracing::debug!("Invalid inter-PAN ZCL frame from {source}: {e}"),
+            },
             AdapterEvent::NetworkDown => tracing::error!("Adapter reports network down"),
             AdapterEvent::Disconnected { reason } => {
                 tracing::error!("Adapter disconnected: {reason}");

@@ -21,7 +21,8 @@ use tokio::sync::oneshot;
 use super::{CoreResult, Zigbee};
 use adapter::{COORDINATOR_ENDPOINT, Destination, HA_PROFILE, Multicast, Unicast};
 use devices::ZclOptions;
-use protocol::zcl::specific::ClusterCommand;
+use protocol::types::Ieee;
+use protocol::zcl::specific::{ClusterCommand, WithResponse};
 use protocol::zcl::{self, Frame, SendPolicy, cmd};
 use protocol::zdo;
 
@@ -30,7 +31,7 @@ const RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
 /// No response came in time (herdsman's response timeout); [`Link::request`] may recover and
 /// ask once more.
 #[derive(Debug, thiserror::Error)]
-#[error("{what}: timeout after {}s", timeout.as_secs())]
+#[error("{what}: timeout after {}s", timeout.as_secs_f64())]
 struct ResponseTimeout {
     what: String,
     timeout: Duration,
@@ -131,6 +132,9 @@ pub(super) struct Requests {
     /// For a command with a cluster specific response (genGroups `add` -> `addRsp`, ...): the
     /// `(cluster, command)` of that response.
     zcl: Pending<ZclKey, ZclReply, Option<(u16, u8)>>,
+    /// An inter-PAN (Touchlink) request, by the `(cluster, command)` of its response: the
+    /// device that answered.
+    inter_pan: Pending<(u16, u8), Ieee>,
     zcl_seq: AtomicU8,
     zdo_seq: AtomicU8,
     timeout: Duration,
@@ -147,6 +151,7 @@ impl Requests {
         Self {
             zdo: Pending::default(),
             zcl: Pending::default(),
+            inter_pan: Pending::default(),
             zcl_seq: AtomicU8::new(1),
             zdo_seq: AtomicU8::new(1),
             timeout,
@@ -196,6 +201,16 @@ impl Requests {
             && self
                 .zdo
                 .resolve_if(&ZdoKey { nwk, cluster, seq }, |()| true, data)
+    }
+
+    /// Hands an inter-PAN frame from `source` to the request waiting for it: a cluster specific
+    /// response (server to client) of the same cluster and command, as herdsman's waitress
+    /// matches it.
+    pub(super) fn resolve_inter_pan(&self, source: Ieee, cluster: u16, frame: &Frame) -> bool {
+        let h = &frame.header;
+        h.cluster_specific
+            && h.server_to_client
+            && (self.inter_pan).resolve_if(&(cluster, h.command), |()| true, source)
     }
 
     /// Hands a global ZCL response, or the cluster specific response a request waits for, to
@@ -376,7 +391,28 @@ pub(super) fn default_response(
     }
 }
 
+/// An inter-PAN ZCL frame as herdsman's Touchlink makes it: cluster specific, client to
+/// server, sequence number 0, no default response.
+pub(super) fn inter_pan_frame<C: ClusterCommand>(command: &C) -> Vec<u8> {
+    Frame::request(true, C::ID, 0, None, command.payload()).encode()
+}
+
 impl Zigbee {
+    /// Broadcasts an inter-PAN command (herdsman `sendZclFrameInterPANBroadcast`) and waits
+    /// `timeout` for its response: the device that answered first.
+    pub(super) async fn inter_pan_request<C: WithResponse>(
+        &self,
+        command: &C,
+        timeout: Duration,
+    ) -> Result<Ieee> {
+        let link = self.link()?;
+        let zcl = inter_pan_frame(command);
+        let waiter = (self.requests.inter_pan).register((C::CLUSTER_ID, C::RESPONSE), ());
+        let what = format!("Inter-PAN {} response", C::CLUSTER);
+        let response = self.requests.wait_for(waiter, &what, Some(timeout));
+        link.inter_pan_request(C::CLUSTER_ID, &zcl, response).await
+    }
+
     pub(super) async fn zdo_request(
         &self,
         nwk: u16,

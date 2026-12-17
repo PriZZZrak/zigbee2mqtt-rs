@@ -8,7 +8,8 @@ use anyhow::{Context, Result, bail};
 use rsezsp::ezsp::callback::Callback;
 use rsezsp::ezsp::command::{
     ClearTransientLinkKeys, GetEui64, GetNetworkKeyInfo, GetNetworkParameters, ImportTransientKey,
-    PermitJoining, SendBroadcast, SendMulticast, SendUnicast, SetRadioPower,
+    PermitJoining, SendBroadcast, SendMulticast, SendRawMessage, SendUnicast,
+    SetLogicalAndRadioChannel, SetRadioPower,
 };
 use rsezsp::transport::Transport;
 use rsezsp::types::aps::UnicastType;
@@ -186,6 +187,25 @@ async fn handle<T: Transport>(ncp: &mut Ncp<T>, req: Request) {
                     .and_then(|r| check(r.status, "set radio power")),
             );
         }
+        Request::SetChannel { channel, reply } => {
+            let set = SetLogicalAndRadioChannel { channel };
+            let set = cmd(ncp, set, "set logical and radio channel").await;
+            let _ = reply.send(set.map(|r| r.status));
+        }
+        Request::SendRaw {
+            message,
+            priority,
+            reply,
+        } => {
+            // herdsman: clear channel assessment on
+            let send = SendRawMessage {
+                message,
+                priority,
+                use_cca: true,
+            };
+            let sent = cmd(ncp, send, "send raw message").await;
+            let _ = reply.send(sent.map(|r| r.status));
+        }
     }
 }
 
@@ -318,6 +338,14 @@ pub(super) async fn forward(cb: Callback, events: &mpsc::Sender<AdapterEvent>) {
                 None => return,
             }
         }
+        Callback::MacFilterMatchMessage {
+            last_hop_lqi,
+            payload,
+            ..
+        } => match super::interpan::incoming(&payload, last_hop_lqi) {
+            Some(event) => event,
+            None => return,
+        },
         Callback::TrustCenterJoin {
             node_id,
             eui64,

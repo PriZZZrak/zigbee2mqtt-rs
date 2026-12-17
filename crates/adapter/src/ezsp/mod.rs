@@ -11,6 +11,7 @@
 mod actor;
 mod commands;
 mod green_power;
+mod interpan;
 mod send;
 mod serial;
 mod startup;
@@ -35,7 +36,7 @@ use super::{
     CoordinatorBackup, Destination, JoinScope, Multicast, NetworkInfo, StartResult, Unicast,
     ZIGBEE_DIRECT_CLUSTER,
 };
-use crate::{AdapterResult, NetworkConfig};
+use crate::{AdapterResult, InterPanLock, NetworkConfig};
 use protocol::types::Ieee;
 use protocol::zdo;
 /// zigbee-herdsman `DEFAULT_APS_OPTIONS`
@@ -84,11 +85,24 @@ enum Request {
         dbm: i8,
         reply: oneshot::Sender<Result<()>>,
     },
+    /// `setLogicalAndRadioChannel`, answered with the NCP's status
+    SetChannel {
+        channel: u8,
+        reply: oneshot::Sender<Result<SlStatus>>,
+    },
+    /// `sendRawMessage`, answered with the NCP's status
+    SendRaw {
+        message: Vec<u8>,
+        priority: u8,
+        reply: oneshot::Sender<Result<SlStatus>>,
+    },
 }
 
 pub struct EzspAdapter {
     requests: mpsc::Sender<Request>,
     zdo_seq: AtomicU8,
+    /// set while the radio is on a Touchlink channel
+    inter_pan: InterPanLock,
     pub info: NetworkInfo,
     pub start_result: StartResult,
 }
@@ -161,6 +175,7 @@ impl EzspAdapter {
         let adapter = Self {
             requests: requests_tx,
             zdo_seq: AtomicU8::new(1),
+            inter_pan: InterPanLock::default(),
             info: info.clone(),
             start_result,
         };
@@ -211,6 +226,7 @@ impl EzspAdapter {
     /// frame is sent again while the NCP is busy or the network is down, without APS retries
     /// when it asks for no response; a ZDO frame is sent once.
     pub async fn send_unicast(&self, f: Unicast<'_>) -> Result<()> {
+        self.inter_pan.check(interpan::LOCKED)?;
         let Unicast { nwk, payload, .. } = f;
         let mut options = APS_OPTIONS;
         if f.profile != zdo::PROFILE && !f.expects_response {
@@ -245,6 +261,7 @@ impl EzspAdapter {
     /// zigbee-herdsman `sendZclFrameToGroup` (destination endpoint 0xff) and `sendZclFrameToAll`
     /// (the APS frame's group is the broadcast address, as herdsman sets it), default APS options.
     pub async fn send_multicast(&self, m: Multicast<'_>) -> Result<()> {
+        self.inter_pan.check(interpan::LOCKED)?;
         let payload = m.payload.to_vec();
         match m.destination {
             Destination::Group(group) => {
@@ -299,6 +316,7 @@ impl EzspAdapter {
     /// zigbee-herdsman `permitJoin`: transient well-known key + join policy, then (for the whole
     /// network) permit joining on the coordinator and all routers.
     pub async fn permit_join(&self, seconds: u8, scope: JoinScope) -> Result<()> {
+        self.inter_pan.check(interpan::LOCKED)?;
         let coordinator = scope == JoinScope::Network;
         self.request(|reply| Request::PermitJoin {
             seconds,
@@ -389,6 +407,31 @@ impl Adapter for EzspAdapter {
 
     fn set_transmit_power(&self, dbm: i8) -> BoxFuture<'_, AdapterResult<()>> {
         crate::boxed(self.request(move |reply| Request::SetRadioPower { dbm, reply }))
+    }
+
+    fn set_channel_inter_pan(&self, channel: u8) -> BoxFuture<'_, AdapterResult<()>> {
+        crate::boxed(EzspAdapter::set_channel_inter_pan(self, channel))
+    }
+
+    fn restore_channel_inter_pan(&self) -> BoxFuture<'_, AdapterResult<()>> {
+        crate::boxed(EzspAdapter::restore_channel_inter_pan(self))
+    }
+
+    fn send_inter_pan_unicast<'a>(
+        &'a self,
+        to: Ieee,
+        cluster: u16,
+        zcl: &'a [u8],
+    ) -> BoxFuture<'a, AdapterResult<()>> {
+        crate::boxed(EzspAdapter::send_inter_pan_unicast(self, to, cluster, zcl))
+    }
+
+    fn send_inter_pan_broadcast<'a>(
+        &'a self,
+        cluster: u16,
+        zcl: &'a [u8],
+    ) -> BoxFuture<'a, AdapterResult<()>> {
+        crate::boxed(EzspAdapter::send_inter_pan_broadcast(self, cluster, zcl))
     }
 }
 

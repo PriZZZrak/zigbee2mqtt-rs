@@ -2,8 +2,8 @@
 //! topics.
 //!
 //! Requests are handled by area: the bridge itself (`bridge.rs`), devices (`device.rs`),
-//! bindings (`bind.rs`), reporting (`reporting.rs`), groups (`group.rs`) and OTA updates
-//! (`ota.rs`). Each area lists its requests in a table (`router.rs`) with the type their payload
+//! bindings (`bind.rs`), reporting (`reporting.rs`), groups (`group.rs`), OTA updates
+//! (`ota.rs`) and Touchlink (`touchlink.rs`). Each area lists its requests in a table (`router.rs`) with the type their payload
 //! is parsed into (`payload.rs`).
 
 mod action;
@@ -20,6 +20,7 @@ use ota::ota_test_request;
 mod payload;
 mod reporting;
 mod router;
+mod touchlink;
 
 use serde::Serialize;
 use serde_json::{Map, Value as Json};
@@ -34,6 +35,7 @@ use converter::CONVERTER_REQUESTS;
 use device::DEVICE_REQUESTS;
 use devices::Verb;
 use group::GROUP_REQUESTS;
+use touchlink::TOUCHLINK_REQUESTS;
 
 type Result<T, E = ApiError> = std::result::Result<T, E>;
 
@@ -201,6 +203,7 @@ impl Bridge {
             DEVICE_REQUESTS,
             GROUP_REQUESTS,
             CONVERTER_REQUESTS,
+            TOUCHLINK_REQUESTS,
         ];
         match router::find(&tables, &name) {
             Some(handler) => handler(self, p).await,
@@ -271,6 +274,7 @@ mod tests {
             DEVICE_REQUESTS,
             GROUP_REQUESTS,
             CONVERTER_REQUESTS,
+            TOUCHLINK_REQUESTS,
         ]
         .concat()
         {

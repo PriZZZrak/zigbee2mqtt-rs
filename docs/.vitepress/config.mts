@@ -29,6 +29,7 @@ const internal = [
   'architecture.md',
   'device-porting-plan.md',
   'matter-plan.md',
+  'touchlink-plan.md',
   'migration.md',
   'notes/**',
   // hand-written notes of a device, shown on its page

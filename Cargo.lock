@@ -2291,7 +2291,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e17da729e5fb9431a925f7250acfbf657db7957be43d3826f2100be4cacf59c7"
 dependencies = [
  "thiserror",
- "tokio",
  "tracing",
  "zigbee-primitives",
 ]
@@ -2336,10 +2335,10 @@ dependencies = [
  "zigbee-deconz",
  "zigbee-primitives",
  "zigbee-sim",
- "zigbee-znp",
  "zigbee2mqtt-rs-ezsp",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
+ "zigbee2mqtt-rs-znp",
 ]
 
 [[package]]
@@ -2431,7 +2430,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-ezsp"
-version = "0.3.4"
+version = "0.3.5"
 dependencies = [
  "thiserror",
  "tokio",
@@ -2500,6 +2499,7 @@ dependencies = [
  "futures",
  "hex",
  "parking_lot",
+ "rand 0.10.5",
  "serde_json",
  "thiserror",
  "tokio",
@@ -2508,6 +2508,17 @@ dependencies = [
  "zigbee2mqtt-rs-devices",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
+]
+
+[[package]]
+name = "zigbee2mqtt-rs-znp"
+version = "0.4.3"
+dependencies = [
+ "parking_lot",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "zigbee-primitives",
 ]
 
 [[package]]

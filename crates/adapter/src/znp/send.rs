@@ -19,7 +19,7 @@ use tokio::sync::oneshot;
 use zigbee_znp::Request;
 use zigbee_znp::ids::addr_mode;
 
-use super::{DEFAULT_RADIUS, MAX_AF_DATA, ZnpAdapter, startup, status};
+use super::{DEFAULT_RADIUS, MAX_AF_DATA, ZnpAdapter, interpan, startup, status};
 use crate::{Destination, Multicast, Unicast, ZIGBEE_DIRECT_CLUSTER};
 use protocol::zdo;
 
@@ -197,7 +197,7 @@ where
 
 impl ZnpAdapter {
     /// herdsman `nextTransactionID`: 1 to 255.
-    fn next_trans_id(&self) -> u8 {
+    pub(super) fn next_trans_id(&self) -> u8 {
         loop {
             let id = self
                 .trans_id
@@ -209,6 +209,7 @@ impl ZnpAdapter {
     }
 
     pub(super) async fn unicast(&self, f: Unicast<'_>) -> Result<()> {
+        self.inter_pan.check(interpan::LOCKED)?;
         if f.profile == zdo::PROFILE {
             return self.zdo(f).await;
         }
@@ -321,6 +322,7 @@ impl ZnpAdapter {
     /// herdsman `sendZclFrameToGroup` and `sendZclFrameToAll`, then a pause for the frame to
     /// settle in the network.
     pub(super) async fn multicast(&self, m: Multicast<'_>) -> Result<()> {
+        self.inter_pan.check(interpan::LOCKED)?;
         let src_endpoint = startup::source_endpoint(m.src_endpoint, m.profile)?;
         match m.destination {
             Destination::Group(group) => {
