@@ -30,10 +30,10 @@ device(#{
         pressure(#{ value_min: 300, value_max: 1100 }),
         humidity(#{ value_min: 1, value_max: 99 }),
         custom_cluster("shellyWS90Wind", 0xfc01, #{
-            windSpeed: #{ id: 0x0000, type: "uint16", manufacturer_code: 0x1490 },
-            windDirection: #{ id: 0x0004, type: "uint16", manufacturer_code: 0x1490 },
-            gustSpeed: #{ id: 0x0007, type: "uint16", manufacturer_code: 0x1490 },
-        }),
+            windSpeed: #{ id: 0x0000, type: "uint16" },
+            windDirection: #{ id: 0x0004, type: "uint16" },
+            gustSpeed: #{ id: 0x0007, type: "uint16" },
+        }, #{ manufacturer_code: 0x1490 }),
         numeric(#{
             name: "wind_speed",
             cluster: "shellyWS90Wind",
@@ -74,11 +74,11 @@ device(#{
             scale: 10,
             unit: "m/s",
             access: "STATE_GET",
-            homeassistant: #{ name: "Gust Speed" },
+            homeassistant: #{ name: "Gust speed" },
         }),
         custom_cluster("shellyWS90UV", 0xfc02, #{
-            uvIndex: #{ id: 0x0000, type: "uint8", manufacturer_code: 0x1490 },
-        }),
+            uvIndex: #{ id: 0x0000, type: "uint8" },
+        }, #{ manufacturer_code: 0x1490 }),
         numeric(#{
             name: "uv_index",
             cluster: "shellyWS90UV",
@@ -92,9 +92,9 @@ device(#{
             access: "STATE_GET",
         }),
         custom_cluster("shellyWS90Rain", 0xfc03, #{
-            rainStatus: #{ id: 0x0000, type: "bool", manufacturer_code: 0x1490 },
-            precipitation: #{ id: 0x0001, type: "uint24", manufacturer_code: 0x1490 },
-        }),
+            rainStatus: #{ id: 0x0000, type: "bool" },
+            precipitation: #{ id: 0x0001, type: "uint24" },
+        }, #{ manufacturer_code: 0x1490 }),
         binary(#{
             name: "rain_status",
             cluster: "shellyWS90Rain",

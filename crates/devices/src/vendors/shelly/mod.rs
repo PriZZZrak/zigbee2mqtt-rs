@@ -42,36 +42,43 @@ pub(crate) const RPC_CHUNK: usize = 40;
 
 /// `shellyModernExtend.shellyCustomClusters()`
 pub fn custom_clusters() -> Extend {
+    let attribute = |id: u16, ty: u8| json!({"ID": id, "type": ty, "write": true});
+    let string = |id: u16| attribute(id, dt::CHAR_STR);
+    let max = |id: u16, ty: u8, max: u32| json!({"ID": id, "type": ty, "write": true, "max": max});
     Extend {
         custom_clusters: vec![
-            CustomCluster::new(
-                0xfc01,
-                RPC_CLUSTER,
-                &[
-                    (0x0000, "data", dt::CHAR_STR),
-                    (0x0001, "txCtl", dt::UINT32),
-                    (0x0002, "rxCtl", dt::UINT32),
-                ],
-                Some(MANUFACTURER_CODE),
-            ),
-            CustomCluster::new(
-                0xfc02,
-                WIFI_CLUSTER,
-                &[
-                    (0x0000, "status", dt::CHAR_STR),
-                    (0x0001, "ip", dt::CHAR_STR),
-                    (0x0002, "actionCode", dt::UINT8),
-                    (0x0003, "dhcp", dt::BOOL),
-                    (0x0004, "enabled", dt::BOOL),
-                    (0x0005, "ssid", dt::CHAR_STR),
-                    (0x0006, "password", dt::CHAR_STR),
-                    (0x0007, "staticIp", dt::CHAR_STR),
-                    (0x0008, "netMask", dt::CHAR_STR),
-                    (0x0009, "gateway", dt::CHAR_STR),
-                    (0x000a, "nameServer", dt::CHAR_STR),
-                ],
-                Some(MANUFACTURER_CODE),
-            ),
+            CustomCluster::from_herdsman(json!({
+                "name": RPC_CLUSTER,
+                "ID": 0xfc01,
+                "manufacturerCode": MANUFACTURER_CODE,
+                "attributes": {
+                    "data": string(0x0000),
+                    "txCtl": max(0x0001, dt::UINT32, u32::MAX),
+                    "rxCtl": max(0x0002, dt::UINT32, u32::MAX),
+                },
+                "commands": {},
+                "commandsResponse": {},
+            })),
+            CustomCluster::from_herdsman(json!({
+                "name": WIFI_CLUSTER,
+                "ID": 0xfc02,
+                "manufacturerCode": MANUFACTURER_CODE,
+                "attributes": {
+                    "status": string(0x0000),
+                    "ip": string(0x0001),
+                    "actionCode": max(0x0002, dt::UINT8, 0xff),
+                    "dhcp": attribute(0x0003, dt::BOOL),
+                    "enabled": attribute(0x0004, dt::BOOL),
+                    "ssid": string(0x0005),
+                    "password": string(0x0006),
+                    "staticIp": string(0x0007),
+                    "netMask": string(0x0008),
+                    "gateway": string(0x0009),
+                    "nameServer": string(0x000a),
+                },
+                "commands": {},
+                "commandsResponse": {},
+            })),
         ],
         ..Default::default()
     }

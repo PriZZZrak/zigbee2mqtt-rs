@@ -146,13 +146,13 @@ fn calculated_exposes() -> Vec<Expose> {
             "dew_point",
             "°C",
             "Calculated dew point temperature",
-            Some("Dew Point"),
+            Some("Dew point"),
         ),
         numeric(
             "wind_chill",
             "°C",
             "Calculated wind chill temperature",
-            Some("Wind Chill"),
+            Some("Wind chill"),
         ),
         numeric(
             "humidex",
@@ -164,7 +164,7 @@ fn calculated_exposes() -> Vec<Expose> {
             "apparent_temperature",
             "°C",
             "Calculated apparent temperature",
-            Some("Apparent Temperature"),
+            Some("Apparent temperature"),
         ),
         numeric(
             "heat_stress",
