@@ -905,8 +905,8 @@ the sub-steps below:
     * definitions carry `version: "0.0.0"` and the `icon` option, with `$zigbeeModel` /
       `$model` filled in;
     * custom clusters carry their `manufacturerCode` and their attributes' `write` / `min` /
-      `max`. The device scripts still lack the attributes' metadata:
-      [notes/custom-attribute-metadata.md](notes/custom-attribute-metadata.md).
+      `max`. The device scripts and native clusters got the attributes' metadata later
+      (what is left: [notes/custom-attribute-metadata.md](notes/custom-attribute-metadata.md)).
   * The rendering moved from `z2m/bridge/mod.rs` to `z2m/bridge/snapshots.rs`.
 * **8.2:**
   * `#[derive(Serialize)]` structs, next to the code that builds them: `bridge/devices`,

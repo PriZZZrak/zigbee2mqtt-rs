@@ -90,7 +90,8 @@ pub(super) fn register_quirks(engine: &mut Engine) {
 
 /// Custom clusters (`deviceAddCustomCluster`).
 pub(super) fn register_custom_clusters(engine: &mut Engine) {
-    // deviceAddCustomCluster(name, id, #{ attr: #{ id, type, manufacturer_code, write, min, max } })
+    // deviceAddCustomCluster(name, id, #{ attr: #{ id, type, manufacturer_code, write, report, scene,
+    // required, min, max, max_len, "default" } })
     engine.register_fn(
         "custom_cluster",
         |name: &str, id: i64, attrs: Map| -> RhaiResult<Extend> {
@@ -125,10 +126,10 @@ fn custom_cluster(name: &str, id: i64, attrs: Map, options: &Map) -> RhaiResult<
             name: attr.to_string(),
             data_type,
             manufacturer_code: opt_u16(&def, "manufacturer_code"),
-            write: def
-                .get("write")
-                .and_then(|w| w.as_bool().ok())
-                .unwrap_or(false),
+            write: flag(&def, "write"),
+            report: flag(&def, "report"),
+            scene: flag(&def, "scene"),
+            required: flag(&def, "required"),
             min: def.get("min").and_then(|v| v.as_int().ok()),
             max: def.get("max").and_then(|v| v.as_int().ok()),
             max_len: def
@@ -147,6 +148,11 @@ fn custom_cluster(name: &str, id: i64, attrs: Map, options: &Map) -> RhaiResult<
         commands_response: commands_from(options, "commands_response")?,
     }
     .into())
+}
+
+/// A `true` / `false` field of an attribute (herdsman's `write`, `report`, ..), `false` when absent.
+fn flag(def: &Map, key: &str) -> bool {
+    def.get(key).and_then(|v| v.as_bool().ok()).unwrap_or(false)
 }
 
 /// herdsman's `commands` / `commandsResponse` of a custom cluster:

@@ -19,7 +19,7 @@ device(#{
     to_zigbee: [tz::on_off()],
 
     extend: [
-        custom_cluster("genScenes", 5, #{ "currentGroup": #{ id: 2, type: 33, write: true, max: 65527, "default": 0 } }),
+        custom_cluster("genScenes", 5, #{ "currentGroup": #{ id: 2, type: 33, write: true, required: true, max: 65527, "default": 0 } }),
     ],
 
     configure: [

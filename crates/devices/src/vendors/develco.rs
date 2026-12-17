@@ -19,63 +19,84 @@ pub const MANUFACTURER_CODE: u16 = 0x1015;
 
 /// `addCustomClusterManuSpecificDevelcoGenBasic()`: Develco's genBasic attributes.
 pub fn gen_basic_cluster() -> Extend {
-    CustomCluster::new(
-        0x0000,
-        "genBasic",
-        &[
-            (0x8000, "develcoPrimarySwVersion", dt::OCTET_STR),
-            (0x8020, "develcoPrimaryHwVersion", dt::OCTET_STR),
-            (0x8100, "develcoLedControl", dt::BITMAP8),
-            (0x8101, "develcoTxPower", dt::ENUM8),
-        ],
-        Some(MANUFACTURER_CODE),
-    )
+    let code = MANUFACTURER_CODE;
+    CustomCluster::from_herdsman(json!({
+        "name": "genBasic",
+        "ID": 0x0000,
+        "attributes": {
+            "develcoPrimarySwVersion": {"name": "develcoPrimarySwVersion", "ID": 0x8000,
+                "type": dt::OCTET_STR, "manufacturerCode": code, "write": true},
+            "develcoPrimaryHwVersion": {"name": "develcoPrimaryHwVersion", "ID": 0x8020,
+                "type": dt::OCTET_STR, "manufacturerCode": code, "write": true},
+            "develcoLedControl": {"name": "develcoLedControl", "ID": 0x8100,
+                "type": dt::BITMAP8, "manufacturerCode": code, "write": true},
+            "develcoTxPower": {"name": "develcoTxPower", "ID": 0x8101,
+                "type": dt::ENUM8, "manufacturerCode": code, "write": true, "max": 0xff},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 
 /// `addCustomClusterManuSpecificDevelcoIasZone()`
 pub fn ias_zone_cluster() -> Extend {
-    CustomCluster::new(
-        0x0500,
-        "ssIasZone",
-        &[
-            (0x8000, "develcoZoneStatusInterval", dt::UINT16),
-            (0x8001, "develcoAlarmOffDelay", dt::UINT16),
-        ],
-        Some(MANUFACTURER_CODE),
-    )
+    let code = MANUFACTURER_CODE;
+    CustomCluster::from_herdsman(json!({
+        "name": "ssIasZone",
+        "ID": 0x0500,
+        "attributes": {
+            "develcoZoneStatusInterval": {"name": "develcoZoneStatusInterval", "ID": 0x8000,
+                "type": dt::UINT16, "manufacturerCode": code, "write": true, "max": 0xffff},
+            "develcoAlarmOffDelay": {"name": "develcoAlarmOffDelay", "ID": 0x8001,
+                "type": dt::UINT16, "manufacturerCode": code, "write": true, "max": 0xffff},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 
 /// `addCustomClusterManuSpecificDevelcoAirQuality()`: the VOC cluster `0xfc03`.
 pub fn air_quality_cluster() -> Extend {
-    CustomCluster::new(
-        0xfc03,
-        "manuSpecificDevelcoAirQuality",
-        &[
-            (0x0000, "measuredValue", dt::UINT16),
-            (0x0001, "minMeasuredValue", dt::UINT16),
-            (0x0002, "maxMeasuredValue", dt::UINT16),
-            (0x0003, "resolution", dt::UINT16),
-        ],
-        None,
-    )
-    .manufacturer(MANUFACTURER_CODE)
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificDevelcoAirQuality",
+        "ID": 0xfc03,
+        "manufacturerCode": MANUFACTURER_CODE,
+        "attributes": {
+            "measuredValue": {"name": "measuredValue", "ID": 0x0000, "type": dt::UINT16,
+                "write": true, "max": 0xffff},
+            "minMeasuredValue": {"name": "minMeasuredValue", "ID": 0x0001, "type": dt::UINT16,
+                "write": true, "max": 0xffff},
+            "maxMeasuredValue": {"name": "maxMeasuredValue", "ID": 0x0002, "type": dt::UINT16,
+                "write": true, "max": 0xffff},
+            "resolution": {"name": "resolution", "ID": 0x0003, "type": dt::UINT16,
+                "write": true, "max": 0xffff},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 
 /// `addCustomDevelcoSeMeteringCluster()`
 pub fn se_metering_cluster() -> Extend {
-    CustomCluster::new(
-        0x0702,
-        "seMetering",
-        &[
-            (0x0300, "develcoPulseConfiguration", dt::UINT16),
-            (0x0301, "develcoCurrentSummation", dt::UINT48),
-            (0x0302, "develcoInterfaceMode", dt::ENUM16),
-        ],
-        Some(MANUFACTURER_CODE),
-    )
+    let code = MANUFACTURER_CODE;
+    CustomCluster::from_herdsman(json!({
+        "name": "seMetering",
+        "ID": 0x0702,
+        "attributes": {
+            "develcoPulseConfiguration": {"name": "develcoPulseConfiguration", "ID": 0x0300,
+                "type": dt::UINT16, "manufacturerCode": code, "write": true, "max": 0xffff},
+            "develcoCurrentSummation": {"name": "develcoCurrentSummation", "ID": 0x0301,
+                "type": dt::UINT48, "manufacturerCode": code, "write": true,
+                "max": 0xffff_ffff_ffff_u64},
+            "develcoInterfaceMode": {"name": "develcoInterfaceMode", "ID": 0x0302,
+                "type": dt::ENUM16, "manufacturerCode": code, "write": true, "max": 0xffff},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 

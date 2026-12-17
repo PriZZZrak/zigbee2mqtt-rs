@@ -23,6 +23,7 @@ use crate::{
 };
 use model::database::DeviceRecord;
 use protocol::types::OpenClose;
+use protocol::zcl::dt;
 
 pub(super) const COVER: &str = "closuresWindowCovering";
 /// The B4Z (`_TZ3000_yruungrl`) reports a stale position after some movements.
@@ -477,6 +478,22 @@ pub fn cover_switch_type() -> crate::Extend {
     )
 }
 
+/// TS130F's `deviceAddCustomCluster("closuresWindowCovering", ..)`: `currentPositionLiftPercentage`
+/// writable.
+fn ts130f_position_cluster() -> CustomCluster {
+    CustomCluster::from_herdsman(json!({
+        "name": "closuresWindowCovering",
+        "ID": 0x0102,
+        "attributes": {
+            "currentPositionLiftPercentage": {"name": "currentPositionLiftPercentage", "ID": 0x0008,
+                "type": dt::UINT8, "report": true, "scene": true, "max": 100, "default": 0,
+                "write": true},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
+}
+
 /// TS130F's extends besides `tuyaBase`: the Tuya cover attributes, the device dependent exposes,
 /// the stale position correction and `tuyaCoverSwitchType` (closuresWindowCovering
 /// `tuyaSwitchType`, not on the Moes ZM-108M).
@@ -499,7 +516,7 @@ pub fn ts130f() -> crate::Extend {
         from_zigbee: switch_type.from_zigbee,
         to_zigbee: switch_type.to_zigbee,
         responders: vec![ts130f_correction_responder()],
-        custom_clusters: vec![cover_cluster()],
+        custom_clusters: vec![cover_cluster(), ts130f_position_cluster()],
         ..Default::default()
     }
 }

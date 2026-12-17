@@ -321,6 +321,9 @@ def custom_cluster(args):
         for hc_key, rhai_key in (
             ("manufacturerCode", "manufacturer_code"),
             ("write", "write"),
+            ("report", "report"),
+            ("scene", "scene"),
+            ("required", "required"),
             ("min", "min"),
             ("max", "max"),
             ("maxLen", "max_len"),

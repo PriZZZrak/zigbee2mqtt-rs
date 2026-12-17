@@ -121,6 +121,39 @@ fn tuya_datapoint_cover_position() {
     );
 }
 
+/// TS130F adds `closuresWindowCovering` twice (Tuya's attributes, then a writable
+/// `currentPositionLiftPercentage`): herdsman's `Device.addCustomCluster` merges the second into
+/// the first.
+#[test]
+fn ts130f_custom_clusters_merge_like_herdsman() {
+    let reg = registry();
+    let def = reg
+        .find_device(&tuya_device("TS130F", "_TZ3000_yruungrl"))
+        .expect("TS130F");
+    let covering: Vec<_> = (def.custom_clusters.iter())
+        .filter(|c| c.name == "closuresWindowCovering")
+        .collect();
+    assert_eq!(covering.len(), 1);
+    let names: Vec<_> = covering[0].attributes.iter().map(|a| &*a.name).collect();
+    assert_eq!(
+        names,
+        [
+            "tuyaMovingState",
+            "tuyaCalibration",
+            "tuyaMotorReversal",
+            "moesCalibrationTime",
+            "tuyaSwitchType",
+            "currentPositionLiftPercentage"
+        ]
+    );
+    let position = &covering[0].attributes[5];
+    assert!(position.write && position.report && position.scene);
+    assert_eq!(
+        (position.max, position.default.clone()),
+        (Some(100), Some(json!(0)))
+    );
+}
+
 #[test]
 fn ts130f_stale_position_is_corrected() {
     let reg = registry();

@@ -23,7 +23,7 @@ device(#{
     to_zigbee: [local::tz_zipulses()],
 
     extend: [
-        custom_cluster("seMetering", 1794, #{ "unitOfMeasure": #{ id: 768, type: 48, write: true, max: 255, "default": 0 }, "multiplier": #{ id: 769, type: 34, write: true, max: 16777215 }, "divisor": #{ id: 770, type: 34, write: true, max: 16777215 } }),
+        custom_cluster("seMetering", 1794, #{ "unitOfMeasure": #{ id: 768, type: 48, write: true, required: true, max: 255, "default": 0 }, "multiplier": #{ id: 769, type: 34, write: true, max: 16777215 }, "divisor": #{ id: 770, type: 34, write: true, max: 16777215 } }),
     ],
 
     configure: [

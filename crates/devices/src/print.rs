@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use serde_json::{Value as Json, json};
 
-use crate::{Definition, Location, Registry, Source};
+use crate::{Definition, Location, MessageType, Registry, Source};
 use model::database::DeviceRecord;
 use protocol::types::DeviceType;
 
@@ -88,9 +88,14 @@ pub fn print_with(
     Ok(all)
 }
 
+/// The `[cluster, type]` pairs of a converter.
+fn pairs<'a>(cluster: &'a str, types: &'a [MessageType]) -> impl Iterator<Item = Json> + 'a {
+    types.iter().map(move |t| json!([cluster, t.to_string()]))
+}
+
 /// What `rhaiport compare` checks besides the `bridge/devices` payload: the definition's
 /// `zigbee_model`, its white labels, its custom clusters (as `bridge/definitions` publishes them),
-/// the `(cluster, type)` pairs of its fromZigbee converters and responders and the keys of its
+/// the `(cluster, type)` pairs of its fromZigbee converters and of its responders and the keys of its
 /// toZigbee converters.
 fn add_matching_and_converters(payload: &mut Json, def: &Definition) {
     payload["zigbee_model"] = json!(def.zigbee_model);
@@ -101,12 +106,16 @@ fn add_matching_and_converters(payload: &mut Json, def: &Definition) {
     payload["white_label"] = white_label.collect();
     let clusters = def.custom_clusters.iter().map(|c| (&*c.name, c.payload()));
     payload["custom_clusters"] = json!(clusters.collect::<BTreeMap<_, _>>());
-    // a responder is a fromZigbee converter in herdsman-converters
-    let converters = (def.from_zigbee.iter()).map(|c| (&c.cluster, &c.types));
-    let responders = (def.responders.iter()).map(|r| (&r.cluster, &r.types));
-    let from_zigbee = (converters.chain(responders))
-        .flat_map(|(cluster, types)| types.iter().map(move |t| json!([cluster, t.to_string()])));
-    payload["from_zigbee"] = from_zigbee.collect();
+    let from_zigbee = def.from_zigbee.iter();
+    payload["from_zigbee"] = from_zigbee
+        .flat_map(|c| pairs(&c.cluster, &c.types))
+        .collect();
+    // herdsman's responders are fromZigbee converters, but a responder also does the work of
+    // herdsman's configure / onEvent steps (a read's answer), which have none
+    let responders = def.responders.iter();
+    payload["responders"] = responders
+        .flat_map(|r| pairs(&r.cluster, &r.types))
+        .collect();
     let keys = def
         .to_zigbee
         .iter()

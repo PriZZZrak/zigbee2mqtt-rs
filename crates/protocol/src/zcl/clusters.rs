@@ -140,6 +140,10 @@ pub struct CustomAttribute {
     pub manufacturer_code: Option<u16>,
     /// herdsman's `write`: the attribute may be written (shown in `bridge/definitions`)
     pub write: bool,
+    /// herdsman's `report`, `scene` and `required` flags (shown in `bridge/definitions`)
+    pub report: bool,
+    pub scene: bool,
+    pub required: bool,
     /// herdsman's `min` / `max` of the value (shown in `bridge/definitions`)
     pub min: Option<i64>,
     pub max: Option<i64>,

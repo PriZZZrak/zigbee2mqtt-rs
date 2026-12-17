@@ -59,6 +59,12 @@ struct AttributePayload<'a> {
     manufacturer_code: Option<u16>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     write: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    report: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    scene: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    required: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     min: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -100,6 +106,12 @@ struct AttributeDefinition {
     manufacturer_code: Option<u16>,
     #[serde(default)]
     write: bool,
+    #[serde(default)]
+    report: bool,
+    #[serde(default)]
+    scene: bool,
+    #[serde(default)]
+    required: bool,
     min: Option<i64>,
     max: Option<i64>,
     #[serde(rename = "maxLen")]
@@ -109,9 +121,9 @@ struct AttributeDefinition {
 
 impl CustomCluster {
     /// The cluster herdsman-converters' `deviceAddCustomCluster(name, {..})` declares, from its
-    /// literal (`{name, ID, manufacturerCode?, attributes: {name: {ID, type, write?, min?,
-    /// max?, maxLen?, manufacturerCode?, default?}}, commands, commandsResponse}`), so that
-    /// `bridge/definitions` publishes it as zigbee2mqtt does.
+    /// literal (`{name, ID, manufacturerCode?, attributes: {name: {ID, type, write?, report?,
+    /// scene?, required?, min?, max?, maxLen?, manufacturerCode?, default?}}, commands,
+    /// commandsResponse}`), so that `bridge/definitions` publishes it as zigbee2mqtt does.
     ///
     /// # Panics
     /// When `definition` isn't in herdsman's shape: it is copied from herdsman-converters'
@@ -130,6 +142,9 @@ impl CustomCluster {
                     data_type: a.data_type,
                     manufacturer_code: a.manufacturer_code,
                     write: a.write,
+                    report: a.report,
+                    scene: a.scene,
+                    required: a.required,
                     min: a.min,
                     max: a.max,
                     max_len: a.max_len,
@@ -182,6 +197,9 @@ impl<'a> AttributePayload<'a> {
             data_type: a.data_type,
             manufacturer_code: a.manufacturer_code,
             write: a.write,
+            report: a.report,
+            scene: a.scene,
+            required: a.required,
             min: a.min,
             max: a.max,
             max_len: a.max_len,

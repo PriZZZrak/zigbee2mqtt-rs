@@ -26,6 +26,6 @@ device(#{
     to_zigbee: [local::tz_detection_range(), local::tz_work_mode(), local::tz_delay("pir_u2o_delay", 17), local::tz_delay("ultrasonic_o2u_delay", 32), local::tz_delay("ultrasonic_u2o_delay", 33), local::tz_auto_calibration()],
 
     extend: [
-        custom_cluster("occupancySensing", 1030, #{ "occupancy": #{ id: 0, type: 24 }, "occupancySensorMode": #{ id: 65025, type: 48, write: true }, "occupancySensorRange": #{ id: 65026, type: 32, write: true } }),
+        custom_cluster("occupancySensing", 1030, #{ "occupancy": #{ id: 0, type: 24, report: true, required: true }, "occupancySensorMode": #{ id: 65025, type: 48, write: true }, "occupancySensorRange": #{ id: 65026, type: 32, write: true } }),
     ],
 });

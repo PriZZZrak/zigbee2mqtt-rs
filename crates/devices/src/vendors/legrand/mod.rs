@@ -27,41 +27,49 @@ fn legrand_options(action: ZclAction) -> Action {
 
 /// `legrandExtend.addLegrandDevicesCluster()`: `manuSpecificLegrandDevices` (0xfc01).
 pub fn devices_cluster() -> Extend {
-    CustomCluster::new(
-        0xfc01,
-        "manuSpecificLegrandDevices",
-        &[
-            (0x0000, "deviceMode", dt::DATA16),
-            (0x0001, "ledInDark", dt::BOOL),
-            (0x0002, "ledIfOn", dt::BOOL),
-        ],
-        None,
-    )
-    .manufacturer(MANUFACTURER_CODE)
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificLegrandDevices",
+        "ID": 0xfc01,
+        "manufacturerCode": MANUFACTURER_CODE,
+        "attributes": {
+            "deviceMode": {"name": "deviceMode", "ID": 0x0000, "type": dt::DATA16, "write": true},
+            "ledInDark": {"name": "ledInDark", "ID": 0x0001, "type": dt::BOOL, "write": true},
+            "ledIfOn": {"name": "ledIfOn", "ID": 0x0002, "type": dt::BOOL, "write": true},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 
 /// `legrandExtend.addLegrandDevices2Cluster()`: `manuSpecificLegrandDevices2` (0xfc40, pilot
 /// wire). Its `command0` is sent raw by [`tz_pilot_wire_mode`].
 pub fn devices2_cluster() -> Extend {
-    CustomCluster::new(
-        0xfc40,
-        "manuSpecificLegrandDevices2",
-        &[(0x0000, "pilotWireMode", dt::ENUM8)],
-        None,
-    )
-    .manufacturer(MANUFACTURER_CODE)
-    .with_commands(command0(), json!({}))
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificLegrandDevices2",
+        "ID": 0xfc40,
+        "manufacturerCode": MANUFACTURER_CODE,
+        "attributes": {
+            "pilotWireMode": {"name": "pilotWireMode", "ID": 0x0000, "type": dt::ENUM8},
+        },
+        "commands": command0(),
+        "commandsResponse": {},
+    }))
     .into()
 }
 
 /// `legrandExtend.addLegrandDevices3Cluster()`: `manuSpecificLegrandDevices3` (0xfc41), only
 /// `command0`, sent raw by [`tz_auto_mode`].
 pub fn devices3_cluster() -> Extend {
-    CustomCluster::new(0xfc41, "manuSpecificLegrandDevices3", &[], None)
-        .manufacturer(MANUFACTURER_CODE)
-        .with_commands(command0(), json!({}))
-        .into()
+    CustomCluster::from_herdsman(json!({
+        "name": "manuSpecificLegrandDevices3",
+        "ID": 0xfc41,
+        "manufacturerCode": MANUFACTURER_CODE,
+        "attributes": {},
+        "commands": command0(),
+        "commandsResponse": {},
+    }))
+    .into()
 }
 
 /// The `command0` of `manuSpecificLegrandDevices2` / `3`.
@@ -72,31 +80,39 @@ fn command0() -> Json {
 
 /// `legrandExtend.addLegrandClosuresWindowCovering()`
 pub fn closures_window_covering_cluster() -> Extend {
-    CustomCluster::new(
-        0x0102,
-        "closuresWindowCovering",
-        &[
-            (0xf001, "stepPositionLift", dt::ENUM8),
-            (0xf002, "calibrationMode", dt::ENUM8),
-            (0xf003, "targetPositionTiltPercentage", dt::ENUM8),
-            (0xf004, "stepPositionTilt", dt::ENUM8),
-        ],
-        Some(MANUFACTURER_CODE),
-    )
+    let attribute = |name: &str, id: u16| {
+        json!({"name": name, "ID": id, "type": dt::ENUM8,
+               "manufacturerCode": MANUFACTURER_CODE, "write": true, "max": 0xff})
+    };
+    CustomCluster::from_herdsman(json!({
+        "name": "closuresWindowCovering",
+        "ID": 0x0102,
+        "attributes": {
+            "stepPositionLift": attribute("stepPositionLift", 0xf001),
+            "calibrationMode": attribute("calibrationMode", 0xf002),
+            "targetPositionTiltPercentage": attribute("targetPositionTiltPercentage", 0xf003),
+            "stepPositionTilt": attribute("stepPositionTilt", 0xf004),
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 
 /// `legrandExtend.addLegrandHaElectricalMeasurement()`: the power alarm attributes.
 pub fn ha_electrical_measurement_cluster() -> Extend {
-    CustomCluster::new(
-        0x0b04,
-        "haElectricalMeasurement",
-        &[
-            (0xf001, "powerAlarmEnabled", dt::BOOL),
-            (0xf002, "powerAlarmWhThreshold", dt::INT16),
-        ],
-        Some(MANUFACTURER_CODE),
-    )
+    CustomCluster::from_herdsman(json!({
+        "name": "haElectricalMeasurement",
+        "ID": 0x0b04,
+        "attributes": {
+            "powerAlarmEnabled": {"name": "powerAlarmEnabled", "ID": 0xf001, "type": dt::BOOL,
+                "manufacturerCode": MANUFACTURER_CODE, "write": true},
+            "powerAlarmWhThreshold": {"name": "powerAlarmWhThreshold", "ID": 0xf002,
+                "type": dt::INT16, "manufacturerCode": MANUFACTURER_CODE, "write": true},
+        },
+        "commands": {},
+        "commandsResponse": {},
+    }))
     .into()
 }
 

@@ -247,8 +247,11 @@ def definition_checks(hc: dict, rhai: dict, out: list[str]) -> None:
         # are its fingerprint
         set_diff("zigbee_model", hc.get("zigbee_model") or [], rhai.get("zigbee_model") or [], out)
         white_labels(hc, rhai, out)
-    pairs = lambda d: [tuple(p) for p in d.get("from_zigbee") or []]  # noqa: E731
-    set_diff("fromZigbee", pairs(hc), pairs(rhai), out)
+    pairs = lambda d, key="from_zigbee": {tuple(p) for p in d.get(key) or []}  # noqa: E731
+    # a responder covers herdsman's fromZigbee pairs, but it may also do what herdsman does in
+    # configure / onEvent (answer a read): an extra one is no difference
+    covered = pairs(rhai) | pairs(rhai, "responders")
+    set_diff("fromZigbee", pairs(hc), pairs(rhai) | (pairs(hc) & covered), out)
     keys = lambda d: [k for k in d.get("to_zigbee_keys") or [] if k not in GENERIC_KEYS]  # noqa: E731
     set_diff("toZigbee keys", keys(hc), keys(rhai), out)
 

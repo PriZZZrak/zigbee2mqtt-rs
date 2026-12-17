@@ -341,13 +341,15 @@ impl DefinitionBody {
                     .map(|exposes| DynamicExposes { index, exposes }),
             );
             for c in ext.custom_clusters {
-                // deviceAddCustomCluster: a cluster with the same name gets the attributes and
-                // commands added (a command replaces the one with its name)
+                // Device.addCustomCluster: a cluster with the same name gets the attributes and
+                // commands added (replacing those of the same name) and the new cluster's
+                // manufacturer code
                 match self.custom_clusters.iter_mut().find(|e| e.name == c.name) {
                     Some(e) => {
-                        e.attributes.extend(c.attributes);
-                        merge_commands(&mut e.commands, c.commands);
-                        merge_commands(&mut e.commands_response, c.commands_response);
+                        merge_by_name(&mut e.attributes, c.attributes, |a| &a.name);
+                        merge_by_name(&mut e.commands, c.commands, |c| &c.name);
+                        merge_by_name(&mut e.commands_response, c.commands_response, |c| &c.name);
+                        e.manufacturer_code = c.manufacturer_code;
                     }
                     None => self.custom_clusters.push(c),
                 }
@@ -598,11 +600,11 @@ fn sanitize_image_parameter(s: &str) -> String {
     out
 }
 
-/// herdsman's `{...existing.commands, ...cluster.commands}`: a command replaces the one with its
-/// name in its place, the others are added.
-fn merge_commands(into: &mut Vec<protocol::zcl::Command>, added: Vec<protocol::zcl::Command>) {
+/// herdsman's `{...existing.attributes, ...cluster.attributes}` (or commands): an entry replaces
+/// the one with its name in its place, the others are added.
+fn merge_by_name<T>(into: &mut Vec<T>, added: Vec<T>, name: impl Fn(&T) -> &String) {
     for c in added {
-        match into.iter_mut().find(|e| e.name == c.name) {
+        match into.iter_mut().find(|e| name(e) == name(&c)) {
             Some(e) => *e = c,
             None => into.push(c),
         }
