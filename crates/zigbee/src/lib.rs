@@ -74,8 +74,8 @@ pub use events::{Changed, CoreEvent, InterviewStatus, OtaFrame};
 pub use execute::{GroupMember as TargetMember, Target};
 pub use host::{ConverterContext, DeviceOptions, Host};
 pub use network_scan::Scan;
-pub use raw::{RawDestination, RawZcl};
-pub use request::{Link, ZclReply};
+pub use raw::{RawDestination, RawReply, RawZcl};
+pub use request::{InterPanReply, Link, ZclReply};
 pub use touchlink::TouchlinkDevice;
 
 use host::Detached;

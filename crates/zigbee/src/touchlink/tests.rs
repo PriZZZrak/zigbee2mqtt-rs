@@ -349,6 +349,93 @@ async fn hue_reset_waits_for_another_touchlink_operation() {
     assert!(radio.calls().is_empty());
 }
 
+/// herdsman `sendRaw` with `interPan`, on the channel the radio is on (0 here).
+fn raw_inter_pan(to: Option<Ieee>, command: &str, payload: serde_json::Value) -> crate::RawZcl {
+    crate::RawZcl {
+        destination: crate::RawDestination::InterPan {
+            to,
+            timeout: Duration::from_secs(10),
+        },
+        src_endpoint: 1,
+        profile: 0x0104,
+        cluster: "touchlink".into(),
+        cluster_specific: true,
+        server_to_client: false,
+        disable_default_response: true,
+        manufacturer_code: None,
+        tsn: Some(0),
+        command: command.into(),
+        payload,
+        disable_response: false,
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_raw_inter_pan_broadcast_returns_the_response() {
+    let radio = Radio::with(&[(0, A)]);
+    let core = radio.core();
+    let scan = serde_json::json!({"transactionID": 0x0403_0201, "zigbeeInformation": 4, "touchlinkInformation": 18});
+
+    let reply = core
+        .send_raw_zcl(&raw_inter_pan(None, "scanRequest", scan))
+        .await
+        .unwrap();
+
+    let Some(crate::RawReply::InterPan(reply)) = reply else {
+        panic!("{reply:?}");
+    };
+    assert_eq!(
+        (reply.source, reply.cluster, reply.lqi),
+        (A, TOUCHLINK, 200)
+    );
+    assert_eq!(reply.frame.header.command, 0x01);
+    let broadcast = Call::Broadcast(vec![0x11, 0, 0x00, 1, 2, 3, 4, 0x04, 0x12]);
+    assert_eq!(radio.calls(), [broadcast], "no channel change, no lock");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_raw_inter_pan_frame_to_a_device_or_without_response() {
+    let radio = Radio::with(&[]);
+    let core = radio.core();
+    let identify = serde_json::json!({"transactionID": 1, "duration": 5});
+
+    let to_a = raw_inter_pan(Some(A), "identifyRequest", identify.clone());
+    assert!(core.send_raw_zcl(&to_a).await.unwrap().is_none());
+    let mut quiet = raw_inter_pan(None, "identifyRequest", identify.clone());
+    quiet.disable_response = true;
+    assert!(core.send_raw_zcl(&quiet).await.unwrap().is_none());
+    let frame = vec![0x11, 0, 0x06, 1, 0, 0, 0, 5, 0];
+    assert_eq!(
+        radio.calls(),
+        [Call::Unicast(A, frame.clone()), Call::Broadcast(frame)]
+    );
+
+    let waits = raw_inter_pan(None, "identifyRequest", identify);
+    let err = core.send_raw_zcl(&waits).await.unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Command 'identifyRequest' has no response, cannot wait for response."
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_raw_inter_pan_broadcast_times_out() {
+    let radio = Radio::with(&[]);
+    let core = radio.core();
+    let scan =
+        serde_json::json!({"transactionID": 1, "zigbeeInformation": 4, "touchlinkInformation": 18});
+    let start = Instant::now();
+
+    let err = (core.send_raw_zcl(&raw_inter_pan(None, "scanRequest", scan)))
+        .await
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Inter-PAN scanRequest response: timeout after 10s"
+    );
+    assert_eq!(start.elapsed(), Duration::from_secs(10));
+}
+
 /// herdsman's deCONZ adapter: the first call fails, and so does the restore.
 #[tokio::test(start_paused = true)]
 async fn an_adapter_without_inter_pan_is_not_supported() {

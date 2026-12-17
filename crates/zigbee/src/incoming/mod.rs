@@ -8,7 +8,7 @@ use tokio::sync::mpsc;
 
 use super::cluster_commands::parse_cluster_command;
 use super::ias::enroll_response;
-use super::request::{POLL_CTRL, ZclReply, default_response};
+use super::request::{InterPanReply, POLL_CTRL, ZclReply, default_response};
 use super::{Changed, CoreEvent, OtaFrame, Zigbee};
 use adapter::AdapterEvent;
 use devices::MessageType;
@@ -77,12 +77,18 @@ impl Zigbee {
             AdapterEvent::InterPan {
                 source,
                 cluster,
+                lqi,
                 data,
-                ..
             } => match Frame::parse(&data) {
                 // herdsman's waitress takes it; the controller knows no device by it
                 Ok(frame) => {
-                    self.requests.resolve_inter_pan(source, cluster, &frame);
+                    let reply = InterPanReply {
+                        frame,
+                        source,
+                        cluster,
+                        lqi,
+                    };
+                    self.requests.resolve_inter_pan(reply);
                 }
                 Err(e) => tracing::debug!("Invalid inter-PAN ZCL frame from {source}: {e}"),
             },

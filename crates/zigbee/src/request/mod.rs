@@ -64,6 +64,15 @@ pub struct ZclReply {
     pub group: u16,
 }
 
+/// An inter-PAN frame answering a request (herdsman's `ZclPayload` from an IEEE address).
+#[derive(Debug, Clone)]
+pub struct InterPanReply {
+    pub frame: Frame,
+    pub source: Ieee,
+    pub cluster: u16,
+    pub lqi: u8,
+}
+
 /// Requests of one kind waiting for their responses of type `V`, each with `E` (what else the
 /// response must match).
 struct Pending<K, V, E = ()> {
@@ -132,9 +141,8 @@ pub(super) struct Requests {
     /// For a command with a cluster specific response (genGroups `add` -> `addRsp`, ...): the
     /// `(cluster, command)` of that response.
     zcl: Pending<ZclKey, ZclReply, Option<(u16, u8)>>,
-    /// An inter-PAN (Touchlink) request, by the `(cluster, command)` of its response: the
-    /// device that answered.
-    inter_pan: Pending<(u16, u8), Ieee>,
+    /// An inter-PAN (Touchlink) request, by the `(cluster, command)` of its response.
+    inter_pan: Pending<(u16, u8), InterPanReply>,
     zcl_seq: AtomicU8,
     zdo_seq: AtomicU8,
     timeout: Duration,
@@ -203,14 +211,14 @@ impl Requests {
                 .resolve_if(&ZdoKey { nwk, cluster, seq }, |()| true, data)
     }
 
-    /// Hands an inter-PAN frame from `source` to the request waiting for it: a cluster specific
-    /// response (server to client) of the same cluster and command, as herdsman's waitress
-    /// matches it.
-    pub(super) fn resolve_inter_pan(&self, source: Ieee, cluster: u16, frame: &Frame) -> bool {
-        let h = &frame.header;
+    /// Hands an inter-PAN frame to the request waiting for it: a cluster specific response
+    /// (server to client) of the same cluster and command, as herdsman's waitress matches it.
+    pub(super) fn resolve_inter_pan(&self, reply: InterPanReply) -> bool {
+        let h = &reply.frame.header;
+        let key = (reply.cluster, h.command);
         h.cluster_specific
             && h.server_to_client
-            && (self.inter_pan).resolve_if(&(cluster, h.command), |()| true, source)
+            && (self.inter_pan).resolve_if(&key, |()| true, reply)
     }
 
     /// Hands a global ZCL response, or the cluster specific response a request waits for, to
@@ -405,12 +413,26 @@ impl Zigbee {
         command: &C,
         timeout: Duration,
     ) -> Result<Ieee> {
-        let link = self.link()?;
         let zcl = inter_pan_frame(command);
-        let waiter = (self.requests.inter_pan).register((C::CLUSTER_ID, C::RESPONSE), ());
+        let response = (C::CLUSTER_ID, C::RESPONSE);
         let what = format!("Inter-PAN {} response", C::CLUSTER);
-        let response = self.requests.wait_for(waiter, &what, Some(timeout));
-        link.inter_pan_request(C::CLUSTER_ID, &zcl, response).await
+        let reply = self.inter_pan_exchange(&zcl, response, &what, timeout);
+        Ok(reply.await?.source)
+    }
+
+    /// Broadcasts the inter-PAN frame `zcl` and waits `timeout` for the frame `response`
+    /// (cluster, command) answering it.
+    pub(super) async fn inter_pan_exchange(
+        &self,
+        zcl: &[u8],
+        response: (u16, u8),
+        what: &str,
+        timeout: Duration,
+    ) -> Result<InterPanReply> {
+        let link = self.link()?;
+        let waiter = (self.requests.inter_pan).register(response, ());
+        let reply = self.requests.wait_for(waiter, what, Some(timeout));
+        link.inter_pan_request(response.0, zcl, reply).await
     }
 
     pub(super) async fn zdo_request(

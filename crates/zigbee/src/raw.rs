@@ -1,20 +1,39 @@
 //! zigbee-herdsman `controller.sendRaw` for ZCL frames: a frame built from cluster and command
-//! names (herdsman's tables), sent to an endpoint or a group, answered with the response as it
-//! came (no status check).
+//! names (herdsman's tables), sent to an endpoint, a group or as an inter-PAN frame, answered
+//! with the response as it came (no status check).
+
+use std::time::Duration;
 
 use adapter::Destination;
 use anyhow::{Result, anyhow, bail};
 use serde_json::Value as Json;
 
-use super::request::{ZclReply, ZclRequest};
+use super::request::{InterPanReply, ZclReply, ZclRequest};
 use super::{CoreResult, Zigbee};
-use protocol::zcl;
+use protocol::types::Ieee;
+use protocol::zcl::{self, Frame};
 
 /// Where a raw frame goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RawDestination {
-    Endpoint { nwk: u16, endpoint: u8 },
+    Endpoint {
+        nwk: u16,
+        endpoint: u8,
+    },
     Group(u16),
+    /// herdsman `interPan`: to one device, or broadcast and (unless `disable_response`) the
+    /// command's response waited for `timeout`. Sent on the channel the radio is on.
+    InterPan {
+        to: Option<Ieee>,
+        timeout: Duration,
+    },
+}
+
+/// The response to a raw frame.
+#[derive(Debug, Clone)]
+pub enum RawReply {
+    Zcl(ZclReply),
+    InterPan(InterPanReply),
 }
 
 /// A raw ZCL frame (herdsman `RawPayload`).
@@ -41,15 +60,22 @@ pub struct RawZcl {
 }
 
 impl RawZcl {
+    /// herdsman `sendRaw` with `interPan`: a cluster specific command, client to server,
+    /// sequence number 0, no default response; the frame and the `(cluster, command)` of its
+    /// response.
+    fn inter_pan_frame(&self) -> Result<(Vec<u8>, u16, &'static zcl::Command)> {
+        let cluster_name = cluster_name(&self.cluster)?;
+        let (cluster, command) = zcl::lookup_command(&cluster_name, self.command.clone())?;
+        let payload = command.encode_payload(&self.payload)?;
+        let frame = Frame::request(true, command.id, 0, self.manufacturer_code, payload);
+        Ok((frame.encode(), cluster, command))
+    }
+
     /// The request: cluster, command and payload resolved and encoded; it waits for the
     /// command's response, else for a default response unless that is disabled (herdsman's
     /// adapters `sendZclFrameToEndpoint`).
     fn request(&self, nwk: u16, endpoint: u8) -> Result<ZclRequest> {
-        let cluster_name = match &self.cluster {
-            Json::String(s) => s.clone(),
-            Json::Number(n) => n.to_string(),
-            other => bail!("Invalid cluster '{other}'"),
-        };
+        let cluster_name = cluster_name(&self.cluster)?;
         let (cluster, command, response, payload) = if self.cluster_specific {
             if self.server_to_client {
                 bail!("Server to client commands can't be sent raw");
@@ -78,19 +104,59 @@ impl RawZcl {
     }
 }
 
+fn cluster_name(cluster: &Json) -> Result<String> {
+    match cluster {
+        Json::String(s) => Ok(s.clone()),
+        Json::Number(n) => Ok(n.to_string()),
+        other => bail!("Invalid cluster '{other}'"),
+    }
+}
+
 impl Zigbee {
-    /// Sends a raw ZCL frame; a unicast returns the response it waited for.
-    pub async fn send_raw_zcl(&self, raw: &RawZcl) -> CoreResult<Option<ZclReply>> {
+    /// Sends a raw ZCL frame; a unicast (or an inter-PAN broadcast) returns the response it
+    /// waited for.
+    pub async fn send_raw_zcl(&self, raw: &RawZcl) -> CoreResult<Option<RawReply>> {
         match raw.destination {
             RawDestination::Endpoint { nwk, endpoint } => {
-                Ok(self.zcl_exchange(raw.request(nwk, endpoint)?).await?)
+                let reply = self.zcl_exchange(raw.request(nwk, endpoint)?).await?;
+                Ok(reply.map(RawReply::Zcl))
             }
             RawDestination::Group(group) => {
                 let req = raw.request(0, 0xff)?.wait(false);
                 self.zcl_multicast(Destination::Group(group), &req).await?;
                 Ok(None)
             }
+            RawDestination::InterPan { to, timeout } => {
+                let reply = self.send_raw_inter_pan(raw, to, timeout).await?;
+                Ok(reply.map(RawReply::InterPan))
+            }
         }
+    }
+
+    async fn send_raw_inter_pan(
+        &self,
+        raw: &RawZcl,
+        to: Option<Ieee>,
+        timeout: Duration,
+    ) -> Result<Option<InterPanReply>> {
+        let (zcl, cluster, command) = raw.inter_pan_frame()?;
+        let link = self.link()?;
+        if let Some(to) = to {
+            link.inter_pan_unicast(to, cluster, &zcl).await?;
+            return Ok(None);
+        }
+        if raw.disable_response {
+            link.inter_pan_broadcast(cluster, &zcl).await?;
+            return Ok(None);
+        }
+        // herdsman's ember adapter words it so
+        let Some(response) = command.response else {
+            let name = &command.name;
+            bail!("Command '{name}' has no response, cannot wait for response.");
+        };
+        let what = format!("Inter-PAN {name} response", name = command.name);
+        let reply = self.inter_pan_exchange(&zcl, (cluster, response), &what, timeout);
+        Ok(Some(reply.await?))
     }
 }
 

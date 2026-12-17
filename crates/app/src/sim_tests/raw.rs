@@ -4,7 +4,7 @@ use serde_json::{Value as Json, json};
 
 use super::*;
 use protocol::zcl;
-use zigbee::{RawDestination, RawZcl};
+use zigbee::{RawDestination, RawReply, RawZcl};
 
 fn raw(nwk: u16, cluster_specific: bool, cluster: &str, command: Json, payload: Json) -> RawZcl {
     RawZcl {
@@ -48,6 +48,9 @@ async fn raw_frames_return_the_response() {
         .await
         .unwrap()
         .expect("readRsp");
+    let RawReply::Zcl(reply) = reply else {
+        panic!("{reply:?}")
+    };
     assert_eq!(
         (reply.cluster, reply.nwk, reply.frame.header.command),
         (0, nwk, 0x01)
@@ -63,6 +66,9 @@ async fn raw_frames_return_the_response() {
         .await
         .unwrap()
         .expect("defaultRsp");
+    let RawReply::Zcl(reply) = reply else {
+        panic!("{reply:?}")
+    };
     assert!(!reply.frame.header.cluster_specific);
     assert_eq!(reply.frame.header.command, 0x0b);
     assert_eq!(reply.frame.payload, [0x02, 0x00], "toggle, SUCCESS");
