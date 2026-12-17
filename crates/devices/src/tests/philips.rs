@@ -369,3 +369,188 @@ fn identify_per_endpoint_name() {
         (Some(12), "genIdentify", &[3u8, 0][..])
     );
 }
+
+/// The Hue dimmer switch gen 2 (929002398602, RWL022): `hueNotification` frames of
+/// `manuSpecificPhilips` decoded with the definition's custom cluster
+/// (philips.m.addManuSpecificPhilipsCluster), then philips.fz.hue_dimmer_switch. Expected values
+/// from herdsman-converters 26.139.0's converters (`hue_dimmer_switch`, `battery`,
+/// `command_recall`), run in node on the same messages and options.
+mod hue_dimmer_switch_gen2 {
+    use protocol::zcl::Clusters;
+    use serde_json::{Value as Json, json};
+
+    use super::*;
+
+    const PHILIPS: u16 = 0xfc00;
+    const SIGNIFY: u16 = 0x100b;
+
+    fn rwl022(reg: &Registry) -> (Arc<Definition>, DeviceRecord) {
+        let dev = device("RWL022");
+        (def_of(reg, &dev, "929002398602"), dev)
+    }
+
+    /// The `hueNotification` payload as the device sends it: button, unknown1 (uint24, the
+    /// 3145728 zigbee2mqtt logs show), type, unknown2, time, unknown3.
+    fn notification(clusters: &Clusters<'_>, button: u8, kind: u8) -> ZclMessage {
+        let payload = [button, 0x00, 0x00, 0x30, kind, 0x00, 0x00, 0x00];
+        let (name, data) = clusters
+            .decode_command(PHILIPS, Some(SIGNIFY), true, 0x00, &payload)
+            .expect("hueNotification");
+        assert_eq!(name, "hueNotification");
+        let cmd = format!("command{}{}", name[..1].to_uppercase(), &name[1..]);
+        msg("manuSpecificPhilips", &cmd, Json::Object(data))
+    }
+
+    #[test]
+    fn decodes_hue_notification() {
+        let reg = registry();
+        let (def, _) = rwl022(&reg);
+        let m = notification(&def.clusters(), 2, 1);
+        assert_eq!(
+            Json::Object(m.data.clone()),
+            json!({"button": 2, "unknown1": 3145728, "type": 1, "unknown2": 0, "time": 0,
+                   "unknown3": 0})
+        );
+    }
+
+    #[test]
+    fn button_actions() {
+        let reg = registry();
+        let (def, dev) = rwl022(&reg);
+        let clusters = def.clusters();
+        let action = |button, kind| {
+            convert(&reg, &def, &dev, notification(&clusters, button, kind))["action"].clone()
+        };
+        // buttonLookup {1: on, 2: up, 3: down, 4: off}, typeLookup {0: press, 1: hold,
+        // 2: press_release, 3: hold_release}
+        assert_eq!(action(1, 0), "on_press");
+        assert_eq!(action(2, 2), "up_press_release");
+        assert_eq!(action(3, 3), "down_hold_release");
+        assert_eq!(action(4, 1), "off_hold");
+    }
+
+    #[test]
+    fn hold_duration_and_repeated_frames() {
+        let reg = registry();
+        let (def, dev) = rwl022(&reg);
+        let clusters = def.clusters();
+        // a hold without a press before it: Date.now() - undefined is NaN, published as null
+        assert_eq!(
+            convert(&reg, &def, &dev, notification(&clusters, 1, 1)),
+            json!({"action": "on_hold", "action_duration": null})
+        );
+        let press = notification(&clusters, 1, 0);
+        assert_eq!(
+            convert(&reg, &def, &dev, press.clone()),
+            json!({"action": "on_press"})
+        );
+        // hasAlreadyProcessedMessage: the same transaction again publishes nothing
+        assert_eq!(convert(&reg, &def, &dev, press), json!({}));
+        let hold = convert(&reg, &def, &dev, notification(&clusters, 1, 1));
+        assert_eq!(hold["action"], "on_hold");
+        let duration = hold["action_duration"].as_f64().expect("seconds");
+        assert!((0.0..5.0).contains(&duration), "{hold}");
+        // herdsman compares with "release", which no type is: a release has no duration
+        assert_eq!(
+            convert(&reg, &def, &dev, notification(&clusters, 1, 3)),
+            json!({"action": "on_hold_release"})
+        );
+    }
+
+    #[test]
+    fn simulated_brightness() {
+        let reg = registry();
+        let (def, dev) = rwl022(&reg);
+        let clusters = def.clusters();
+        let with = |options: Json, button, kind| {
+            convert_with(
+                &reg,
+                &def,
+                &dev,
+                options,
+                notification(&clusters, button, kind),
+            )
+        };
+        // without the option nothing is simulated
+        assert_eq!(with(json!({}), 2, 0), json!({"action": "up_press"}));
+        // delta 35 by default, from 255, kept within 0..255
+        let default = json!({"simulated_brightness": {}});
+        assert_eq!(
+            with(default.clone(), 2, 0),
+            json!({"action": "up_press", "brightness": 255, "action_brightness_delta": 35})
+        );
+        assert_eq!(
+            with(default.clone(), 3, 2),
+            json!({"action": "down_press_release", "brightness": 220,
+                   "action_brightness_delta": -35})
+        );
+        let delta = json!({"simulated_brightness": {"delta": 100}});
+        assert_eq!(
+            with(delta.clone(), 3, 0),
+            json!({"action": "down_press", "brightness": 120, "action_brightness_delta": -100})
+        );
+        assert_eq!(
+            with(delta, 3, 0),
+            json!({"action": "down_press", "brightness": 20, "action_brightness_delta": -100})
+        );
+        assert_eq!(
+            with(default.clone(), 3, 0),
+            json!({"action": "down_press", "brightness": 0, "action_brightness_delta": -35})
+        );
+        // the on and off buttons don't change it
+        assert_eq!(with(default, 4, 0), json!({"action": "off_press"}));
+    }
+
+    #[test]
+    fn recall_and_battery() {
+        let reg = registry();
+        let (def, dev) = rwl022(&reg);
+        let recall = msg(
+            "genScenes",
+            "commandRecall",
+            json!({"groupid": 0, "sceneid": 1}),
+        );
+        assert_eq!(convert(&reg, &def, &dev, recall)["action"], "recall_1");
+        let battery = msg(
+            "genPowerCfg",
+            "attributeReport",
+            json!({"batteryPercentageRemaining": 170}),
+        );
+        assert_eq!(convert(&reg, &def, &dev, battery)["battery"], 85);
+    }
+
+    /// The configure of philips.ts: binds on endpoint 1, the Signify write of genBasic 0x0031
+    /// (BITMAP16 0x000b), reporting.batteryPercentageRemaining.
+    #[test]
+    fn configure() {
+        let reg = registry();
+        let (def, _) = rwl022(&reg);
+        let steps = flat_configure(&def);
+        let binds: Vec<String> = steps
+            .iter()
+            .filter_map(|a| match a {
+                Action::Zcl(ZclAction::Bind { cluster, .. }) => Some(cluster.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            binds,
+            [
+                "genOnOff",
+                "genLevelCtrl",
+                "manuSpecificPhilips",
+                "genPowerCfg"
+            ]
+        );
+        let (cluster, (attribute, data_type, value), code) = write_of(&steps[4]);
+        assert_eq!(
+            (cluster, attribute.as_str(), *data_type, value, code),
+            ("genBasic", "49", Some(0x19), &json!(11), Some(SIGNIFY))
+        );
+        let rest = format!("{:?}", &steps[5..]);
+        assert!(
+            rest.contains("batteryPercentageRemaining") && rest.contains("65000"),
+            "{rest}"
+        );
+    }
+}
