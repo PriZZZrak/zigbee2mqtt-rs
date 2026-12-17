@@ -76,6 +76,8 @@ function stubDevice(fields) {
     ieeeAddr: '0x00158d0001234567',
     ...fields,
     endpoints: [],
+    // zigbee-herdsman's Device always has one (`{}` for a new device)
+    meta: {},
     getEndpoint: () => undefined,
     isDeviceType: () => true,
     customClusters: {},

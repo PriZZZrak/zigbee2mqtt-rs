@@ -35,7 +35,8 @@ console reads it.
   MiCASAGasCounter's `seMetering` attribute `setSummationDelivered` is named
   `setCurrentSummationDelivered`. ZB-ZL01's cluster `closuresDoorLock` is named
   `customClusterDoorLock`, so herdsman's messages of the cluster carry that name and its
-  `closuresDoorLock` converters don't match them.
+  `closuresDoorLock` converters don't match them. Neptun.Smart's attribute `addMode` is named
+  `AddMode`.
 * HS2AQ-EM's `heimanSpecificAirQuality` leaves out herdsman's commands `setLanguage` (0x011b),
   `setUnitOfTemperature` (0x011c) and `getTime` (0x011d): a ZCL command ID is one byte, so they
   can't be sent (`crates/devices/definitions/heiman/base/air_quality.rhai`).

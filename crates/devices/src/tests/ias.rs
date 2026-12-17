@@ -183,3 +183,17 @@ fn legacy_warning_like_herdsman() {
         [start_warning((1 << 2) + 1, 10, 0, 1)]
     );
 }
+
+/// herdsman's `fz.ias_water_leak_alarm_1_report` takes only `attributeReport`;
+/// `ias_contact_alarm_1_report` and `ias_occupancy_alarm_1_report` take `readResponse` too.
+#[test]
+fn ias_water_leak_alarm_1_report_ignores_read_responses() {
+    let reg = registry();
+    let (def, dev) = by_model(&reg, "water");
+    let zone = |t: &str| msg("ssIasZone", t, json!({"zoneStatus": 0b1101}));
+    assert_eq!(
+        convert(&reg, &def, &dev, zone("attributeReport")),
+        json!({"water_leak": true, "tamper": true, "battery_low": true})
+    );
+    assert_eq!(convert(&reg, &def, &dev, zone("readResponse")), json!({}));
+}

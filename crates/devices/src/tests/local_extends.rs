@@ -182,3 +182,23 @@ fn orvibo_power_on_behavior() {
         ("manuSpecificOrvibo2", "powerOnBehavior", &json!(1))
     );
 }
+
+/// Bacchus `binaryWithOnOffCommand` with `access: STATE` keeps its toZigbee converter without
+/// `convertSet`: zigbee2mqtt answers a set of the key with "No converter available for 'set'".
+#[test]
+fn bacchus_state_output_has_a_converter_without_convert_set() {
+    let reg = registry();
+    let dev = device("Presence_Sensor_v2");
+    let def = reg.find_device(&dev).expect("Presence_Sensor_v2");
+    for key in ["day_output", "night_output"] {
+        let err = set_with(&reg, &def, &dev, json!({}), json!({key: "ON"}), key)
+            .expect_err("no convertSet");
+        assert!(
+            matches!(
+                err.downcast_ref::<ConvertError>(),
+                Some(ConvertError::NoConvert(Verb::Set))
+            ),
+            "{key}: {err}"
+        );
+    }
+}

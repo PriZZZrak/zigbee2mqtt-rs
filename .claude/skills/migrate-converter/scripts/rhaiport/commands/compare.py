@@ -253,7 +253,9 @@ def definition_checks(hc: dict, rhai: dict, out: list[str], devices: Path = DEVI
     # a responder covers herdsman's fromZigbee pairs, but it may also do what herdsman does in
     # configure / onEvent (answer a read): an extra one is no difference
     covered = pairs(rhai) | pairs(rhai, "responders")
-    set_diff("fromZigbee", pairs(hc), pairs(rhai) | (pairs(hc) & covered), out)
+    # a port of herdsman's converters that do nothing (`fz.ignore_*`) is no difference either
+    ported = pairs(rhai) - (pairs(hc, "from_zigbee_ignored") - pairs(hc))
+    set_diff("fromZigbee", pairs(hc), ported | (pairs(hc) & covered), out)
     keys = lambda d: [k for k in d.get("to_zigbee_keys") or [] if k not in GENERIC_KEYS]  # noqa: E731
     set_diff("toZigbee keys", keys(hc), keys(rhai), out)
 

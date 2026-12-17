@@ -362,7 +362,8 @@ fn tp_wgzba_settings_like_herdsman() {
     assert_eq!(
         report(json!({"relayOutputType": 2, "currentNtcTemperature": 2150})),
         json!({"hydronic_underfloor_heating_relay_output": "normally_open_no",
-               "boiler_dry_contact_output": "normally_closed_nc", "ntc_temperature": "21.50 °C"})
+               "boiler_dry_contact_output": "normally_closed_nc", "ntc_temperature": 21.5,
+               "ntc_sensor_status": "ok"})
     );
     assert_eq!(
         report(json!({"remoteAttributeLinkage": [1, 1, 0, 1, 3, 3, 0x66, 0x08]})),

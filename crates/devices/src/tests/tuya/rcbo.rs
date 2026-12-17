@@ -235,4 +235,10 @@ fn sdm01_firmware_variants() {
     let v2 = Arc::new(v2);
     let meta = tuya_meta(&reg, &def, &v2, &empty, None);
     assert!(reg.respond(&def, &mixed, &meta.meta).is_empty());
+
+    // `sdm01V2Only` keeps only `from`: a V2 key can't be set (herdsman: "No datapoint defined");
+    // `power` is the first datapoint of its name (111, raw), which can be set
+    assert_eq!(reg.find_converter(&def, "current_c"), None);
+    let set = set_with(&reg, &def, &dev, json!({}), json!({"power": 5}), "power").unwrap();
+    assert_eq!(sent(&set.actions)[0].1[..2], [111, 2]);
 }

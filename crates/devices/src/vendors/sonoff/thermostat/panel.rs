@@ -291,35 +291,50 @@ pub fn factory_reset() -> Extend {
     }
 }
 
-/// `formatSonoffTpWgzbaNtcTemperature`
-fn format_ntc(value: f64) -> String {
+/// `sonoffTpWgzbaNtcTemperatureStatusLookup`: the reserved values of the NTC attribute.
+const NTC_STATUS: [(i32, &str); 4] = [
+    (32768, "invalid_unknown"),
+    (33024, "not_connected"),
+    (33280, "short_circuit"),
+    (33536, "adc_invalid"),
+];
+
+/// `parseSonoffTpWgzbaNtcTemperature`: the temperature (0.01 °C, `None` on a fault) and the
+/// sensor status the device reports on the same attribute.
+fn parse_ntc(value: f64) -> (Option<f64>, &'static str) {
     let raw = js::to_int32(value) & 0xffff;
-    match raw {
-        32768 => return "invalid_unknown".into(),
-        33024 => return "not_connected".into(),
-        33280 => return "short_circuit".into(),
-        33536 => return "adc_invalid".into(),
-        _ => {}
+    if let Some((_, status)) = NTC_STATUS.iter().find(|(r, _)| *r == raw) {
+        return (None, status);
     }
     let signed = if raw >= 0x8000 { raw - 0x10000 } else { raw };
     if signed < -27315 {
-        return "invalid_unknown".into();
+        return (None, NTC_STATUS[0].1);
     }
-    format!("{:.2} °C", f64::from(signed) / 100.0)
+    (Some(f64::from(signed) / 100.0), "ok")
 }
 
 /// `sonoffExtend.tpWgzbaNtcTemperature()`
 pub fn ntc_temperature() -> Extend {
-    const KEY: &str = "ntc_temperature";
+    let statuses = std::iter::once("ok").chain(NTC_STATUS.iter().map(|(_, s)| *s));
     Extend {
         exposes: vec![
-            Expose::text(KEY, access::STATE)
+            Expose::numeric("ntc_temperature", access::STATE)
                 .with_label("NTC temperature")
+                .with_unit("°C")
+                .with_description("Current external NTC temperature, null when the sensor reports a fault (see ntc_sensor_status).")
+                // the device reports it every few seconds and the probe is noisy (herdsman)
+                .with_homeassistant(json!({"enabledByDefault": false})),
+            Expose::enumeration("ntc_sensor_status", access::STATE, statuses.map(Json::from).collect())
+                .with_label("NTC sensor status")
                 .with_category("diagnostic")
-                .with_description("Current external NTC temperature or sensor status."),
+                .with_description("Status of the external NTC sensor."),
         ],
         from_zigbee: vec![fz_attribute(CLUSTER, "currentNtcTemperature", |v| {
-            Some(state(KEY, json!(format_ntc(v.as_f64()?))))
+            let (temperature, status) = parse_ntc(v.as_f64()?);
+            Some(Payload::from_iter([
+                ("ntc_temperature".into(), temperature.map_or(Json::Null, number_json)),
+                ("ntc_sensor_status".into(), json!(status)),
+            ]))
         })],
         ..Default::default()
     }
@@ -331,10 +346,11 @@ mod tests {
 
     #[test]
     fn like_herdsman() {
-        assert_eq!(format_ntc(2150.0), "21.50 °C");
-        assert_eq!(format_ntc(-500.0), "-5.00 °C");
-        assert_eq!(format_ntc(-32512.0), "not_connected");
-        assert_eq!(format_ntc(-30000.0), "invalid_unknown");
+        assert_eq!(parse_ntc(2150.0), (Some(21.5), "ok"));
+        assert_eq!(parse_ntc(-500.0), (Some(-5.0), "ok"));
+        assert_eq!(parse_ntc(-32512.0), (None, "not_connected"));
+        assert_eq!(parse_ntc(33280.0), (None, "short_circuit"));
+        assert_eq!(parse_ntc(-30000.0), (None, "invalid_unknown"));
         assert_eq!(format_time(1500.0), "23:59");
         assert_eq!(format_time(65.0), "01:05");
         assert_eq!(

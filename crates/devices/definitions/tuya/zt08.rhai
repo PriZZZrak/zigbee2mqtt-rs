@@ -3,6 +3,12 @@
 
 import "local";
 
+/// The low 16 bits of `v` as a signed integer (JavaScript's `(v << 16) >> 16`).
+fn int16(v) {
+    let low = v & 0xffff;
+    if low >= 0x8000 { low - 0x10000 } else { low }
+}
+
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE284_hodyryli" },
@@ -24,11 +30,13 @@ device(#{
 
     extend: [
         tuya::datapoints([
-            [1, "temperature", "divideBy10"],
+            // a signed 16-bit value, the upper word may be garbage (e.g. 0xFFFF0000 for -0.0):
+            // herdsman's `((v << 16) >> 16) / 10`
+            [1, "temperature", #{ from: |v, meta| int16(v) / 10.0 }],
             [2, "humidity", "raw"],
             [3, "battery_state", "batteryState"],
             [17, "time_format", "onOff"],
-            [38, "external_temperature", "divideBy10"],
+            [38, "external_temperature", #{ from: |v, meta| int16(v) / 10.0 }],
         ]),
     ],
 

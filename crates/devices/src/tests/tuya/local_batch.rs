@@ -141,6 +141,21 @@ fn zt08_clock_sync() {
     );
 }
 
+/// ZT08's temperatures are signed 16-bit values whose upper word may be garbage: herdsman's
+/// `((v << 16) >> 16) / 10` (values run in node).
+#[test]
+fn zt08_temperatures_are_16_bit() {
+    let reg = registry();
+    let (def, dev) = find(&reg, "TS0601", "_TZE284_hodyryli", "ZT08");
+    let state = |dp: u8, v: u32| convert(&reg, &def, &dev, report(json!([value_dp(dp, v)])));
+    assert_eq!(state(1, 235), json!({"temperature": 23.5}));
+    assert_eq!(state(1, 0xffff_0000), json!({"temperature": 0}));
+    assert_eq!(state(1, 0xffff_fffb), json!({"temperature": -0.5}));
+    assert_eq!(state(38, 0x0001_ff38), json!({"external_temperature": -20}));
+    // they only publish: no converter takes the keys
+    assert_eq!(reg.find_converter(&def, "temperature"), None);
+}
+
 #[test]
 fn ts110e_countdown() {
     let reg = registry();

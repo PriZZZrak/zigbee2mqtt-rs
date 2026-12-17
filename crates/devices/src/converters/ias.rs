@@ -158,11 +158,17 @@ pub fn fz_ias_alarm_1(property: &'static str, invert: bool, postfix: bool) -> Fr
     )
 }
 
-/// `fz.ias_<type>_alarm_1_report`: the same from `zoneStatus` attribute reports.
+/// `fz.ias_<type>_alarm_1_report`: the same from `zoneStatus` attribute reports (herdsman's
+/// water leak one takes only `attributeReport`, the contact and occupancy ones `readResponse` too).
 pub fn fz_ias_alarm_1_report(property: &'static str, invert: bool) -> FromZigbee {
+    let types = if property == "water_leak" {
+        vec![MessageType::AttributeReport]
+    } else {
+        REPORT.to_vec()
+    };
     fz(
         "ssIasZone",
-        REPORT,
+        types,
         vec![],
         Arc::new(move |msg, _| {
             let status = num(&msg.data, "zoneStatus")?;

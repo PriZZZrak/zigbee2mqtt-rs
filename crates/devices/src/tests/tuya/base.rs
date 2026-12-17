@@ -246,6 +246,20 @@ fn fingerbot_alt_status_reports() {
         alt(&dev, 174, json!([{"dp": 104, "datatype": 4, "data": [1]}])),
         json!({"reverse": "ON"})
     );
+
+    // herdsman's `[0x69, "battery", raw]` sets the datapoint as well (sendData, a value)
+    let set = set_with(
+        &reg,
+        &def,
+        &dev,
+        json!({}),
+        json!({"battery": 50}),
+        "battery",
+    )
+    .unwrap();
+    let (cluster, id, payload) = command_of(&set.actions[0]);
+    assert_eq!((cluster, id), ("manuSpecificTuya", 0x04));
+    assert_eq!(payload[2..], [105, 2, 0, 4, 0, 0, 0, 50]);
 }
 
 /// `tuya.modernExtend.tuyaWeatherForecast()` (M8Pro: the current weather and 3 days,

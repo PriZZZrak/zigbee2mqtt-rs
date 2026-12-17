@@ -11,6 +11,7 @@ use protocol::types::DeviceType;
 mod adurosmart;
 mod aqara;
 mod covers;
+mod custom_clusters;
 mod develco;
 mod device_functions;
 mod diy_ptvo;

@@ -43,6 +43,8 @@ device(#{
             [103, "delay", "raw"],
             [104, "reverse", #{ lookup: #{ "ON": tuya::enum_(1), "OFF": tuya::enum_(0) } }],
             [105, (), #{ from: |v, meta| if meta.device.sw_build_id == "1.3.3" { #{ battery_low: v == 0 } } else { #{ battery: v } } }],
+            // herdsman's `[0x69, "battery", raw]` also sets the datapoint
+            [105, "battery", #{ to: "raw" }],
             [106, "upper", "raw"],
             [107, "touch", #{ lookup: #{ "ON": true, "OFF": false } }],
             [109, "program", "raw"],

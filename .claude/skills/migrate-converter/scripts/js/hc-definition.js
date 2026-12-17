@@ -140,6 +140,10 @@ function describe(model, opts) {
     from_zigbee: def.fromZigbee
       .filter((c) => !doesNothing(c.convert))
       .flatMap((c) => [c.type].flat().map((t) => [String(c.cluster), t])),
+    // those of the converters that do nothing: a port may keep them (as a no-op closure)
+    from_zigbee_ignored: def.fromZigbee
+      .filter((c) => doesNothing(c.convert))
+      .flatMap((c) => [c.type].flat().map((t) => [String(c.cluster), t])),
     // as zigbee2mqtt publishes them in `bridge/definitions`
     custom_clusters: plain(customClustersOf(raw, fields)),
     exposes: plain([...exposes, linkquality()]),

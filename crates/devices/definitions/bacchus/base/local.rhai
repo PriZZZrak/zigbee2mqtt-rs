@@ -72,9 +72,9 @@ fn binary_with_on_off_command(args) {
     if access == "ALL" || access == "GET" || access == "STATE_GET" {
         tz.convert_get = |key, meta| [zcl::read(cluster, [attribute])];
     }
-    // herdsman keeps a converter without convertSet / convertGet for STATE; it does nothing
-    let result = [ext];
-    if tz.len() > 1 { result.push(extend(#{ to_zigbee: [tz] })); }
+    // herdsman keeps the converter without convertSet / convertGet for STATE: a set or get of
+    // the key then fails with "No converter available for 'set' '<key>'"
+    let result = [ext, extend(#{ to_zigbee: [tz] })];
     if args.reporting != () {
         result.push(extend(#{ configure: [zcl::setup_reporting(#{ cluster: cluster, attribute: attribute,
             config: args.reporting, access: access, endpoint_names: [args.endpoint_name] })] }));
