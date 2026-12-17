@@ -1,6 +1,7 @@
 //! Cluster table (zigbee-herdsman's cluster definitions) and name resolution,
 //! including the per definition custom clusters.
 
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use indexmap::IndexMap;
@@ -17,6 +18,9 @@ pub struct Attribute {
     pub data_type: u8,
     /// Manufacturer specific attribute of a standard cluster
     pub manufacturer_code: Option<u16>,
+    /// What herdsman checks of it, read once from the table (`None` for `manuSpecificLumi`'s,
+    /// which herdsman's table doesn't have)
+    rules: Option<AttributeRules>,
 }
 
 pub struct Cluster {
@@ -77,12 +81,11 @@ struct RawCluster {
 
 #[derive(serde::Deserialize)]
 struct RawAttribute {
-    #[serde(rename = "ID")]
-    id: Option<u64>,
-    #[serde(rename = "type")]
-    data_type: Option<u64>,
     #[serde(rename = "manufacturerCode")]
     manufacturer_code: Option<u64>,
+    /// ID, type, and what herdsman checks
+    #[serde(flatten)]
+    rules: AttributeRules,
 }
 
 fn u16_of(v: Option<u64>) -> Option<u16> {
@@ -93,13 +96,12 @@ fn parse_cluster(name: String, c: RawCluster) -> Option<Cluster> {
     let attributes = c
         .attributes?
         .into_iter()
-        .filter_map(|(name, a)| {
-            Some(Attribute {
-                id: u16_of(a.id)?,
-                name,
-                data_type: a.data_type.and_then(|t| u8::try_from(t).ok())?,
-                manufacturer_code: u16_of(a.manufacturer_code),
-            })
+        .map(|(name, a)| Attribute {
+            id: a.rules.id,
+            name,
+            data_type: a.rules.data_type,
+            manufacturer_code: u16_of(a.manufacturer_code),
+            rules: Some(a.rules),
         })
         .collect();
     Some(Cluster {
@@ -127,6 +129,7 @@ pub static CLUSTERS: LazyLock<Vec<Cluster>> = LazyLock::new(|| {
             name: "mode".into(),
             data_type: dt::UINT8,
             manufacturer_code: None,
+            rules: None,
         }],
     });
     clusters
@@ -260,6 +263,30 @@ impl CustomCluster {
     }
 }
 
+/// An attribute of a device's custom clusters or of herdsman's table.
+#[derive(Clone, Copy)]
+enum AttributeRef<'a> {
+    Custom(&'a CustomAttribute),
+    Table(&'static Attribute),
+}
+
+impl<'a> AttributeRef<'a> {
+    fn name(&self) -> &'a str {
+        match self {
+            Self::Custom(a) => &a.name,
+            Self::Table(a) => &a.name,
+        }
+    }
+
+    /// What herdsman checks of it before writing or reading it, and of its incoming values.
+    fn rules(&self) -> Option<Cow<'a, AttributeRules>> {
+        match self {
+            Self::Custom(a) => Some(Cow::Owned(a.rules())),
+            Self::Table(a) => a.rules.as_ref().map(Cow::Borrowed),
+        }
+    }
+}
+
 /// Cluster / attribute name resolution for one device: its custom clusters first, then the
 /// standard table (like herdsman's `Zcl.Utils.getCluster(.., device.customClusters)`).
 #[derive(Clone, Copy, Default)]
@@ -339,34 +366,54 @@ impl<'a> Clusters<'a> {
         attr: u16,
         manufacturer_code: Option<u16>,
     ) -> Option<String> {
-        let custom: Vec<&CustomAttribute> = self
-            .custom_by_id(cluster)
-            .flat_map(|c| &c.attributes)
-            .filter(|a| a.id == attr)
-            .collect();
-        custom
-            .iter()
+        self.find_attribute(cluster, attr, manufacturer_code)
+            .map(|a| a.name().to_string())
+    }
+
+    /// herdsman `getClusterAttribute` by ID with the device's custom clusters: the custom
+    /// attribute of the frame's manufacturer, else one without a manufacturer code, else the
+    /// table's ([`find_table_attribute`]).
+    fn find_attribute(
+        &self,
+        cluster: u16,
+        attr: u16,
+        manufacturer_code: Option<u16>,
+    ) -> Option<AttributeRef<'a>> {
+        let custom = || {
+            self.custom_by_id(cluster)
+                .flat_map(|c| &c.attributes)
+                .filter(move |a| a.id == attr)
+        };
+        custom()
             .find(|a| a.manufacturer_code == manufacturer_code)
-            .or_else(|| custom.iter().find(|a| a.manufacturer_code.is_none()))
-            .map(|a| a.name.clone())
-            .or_else(|| find_attribute_name_for(cluster, attr, manufacturer_code))
+            .or_else(|| custom().find(|a| a.manufacturer_code.is_none()))
+            .map(AttributeRef::Custom)
+            .or_else(|| {
+                find_table_attribute(cluster, attr, manufacturer_code).map(AttributeRef::Table)
+            })
+    }
+
+    /// herdsman `getClusterAttribute` by name: the custom clusters' attributes over the
+    /// table's.
+    fn attribute_by_name(&self, cluster: u16, name: &str) -> Option<AttributeRef<'a>> {
+        self.custom_by_id(cluster)
+            .flat_map(|c| &c.attributes)
+            .find(|a| a.name == name)
+            .map(AttributeRef::Custom)
+            .or_else(|| {
+                let table = &cluster_by_id(cluster)?.attributes;
+                table
+                    .iter()
+                    .find(|a| a.name == name)
+                    .map(AttributeRef::Table)
+            })
     }
 
     /// The rules herdsman checks before writing or reading the attribute `name` of `cluster`
-    /// (`getClusterAttribute` by name, the custom clusters' attributes over the table's);
-    /// `None` for an attribute given by number, which herdsman writes as it is.
-    pub fn attribute_rules(&self, cluster: u16, name: &str) -> Option<AttributeRules> {
-        if let Some(a) = self
-            .custom_by_id(cluster)
-            .flat_map(|c| &c.attributes)
-            .find(|a| a.name == name)
-        {
-            return Some(a.rules());
-        }
-        let raw = herdsman_cluster_raw(&cluster_by_id(cluster)?.name)?
-            .attributes
-            .get(name)?;
-        serde_json::from_str(raw.get()).ok()
+    /// ([`Self::attribute_by_name`]); `None` for an attribute given by number, which herdsman
+    /// writes as it is.
+    pub fn attribute_rules(&self, cluster: u16, name: &str) -> Option<Cow<'a, AttributeRules>> {
+        self.attribute_by_name(cluster, name)?.rules()
     }
 
     /// `(id, data type, manufacturer code)` of an attribute given by name or number.
@@ -401,10 +448,12 @@ impl<'a> Clusters<'a> {
         manufacturer_code: Option<u16>,
         value: Json,
     ) -> Result<(String, Json), (String, anyhow::Error)> {
-        let Some(name) = self.find_attribute_name(cluster, attr, manufacturer_code) else {
+        let Some(attribute) = self.find_attribute(cluster, attr, manufacturer_code) else {
             return Ok((attr.to_string(), value));
         };
-        match self.attribute_rules(cluster, &name) {
+        let name = attribute.name().to_string();
+        // the rules of the attribute found by ID, not of another one with its name
+        match attribute.rules() {
             Some(rules) => match rules.process_post_read(value) {
                 Ok(value) => Ok((name, value)),
                 Err(e) => Err((name, e)),
@@ -465,15 +514,17 @@ pub fn attribute_name(cluster: u16, attr: u16) -> String {
 /// herdsman `getClusterAttribute` by ID: the attribute of the frame's manufacturer, else the
 /// standard one (manufacturer specific attributes need their manufacturer code).
 pub fn attribute_name_for(cluster: u16, attr: u16, manufacturer_code: Option<u16>) -> String {
-    find_attribute_name_for(cluster, attr, manufacturer_code).unwrap_or_else(|| attr.to_string())
+    find_table_attribute(cluster, attr, manufacturer_code)
+        .map_or_else(|| attr.to_string(), |a| a.name.clone())
 }
 
-/// [`attribute_name_for`] of a known attribute; `None` for one the table doesn't have.
-fn find_attribute_name_for(
+/// herdsman `getClusterAttribute` by ID in its table: the attribute of the frame's
+/// manufacturer, else the standard one; `None` for one the table doesn't have.
+fn find_table_attribute(
     cluster: u16,
     attr: u16,
     manufacturer_code: Option<u16>,
-) -> Option<String> {
+) -> Option<&'static Attribute> {
     let candidates = || {
         cluster_by_id(cluster)
             .into_iter()
@@ -482,7 +533,6 @@ fn find_attribute_name_for(
     candidates()
         .find(|a| manufacturer_code.is_some() && a.manufacturer_code == manufacturer_code)
         .or_else(|| candidates().find(|a| a.manufacturer_code.is_none()))
-        .map(|a| a.name.clone())
 }
 
 /// Resolve an attribute given either by name or as a number, with its data type if known.
@@ -623,5 +673,47 @@ mod tests {
             .collect();
         assert!(expected.len() > 100);
         assert!(actual == expected, "cluster table differs");
+        // each attribute carries what herdsman checks, read with the table
+        let checked = |a: &Attribute| {
+            a.rules
+                .as_ref()
+                .is_some_and(|r| (r.id, &r.name, r.data_type) == (a.id, &a.name, a.data_type))
+        };
+        let table = CLUSTERS[..CLUSTERS.len() - 1].iter();
+        assert!(table.flat_map(|c| &c.attributes).all(checked));
+    }
+
+    /// An incoming value is checked against the attribute herdsman found by its ID and the
+    /// frame's manufacturer code, not another one with the same name.
+    #[test]
+    fn incoming_value_checked_against_the_attribute_of_its_id() {
+        let attribute = |id, max, manufacturer_code| CustomAttribute {
+            max: Some(max),
+            manufacturer_code: Some(manufacturer_code),
+            ..CustomAttribute::new(id, "mode", dt::UINT8)
+        };
+        let custom = [
+            CustomCluster {
+                attributes: vec![attribute(0x0001, 10, 0x115f)],
+                ..CustomCluster::new(0xfcc0, "manuSpecificA", &[], None)
+            },
+            CustomCluster {
+                attributes: vec![attribute(0x0002, 100, 0x1234)],
+                ..CustomCluster::new(0xfcc0, "manuSpecificB", &[], None)
+            },
+        ];
+        let c = Clusters::new(&custom);
+        assert_eq!(
+            c.attribute_value(0xfcc0, 0x0002, Some(0x1234), json!(50))
+                .unwrap(),
+            ("mode".into(), json!(50))
+        );
+        let (_, e) = c
+            .attribute_value(0xfcc0, 0x0001, Some(0x115f), json!(50))
+            .unwrap_err();
+        assert_eq!(
+            e.to_string(),
+            "Status 'INVALID_VALUE' mode requires max of 10"
+        );
     }
 }
