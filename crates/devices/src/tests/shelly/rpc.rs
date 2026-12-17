@@ -20,7 +20,8 @@ fn shelly_wifi_setup_cluster() {
         Json::Object(def.clusters().named_data(
             0xfc02,
             Some(0x1490),
-            [(0x0000, json!("got ip")), (0x0003, json!(1))]
+            [(0x0000, json!("got ip")), (0x0003, json!(1))],
+            |name, e| panic!("{name}: {e}")
         )),
         json!({"status": "got ip", "dhcp": 1})
     );

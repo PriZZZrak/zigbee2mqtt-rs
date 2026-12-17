@@ -381,14 +381,20 @@ impl Zigbee {
         let Some(f) = self.zcl_request(req).await? else {
             return Ok(values);
         };
-        let name = |id: u16| clusters.attribute_name(t.cluster, id, manufacturer_code);
         let mut failed = vec![];
         for (id, r) in zcl::parse_read_response(&f.payload) {
             match r {
-                Ok(v) => {
-                    values.insert(name(id), v);
-                }
-                Err(s) => failed.push(format!("{}={s:#04x}", name(id))),
+                // herdsman's `Endpoint.read` returns its `attributeKeyValue`
+                Ok(v) => match clusters.attribute_value(t.cluster, id, manufacturer_code, v) {
+                    Ok((name, v)) => {
+                        values.insert(name, v);
+                    }
+                    Err((name, e)) => crate::incoming::ignored(&name, &e),
+                },
+                Err(s) => failed.push(format!(
+                    "{}={s:#04x}",
+                    clusters.attribute_name(t.cluster, id, manufacturer_code)
+                )),
             }
         }
         // read responses are processed as messages by the incoming path; report failures here

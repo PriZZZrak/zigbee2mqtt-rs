@@ -176,6 +176,7 @@ impl CustomAttribute {
         AttributeRules {
             id: self.id,
             name: self.name.clone(),
+            data_type: self.data_type,
             write: self.write,
             read: None,
             default: self.default.clone(),
@@ -389,15 +390,49 @@ impl<'a> Clusters<'a> {
         Some((id, dt, mfr))
     }
 
+    /// One attribute of a report, read response or write as herdsman's `attributeKeyValue`
+    /// gives it: by name (by ID when neither the custom clusters nor the table know it), the
+    /// value through [`AttributeRules::process_post_read`]. `Err` is an attribute herdsman
+    /// leaves out, with its name.
+    pub fn attribute_value(
+        &self,
+        cluster: u16,
+        attr: u16,
+        manufacturer_code: Option<u16>,
+        value: Json,
+    ) -> Result<(String, Json), (String, anyhow::Error)> {
+        let Some(name) = self.find_attribute_name(cluster, attr, manufacturer_code) else {
+            return Ok((attr.to_string(), value));
+        };
+        match self.attribute_rules(cluster, &name) {
+            Some(rules) => match rules.process_post_read(value) {
+                Ok(value) => Ok((name, value)),
+                Err(e) => Err((name, e)),
+            },
+            None => Ok((name, value)),
+        }
+    }
+
+    /// The attributes of a report, read response or write by name ([`Self::attribute_value`]);
+    /// `ignored` gets those herdsman leaves out.
     pub fn named_data(
         self,
         cluster: u16,
         manufacturer_code: Option<u16>,
         attrs: impl IntoIterator<Item = (u16, Json)>,
+        mut ignored: impl FnMut(&str, &anyhow::Error),
     ) -> Map<String, Json> {
         attrs
             .into_iter()
-            .map(|(id, v)| (self.attribute_name(cluster, id, manufacturer_code), v))
+            .filter_map(
+                |(id, v)| match self.attribute_value(cluster, id, manufacturer_code, v) {
+                    Ok(named) => Some(named),
+                    Err((name, e)) => {
+                        ignored(&name, &e);
+                        None
+                    }
+                },
+            )
             .collect()
     }
 }
@@ -481,6 +516,8 @@ fn parse_number(s: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     #[test]
@@ -505,6 +542,50 @@ mod tests {
         // the first of attributes sharing an ID, as herdsman
         assert_eq!(attribute_name(0x0702, 786), "alternativeUnitOfMeasure");
         assert_eq!(cluster_name(0x7777), "30583");
+    }
+
+    /// herdsman's `attributeKeyValue` on its table: the type's non-value is `NaN` (`null`)
+    /// unless it is the default, a special value or a bound; a value outside the restrictions
+    /// is left out.
+    #[test]
+    fn incoming_attribute_values() {
+        let c = Clusters::default();
+        let value = |cluster, attr, v: Json| c.attribute_value(cluster, attr, None, v);
+        // msTemperatureMeasurement.measuredValue (int16), msRelativeHumidity's (uint16)
+        assert_eq!(
+            value(0x0402, 0, json!(-32768)).unwrap(),
+            ("measuredValue".into(), Json::Null)
+        );
+        assert_eq!(value(0x0402, 0, json!(2150)).unwrap().1, json!(2150));
+        assert_eq!(value(0x0405, 0, json!(65535)).unwrap().1, Json::Null);
+        // genPowerCfg.batteryPercentageRemaining: `max: 255`
+        assert_eq!(value(0x0001, 0x0021, json!(255)).unwrap().1, json!(255));
+        // msIlluminanceMeasurement.measuredValue: special 65535 (`Invalid`), default 0
+        assert_eq!(value(0x0400, 0, json!(65535)).unwrap().1, json!(65535));
+        assert_eq!(value(0x0400, 0, json!(0)).unwrap().1, json!(0));
+        // genLevelCtrl.currentLevel: default 255
+        assert_eq!(value(0x0008, 0, json!(255)).unwrap().1, json!(255));
+        // hvacThermostat.localTemperatureCalibration: -25..25
+        let (name, e) = value(0x0201, 0x0010, json!(-30)).unwrap_err();
+        assert_eq!(name, "localTemperatureCalibration");
+        assert_eq!(
+            e.to_string(),
+            "Status 'INVALID_VALUE' localTemperatureCalibration requires min of -25"
+        );
+        // an attribute neither knows keeps its ID and value
+        assert_eq!(
+            value(0x0402, 0x7777, json!(65535)).unwrap(),
+            ("30583".into(), json!(65535))
+        );
+        let mut ignored = vec![];
+        let data = c.named_data(
+            0x0201,
+            None,
+            [(0x0000, json!(2150)), (0x0010, json!(-30))],
+            |name, _| ignored.push(name.to_string()),
+        );
+        assert_eq!(Json::Object(data), json!({"localTemp": 2150}));
+        assert_eq!(ignored, ["localTemperatureCalibration"]);
     }
 
     /// The typed table holds every cluster / attribute of the JSON in file order (the table was

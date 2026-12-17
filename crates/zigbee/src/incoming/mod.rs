@@ -189,7 +189,7 @@ impl Zigbee {
             match h.command {
                 cmd::REPORT => (
                     MessageType::AttributeReport,
-                    clusters.named_data(cluster, manuf, zcl::parse_report(&frame.payload)),
+                    clusters.named_data(cluster, manuf, zcl::parse_report(&frame.payload), ignored),
                 ),
                 cmd::READ_RSP => (
                     MessageType::ReadResponse,
@@ -199,13 +199,14 @@ impl Zigbee {
                         zcl::parse_read_response(&frame.payload)
                             .into_iter()
                             .filter_map(|(id, r)| r.ok().map(|v| (id, v))),
+                        ignored,
                     ),
                 ),
                 // the device writes attributes of the coordinator (zigbee-herdsman's `write`
                 // message; write records are laid out like report records)
                 cmd::WRITE => (
                     MessageType::Write,
-                    clusters.named_data(cluster, manuf, zcl::parse_report(&frame.payload)),
+                    clusters.named_data(cluster, manuf, zcl::parse_report(&frame.payload), ignored),
                 ),
                 _ => return,
             }
@@ -539,6 +540,12 @@ fn wants_default_response(
         || is_ias_enroll_request(h, cluster)
         || is_check_in(h, cluster);
     (h.cluster_specific || h.command == cmd::REPORT) && !has_response
+}
+
+/// An attribute of an incoming frame herdsman leaves out (`attributeKeyValue`): its value is
+/// outside its restrictions.
+pub(crate) fn ignored(name: &str, e: &anyhow::Error) {
+    tracing::debug!("Ignoring attribute {name} from response: Error: {e:#}");
 }
 
 #[cfg(test)]

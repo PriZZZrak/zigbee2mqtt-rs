@@ -81,6 +81,12 @@ the [Settings reference](settings.md). Where zigbee2mqtt-rs behaves differently:
   `meta.overrideHaDiscoveryPayload`).
 * Like zigbee-herdsman, a partly failed interview of a Lumi end device or a Tuya `TS*` / `_TZ*` device counts as
   successful. Configure steps that fail are logged, and the device is still marked configured.
+* Attribute values a device reports or answers are checked as zigbee-herdsman checks them: a value outside the
+  attribute's limits is left out, and a value meaning "invalid" (such as 0x8000 from a temperature sensor without
+  its probe) is `NaN` in zigbee-herdsman. zigbee2mqtt-rs gives converters `null` instead of `NaN` and publishes
+  nothing for it. zigbee2mqtt publishes some of these values as `null` (`{"temperature": null}` from
+  zigbee-herdsman-converters' older converters and from external converters that compute with the value) and
+  others not at all (its modern extends, which also log an error).
 * Green Power follows zigbee-herdsman: commissioning (also with `permit_join`), decommissioning, channel requests
   and encrypted frames (the MIC isn't checked, as in zigbee-herdsman).
 

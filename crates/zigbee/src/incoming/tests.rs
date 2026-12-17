@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use serde_json::json;
+use serde_json::{Value as Json, json};
 
 use crate::test_support::{TestHost, test_core};
 use crate::{Host, Zigbee};
@@ -94,6 +94,43 @@ async fn write_command_is_a_write_message() {
     // global, client to server, no default response; write: attribute 0x4005, uint8, 3
     c.handle_zcl(from, 0x0000, &[0x10, 0x01, 0x02, 0x05, 0x40, 0x20, 0x03]);
     assert_eq!(published(&host, REMOTE)[0]["action"], "scene_3");
+}
+
+/// zigbee-herdsman's `attributeKeyValue`: a temperature probe's non-value (0x8000) is `NaN`
+/// (`null` in the message and the attribute cache), a calibration outside -25..25 is left out.
+#[tokio::test]
+async fn report_values_are_checked_like_herdsman() {
+    let (c, _host) = core();
+    let from = super::Source {
+        nwk: REMOTE_NWK,
+        endpoint: 1,
+        lqi: 90,
+        group: 0,
+        broadcast: false,
+    };
+    // msTemperatureMeasurement report: measuredValue (int16) 0x8000
+    c.handle_zcl(
+        from,
+        0x0402,
+        &[0x18, 0x01, 0x0a, 0x00, 0x00, 0x29, 0x00, 0x80],
+    );
+    // hvacThermostat report: localTemp 2150, localTemperatureCalibration (int8) -30
+    let thermostat = [
+        0x18, 0x02, 0x0a, 0x00, 0x00, 0x29, 0x66, 0x08, 0x10, 0x00, 0x28, 0xe2,
+    ];
+    c.handle_zcl(from, 0x0201, &thermostat);
+    let dev = c.device(REMOTE).expect("remote");
+    let ep = dev.endpoint(1).expect("endpoint 1");
+    let cached = |cluster, attribute| ep.cached_attribute(cluster, attribute).cloned();
+    assert_eq!(
+        cached("msTemperatureMeasurement", "measuredValue"),
+        Some(Json::Null)
+    );
+    assert_eq!(cached("hvacThermostat", "localTemp"), Some(json!(2150)));
+    assert_eq!(
+        cached("hvacThermostat", "localTemperatureCalibration"),
+        None
+    );
 }
 
 /// zigbee-herdsman sends no default response to a broadcast (`!dataPayload.wasBroadcast`), a

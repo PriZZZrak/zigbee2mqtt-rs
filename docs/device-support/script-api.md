@@ -104,7 +104,9 @@ Your own are maps with a closure.
 ```
 
 * `msg`: `cluster`, `type`, `endpoint`, `endpoint_name`, `data` (attributes by name, unknown ones by their ID as a
-  string), `linkquality`.
+  string), `linkquality`. An attribute whose value means "invalid" (zigbee-herdsman's `NaN`, such as 0x8000 from a
+  temperature sensor without its probe) is `()`: check it before computing with it
+  (`if msg.data.measuredValue == () { return (); }`).
 * `meta`: `state` (current state), `options` (device options), `device` (`ieee_address`, `model_id`,
   `manufacturer_name`, `sw_build_id`, ...).
 

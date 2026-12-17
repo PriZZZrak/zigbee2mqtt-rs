@@ -9,7 +9,7 @@ use serde_json::{Map, Value as Json, json};
 use super::{Command, Parameter, buffalo, gpd};
 use crate::zcl::Clusters;
 use crate::zcl::reader::Reader;
-use crate::zcl::types::{dt, read_value};
+use crate::zcl::types::read_value;
 
 /// The command `command` of the cluster `cluster_id` of herdsman's table with its parameters
 /// (`server_to_client`: one of herdsman's `commandsResponse`), or `None` when herdsman can't parse
@@ -60,48 +60,16 @@ impl Command {
 }
 
 impl Parameter {
-    /// herdsman `processParameterRead`: a special value as it is, the type's non-value as `NaN`
-    /// (`null` here) unless it is the parameter's minimum or maximum, else the restrictions.
+    /// herdsman `processParameterRead`: a special value as it is, else
+    /// [`Restrictions::post_read`].
     fn process_read(&self, value: Json) -> Option<Json> {
-        let special = self.restrictions.is_special(&value);
-        if special {
+        if value.is_null() || self.restrictions.is_special(&value) {
             return Some(value);
         }
-        if let (Some(invalid), Some(v)) = (non_value(self.data_type), value.as_f64())
-            && v == invalid
-        {
-            let bound = self.restrictions.min == Some(v) || self.restrictions.max == Some(v);
-            return Some(if bound { value } else { Json::Null });
-        }
-        self.check(&value).ok()?;
-        Some(value)
+        (self.restrictions)
+            .post_read(&self.name, self.data_type, value)
+            .ok()
     }
-}
-
-/// herdsman `ZCL_TYPE_INVALID_BY_TYPE` (the 56 and 64 bit ones are `bigint`s, which never
-/// equal a decoded number).
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "the non-values below 2^53 are exact in an f64"
-)]
-fn non_value(data_type: u16) -> Option<f64> {
-    let max = |bytes: u32| ((1u64 << (8 * bytes)) - 1) as f64;
-    let min = |bytes: u32| -((1u64 << (8 * bytes - 1)) as f64);
-    Some(match u8::try_from(data_type).ok()? {
-        dt::BOOL | dt::UINT8 | dt::ENUM8 => max(1),
-        dt::UINT16 | dt::ENUM16 | 0xe8 | 0xe9 => max(2),
-        dt::UINT24 => max(3),
-        dt::UINT32 | 0xe0..=0xe2 | 0xea => max(4),
-        0x24 => max(5),
-        0x25 => max(6),
-        0x28 => min(1),
-        0x29 => min(2),
-        0x2a => min(3),
-        0x2b => min(4),
-        0x2c => min(5),
-        0x2d => min(6),
-        _ => return None,
-    })
 }
 
 /// Up to `n` bytes: herdsman reads strings and buffers with `subarray`, which gives fewer at the

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use super::status::status_name;
+use super::types::dt;
 
 const NOT_AUTHORIZED: u8 = 0x7e;
 const INVALID_VALUE: u8 = 0x87;
@@ -36,6 +37,28 @@ pub struct Restrictions {
 }
 
 impl Restrictions {
+    /// herdsman `isMinOrMax`: the value is the minimum or the maximum.
+    fn is_bound(&self, value: &Json) -> bool {
+        value
+            .as_f64()
+            .is_some_and(|v| self.min == Some(v) || self.max == Some(v))
+    }
+
+    /// herdsman `processParameterRead` / `processAttributePostRead` after their own checks: the
+    /// type's non-value is `NaN` (`null` here) unless it is the minimum or the maximum, any
+    /// other value must be within the restrictions.
+    pub(super) fn post_read(&self, name: &str, data_type: u16, value: Json) -> Result<Json> {
+        if is_non_value(data_type, &value) {
+            return Ok(if self.is_bound(&value) {
+                value
+            } else {
+                Json::Null
+            });
+        }
+        self.check(name, &value)?;
+        Ok(value)
+    }
+
     /// `value in special`: JavaScript's `in` looks the value up as a string key.
     pub fn is_special(&self, value: &Json) -> bool {
         let key = value
@@ -88,13 +111,37 @@ impl Restrictions {
     }
 }
 
-/// What herdsman checks of an attribute written or read by its name: `write`, `read`,
-/// `default` and the restrictions of its cluster definition.
+/// herdsman's `ZCL_TYPE_INVALID_BY_TYPE`: whether `value` is the non-value of `data_type`
+/// (compared exactly: those of the 56 and 64 bit types are `bigint`s, as herdsman reads them).
+fn is_non_value(data_type: u16, value: &Json) -> bool {
+    let Ok(t) = u8::try_from(data_type) else {
+        return false;
+    };
+    let unsigned = |bytes: u8| (1i128 << (8 * bytes)) - 1;
+    let signed = |bytes: u8| -(1i128 << (8 * bytes - 1));
+    let invalid = match t {
+        dt::BOOL | dt::UINT8 | dt::ENUM8 => unsigned(1),
+        dt::UINT16 | dt::ENUM16 | 0xe8 | 0xe9 => unsigned(2),
+        dt::UINT24 => unsigned(3),
+        dt::UINT32 | 0xe0..=0xe2 | 0xea => unsigned(4),
+        0x24..=0x27 => unsigned(t - 0x1f),
+        0x28..=0x2f => signed(t - 0x27),
+        _ => return false,
+    };
+    let v = (value.as_i64().map(i128::from)).or_else(|| value.as_u64().map(i128::from));
+    v == Some(invalid)
+}
+
+/// What herdsman checks of an attribute written or read by its name, and of its values in
+/// incoming frames: `write`, `read`, `default`, its type's non-value and the restrictions of
+/// its cluster definition.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct AttributeRules {
     #[serde(rename = "ID")]
     pub id: u16,
     pub name: String,
+    #[serde(rename = "type", default)]
+    pub data_type: u8,
     #[serde(default)]
     pub write: bool,
     /// herdsman's `read` (only `false` matters)
@@ -133,6 +180,23 @@ impl AttributeRules {
         }
         self.restrictions.check(&self.name, value)?;
         Ok(value.clone())
+    }
+
+    /// herdsman `processAttributePostRead`: the value of a report, read response or write as
+    /// converters get it: the default and the special values as they are, the type's
+    /// non-value as `NaN` (`null` here), else `Status 'INVALID_VALUE' ..` for a value outside
+    /// the restrictions (herdsman leaves the attribute out).
+    pub fn process_post_read(&self, value: Json) -> Result<Json> {
+        if value.is_null()
+            || self
+                .default
+                .as_ref()
+                .is_some_and(|d| strict_equal(d, &value))
+            || self.restrictions.is_special(&value)
+        {
+            return Ok(value);
+        }
+        (self.restrictions).post_read(&self.name, u16::from(self.data_type), value)
     }
 
     /// herdsman `processAttributePreRead`: `Status 'NOT_AUTHORIZED' ..` for an attribute that
@@ -225,6 +289,39 @@ mod tests {
         };
         assert!(len.check("x", &json!("éé")).is_ok());
         assert!(len.check("x", &json!("😀😀")).is_err());
+    }
+
+    /// zigbee-herdsman's `processAttributePostRead` (zspec/zcl/utils.ts).
+    #[test]
+    fn incoming_values_like_herdsman() {
+        let int16 = rules(json!({"ID": 0, "name": "x", "type": 41, "min": -1000, "max": 1000}));
+        assert_eq!(int16.process_post_read(json!(-32768)).unwrap(), Json::Null);
+        assert_eq!(int16.process_post_read(json!(-5)).unwrap(), json!(-5));
+        assert_eq!(
+            int16
+                .process_post_read(json!(1001))
+                .unwrap_err()
+                .to_string(),
+            "Status 'INVALID_VALUE' x requires max of 1000"
+        );
+        // the non-value that is the bound stays
+        let uint8 = rules(json!({"ID": 0, "name": "x", "type": 32, "max": 255}));
+        assert_eq!(uint8.process_post_read(json!(255)).unwrap(), json!(255));
+        // `bigint` non-values of the 56 / 64 bit types
+        let uint64 = rules(json!({"ID": 0, "name": "x", "type": 39}));
+        assert_eq!(
+            uint64.process_post_read(json!(u64::MAX)).unwrap(),
+            Json::Null
+        );
+        let int56 = rules(json!({"ID": 0, "name": "x", "type": 46}));
+        assert_eq!(
+            int56.process_post_read(json!(-(1i64 << 55))).unwrap(),
+            Json::Null
+        );
+        assert_eq!(int56.process_post_read(json!(-1)).unwrap(), json!(-1));
+        // types without a non-value
+        let string = rules(json!({"ID": 0, "name": "x", "type": 66}));
+        assert_eq!(string.process_post_read(json!("")).unwrap(), json!(""));
     }
 
     #[test]
