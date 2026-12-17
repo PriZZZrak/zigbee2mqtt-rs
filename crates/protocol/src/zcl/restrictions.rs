@@ -19,24 +19,24 @@ const INVALID_VALUE: u8 = 0x87;
 /// special meaning.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Restrictions {
+pub(crate) struct Restrictions {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub min: Option<f64>,
+    pub(crate) min: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub max: Option<f64>,
+    pub(crate) max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub min_excl: Option<f64>,
+    pub(crate) min_excl: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_excl: Option<f64>,
+    pub(crate) max_excl: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub length: Option<usize>,
+    pub(crate) length: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub min_len: Option<usize>,
+    pub(crate) min_len: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_len: Option<usize>,
+    pub(crate) max_len: Option<usize>,
     /// Values outside the restrictions with a special meaning (keys of herdsman's `special`)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub special: Option<Map<String, Json>>,
+    pub(crate) special: Option<Map<String, Json>>,
 }
 
 impl Restrictions {
@@ -64,7 +64,7 @@ impl Restrictions {
 
     /// herdsman's `isStringOrNumber(value) && value in special`: JavaScript's `in` looks the
     /// value up as a string key, a number as `String(value)` writes it (`255` for 255.0).
-    pub fn is_special(&self, value: &Json) -> bool {
+    pub(crate) fn is_special(&self, value: &Json) -> bool {
         let Some(special) = &self.special else {
             return false;
         };
@@ -82,7 +82,7 @@ impl Restrictions {
 
     /// herdsman `processRestrictions`: `Status 'INVALID_VALUE' <name> requires ..` for a value
     /// outside the bounds or lengths.
-    pub fn check(&self, name: &str, value: &Json) -> Result<()> {
+    pub(crate) fn check(&self, name: &str, value: &Json) -> Result<()> {
         let invalid = |what: String| {
             anyhow!(
                 "Status '{}' {name} requires {what}",
@@ -151,19 +151,19 @@ fn is_non_value(data_type: u16, value: &Json) -> bool {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct AttributeRules {
     #[serde(rename = "ID")]
-    pub id: u16,
-    pub name: String,
+    pub(crate) id: u16,
+    pub(crate) name: String,
     #[serde(rename = "type", default)]
-    pub data_type: u8,
+    pub(crate) data_type: u8,
     #[serde(default)]
-    pub write: bool,
+    pub(crate) write: bool,
     /// herdsman's `read` (only `false` matters)
     #[serde(default)]
-    pub read: Option<bool>,
+    pub(crate) read: Option<bool>,
     #[serde(default)]
-    pub default: Option<Json>,
+    pub(crate) default: Option<Json>,
     #[serde(flatten)]
-    pub restrictions: Restrictions,
+    pub(crate) restrictions: Restrictions,
 }
 
 impl AttributeRules {
@@ -199,7 +199,7 @@ impl AttributeRules {
     /// converters get it: the default and the special values as they are, the type's
     /// non-value as `NaN` (`null` here), else `Status 'INVALID_VALUE' ..` for a value outside
     /// the restrictions (herdsman leaves the attribute out).
-    pub fn process_post_read(&self, value: Json) -> Result<Json> {
+    pub(crate) fn process_post_read(&self, value: Json) -> Result<Json> {
         if value.is_null()
             || self
                 .default

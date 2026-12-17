@@ -33,7 +33,7 @@ pub use frame::{
     parse_status_records, write_records,
 };
 pub use reader::Reader;
-pub use restrictions::{AttributeRules, Restrictions};
+pub use restrictions::AttributeRules;
 pub use send_policy::SendPolicy;
 pub use status::{ZclStatusError, status_name};
 pub use types::{UTC_EPOCH, data_type_from_name, dt, parse_lumi_struct, write_value};
