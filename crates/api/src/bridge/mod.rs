@@ -12,7 +12,6 @@ mod state;
 mod stop_tests;
 #[cfg(test)]
 pub(super) mod test_support;
-mod throttle;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -55,8 +54,6 @@ pub struct Bridge {
     pending: parking_lot::Mutex<coalesce::Pending>,
     /// The publisher task's queue ([`coalesce`]), set when it starts
     outgoing: std::sync::OnceLock<mpsc::Sender<coalesce::Outgoing>>,
-    /// Devices with the `throttle` option ([`throttle`])
-    throttles: parking_lot::Mutex<crate::throttle::Throttles>,
     /// The publisher and `bridge/health`, stopped by [`Bridge::stop`]
     pub(super) tasks: Tasks,
     /// Taking requests and the requests in flight, stopped by [`Bridge::stop_requests`]
@@ -84,7 +81,6 @@ impl Bridge {
             memory_mb: crate::sysinfo::total_memory_mb(),
             pending: parking_lot::Mutex::default(),
             outgoing: std::sync::OnceLock::new(),
-            throttles: parking_lot::Mutex::default(),
             requests: tasks.child(),
             tasks,
         })
@@ -133,22 +129,14 @@ impl Bridge {
 
     /// The topics follow zigbee2mqtt's bridge extension (`onDevicesChanged`, `onDeviceJoined`,
     /// ...); the snapshots are coalesced.
-    fn on_event(self: &Arc<Self>, event: Event) {
+    fn on_event(&self, event: Event) {
         match event {
             Event::Changed(Changed::Devices) => {
                 self.mark(Snapshots::DEVICES | Snapshots::INFO | Snapshots::DEFINITIONS);
             }
             Event::Changed(Changed::Info) => self.mark(Snapshots::INFO),
-            Event::App(AppEvent::StateChanged {
-                ieee,
-                state,
-                received,
-            }) => {
-                if received {
-                    self.publish_received_state(ieee, state);
-                } else {
-                    self.publish_device_state(ieee, state);
-                }
+            Event::App(AppEvent::StateChanged { ieee, state }) => {
+                self.publish_device_state(ieee, state);
             }
             Event::Core(CoreEvent::DeviceJoined { ieee }) => {
                 let device = self.event_device(ieee);
@@ -166,7 +154,6 @@ impl Bridge {
                 friendly_name,
             }) => {
                 self.health.lock().left(ieee);
-                self.forget_throttled(ieee);
                 // the device is gone: its name as it was
                 let device = DeviceRef {
                     friendly_name,
@@ -181,11 +168,7 @@ impl Bridge {
                 self.health.lock().message(ieee);
             }
             // clear the retained state of the old topic
-            Event::App(AppEvent::DeviceRemoved {
-                ieee,
-                friendly_name,
-            }) => {
-                self.forget_throttled(ieee);
+            Event::App(AppEvent::DeviceRemoved { friendly_name, .. }) => {
                 self.bus.publish(&friendly_name, String::new(), true);
             }
             // zigbee2mqtt bridge `onEntityRenamed` republishes `bridge/info`

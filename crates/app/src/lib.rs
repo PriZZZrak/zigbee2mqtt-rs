@@ -57,6 +57,7 @@ pub mod state;
 pub mod test_support;
 #[cfg(test)]
 mod tests;
+mod throttle;
 
 use std::path::Path;
 use std::sync::{Arc, Weak};
@@ -83,6 +84,8 @@ use zigbee::{ConverterContext, Host, Link, Zigbee};
 struct Inner {
     config: Config,
     states: StateCache,
+    /// Devices with the `throttle` option ([`throttle`])
+    throttles: throttle::Throttles,
 }
 
 /// Read-only access to the application's state, see [`App::read`].
@@ -92,6 +95,8 @@ pub struct View<'a> {
 }
 
 pub struct App {
+    /// Itself, for the tasks it spawns
+    me: Weak<App>,
     zigbee: Arc<Zigbee>,
     inner: Mutex<Inner>,
     /// The core's event hub: subscribers get the events of both in one stream.
@@ -169,10 +174,15 @@ impl App {
             &data_dir.join("state.json"),
             zigbee.registry().shared_store(),
         );
-        let app = Arc::new(Self {
+        let app = Arc::new_cyclic(|me| Self {
+            me: me.clone(),
             events: Arc::default(),
             zigbee,
-            inner: Mutex::new(Inner { config, states }),
+            inner: Mutex::new(Inner {
+                config,
+                states,
+                throttles: throttle::Throttles::default(),
+            }),
             settings,
             persisting: Arc::default(),
             tasks,
@@ -286,33 +296,14 @@ impl App {
     /// Merges `update` into the cached state and publishes the full state (zigbee2mqtt
     /// `cache_state`). Optimistic groups of the device follow (zigbee2mqtt groups extension).
     pub fn publish_state(&self, ieee: Ieee, update: Payload) {
-        self.publish_device_update(ieee, update, false);
-    }
-
-    /// [`Self::publish_state`] of a message the device sent (zigbee2mqtt's receive extension),
-    /// which its `throttle` option may hold back.
-    pub fn publish_received(&self, ieee: Ieee, update: Payload) {
-        self.publish_device_update(ieee, update, true);
-    }
-
-    fn publish_device_update(&self, ieee: Ieee, update: Payload, received: bool) {
-        let state = self.cache_state(ieee, update.clone());
-        self.emit(AppEvent::StateChanged {
-            ieee,
-            state,
-            received,
-        });
+        self.publish_member_state(ieee, update.clone());
         self.sync_groups_from_member(ieee, &update);
     }
 
     /// [`Self::publish_state`] without updating the device's groups (the update comes from one).
     fn publish_member_state(&self, ieee: Ieee, update: Payload) {
         let state = self.cache_state(ieee, update);
-        self.emit(AppEvent::StateChanged {
-            ieee,
-            state,
-            received: false,
-        });
+        self.emit(AppEvent::StateChanged { ieee, state });
     }
 
     /// zigbee2mqtt `publishEntityState`: `update` is merged into the cached state of `key` (a
@@ -332,7 +323,11 @@ impl App {
     /// `elapsed` time here, then everything the core keeps ([`Zigbee::forget`]). Its settings
     /// stay (a removal drops them unless asked not to).
     pub fn forget(&self, ieee: Ieee) {
-        self.lock().states.forget(ieee);
+        {
+            let mut inner = self.lock();
+            inner.states.forget(ieee);
+            inner.throttles.forget(ieee);
+        }
         self.zigbee.forget(ieee);
     }
 }

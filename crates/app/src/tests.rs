@@ -32,7 +32,9 @@ async fn forget_leaves_nothing_behind() {
         "manufName": "Shelly", "modelId": "BLU Remote Control ZB", "epList": [1],
         "endpoints": {}, "interviewCompleted": true, "meta": {}
     });
-    let yaml = format!("homeassistant: false\ndevices:\n  '{ieee}':\n    friendly_name: remote\n");
+    let yaml = format!(
+        "homeassistant: false\ndevices:\n  '{ieee}':\n    friendly_name: remote\n    throttle: 60\n"
+    );
     let app = controller_with("forget", &yaml, &[record]);
     let zigbee = app.zigbee();
     zigbee.insert_group_member(5, ieee, 1);
@@ -49,12 +51,21 @@ async fn forget_leaves_nothing_behind() {
     };
     zigbee.execute(ieee, &timer).await.unwrap();
     assert_eq!(zigbee.pending_timers(EntityId::Device(ieee)), 1);
+    // a message held back by `throttle`
+    for battery in [80, 70] {
+        app.publish_received(
+            ieee,
+            Payload::from_iter([("battery".to_string(), json!(battery))]),
+        );
+    }
+    assert!(app.lock().throttles.contains(ieee));
 
     app.forget(ieee);
     assert!(zigbee.device(ieee).is_none());
     assert!(zigbee.group_members(5).is_empty());
     assert_eq!(zigbee.pending_timers(EntityId::Device(ieee)), 0);
     assert!(app.read(|v| v.states.get(ieee).is_none()));
+    assert!(!app.lock().throttles.contains(ieee));
     assert_eq!(store.get(ieee, "test", |v: &u32| *v), None);
     assert_eq!(app.friendly_name(ieee), "remote", "the settings stay");
 }
@@ -98,7 +109,7 @@ async fn changed_poll_interval_restarts_the_poll() {
 fn published(events: &mut Events) -> Vec<Payload> {
     std::iter::from_fn(|| events.try_recv().ok())
         .filter_map(|e| match e {
-            Event::App(AppEvent::StateChanged { ieee, state, .. }) if ieee == IEEE => Some(state),
+            Event::App(AppEvent::StateChanged { ieee, state }) if ieee == IEEE => Some(state),
             _ => None,
         })
         .collect()

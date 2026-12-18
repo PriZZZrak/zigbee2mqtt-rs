@@ -70,6 +70,8 @@ the [Settings reference](settings.md). Where zigbee2mqtt-rs behaves differently:
   ignores its commissioning.
 * Availability: changed settings apply to the next check (zigbee2mqtt reads them the same way, yet asks for a
   restart).
+* A changed `throttle` device option applies from the device's next window. zigbee2mqtt keeps the first value
+  until a restart (it asks for one).
 * MQTT: `server_name` changes the name the broker's certificate is checked against, not the SNI (always the host).
   MQTT 3.1 (`version: 3`) isn't supported.
 * Syslog: TLS isn't supported, messages are dropped (not queued) while a TCP connection is down, and RFC 5424

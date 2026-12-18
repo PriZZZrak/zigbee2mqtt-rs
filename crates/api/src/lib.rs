@@ -41,6 +41,5 @@ pub mod log_output;
 mod networkmap;
 mod requests;
 mod sysinfo;
-mod throttle;
 
 pub use bridge::{Bridge, Z2M_VERSION};

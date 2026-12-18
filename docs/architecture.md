@@ -602,7 +602,8 @@ use the same variants.
 
 | Feature (today: gap or limitation) | Where it goes |
 |---|---|
-| `debounce`, `throttle`, `filtered_attributes`, `filtered_cache`, `filtered_optimistic` | `z2m-api` publisher, per entity, reading device options live from `Settings` |
+| `debounce`, `filtered_attributes`, `filtered_cache`, `filtered_optimistic` | `z2m-api` publisher, per entity, reading device options live from `Settings` |
+| `throttle` (done) | `App::publish_received` (`crates/app/src/throttle.rs`): the cache is updated at once, the state events are held back, so every subscriber sees the same throttled states |
 | Commands to sleeping end devices | `zigbee-core` `DeviceQueue` (check-in delivery) |
 | Settings zigbee2mqtt applies live (OTA, `map_options`, `health.reset_on_check`, logging, poll intervals) | the `Settings` watch, read where the value is used or on `changed()` |
 | `log_namespaced_levels`, `log_debug_namespace_ignore` | the log layer, configured from the `Settings` watch (tracing targets per namespace) |
