@@ -87,6 +87,7 @@ async fn run_mqtt(
             // zigbee2mqtt logs a publish only while connected to the broker
             if logged(&p) && stats_bus.mqtt_stats().is_connected() {
                 tracing::info!(
+                    ns = "z2m:mqtt",
                     "MQTT publish: topic '{}', payload '{}'",
                     message.topic,
                     p.payload.as_str()
