@@ -24,6 +24,20 @@ impl Drop for Server {
     }
 }
 
+/// `configuration.yaml` once `written` holds for it (or as it is after 5 s). The server
+/// writes it right after a change, not before the response, so a test reading it at once can
+/// be a moment early.
+async fn yaml_once(dir: &Path, written: impl Fn(&str) -> bool) -> String {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let yaml = std::fs::read_to_string(dir.join("configuration.yaml")).unwrap_or_default();
+        if written(&yaml) || tokio::time::Instant::now() >= deadline {
+            return yaml;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
 fn free_port() -> u16 {
     std::net::TcpListener::bind("127.0.0.1:0")
         .unwrap()
@@ -254,8 +268,8 @@ async fn websocket_api_is_zigbee2mqtt_compatible() {
             .any(|d| d["friendly_name"] == "front_door")
     );
     assert!(
-        std::fs::read_to_string(dir.join("configuration.yaml"))
-            .unwrap()
+        yaml_once(&dir, |y| y.contains("front_door"))
+            .await
             .contains("front_door")
     );
 
@@ -626,7 +640,10 @@ async fn options_health_and_bindings() {
     for key in ["process", "os", "mqtt", "devices"] {
         assert!(health[key].is_object(), "{key} in {health}");
     }
-    assert!(health["process"]["memory_used_mb"].as_f64().unwrap() > 0.0);
+    // read from /proc: other systems report 0
+    if cfg!(target_os = "linux") {
+        assert!(health["process"]["memory_used_mb"].as_f64().unwrap() > 0.0);
+    }
     assert_eq!(health["mqtt"]["connected"], false);
     assert_eq!(initial["bridge/info"]["restart_required"], false);
 
@@ -711,11 +728,9 @@ async fn options_health_and_bindings() {
     .await;
     assert_eq!(r["data"], json!({"restart_required": true}));
     assert_eq!(log.unwrap(), "z2m: Successfully changed options");
-    let yaml = std::fs::read_to_string(dir.join("configuration.yaml")).unwrap();
-    assert!(
-        yaml.contains("log_level: info") && yaml.contains("interval: 5"),
-        "{yaml}"
-    );
+    let written = |y: &str| y.contains("log_level: info") && y.contains("interval: 5");
+    let yaml = yaml_once(&dir, written).await;
+    assert!(written(&yaml), "{yaml}");
     // like zigbee2mqtt, the changed device list is published before the response
     let (r, got, log) = request_logged(
         &mut ws,
@@ -1053,11 +1068,9 @@ async fn groups_like_zigbee2mqtt() {
         json!([{"id": 1, "friendly_name": "cooking", "scenes": [], "members": []}])
     );
 
-    let yaml = std::fs::read_to_string(dir.join("configuration.yaml")).unwrap();
-    assert!(
-        yaml.contains("friendly_name: cooking") && !yaml.contains("living"),
-        "{yaml}"
-    );
+    let written = |y: &str| y.contains("friendly_name: cooking") && !y.contains("living");
+    let yaml = yaml_once(&dir, written).await;
+    assert!(written(&yaml), "{yaml}");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -1161,7 +1174,10 @@ async fn install_code_permit_join_and_blocklist() {
             .iter()
             .any(|d| d["friendly_name"] == "door")
     );
-    let yaml = std::fs::read_to_string(dir.join("configuration.yaml")).unwrap();
+    let yaml = yaml_once(&dir, |y| {
+        y.contains("blocklist:") && !y.contains("friendly_name: door")
+    })
+    .await;
     assert!(yaml.contains("blocklist:"), "{yaml}");
     assert!(!yaml.contains("friendly_name: door"), "{yaml}");
     let _ = std::fs::remove_dir_all(&dir);

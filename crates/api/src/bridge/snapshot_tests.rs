@@ -308,11 +308,12 @@ fn with_known_differences(name: &str, fixture: &mut Json) {
     }
 }
 
-/// `commit`, `os.node_version`, `os.cpus` and `os.memory_mb` of `bridge/info` are of this build
-/// and machine (the fixture holds those it was generated on): the fixture's commit must be
-/// `zigbee2mqtt-rs <major>.<minor>.<patch>`, its node version `rustc <version>`, its cpus
-/// `<model> (x<count>)` and its memory a number, and the payload must name the version being
-/// built, the compiler building it and the machine running the test.
+/// `commit`, `os.node_version`, `os.cpus`, `os.memory_mb` and `os.version` of `bridge/info`
+/// are of this build and machine (the fixture holds those it was generated on): the fixture's
+/// commit must be `zigbee2mqtt-rs <major>.<minor>.<patch>`, its node version `rustc <version>`,
+/// its cpus `<model> (x<count>)`, its memory a number and its OS a string, and the payload
+/// must name the version being built, the compiler building it and the machine running the
+/// test.
 fn with_this_build_and_machine(fixture: &mut Json) {
     let commit = fixture["commit"].as_str().expect("info: commit");
     let version = commit
@@ -340,6 +341,8 @@ fn with_this_build_and_machine(fixture: &mut Json) {
     os["cpus"] = Json::from(crate::sysinfo::cpus());
     assert!(os["memory_mb"].is_u64(), "info: os.memory_mb");
     os["memory_mb"] = Json::from(crate::sysinfo::total_memory_mb());
+    assert!(os["version"].is_string(), "info: os.version");
+    os["version"] = Json::from(std::env::consts::OS);
 }
 
 /// A payload pretty printed in its key order, for a readable failure.
