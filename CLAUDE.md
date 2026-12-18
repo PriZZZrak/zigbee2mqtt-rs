@@ -69,6 +69,7 @@ copied from the device executor silently ignored timers. **Extend the existing c
 | Persisting `configuration.yaml`, state, database | `crates/app/src/persist.rs`: each store has `take_dirty` / `mark_dirty` (the database's through `Zigbee::take_dirty` / `mark_dirty`) | a `Store` variant |
 | Changing a device or group record in `database.db` | `Database::update(ieee, Change, ..)` / `update_group`, `Zigbee::update_device(ieee, Change, ..)`: `Change::Structural` where herdsman calls `save()`, `Change::Volatile` for `last_seen` and the attribute cache. Readers get `Arc<DeviceRecord>` snapshots (`Zigbee::device`); `DeviceRecord` isn't `Clone`, and `update` copies a record only while a snapshot of it is held | |
 | The adapter's byte stream (serial or `tcp://`) | `crates/adapter/src/port.rs`: `Port` | |
+| The namespace of a log line (`bridge/logging`, syslog) | `crates/api/src/log_layer.rs`: `namespace_of`, the module path with the crate `zigbee2mqtt_rs_<name>` as `z2m::<name>` (`z2m::transport::mqtt`); `ns = ".."` on a line overrides it | |
 | `/proc` readings | `crates/api/src/sysinfo.rs` | |
 | JavaScript coercion, number formatting | `crates/protocol/src/js/mod.rs`, `crates/devices/src/number.rs` | |
 | Serializing a published payload as zigbee2mqtt does (`stringify`: keys sorted, JavaScript numbers) | `crates/api/src/bus.rs`: `Bus::publish` sorts JSON through `js::stable_stringify`; `publish_verbatim` for the topics zigbee2mqtt writes with `JSON.stringify` (`bridge/state`, `bridge/health`, availability) | |

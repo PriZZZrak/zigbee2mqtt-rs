@@ -404,7 +404,8 @@ sub-steps below:
   * Polls run under `Timers` with the key `#poll<n>`. `start_polls` replaces a running poll,
     which also stops the second loop that a re-interview used to start.
   * **Not done:** `log_namespaced_levels` and `log_debug_namespace_ignore`. zigbee2mqtt-rs
-    doesn't implement them at all (only two records carry a namespace), so they are reported in
+    doesn't implement them (its namespaces are module paths, `z2m::transport::mqtt`, not
+    zigbee2mqtt's), so they are reported in
     `bridge/info` only, like the other `log_*` settings. The README lists them.
 * **4.5:**
   * `device/options` and `group/options` answer with the sticky flag (it was always `false`) and

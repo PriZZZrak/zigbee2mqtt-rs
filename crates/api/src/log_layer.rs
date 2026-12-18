@@ -1,5 +1,6 @@
 //! `bridge/logging`: a tracing layer forwarding log records to the bus.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -68,9 +69,26 @@ impl LogLevelControl {
     }
 }
 
+/// The namespace of a log target: the module path with the crate `zigbee2mqtt_rs_<name>` as
+/// `z2m::<name>` and the program's own `zigbee2mqtt_rs` as `z2m`
+/// (`zigbee2mqtt_rs_transport::mqtt` is `z2m::transport::mqtt`). Other crates' targets stay as
+/// they are.
+fn namespace_of(target: &str) -> Cow<'_, str> {
+    let Some(rest) = target.strip_prefix("zigbee2mqtt_rs") else {
+        return Cow::Borrowed(target);
+    };
+    if let Some(name) = rest.strip_prefix('_') {
+        Cow::Owned(format!("z2m::{name}"))
+    } else if rest.is_empty() || rest.starts_with("::") {
+        Cow::Owned(format!("z2m{rest}"))
+    } else {
+        Cow::Borrowed(target)
+    }
+}
+
 /// Forwards log records to `bridge/logging`, as zigbee2mqtt's logger words them:
-/// `<namespace>: <message>`. The namespace is the record's `ns` field
-/// (`tracing::info!(ns = "zhc:tz", ..)`, herdsman-converters' `zhc:*`), `z2m` without one.
+/// `<namespace>: <message>`, the namespace from the module ([`namespace_of`]) or the record's
+/// `ns` field (`tracing::info!(ns = "zhc:tz", ..)`).
 ///
 /// Like zigbee2mqtt's `bridge` extension, records above `advanced.log_level` are dropped, and
 /// debug records are forwarded only with `advanced.log_debug_to_mqtt_frontend`.
@@ -128,20 +146,15 @@ impl tracing::field::Visit for MessageVisitor {
 }
 
 impl MessageVisitor {
-    /// The record's line, as zigbee2mqtt's logger words it.
+    /// The record's line, as zigbee2mqtt's logger words it (`logger.log`:
+    /// `${namespace}: ${message}`).
     pub(crate) fn of(event: &tracing::Event<'_>) -> String {
         let mut v = Self::default();
         event.record(&mut v);
-        v.line()
-    }
-
-    /// zigbee2mqtt `logger.log`: `${namespace}: ${message}`.
-    fn line(self) -> String {
-        format!(
-            "{}: {}",
-            self.namespace.as_deref().unwrap_or("z2m"),
-            self.message
-        )
+        match v.namespace {
+            Some(ns) => format!("{ns}: {}", v.message),
+            None => format!("{}: {}", namespace_of(event.metadata().target()), v.message),
+        }
     }
 }
 
@@ -180,8 +193,7 @@ mod tests {
 
     use super::*;
 
-    /// zigbee2mqtt's `bridge/logging` messages carry the namespace (the web UI's Dev console
-    /// shows the last `zhc:tz: Read result of ..`).
+    /// `bridge/logging` messages carry the namespace: the module's, or the record's `ns`.
     #[test]
     fn messages_carry_the_namespace() {
         let (tx, mut rx) = mpsc::unbounded_channel();
@@ -194,7 +206,10 @@ mod tests {
         });
         assert_eq!(
             rx.try_recv().unwrap(),
-            ("info".into(), "z2m: Successfully renamed".into())
+            (
+                "info".into(),
+                "z2m::api::log_layer::tests: Successfully renamed".into()
+            )
         );
         assert_eq!(
             rx.try_recv().unwrap(),
@@ -204,6 +219,25 @@ mod tests {
             )
         );
         assert!(rx.try_recv().is_err());
+    }
+
+    /// A module's namespace is its path with the crate shortened to `z2m`.
+    #[test]
+    fn namespaces_are_the_module_paths() {
+        for (target, ns) in [
+            ("zigbee2mqtt_rs_adapter", "z2m::adapter"),
+            (
+                "zigbee2mqtt_rs_adapter::ezsp::startup",
+                "z2m::adapter::ezsp::startup",
+            ),
+            ("zigbee2mqtt_rs_transport::mqtt", "z2m::transport::mqtt"),
+            ("zigbee2mqtt_rs", "z2m"),
+            ("zigbee2mqtt_rs::runtime", "z2m::runtime"),
+            ("zigbee2mqtt_rsx", "zigbee2mqtt_rsx"),
+            ("rsezsp::ash::state", "rsezsp::ash::state"),
+        ] {
+            assert_eq!(namespace_of(target), ns, "{target}");
+        }
     }
 
     fn forwarded(log_level: LogLevel, debug: bool) -> Vec<String> {
@@ -239,7 +273,7 @@ mod tests {
         let lines: Vec<String> = std::iter::from_fn(|| rx.try_recv().ok())
             .map(|(_, line)| line)
             .collect();
-        assert_eq!(lines, ["z2m: after"]);
+        assert_eq!(lines, ["z2m::api::log_layer::tests: after"]);
     }
 
     /// zigbee2mqtt `bridge.ts`: the transport hangs off the logger, so records above

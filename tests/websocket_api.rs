@@ -312,7 +312,9 @@ async fn websocket_api_is_zigbee2mqtt_compatible() {
     );
     let message = log["message"].as_str().unwrap();
     assert!(
-        message.starts_with("z2m: Publish 'set' 'power_outage_memory' to 'plug' failed: 'Error: "),
+        message.starts_with(
+            "z2m::api::requests: Publish 'set' 'power_outage_memory' to 'plug' failed: 'Error: "
+        ),
         "{message}"
     );
     assert!(
@@ -336,7 +338,7 @@ async fn websocket_api_is_zigbee2mqtt_compatible() {
     };
     assert_eq!(
         log["message"],
-        "z2m: Publish 'set' 'command' to 'plug' failed: 'Error: Status 'UNSUP_COMMAND' genOnOff:dance'"
+        "z2m::api::requests: Publish 'set' 'command' to 'plug' failed: 'Error: Status 'UNSUP_COMMAND' genOnOff:dance'"
     );
 
     // zigbee2mqtt `publish.ts` logs, one line per problem
@@ -344,17 +346,17 @@ async fn websocket_api_is_zigbee2mqtt_compatible() {
         (
             "nope/set",
             json!({"state": "ON"}),
-            "z2m: Entity 'nope' is unknown",
+            "z2m::api::requests: Entity 'nope' is unknown",
         ),
         (
             "plug/9/set",
             json!({"state": "ON"}),
-            "z2m: Device 'plug' has no endpoint '9'",
+            "z2m::api::requests: Device 'plug' has no endpoint '9'",
         ),
         (
             "plug/set",
             json!({"no_such_key": {"b": 1, "a": 2}}),
-            r#"z2m: No converter available for 'no_such_key' on 'plug': ({"a":2,"b":1})"#,
+            r#"z2m::api::requests: No converter available for 'no_such_key' on 'plug': ({"a":2,"b":1})"#,
         ),
     ] {
         ws.send(send(topic, payload)).await.unwrap();
@@ -664,7 +666,10 @@ async fn options_health_and_bindings() {
     let info = &got["bridge/info"];
     assert_eq!(info["config"]["advanced"]["log_level"], "debug");
     assert_eq!(info["restart_required"], false);
-    assert_eq!(log.unwrap(), "z2m: Successfully changed options");
+    assert_eq!(
+        log.unwrap(),
+        "z2m::api::requests::bridge: Successfully changed options"
+    );
     // an invalid value is answered like zigbee2mqtt (ajv's first error) and changes nothing
     let r = request(
         &mut ws,
@@ -700,7 +705,10 @@ async fn options_health_and_bindings() {
     )
     .await;
     assert_eq!(r["data"], json!({"restart_required": true}));
-    assert_eq!(log.unwrap(), "z2m: Changes require restart to take effect");
+    assert_eq!(
+        log.unwrap(),
+        "z2m::api::requests::bridge: Changes require restart to take effect"
+    );
     let (r, got) = request_and(
         &mut ws,
         "options",
@@ -727,7 +735,10 @@ async fn options_health_and_bindings() {
     )
     .await;
     assert_eq!(r["data"], json!({"restart_required": true}));
-    assert_eq!(log.unwrap(), "z2m: Successfully changed options");
+    assert_eq!(
+        log.unwrap(),
+        "z2m::api::requests::bridge: Successfully changed options"
+    );
     let written = |y: &str| y.contains("log_level: info") && y.contains("interval: 5");
     let yaml = yaml_once(&dir, written).await;
     assert!(written(&yaml), "{yaml}");
@@ -744,7 +755,7 @@ async fn options_health_and_bindings() {
     assert_eq!(r["data"]["restart_required"], true, "sticky: {r}");
     assert_eq!(
         log.unwrap(),
-        "z2m: Successfully changed config for device plug"
+        "z2m::api::requests: Successfully changed config for device plug"
     );
     // `debounce` is flagged in the schema's `definitions.device`
     let (r, _, log) = request_logged(
@@ -758,7 +769,7 @@ async fn options_health_and_bindings() {
     assert_eq!(r["data"]["to"]["debounce"], 1, "{r}");
     assert_eq!(
         log.unwrap(),
-        "z2m: New config for device plug requires restart to take effect"
+        "z2m::api::requests: New config for device plug requires restart to take effect"
     );
     // an icon sent as a base64 image is saved as a file, served by the frontend
     let r = request(
