@@ -92,8 +92,9 @@ pub struct AdvancedSettings {
     /// The coordinator's transmit power in dBm, set at start. Not set: the adapter's default.
     #[restart]
     pub transmit_power: Option<i8>,
-    /// Keeps the last state of each device: a state message carries every known property, not
-    /// only those that changed. `false`: only the changed ones.
+    /// A state message carries every known property of the device or group, not only those of
+    /// the update. `false`: only the update's (the last state is still kept, for converters and
+    /// the settings below).
     pub cache_state: bool,
     /// Keeps the cached state across restarts, in `state-v2.json` in the data directory.
     pub cache_state_persistent: bool,
