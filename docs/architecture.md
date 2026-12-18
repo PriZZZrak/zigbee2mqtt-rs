@@ -247,8 +247,7 @@ None of this matters at 20 devices. It shows at 200 devices on a Pi Zero, and it
 footprint goal.
 
 **5. Settings are snapshots, and liveness is a hand-kept list.** (Fixed by step 4 of the
-migration, apart from `log_namespaced_levels` / `log_debug_namespace_ignore`, which are not
-implemented.)
+migration, apart from `log_debug_namespace_ignore`, which is not implemented.)
 Services copy their settings when they are spawned. `LIVE_SETTINGS` duplicates knowledge that
 zigbee2mqtt keeps in its schema (`requiresRestart`), and it lists 9 paths where zigbee2mqtt leaves
 about 30 live: the OTA settings, `map_options`, `health.reset_on_check` and the namespaced log
@@ -606,7 +605,7 @@ use the same variants.
 | `debounce`, `throttle` (done) | `App::publish_received` (`crates/app/src/receive/`): the cache is updated at once, the state events are held back, so every subscriber sees the same states |
 | Commands to sleeping end devices | `zigbee-core` `DeviceQueue` (check-in delivery) |
 | Settings zigbee2mqtt applies live (OTA, `map_options`, `health.reset_on_check`, logging, poll intervals) | the `Settings` watch, read where the value is used or on `changed()` |
-| `log_namespaced_levels`, `log_debug_namespace_ignore` | the log layer, configured from the `Settings` watch (tracing targets per namespace) |
+| `log_namespaced_levels` (done), `log_debug_namespace_ignore` | the log layer, configured from the `Settings` watch (tracing targets per namespace) |
 | Converters that await a read | `Action::ReadThen` |
 | `meta.overrideHaDiscoveryPayload` | a definition hook returning a JSON patch, applied in `z2m-api` discovery |
 | Route discovery, network address check and association table rewrite in the Z-Stack recovery | `adapter::znp::send`, once zigbee-znp has the MT commands (the retries themselves are in each adapter's send, step 10.2) |

@@ -32,3 +32,5 @@ pub mod util;
 
 /// The version of zigbee2mqtt-rs: the root package's (the workspace's crates have their own).
 pub const VERSION: &str = env!("ZIGBEE2MQTT_RS_VERSION");
+
+zigbee2mqtt_rs_derive::log_modules!();

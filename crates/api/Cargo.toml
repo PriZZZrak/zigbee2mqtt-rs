@@ -11,6 +11,7 @@ keywords = ["zigbee", "zigbee2mqtt", "mqtt", "home-assistant"]
 categories = ["network-programming", "embedded"]
 
 [dependencies]
+zigbee2mqtt-rs-derive = { workspace = true }
 adapter = { workspace = true }
 anyhow = { workspace = true }
 app = { workspace = true }

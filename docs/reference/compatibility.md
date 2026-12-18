@@ -56,7 +56,8 @@ the [Settings reference](settings.md). Where zigbee2mqtt-rs behaves differently:
 * Defaults: logs go to the console only (zigbee2mqtt: console and file), and `ota.disable_automatic_update_check`
   is `true`. Log lines have the console's format, not zigbee2mqtt's.
 * The namespace of a log line (in `bridge/logging`, the web UI's logs and syslog) is the module that wrote it,
-  such as `z2m::transport::mqtt`, not zigbee2mqtt's (`z2m:mqtt`, `zh:ember`, ..).
+  such as `z2m::transport::mqtt`, not zigbee2mqtt's (`z2m:mqtt`, `zh:ember`, ..). `advanced.log_namespaced_levels`
+  takes these names; one zigbee2mqtt-rs doesn't have is logged as a warning and ignored.
 * Settings of zigbee2mqtt-rs only: `mqtt.enabled` (run without a broker), `frontend.package_dir`,
   `advanced.cache_state_save_interval`, `advanced.log_syslog.facility`.
 * `ZIGBEE2MQTT_CONFIG_*` variables are never written to `configuration.yaml` (removing a variable brings back the

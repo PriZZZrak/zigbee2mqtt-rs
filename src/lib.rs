@@ -42,3 +42,5 @@ pub mod sd_notify;
 
 /// Validating device definition scripts (`zigbee2mqtt-rs validate`).
 pub use devices::validate;
+
+zigbee2mqtt_rs_derive::log_modules!();

@@ -332,3 +332,5 @@ impl App {
         self.zigbee.forget(ieee);
     }
 }
+
+zigbee2mqtt_rs_derive::log_modules!();

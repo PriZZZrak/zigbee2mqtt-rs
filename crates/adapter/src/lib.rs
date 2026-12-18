@@ -467,3 +467,5 @@ mod tests {
         );
     }
 }
+
+zigbee2mqtt_rs_derive::log_modules!();

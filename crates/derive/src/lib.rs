@@ -14,6 +14,8 @@
 //!   (`restart_required` of zigbee2mqtt's `bridge/request/options`).
 //! * [`SettingsDoc`]: the settings reference of the documentation site, from the fields' doc
 //!   comments.
+//! * [`log_modules!`]: a crate's module paths, the namespaces `advanced.log_namespaced_levels`
+//!   knows.
 //!
 //! The `app` crate's settings (`app::config`) derive them.
 
@@ -22,6 +24,32 @@ use quote::quote;
 use syn::{Data, DeriveInput, Fields, FieldsNamed, LitStr, parse_macro_input};
 
 mod doc;
+mod modules;
+
+/// `pub const LOG_MODULES: &[&str]`: the module path of every file of the calling crate's
+/// `src/` (`zigbee2mqtt_rs_api`, `zigbee2mqtt_rs_api::bridge`, ..), the log targets its
+/// records can have. Read when the crate compiles, from `CARGO_MANIFEST_DIR` and
+/// `CARGO_CRATE_NAME`.
+#[proc_macro]
+pub fn log_modules(_input: TokenStream) -> TokenStream {
+    let (Ok(dir), Ok(krate)) = (
+        std::env::var("CARGO_MANIFEST_DIR"),
+        std::env::var("CARGO_CRATE_NAME"),
+    ) else {
+        return quote! { compile_error!("log_modules!: run by Cargo"); }.into();
+    };
+    match modules::module_paths(&std::path::Path::new(&dir).join("src"), &krate) {
+        Ok(modules) => quote! {
+            /// The module paths of this crate: its log targets (`log_modules!`).
+            pub const LOG_MODULES: &[&str] = &[#(#modules),*];
+        }
+        .into(),
+        Err(e) => {
+            let message = format!("log_modules!: reading src/ failed: {e}");
+            quote! { compile_error!(#message); }.into()
+        }
+    }
+}
 
 /// Implements `crate::config::EnvField` for a settings struct: each field is overridden by the
 /// variable `ZIGBEE2MQTT_CONFIG_<PATH>_<FIELD>` (zigbee2mqtt's naming: the setting's path,

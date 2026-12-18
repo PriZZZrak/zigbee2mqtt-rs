@@ -23,3 +23,5 @@
 
 pub mod mqtt;
 pub mod websocket;
+
+zigbee2mqtt_rs_derive::log_modules!();

@@ -74,6 +74,7 @@ fn defaults(s: &Settings, log_directory: &str) -> Json {
             "cache_state_send_on_startup": a.cache_state_send_on_startup, "output": a.output,
             "timestamp_format": "YYYY-MM-DD HH:mm:ss",
             "log_debug_to_mqtt_frontend": a.log_debug_to_mqtt_frontend,
+            "log_namespaced_levels": a.log_namespaced_levels,
             "enable_external_js": a.enable_external_js,
         },
         "ota": s.ota,
@@ -99,11 +100,10 @@ fn defaults(s: &Settings, log_directory: &str) -> Json {
 }
 
 /// Settings zigbee2mqtt-rs doesn't support, shown in `bridge/info` as they are in effect whatever
-/// the file says (logs are text, one level for every namespace).
+/// the file says (logs are text).
 fn unsupported_in_effect(config: &mut Json) {
     for (path, value) in [
         (&["advanced", "log_console_json"][..], json!(false)),
-        (&["advanced", "log_namespaced_levels"], json!({})),
         (&["serial", "disable_led"], json!(false)),
     ] {
         env::set_path(config, path, value);

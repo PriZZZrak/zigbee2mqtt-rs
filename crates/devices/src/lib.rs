@@ -88,3 +88,5 @@ pub const DEFINITIONS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/definiti
 
 #[cfg(test)]
 mod tests;
+
+zigbee2mqtt_rs_derive::log_modules!();

@@ -153,6 +153,7 @@ value_fields!(
     super::Output,
     super::LogLevel,
     super::LastSeen,
+    BTreeMap<String, super::LogLevel>,
     Vec<super::LogOutput>,
 );
 
@@ -252,6 +253,13 @@ impl FromEnv for Vec<String> {
 
 /// `["console","file"]`, as zigbee2mqtt `JSON.parse`s an array.
 impl FromEnv for Vec<super::LogOutput> {
+    fn from_env(text: &str) -> Result<Self, String> {
+        json(text)
+    }
+}
+
+/// `log_namespaced_levels` as a JSON object.
+impl FromEnv for BTreeMap<String, super::LogLevel> {
     fn from_env(text: &str) -> Result<Self, String> {
         json(text)
     }

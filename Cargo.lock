@@ -2309,6 +2309,7 @@ dependencies = [
  "zigbee2mqtt-rs-adapter",
  "zigbee2mqtt-rs-api",
  "zigbee2mqtt-rs-app",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-devices",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
@@ -2335,6 +2336,7 @@ dependencies = [
  "zigbee-deconz",
  "zigbee-primitives",
  "zigbee-sim",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-ezsp",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
@@ -2363,6 +2365,7 @@ dependencies = [
  "zigbee-zcl",
  "zigbee2mqtt-rs-adapter",
  "zigbee2mqtt-rs-app",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-devices",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
@@ -2424,6 +2427,7 @@ dependencies = [
  "serde_yaml",
  "thiserror",
  "tracing",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
 ]
@@ -2452,6 +2456,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-protocol",
 ]
 
@@ -2486,6 +2491,7 @@ dependencies = [
  "webpki-roots",
  "zigbee2mqtt-rs-api",
  "zigbee2mqtt-rs-app",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
 ]
@@ -2505,6 +2511,7 @@ dependencies = [
  "tokio",
  "tracing",
  "zigbee2mqtt-rs-adapter",
+ "zigbee2mqtt-rs-derive",
  "zigbee2mqtt-rs-devices",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",

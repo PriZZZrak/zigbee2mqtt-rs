@@ -17,6 +17,7 @@ include = ["/build.rs", "/src", "/definitions/**/*.rhai", "/README.md"]
 test-support = []
 
 [dependencies]
+zigbee2mqtt-rs-derive = { workspace = true }
 anyhow = { workspace = true }
 chrono = { workspace = true }
 indexmap = { workspace = true }

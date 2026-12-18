@@ -465,21 +465,41 @@ fn spawn_daily_backup(zigbee: Arc<Zigbee>, tasks: &Tasks) {
     });
 }
 
+/// The log targets of every crate of zigbee2mqtt-rs: the namespaces of
+/// `advanced.log_namespaced_levels`.
+fn log_modules() -> Vec<&'static str> {
+    [
+        crate::LOG_MODULES,
+        adapter::LOG_MODULES,
+        api::LOG_MODULES,
+        app::LOG_MODULES,
+        devices::LOG_MODULES,
+        model::LOG_MODULES,
+        transport::LOG_MODULES,
+        zigbee::LOG_MODULES,
+    ]
+    .concat()
+}
+
 /// Installs the console log and `bridge/logging`; the returned control changes their level.
 /// The outputs of `advanced.log_output` under one `log_level` filter (`RUST_LOG` overrides it),
 /// and `bridge/logging`.
 fn init_logging(config: &Config, bus: &Arc<Bus>) -> Result<(log_layer::LogLevelControl, LogGuard)> {
     let mut outputs = LogOutputs::open(config)?;
     let (log_tx, log_rx) = mpsc::unbounded_channel();
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| log_layer::level_filter(config.settings().advanced.log_level));
+    // `RUST_LOG` sets the outputs' filter for good
+    let from_env = tracing_subscriber::EnvFilter::try_from_default_env().ok();
+    let fixed = from_env.is_some();
+    let filter =
+        from_env.unwrap_or_else(|| log_layer::level_filter(config.settings().advanced.log_level));
     let (filter, reload) = tracing_subscriber::reload::Layer::new(filter);
     let bus_layer = log_layer::BusLogLayer::new(
         log_tx,
         config.settings().advanced.log_level,
         config.settings().advanced.log_debug_to_mqtt_frontend,
     );
-    let control = log_layer::LogLevelControl::new(Some(reload), &bus_layer);
+    let control =
+        log_layer::LogLevelControl::new((!fixed).then_some(reload), &bus_layer, log_modules());
     tracing_subscriber::registry()
         .with(outputs.layers().with_filter(filter))
         .with(bus_layer)

@@ -11,6 +11,7 @@ keywords = ["zigbee", "zigbee2mqtt", "mqtt", "websocket"]
 categories = ["network-programming", "embedded"]
 
 [dependencies]
+zigbee2mqtt-rs-derive = { workspace = true }
 anyhow = { workspace = true }
 api = { workspace = true }
 app = { workspace = true }

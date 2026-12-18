@@ -15,6 +15,7 @@ categories = ["network-programming", "embedded", "hardware-support"]
 test-support = ["dep:zigbee-sim"]
 
 [dependencies]
+zigbee2mqtt-rs-derive = { workspace = true }
 anyhow = { workspace = true }
 chrono = { workspace = true }
 hex = { workspace = true }

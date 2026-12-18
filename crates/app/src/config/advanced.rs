@@ -3,6 +3,8 @@
 //! The doc comments of the fields are the settings reference of the documentation site
 //! (`#[derive(SettingsDoc)]`): they are written for users.
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use zigbee2mqtt_rs_derive::{EnvOverride, RequiresRestart, SettingsDoc};
@@ -14,7 +16,6 @@ use super::{LastSeen, LogLevel, LogOutput, Output, SyslogSettings};
 #[restart(keys("log_console_json", "adapter_delay", "timestamp_format"))]
 #[settings_doc(unsupported(
     "log_console_json",
-    "log_namespaced_levels",
     "log_debug_namespace_ignore",
     "timestamp_format",
     "adapter_delay"
@@ -47,6 +48,16 @@ pub struct AdvancedSettings {
     /// change applies right away. The `RUST_LOG` variable (`RUST_LOG=zigbee2mqtt_rs=debug`)
     /// overrides it.
     pub log_level: LogLevel,
+    /// The level of a log namespace instead of `log_level`, for example
+    /// `z2m::transport::mqtt: warning`. The namespace is the module that writes a line, shown in
+    /// front of it in `bridge/logging` (the web UI's logs) and syslog; it covers the modules
+    /// below it, and the most specific one listed wins. A change applies right away. A
+    /// namespace zigbee2mqtt-rs doesn't have is logged as a warning and ignored.
+    ///
+    /// **Differs from zigbee2mqtt:** the namespaces are zigbee2mqtt-rs's modules
+    /// (`z2m::adapter::ezsp`), not zigbee2mqtt's (`z2m:mqtt`, `zh:ember`).
+    #[settings_doc(kind = "object of namespace: level")]
+    pub log_namespaced_levels: BTreeMap<String, LogLevel>,
     /// `bridge/logging` (MQTT and the frontend) also carries the debug lines when `log_level` is
     /// `debug`. Each received Zigbee frame is a debug line, so this means a lot of messages.
     #[restart]
@@ -131,6 +142,7 @@ impl Default for AdvancedSettings {
             channel: 11,
             last_seen: LastSeen::Disable,
             log_level: LogLevel::Info,
+            log_namespaced_levels: BTreeMap::new(),
             log_debug_to_mqtt_frontend: false,
             log_output: vec![LogOutput::Console],
             log_directory: None,

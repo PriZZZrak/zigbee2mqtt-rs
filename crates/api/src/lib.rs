@@ -43,3 +43,5 @@ mod requests;
 mod sysinfo;
 
 pub use bridge::{Bridge, Z2M_VERSION};
+
+zigbee2mqtt_rs_derive::log_modules!();
