@@ -33,6 +33,9 @@ def extend(e: Extend) -> list[Fragment]:
 
 
 def known_extend(e: Extend) -> list[Fragment]:
+    if "part" in e:
+        # one of the extends a call returned (dump.js `part`), not the call's whole result
+        raise Unsupported(f"extend {e['name']}[{e['part']}]")
     if e["name"].startswith("MUTATED"):
         return mutated(e)
     if "args" not in e:

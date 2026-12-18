@@ -86,24 +86,61 @@ function datapoints(d) {
   );
 }
 
-/** A recorded extend: its call, MUTATED with the diff, or UNKNOWN. */
+/**
+ * A recorded extend: its call (with `part`, its index in the array a call returned), MUTATED
+ * with the diff, or UNKNOWN with what it `adds` (an object literal in the definition).
+ */
 function extend(e) {
   const call = e.__call;
-  if (!call) return { name: 'UNKNOWN' };
+  if (!call) return { name: 'UNKNOWN', adds: adds(e) };
+  const part = call.part === undefined ? {} : { part: call.part };
   if (mutated(e)) {
     return {
       name: `MUTATED ${call.name}`,
       args: ser(call.args),
+      ...part,
       diff: changes(e),
     };
   }
+  // a device file's own extend: what it adds, and its function's source
+  const local =
+    call.source === undefined
+      ? {}
+      : { adds: adds(e), ...(call.source ? { source: call.source } : {}) };
   return {
     name: call.name,
     args: ser(call.args),
+    ...part,
+    ...local,
     ...(call.inner
       ? { inner: { name: call.inner.name, args: ser(call.inner.args) } }
       : {}),
   };
+}
+
+/** What an unnamed extend adds: its converters, exposes, configure, onEvent and meta. */
+function adds(e) {
+  if (!e || typeof e !== 'object') return {};
+  const fns = (x) =>
+    x
+      ? [x]
+          .flat()
+          .filter(Boolean)
+          .map((f) => f.__source ?? String(f))
+      : undefined;
+  const out = {
+    from_zigbee: e.fromZigbee?.map(converterName),
+    to_zigbee: e.toZigbee?.map(converterName),
+    exposes: Array.isArray(e.exposes)
+      ? e.exposes.map((x) => (typeof x === 'function' ? String(x) : plain(x)))
+      : fns(e.exposes),
+    configure: fns(e.configure),
+    on_event: fns(e.onEvent),
+    meta: e.meta ? ser(e.meta) : undefined,
+  };
+  return Object.fromEntries(
+    Object.entries(out).filter(([, v]) => v !== undefined),
+  );
 }
 
 module.exports = { dumpDefinition };

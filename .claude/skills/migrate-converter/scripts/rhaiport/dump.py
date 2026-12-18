@@ -9,14 +9,21 @@ DEFS_ENV = "RHAIPORT_DEFS"
 
 
 class Extend(TypedDict):
-    """A recorded extend call: `name` (`m.onOff`, `tuya.modernExtend.tuyaBase`, `MUTATED m.light`),
-    its `args`, and for a vendor wrapper returning an m.* result, that `inner` call. A MUTATED
-    extend (changed by a wrapper after the call) has the `diff` of the fields changed."""
+    """A recorded extend call: `name` (`m.onOff`, `tuya.modernExtend.tuyaBase`, `MUTATED m.light`,
+    a device file's own `control4.sr260`), its `args`, and for a vendor wrapper returning an m.*
+    result, that `inner` call. A MUTATED extend (changed by a wrapper after the call) has the
+    `diff` of the fields changed; one of several extends a call returned has its index as `part`.
+    A device file's own extend has its function's `source` (when it is a function) and what it
+    `adds`; so has an UNKNOWN extend (an object literal in the definition): from_zigbee, to_zigbee,
+    exposes, configure, on_event, meta."""
 
     name: str
     args: NotRequired[list[Any]]
     inner: NotRequired["Extend | None"]
     diff: NotRequired[dict[str, Any]]
+    part: NotRequired[int]
+    adds: NotRequired[dict[str, Any]]
+    source: NotRequired[str]
 
 
 class Definition(TypedDict):

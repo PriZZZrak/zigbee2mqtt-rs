@@ -74,9 +74,15 @@ rp classify /tmp/blockers.json --models B4     # one batch's models
 `js/dump.js` loads herdsman with `tuya.modernExtend.*`, `m.*` and the vendor libraries wrapped,
 so each extend records its name and arguments; a vendor extend returning an `m.*` extend unchanged
 keeps it as `inner`, and the translator falls back to the inner one when it doesn't know the
-vendor's. Extends a device file defines for itself (`const lockExtend = (meta = {}, ..) =>` in
-yale.js) are named `<file>.<function>` (`yale.lockExtend`) by rewriting their call sites when the
-file loads; other local extends are `UNKNOWN`. `MUTATED <name>`: the extend was changed after its
+vendor's. Objects of a vendor library that hold extends without `Extend` in their name
+(`inovelli.m`, `philips.m`) are wrapped too, for what the others leave unnamed. A device file's
+own extends are named `<file>.<function>` (`yale.lockExtend`, `control4.sr260`, `livolo.mLocal.poll`)
+by rewriting the calls that are elements of an `extend: [..]` list when the file loads (and every
+call of a `*Extend` function), with the function's `source`; a top-level constant holding extends
+is named after the constant. When a call returns several extends, each one gets its index as
+`part` (`nodon.nodonPilotWire` part 1). An object literal in the definition stays `UNKNOWN`. A
+local or `UNKNOWN` extend records what it `adds` (converters, exposes, configure, onEvent, meta),
+which `classify` and drafts show. `MUTATED <name>`: the extend was changed after its
 recorded call returned (a wrapper replacing the exposes or converters of an `m.*` result), with
 the `diff`. Converters are named by identity (`fz.on_off`); local converters are dumped with their
 source, configure as source. Each definition also gets `file`, `kind` (by its exposes) and `dp`

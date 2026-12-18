@@ -131,7 +131,7 @@ code or hand ports; by payoff:
    `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11 definitions use them, among them
    the four Hue motion sensors of D2b).
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
-   work. Draft scripts exist (2026-12-18); named local extends would shorten it further.
+   work. Draft scripts and named local extends exist (2026-12-18); `rhaiport status` is left.
 3. **Herdsman's legacy Tuya converters** (C2c, 34, and 1 more in C3): the only blocker of each.
 4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
    `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
@@ -454,8 +454,9 @@ batches extend it.
 
 **D3. Remotes and switches with own protocols** (61, L, needs B8; 34 left). Terncy (13) and
 Heiman (12) are done. Left: Candeo (11 of 13), Livolo (10), Yokis (6), Yandex (4), Third
-Reality (3). Livolo, Yandex and Yokis use local extends that the dump records only as `UNKNOWN`
-(section 9).
+Reality (3). Livolo (`livolo.mLocal.poll`), Yandex (`yandex.enumLookupWithSetCommand`,
+`binaryWithSetCommand`, `reinterview`) and Yokis (`yokis.yokisCommandsExtend.*`) build on extends
+of their own; drafts show each one's source.
 
 * **Terncy, done** (2026-12-11): the 13 definitions, exposes identical to zigbee2mqtt's. Rhai
   in `crates/devices/definitions/terncy/` with a base module (the AduroSmart and dimmer custom clusters with their
@@ -558,8 +559,8 @@ building block from phase B wait for it.
 
 ## 9. Improving the tools
 
-What is left is mostly hand work: 150 of the 363 definitions have local converters, 63 have an
-extend the dump records only as `UNKNOWN`, and 54 are blocked by nothing but local converters and
+What is left is mostly hand work: 150 of the 363 definitions have local converters, 13 have an
+extend that is an object literal (`UNKNOWN`), and 54 are blocked by nothing but local converters and
 inline value functions. `emit` writes a script only when everything translates; a hand port
 starts from a draft instead:
 
@@ -571,14 +572,18 @@ starts from a draft instead:
    still change. All 363 definitions left draft, with 2,270 gaps (4 in the median draft); one,
    Hobeian ZG-204Z, doesn't load (its converter matches a translation of Tuya's base module).
 
-Proposed, in order of payoff:
+2. **Named local extends, done** (2026-12-18). The dump names each function a device file calls
+   in an `extend: [..]` list `<file>.<function>` with its source (`control4.sr260`,
+   `livolo.mLocal.poll`, `yandex.reinterview`), each extend of a call that returns several with
+   its index (`part`), and the extends of vendor objects like `inovelli.m.*`. What an extend that
+   is an object literal adds (converters, exposes, configure, onEvent, meta) is recorded, so drafts
+   show it. In the whole dump, `UNKNOWN` extends dropped from 313 to 49; among the definitions left,
+   138 extends got a name, and those with an `UNKNOWN` extend went from 63 to 13, in 10 files
+   (EDF Lab's ZIGBEE_ERL keeps 8: its `text()` extends are built in an `Array.from` callback).
+   Nothing that translated before changed.
 
-2. **Name every local extend.** `js/lib/dump/local.js` names a device file's own extends only
-   when they are called `*Extend` (`yale.lockExtend`); Control4's `sr260()`, Livolo's,
-   Inovelli's and Yandex's helpers stay `UNKNOWN`, with nothing recorded. Name every local
-   function called in an `extend: [..]` array `<file>.<function>`, and record what an extend
-   that stays unknown adds (its converters, toZigbee keys, exposes, configure source, onEvent).
-   `classify` can then group them, and the draft can show their source.
+Proposed:
+
 3. **One status command** (`rhaiport status`): dump, blockers, classify and a dry-run batch in
    one step, printing the overview's "Left" column, the definitions that translate identically
    as they are (HG08164 on 2026-12-18), and the blockers ranked by how many definitions each

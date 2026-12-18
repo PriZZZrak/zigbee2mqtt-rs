@@ -80,9 +80,29 @@ def _on_event(src: str) -> str:
 
 
 def _extend_source(e: Extend) -> str:
+    """The extend as herdsman's definition writes it: its call, with a device file's own
+    function's source (or what an object literal adds)."""
     if e["name"] == "UNKNOWN":
-        return f"a local extend of src/devices/{current().file[:-3]}.ts, not recorded by the dump"
-    return f"{e['name']}({', '.join(js_source(a) for a in e.get('args') or [])})"
+        return "\n".join([f"an extend of src/devices/{current().file[:-3]}.ts adding:", *_adds(e)])
+    call = f"{e['name']}({', '.join(js_source(a) for a in e.get('args') or [])})"
+    if "part" in e:
+        call += f", its extend {e['part']}"
+    if e.get("source"):
+        return f"{call}, defined as:\n{dedent(e['source'])}"
+    if "adds" in e:
+        return "\n".join([f"{call}, adding:", *_adds(e)])
+    return call
+
+
+def _adds(e: Extend) -> list[str]:
+    lines = []
+    for k, v in (e.get("adds") or {}).items():
+        for x in v if isinstance(v, list) else [v]:
+            src = dedent(x) if isinstance(x, str) else json.dumps(x)
+            if k in ("from_zigbee", "to_zigbee") and src.startswith("LOCAL:"):
+                src = dedent(json.loads(src[len("LOCAL:") :]).get("src", ""))
+            lines.append(f"{k}: {src}")
+    return lines
 
 
 def _converter(translate_one, name: str) -> str | None:

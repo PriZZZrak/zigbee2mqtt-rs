@@ -62,9 +62,26 @@ def test_a_datapoint_with_an_inline_function_is_a_gap_among_the_rows():
 
 
 @needs_node
-def test_an_unknown_extend_and_on_event_are_gaps():
-    assert gaps(draft("SIN-4-FP-21_EQU")) == ["// TODO(port): extend UNKNOWN"]
-    assert "// | a local extend of src/devices/adeo.ts, not recorded by the dump" in draft("SIN-4-FP-21_EQU")
+def test_an_extend_is_a_gap_with_its_call_and_what_it_adds():
+    # one of the extends a vendor function returned
+    text = draft("SIN-4-FP-21_EQU")
+    assert gaps(text) == ["// TODO(port): extend nodon.nodonPilotWire[1]"]
+    assert "// | nodon.nodonPilotWire(true), its extend 1\n" in text
+    # an object literal in the definition
+    text = draft("4566700")
+    assert "// TODO(port): extend UNKNOWN" in gaps(text)
+    assert "// | an extend of src/devices/namron.ts adding:\n" in text
+    assert "// | configure: async (device, coordinatorEndpoint) => {\n" in text
+    # a device file's own function, with its source
+    d = next(d for d in DEFS if d["model"] == "QADZ1")
+    own = {"name": "control4.sr260", "args": [], "source": "() => {\n        return { fromZigbee: [] };\n    }"}
+    text = translate({**d, "extend": [*d["extend"], own]}, draft=True).text
+    assert gaps(text) == ["// TODO(port): extend control4.sr260"]
+    assert "// | control4.sr260(), defined as:\n        // | () => {\n        // |     return" in text
+
+
+@needs_node
+def test_an_on_event_is_a_gap():
     text = draft("AU-A1ZBR1GW")
     assert gaps(text)[0] == "// TODO(port): onEvent"
     assert '// |     if (event.type === "deviceAnnounce") {' in text
