@@ -87,6 +87,18 @@ existing scripts first and keep the same style:
 // Port of the zigbee-herdsman-converters definition (src/devices/sonoff.ts).
 ```
 
+Start from a draft. It writes the script with everything the translator knows (fingerprints,
+exposes, options, known converters, extends, configure) and marks each part it doesn't know with
+`// TODO(port): <reason>` and herdsman's source of it, in its place:
+
+```bash
+DUMP_FILES=all node $S/js/dump.js > <scratchpad>/defs.json     # once per session
+rp draft <MODEL> --out <scratchpad>/draft --defs <scratchpad>/defs.json
+```
+
+Port the marked parts, check with `rp compare <MODEL> --dir <scratchpad>/draft`, then remove the
+marks and the header and move the script to `crates/devices/definitions/<brand>/`.
+
 Translate piece by piece, preferring native building blocks. Native building blocks run as Rust,
 already match herdsman, and are tested.
 

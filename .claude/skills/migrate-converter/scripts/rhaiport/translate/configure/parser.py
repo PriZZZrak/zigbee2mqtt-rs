@@ -8,6 +8,7 @@ from ...errors import Unsupported
 from ...js import block, collapse, js_obj, paren_end, statement_end
 from ...rhai import q
 from ..conditions import device_condition
+from ..draft import gap
 from .requests import nested, opt, request_options
 from .statements import STATEMENTS
 
@@ -65,7 +66,9 @@ class Configure:
         c.stmts(body, env, optional)
         return c
 
-    def stmts(self, body: str, env: Env, optional: bool = False) -> None:
+    def stmts(self, body: str, env: Env, optional: bool = False, gaps: bool = False) -> None:
+        """The steps of `body`; with `gaps` (a draft's top level), a statement that doesn't
+        translate becomes a gap with its source."""
         i = 0
         body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
         while i < len(body):
@@ -76,7 +79,39 @@ class Configure:
             if rest.startswith("//"):
                 i = body.index("\n", i) + 1 if "\n" in body[i:] else len(body)
                 continue
-            i += self.compound(rest, env, optional)
+            if not gaps:
+                i += self.compound(rest, env, optional)
+                continue
+            before = len(self.lines)
+            try:
+                i += self.compound(rest, env, optional)
+            except Unsupported as e:
+                del self.lines[before:]
+                end = self.extent(rest)
+                self.lines.append(gap(str(e), rest[:end].strip()))
+                i += end
+
+    def extent(self, rest: str) -> int:
+        """The length of the statement at the start of `rest`, blocks included (all of `rest`
+        when it can't tell)."""
+        try:
+            if rest.startswith("if ("):
+                return self.if_chain_end(rest)
+            m = re.match(r"(?:for|while) \(", rest)
+            if m:
+                _, end = block(rest, rest.index("{", paren_end(rest, m.end() - 1)))
+                return end
+            if rest.startswith("try {"):
+                _, end = block(rest, 4)
+                while m := re.match(r"\s*(?:catch\s*(?:\([^)]*\))?|finally)\s*\{", rest[end:]):
+                    _, end = block(rest, end + m.end() - 1)
+                return end
+            end = statement_end(rest, 0)
+            while rest[:end].count("{") > rest[:end].count("}"):
+                end = statement_end(rest, end)
+            return end
+        except (Unsupported, ValueError, IndexError):
+            return len(rest)
 
     def compound(self, rest: str, env: Env, optional: bool) -> int:
         """Translates the statement at the start of `rest`; returns its length."""

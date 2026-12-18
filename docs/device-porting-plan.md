@@ -131,7 +131,7 @@ code or hand ports; by payoff:
    `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11 definitions use them, among them
    the four Hue motion sensors of D2b).
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
-   work, which a draft script and named local extends make shorter.
+   work. Draft scripts exist (2026-12-18); named local extends would shorten it further.
 3. **Herdsman's legacy Tuya converters** (C2c, 34, and 1 more in C3): the only blocker of each.
 4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
    `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
@@ -543,7 +543,8 @@ building block from phase B wait for it.
    * Its rhaiport mapping, so the translator uses it.
    * Run `rhaiport regen` when rhaiport changed, so scripts generated earlier pick up the change.
 4. Port the batch's models:
-   * `rhaiport batch` on the list ports what translates. Hand-port the rest following the skill.
+   * `rhaiport batch` on the list ports what translates. Hand-port the rest following the skill,
+     starting from `rhaiport draft` (section 9).
    * Every port ends with `rhaiport compare` printing `identical`. If something is left out, mark the
      device 🟡 in `docs/verified.yaml` with a note in `docs/devices/notes/<page name>.md`; never
      drop a feature silently.
@@ -559,16 +560,19 @@ building block from phase B wait for it.
 
 What is left is mostly hand work: 150 of the 363 definitions have local converters, 63 have an
 extend the dump records only as `UNKNOWN`, and 54 are blocked by nothing but local converters and
-inline value functions. The translator writes a script only when everything translates, so a hand port
-starts from an empty file. Proposed, in order of payoff (none built yet):
+inline value functions. `emit` writes a script only when everything translates; a hand port
+starts from a draft instead:
 
-1. **Draft scripts** (`rhaiport draft MODEL... --out DIR`): translate what translates and leave
-   each blocker as a marked gap, `// TODO(port): <blocker>` with herdsman's source of it
-   (the local converter, the configure body, the extend's arguments) next to it. The header,
-   fingerprints, white labels, exposes, options, the known converters and the configure lines
-   come for free; `rhaiport compare` shows what the gaps still change. Drafts go to a scratch
-   directory only, never to `crates/devices/definitions/`. `blockers` already translates each
-   part on its own; the draft renders the parts that translate instead of discarding them.
+1. **Draft scripts, done** (2026-12-18). `rhaiport draft MODEL... --out DIR` translates what
+   translates and leaves each part that doesn't (a converter, an extend, an expose, a datapoint
+   row, a meta key, a top-level configure statement, an `onEvent`) as a marked gap,
+   `// TODO(port): <reason>` with herdsman's source of it, in its place. The drafts are valid
+   Rhai, so `validate` checks them and `rhaiport compare MODEL --dir DIR` lists what the gaps
+   still change. All 363 definitions left draft, with 2,270 gaps (4 in the median draft); one,
+   Hobeian ZG-204Z, doesn't load (its converter matches a translation of Tuya's base module).
+
+Proposed, in order of payoff:
+
 2. **Name every local extend.** `js/lib/dump/local.js` names a device file's own extends only
    when they are called `*Extend` (`yale.lockExtend`); Control4's `sr260()`, Livolo's,
    Inovelli's and Yandex's helpers stay `UNKNOWN`, with nothing recorded. Name every local

@@ -49,7 +49,12 @@ def options_map(o: list[str]) -> str:
 
 
 def attribute_list(src: str) -> str:
-    return ", ".join(a.strip() for a in src.split(",") if a.strip())
+    """The attributes of a request: names and IDs (a variable is Unsupported, not Rhai)."""
+    attrs = [a.strip() for a in src.split(",") if a.strip()]
+    for a in attrs:
+        if not re.fullmatch(r'"\w+"|0x[0-9a-fA-F]+|\d+', a):
+            raise Unsupported(f"configure: variable {a} as an attribute")
+    return ", ".join(attrs)
 
 
 @statement(

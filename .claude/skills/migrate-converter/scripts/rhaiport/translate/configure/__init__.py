@@ -4,6 +4,7 @@ function of m.poll (`function_steps`)."""
 import re
 
 from ...errors import Unsupported
+from ..draft import drafting, gap
 from .parser import Configure
 from .requests import MAGIC
 
@@ -17,6 +18,18 @@ LOCAL_TIME = re.compile(
 
 
 def configure(src: str | list[str] | None) -> Configure:
+    """The steps of a definition's configure; in a draft, what doesn't translate is a gap."""
+    try:
+        return _configure(src)
+    except Unsupported as e:
+        if not drafting():
+            raise
+        c = Configure()
+        c.lines.append(gap(str(e), src if isinstance(src, str) else "\n".join(src or [])))
+        return c
+
+
+def _configure(src: str | list[str] | None) -> Configure:
     c = Configure()
     if src is None:
         return c
@@ -37,7 +50,7 @@ def configure(src: str | list[str] | None) -> Configure:
     body = LOCAL_TIME.sub(
         lambda m: f'await {m.group(2)}.writeLocalTime("{m.group(3)}", "{m.group(1)}", {m.group(4) or "{}"});', body
     )
-    c.stmts(body, {})
+    c.stmts(body, {}, gaps=drafting())
     return c
 
 

@@ -1,7 +1,6 @@
 {
  "ITCMDR_Click": "local converter {\"cluster\":\"genMultistateInput\",\"type\":[\"readResponse\",\"attributeReport\"],\"src\":\"(mo",
  "SIN-4-FP-21_EQU": "extend UNKNOWN",
- "SMART-HEAT10": "meta ['tuyaThermostatPreset', 'tuyaThermostatPresetToSystemMode', 'tuyaThermostatSystemMode']",
  "SMART-SMOKE10": "converter legacy.fz.tuya_alecto_smoke",
  "AU-A1ZBR1GW": "onEvent",
  "1443ZK": "value converter function",

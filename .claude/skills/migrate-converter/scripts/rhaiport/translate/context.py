@@ -19,6 +19,9 @@ class Context:
     # m.deviceAddCustomCluster (possibly through a vendor wrapper): herdsman's cluster with the
     # custom attributes added, `custom` naming them
     custom_clusters: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # a draft (`draft.py`): what doesn't translate becomes a marked gap instead of Unsupported
+    draft: bool = False
+    gaps: int = 0
 
     @property
     def file(self) -> str:
@@ -98,9 +101,9 @@ _CURRENT: ContextVar[Context] = ContextVar("rhaiport_definition")
 
 
 @contextmanager
-def translating(defn: Definition) -> Iterator[Context]:
+def translating(defn: Definition, draft: bool = False) -> Iterator[Context]:
     """Makes `defn` the definition of `current()` for the block."""
-    token = _CURRENT.set(Context(defn, custom_clusters=custom_clusters(defn)))
+    token = _CURRENT.set(Context(defn, custom_clusters=custom_clusters(defn), draft=draft))
     try:
         yield _CURRENT.get()
     finally:

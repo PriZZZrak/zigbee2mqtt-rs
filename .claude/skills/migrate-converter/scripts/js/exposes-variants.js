@@ -7,6 +7,11 @@
 //
 // A device is `{isDummyDevice: true}` or `{modelID, manufacturerName, applicationVersion}`.
 const { parse } = require('./lib/args');
+
+// herdsman's logger writes some lines to stdout (lixee.js's ZLinky_TIC): only the result goes there
+const write = (text) => process.stdout.write(text + '\n');
+console.log = console.info = console.debug = console.error;
+
 const { loadDeviceFile, plain, stubDevice } = require('./lib/herdsman');
 
 const { positionals } = parse(
@@ -21,6 +26,6 @@ if (!def || typeof def.exposes !== 'function') {
   process.exit(1);
 }
 const devices = JSON.parse(devicesJson);
-console.log(
+write(
   JSON.stringify(devices.map((d) => plain(def.exposes(stubDevice(d), {})))),
 );

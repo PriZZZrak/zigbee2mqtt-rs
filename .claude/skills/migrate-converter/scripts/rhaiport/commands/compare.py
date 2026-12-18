@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -121,7 +122,7 @@ def add_parser(sub) -> None:
 def _herdsman() -> tuple[subprocess.Popen, IO[str]]:
     """A `hc-definition.js --batch` process: it loads herdsman-converters once (a third of a
     second) and then answers each request on a line of its stdin."""
-    errors = tempfile.TemporaryFile("w+")
+    errors = tempfile.TemporaryFile("w+")  # noqa: SIM115 (open for the life of the process)
     proc = subprocess.Popen(
         ["node", str(JS / "hc-definition.js"), "--batch"],
         stdin=subprocess.PIPE,
@@ -183,7 +184,7 @@ def _printer(devices: Path) -> tuple[subprocess.Popen, IO[str]]:
     )
     if build.returncode != 0 or exe is None:
         raise CompareError(f"zigbee2mqtt-rs could not be built:\n{build.stderr[-3000:]}")
-    errors = tempfile.TemporaryFile("w+")
+    errors = tempfile.TemporaryFile("w+")  # noqa: SIM115 (open for the life of the process)
     proc = subprocess.Popen(
         [exe, "print-definition", "--batch", "--devices", str(devices)],
         stdin=subprocess.PIPE,
@@ -260,7 +261,7 @@ def definition_checks(hc: dict, rhai: dict, out: list[str], devices: Path = DEVI
     set_diff("toZigbee keys", keys(hc), keys(rhai), out)
 
 
-def set_diff(what: str, hc: list, rhai: list, out: list[str]) -> None:
+def set_diff(what: str, hc: Iterable, rhai: Iterable, out: list[str]) -> None:
     """Entries of one side that the other lacks (order and repetition don't matter)."""
     show = lambda xs: ", ".join(sorted(map(str, xs)))  # noqa: E731
     if missing := set(hc) - set(rhai):
@@ -309,7 +310,7 @@ def white_labels(hc: dict, rhai: dict, out: list[str], devices: Path = DEVICES) 
     names none, as zigbee2mqtt fills them in); a model may be listed with several vendors. One
     missing here is fine when a script of its own defines it."""
 
-    def entries(d: dict) -> set[tuple[str, str, str]]:
+    def entries(d: dict) -> set[tuple[str, str | None, str | None]]:
         return {
             (w["model"], w.get("vendor") or d.get("vendor"), w.get("description") or d.get("description"))
             for w in d.get("white_label") or []
@@ -359,7 +360,7 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
     model_id = (
         device.model_id
         or (fp.get("modelID") if hc.get("white_label_of") else None)
-        or (own_zigbee_models(hc.get("zigbee_model") or [], hc.get("white_label") or []) or [None])[0]
+        or next(iter(own_zigbee_models(hc.get("zigbee_model") or [], hc.get("white_label") or [])), None)
         or fp.get("modelID")
         or (hc.get("base_zigbee_model") or [None])[0]
         or base_fp.get("modelID")

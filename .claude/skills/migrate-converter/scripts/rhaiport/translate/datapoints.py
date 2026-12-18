@@ -3,12 +3,14 @@ converters (`tuya.valueConverter.*`, `valueConverterBasic.*` calls, inline conve
 
 import json
 import re
+from functools import partial
 
 from ..errors import Unsupported
 from ..js import normalize
-from ..rhai import q, rhai_map
+from ..rhai import indent, q, rhai_map
 from ..sources import value_converters
 from ..translations.sides import SIDES
+from .draft import attempt, is_gap, js_source
 
 
 def dp_value(v):
@@ -184,23 +186,27 @@ def inline_side(side, src):
 
 
 def tuya_datapoints(table, send_command=None):
-    rows = []
-    for e in table:
-        dp, key = e[0], e[1]
-        parts = [str(dp), "()" if key is None else q(key)]
-        if len(e) > 2:
-            parts.append(value_converter(e[2]))
-        if len(e) > 3 and e[3]:
-            o, opts = e[3], []
-            if set(o) - {"optimistic", "skip"}:
-                raise Unsupported(f"datapoint options {sorted(o)}")
-            if "optimistic" in o:
-                opts.append(f"optimistic: {json.dumps(o['optimistic'])}")
-            if "skip" in o:
-                if not (isinstance(o["skip"], dict) and "skip" in o["skip"]):
-                    raise Unsupported("datapoint skip function")
-                opts.append(f"skip: {q(o['skip']['skip'])}")
-            parts.append("#{ " + ", ".join(opts) + " }")
-        rows.append("[" + ", ".join(parts) + "]")
+    """`tuya::datapoints(..)`; in a draft, a row that doesn't translate is a gap."""
+    rows = [attempt(partial(_datapoint, e), js_source(e)) for e in table]
     options = f", #{{ send_command: {q(send_command)} }}" if send_command else ""
-    return "tuya::datapoints([\n            " + ",\n            ".join(rows) + ",\n        ]" + options + ")"
+    lines = "".join(f"            {indent(r, 12)}\n" if is_gap(r) else f"            {r},\n" for r in rows)
+    return "tuya::datapoints([\n" + lines + "        ]" + options + ")"
+
+
+def _datapoint(e):
+    dp, key = e[0], e[1]
+    parts = [str(dp), "()" if key is None else q(key)]
+    if len(e) > 2:
+        parts.append(value_converter(e[2]))
+    if len(e) > 3 and e[3]:
+        o, opts = e[3], []
+        if set(o) - {"optimistic", "skip"}:
+            raise Unsupported(f"datapoint options {sorted(o)}")
+        if "optimistic" in o:
+            opts.append(f"optimistic: {json.dumps(o['optimistic'])}")
+        if "skip" in o:
+            if not (isinstance(o["skip"], dict) and "skip" in o["skip"]):
+                raise Unsupported("datapoint skip function")
+            opts.append(f"skip: {q(o['skip']['skip'])}")
+        parts.append("#{ " + ", ".join(opts) + " }")
+    return "[" + ", ".join(parts) + "]"

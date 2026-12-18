@@ -44,7 +44,10 @@ def scratch(out: Path) -> None:
 def validate(out: Path) -> dict[str, list[str]]:
     """`zigbee2mqtt-rs validate` over `out`: {failed script: errors}."""
     r = subprocess.run(
-        ["cargo", "run", "-q", "--bin", "zigbee2mqtt-rs", "--", "validate", str(out)], cwd=ROOT, capture_output=True, text=True
+        ["cargo", "run", "-q", "--bin", "zigbee2mqtt-rs", "--", "validate", str(out)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
     )
     invalid: dict[str, list[str]] = {}
     current = None
