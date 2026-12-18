@@ -13,9 +13,9 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use serde_json::Value as Json;
 use tokio::time::Instant;
 
+use super::seconds;
 use crate::App;
 use devices::Payload;
 use protocol::types::Ieee;
@@ -39,7 +39,7 @@ struct Window {
 
 /// The windows of the throttled devices.
 #[derive(Debug, Default)]
-pub(crate) struct Throttles(HashMap<Ieee, Window>);
+pub(super) struct Throttles(HashMap<Ieee, Window>);
 
 impl Throttles {
     /// Lets a received update be published now, or holds it back for the end of the window
@@ -85,31 +85,22 @@ impl Throttles {
     }
 
     /// Forgets a device that left or was removed, and what it held back.
-    pub(crate) fn forget(&mut self, ieee: Ieee) {
+    pub(super) fn forget(&mut self, ieee: Ieee) {
         self.0.remove(&ieee);
     }
 
     #[cfg(test)]
-    pub(crate) fn contains(&self, ieee: Ieee) -> bool {
+    pub(super) fn contains(&self, ieee: Ieee) -> bool {
         self.0.contains_key(&ieee)
     }
 }
 
-/// A device's `throttle` option (seconds; zigbee2mqtt takes a number), if set above 0.
-fn period(options: &serde_json::Map<String, Json>) -> Option<Duration> {
-    let secs = options.get("throttle")?.as_f64()?;
-    (secs > 0.0 && secs.is_finite()).then(|| Duration::from_secs_f64(secs))
-}
-
 impl App {
-    /// [`Self::publish_state`] of a message the device sent (zigbee2mqtt's receive extension),
-    /// which its `throttle` option may hold back. The cached state is updated right away.
-    pub fn publish_received(&self, ieee: Ieee, update: Payload) {
-        let Some(period) = period(&self.device_settings(ieee).options) else {
-            return self.publish_state(ieee, update);
-        };
+    /// A received update of a device with `throttle`: cached right away, published now or at
+    /// the end of the window.
+    pub(super) fn publish_throttled(&self, ieee: Ieee, update: Payload, period: Duration) {
         let state = self.cache_state(ieee, update.clone());
-        let gate = (self.lock().throttles).gate(ieee, period, update.clone(), Instant::now());
+        let gate = (self.lock().held.throttles).gate(ieee, period, update.clone(), Instant::now());
         match gate {
             Gate::Now => self.emit(crate::AppEvent::StateChanged { ieee, state }),
             Gate::Held { flush_at: None } => {}
@@ -129,8 +120,8 @@ impl App {
     /// The end of a device's window: the update held back, published as zigbee2mqtt's
     /// trailing `publishEntityState` does.
     fn flush_throttled(&self, ieee: Ieee) {
-        let period = period(&self.device_settings(ieee).options);
-        let held = (self.lock().throttles).flush(ieee, Instant::now(), period);
+        let period = seconds(&self.device_settings(ieee).options, "throttle");
+        let held = (self.lock().held.throttles).flush(ieee, Instant::now(), period);
         if let Some(held) = held {
             self.publish_state(ieee, held);
         }
@@ -140,7 +131,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use serde_json::{Value as Json, json};
 
     fn msg(v: Json) -> Payload {
         v.as_object().unwrap().clone()
@@ -148,18 +139,6 @@ mod tests {
 
     fn secs(s: u64) -> Duration {
         Duration::from_secs(s)
-    }
-
-    #[test]
-    fn period_reads_the_option() {
-        assert_eq!(period(&msg(json!({"throttle": 60}))), Some(secs(60)));
-        assert_eq!(
-            period(&msg(json!({"throttle": 0.5}))),
-            Some(Duration::from_millis(500))
-        );
-        assert_eq!(period(&msg(json!({"throttle": 0}))), None);
-        assert_eq!(period(&msg(json!({"throttle": "60"}))), None);
-        assert_eq!(period(&msg(json!({}))), None);
     }
 
     #[test]
@@ -233,109 +212,5 @@ mod tests {
         assert_eq!(th.flush(d, t0 + p, Some(p)), None);
         // and its next update starts afresh
         assert_eq!(th.gate(d, p, msg(json!({"a": 3})), t0 + p), Gate::Now);
-    }
-}
-
-/// The option on an application: what it publishes and caches.
-#[cfg(test)]
-mod app_tests {
-    use std::sync::Arc;
-
-    use serde_json::json;
-
-    use super::*;
-    use crate::test_support::controller_with;
-    use crate::{AppEvent, Event, Events};
-
-    const D: Ieee = Ieee(0x0017_8801_0000_0001);
-    const YAML: &str = "homeassistant: false\ndevice_options:\n  throttle: 1\n";
-
-    fn app(name: &str) -> Arc<App> {
-        let record = json!({
-            "id": 2, "type": "Router", "ieeeAddr": D, "nwkAddr": 4660,
-            "manufName": "Philips", "modelId": "unknown", "epList": [1],
-            "endpoints": {}, "interviewCompleted": true, "meta": {}
-        });
-        controller_with(name, YAML, &[record])
-    }
-
-    fn msg(v: Json) -> Payload {
-        v.as_object().unwrap().clone()
-    }
-
-    /// The `key` of every state published since the last call.
-    fn published(events: &mut Events, key: &str) -> Vec<Json> {
-        std::iter::from_fn(|| events.try_recv().ok())
-            .filter_map(|e| match e {
-                Event::App(AppEvent::StateChanged { ieee, state }) if ieee == D => {
-                    Some(state.get(key).cloned().unwrap_or_default())
-                }
-                _ => None,
-            })
-            .collect()
-    }
-
-    /// zigbee2mqtt test/extensions/receive.test.ts "Should throttle multiple messages from
-    /// spamming devices": `throttle: 1`, three reports at once give one message; at the
-    /// window's end the latest; a report after the window goes out at once.
-    #[tokio::test(start_paused = true)]
-    async fn throttles_received_messages_like_zigbee2mqtt() {
-        let app = app("throttle");
-        let mut events = app.subscribe("test");
-        for t in [0.01, 0.02, 0.03] {
-            app.publish_received(D, msg(json!({"temperature": t})));
-        }
-        assert_eq!(published(&mut events, "temperature"), [json!(0.01)]);
-        // the cache is updated right away (`state.set` in `publishThrottle`)
-        assert_eq!(app.state(D)["temperature"], 0.03);
-
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        assert_eq!(published(&mut events, "temperature"), [json!(0.03)]);
-
-        app.publish_received(D, msg(json!({"temperature": 0.04})));
-        assert_eq!(published(&mut events, "temperature"), [json!(0.04)]);
-
-        // a state that isn't from a received message (a `/set` result, OTA progress) is never
-        // held back, also within the window
-        app.publish_state(D, msg(json!({"temperature": 0.05})));
-        assert_eq!(published(&mut events, "temperature"), [json!(0.05)]);
-    }
-
-    /// zigbee2mqtt's trailing `publishEntityState` merges the held update over the state cached
-    /// then (`state.set`): its keys win over a `/set` result published meanwhile, in the cache
-    /// too.
-    #[tokio::test(start_paused = true)]
-    async fn the_held_update_is_merged_over_the_cache() {
-        let app = app("throttle-merge");
-        let mut events = app.subscribe("test");
-        app.publish_received(D, msg(json!({"state": "ON"})));
-        app.publish_received(D, msg(json!({"state": "ON", "power": 5})));
-        app.publish_state(D, msg(json!({"state": "OFF", "energy": 1})));
-        assert_eq!(published(&mut events, "state"), [json!("ON"), json!("OFF")]);
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        let flushed: Vec<_> = std::iter::from_fn(|| events.try_recv().ok())
-            .filter_map(|e| match e {
-                Event::App(AppEvent::StateChanged { state, .. }) => Some(state),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(
-            flushed,
-            [msg(json!({"state": "ON", "power": 5, "energy": 1}))]
-        );
-        assert_eq!(app.state(D)["state"], "ON");
-    }
-
-    /// A device removed while an update is held: nothing is published after its removal.
-    #[tokio::test(start_paused = true)]
-    async fn a_forgotten_device_publishes_nothing_held() {
-        let app = app("throttle-forgotten");
-        let mut events = app.subscribe("test");
-        app.publish_received(D, msg(json!({"co2": 1})));
-        app.publish_received(D, msg(json!({"co2": 2})));
-        assert_eq!(published(&mut events, "co2"), [json!(1)]);
-        app.forget(D);
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        assert!(published(&mut events, "co2").is_empty());
     }
 }

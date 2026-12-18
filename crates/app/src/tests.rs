@@ -58,14 +58,14 @@ async fn forget_leaves_nothing_behind() {
             Payload::from_iter([("battery".to_string(), json!(battery))]),
         );
     }
-    assert!(app.lock().throttles.contains(ieee));
+    assert!(app.lock().held.holds(ieee));
 
     app.forget(ieee);
     assert!(zigbee.device(ieee).is_none());
     assert!(zigbee.group_members(5).is_empty());
     assert_eq!(zigbee.pending_timers(EntityId::Device(ieee)), 0);
     assert!(app.read(|v| v.states.get(ieee).is_none()));
-    assert!(!app.lock().throttles.contains(ieee));
+    assert!(!app.lock().held.holds(ieee));
     assert_eq!(store.get(ieee, "test", |v: &u32| *v), None);
     assert_eq!(app.friendly_name(ieee), "remote", "the settings stay");
 }

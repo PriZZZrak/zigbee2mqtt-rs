@@ -215,8 +215,10 @@ pub struct DeviceSettings {
     /// A device option (the options of a device are listed on its page in the web UI): its
     /// definition's (`temperature_calibration`, `transition`, ..) and the general ones:
     /// `qos` (0, 1 or 2) of its state messages, `retention` (MQTT 5: seconds before a state
-    /// message expires), `optimistic`, `debounce`, `throttle`, `availability` (`false`, or an
-    /// object with this device's `timeout`), `homeassistant` (overrides of its discovery).
+    /// message expires), `optimistic`, `debounce` (seconds to wait for more messages before
+    /// publishing them merged as one) with `debounce_ignore` (keys whose change publishes what
+    /// waits), `throttle` (seconds between published messages), `availability` (`false`, or
+    /// an object with this device's `timeout`), `homeassistant` (overrides of its discovery).
     #[serde(flatten)]
     #[settings_doc(entry = "<option>")]
     pub options: Map<String, Json>,

@@ -48,6 +48,7 @@ mod join_policy;
 mod management;
 pub mod ota;
 mod persist;
+mod receive;
 mod scenes;
 mod set_get;
 #[cfg(test)]
@@ -57,7 +58,6 @@ pub mod state;
 pub mod test_support;
 #[cfg(test)]
 mod tests;
-mod throttle;
 
 use std::path::Path;
 use std::sync::{Arc, Weak};
@@ -84,8 +84,8 @@ use zigbee::{ConverterContext, Host, Link, Zigbee};
 struct Inner {
     config: Config,
     states: StateCache,
-    /// Devices with the `throttle` option ([`throttle`])
-    throttles: throttle::Throttles,
+    /// What the devices' `debounce` and `throttle` options hold back ([`receive`])
+    held: receive::Held,
 }
 
 /// Read-only access to the application's state, see [`App::read`].
@@ -181,7 +181,7 @@ impl App {
             inner: Mutex::new(Inner {
                 config,
                 states,
-                throttles: throttle::Throttles::default(),
+                held: receive::Held::default(),
             }),
             settings,
             persisting: Arc::default(),
@@ -302,6 +302,7 @@ impl App {
 
     /// [`Self::publish_state`] without updating the device's groups (the update comes from one).
     fn publish_member_state(&self, ieee: Ieee, update: Payload) {
+        self.lock().held.published(ieee, &update);
         let state = self.cache_state(ieee, update);
         self.emit(AppEvent::StateChanged { ieee, state });
     }
@@ -326,7 +327,7 @@ impl App {
         {
             let mut inner = self.lock();
             inner.states.forget(ieee);
-            inner.throttles.forget(ieee);
+            inner.held.forget(ieee);
         }
         self.zigbee.forget(ieee);
     }
