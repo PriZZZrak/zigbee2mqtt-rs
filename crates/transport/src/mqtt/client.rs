@@ -4,7 +4,9 @@
 
 use anyhow::Result;
 use rumqttc::v5;
-use rumqttc::v5::mqttbytes::v5::{Packet as Packet5, PublishProperties};
+use rumqttc::v5::mqttbytes::v5::{
+    Packet as Packet5, PubAckReason, PubRecReason, PublishProperties,
+};
 
 use super::options::Options;
 
@@ -18,6 +20,11 @@ pub(super) enum Incoming {
     },
     /// MQTT 5 `DISCONNECT` from the broker: reason code and reason string
     Disconnect {
+        code: u8,
+        reason: Option<String>,
+    },
+    /// MQTT 5 `PUBACK` / `PUBREC` refusing one of our publishes: reason code and reason string
+    Rejected {
         code: u8,
         reason: Option<String>,
     },
@@ -179,9 +186,71 @@ impl EventLoop {
                     code: d.reason_code as u8,
                     reason: d.properties.and_then(|p| p.reason_string),
                 },
+                v5::Event::Incoming(Packet5::PubAck(a)) => match puback_failure(&a.reason) {
+                    Some(code) => Incoming::Rejected {
+                        code,
+                        reason: a.properties.and_then(|p| p.reason_string),
+                    },
+                    None => Incoming::Other,
+                },
+                v5::Event::Incoming(Packet5::PubRec(r)) => match pubrec_failure(&r.reason) {
+                    Some(code) => Incoming::Rejected {
+                        code,
+                        reason: r.properties.and_then(|p| p.reason_string),
+                    },
+                    None => Incoming::Other,
+                },
                 v5::Event::Outgoing(rumqttc::Outgoing::Disconnect) => Incoming::Closed,
                 _ => Incoming::Other,
             },
         })
+    }
+}
+
+/// The MQTT 5 reason code of a `PUBACK` that refuses the publish (0x80 and above); `None` for
+/// success, "no matching subscribers" included.
+fn puback_failure(reason: &PubAckReason) -> Option<u8> {
+    Some(match reason {
+        PubAckReason::Success | PubAckReason::NoMatchingSubscribers => return None,
+        PubAckReason::UnspecifiedError => 0x80,
+        PubAckReason::ImplementationSpecificError => 0x83,
+        PubAckReason::NotAuthorized => 0x87,
+        PubAckReason::TopicNameInvalid => 0x90,
+        PubAckReason::PacketIdentifierInUse => 0x91,
+        PubAckReason::QuotaExceeded => 0x97,
+        PubAckReason::PayloadFormatInvalid => 0x99,
+    })
+}
+
+/// [`puback_failure`] of a `PUBREC` (QoS 2), which has the same reason codes.
+fn pubrec_failure(reason: &PubRecReason) -> Option<u8> {
+    Some(match reason {
+        PubRecReason::Success | PubRecReason::NoMatchingSubscribers => return None,
+        PubRecReason::UnspecifiedError => 0x80,
+        PubRecReason::ImplementationSpecificError => 0x83,
+        PubRecReason::NotAuthorized => 0x87,
+        PubRecReason::TopicNameInvalid => 0x90,
+        PubRecReason::PacketIdentifierInUse => 0x91,
+        PubRecReason::QuotaExceeded => 0x97,
+        PubRecReason::PayloadFormatInvalid => 0x99,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// MQTT 5.0 section 3.4.2.1: below 0x80 the publish was accepted.
+    #[test]
+    fn refusals_are_reason_codes_from_0x80() {
+        assert_eq!(puback_failure(&PubAckReason::Success), None);
+        assert_eq!(puback_failure(&PubAckReason::NoMatchingSubscribers), None);
+        assert_eq!(puback_failure(&PubAckReason::NotAuthorized), Some(0x87));
+        assert_eq!(puback_failure(&PubAckReason::QuotaExceeded), Some(0x97));
+        assert_eq!(pubrec_failure(&PubRecReason::NoMatchingSubscribers), None);
+        assert_eq!(
+            pubrec_failure(&PubRecReason::PayloadFormatInvalid),
+            Some(0x99)
+        );
     }
 }

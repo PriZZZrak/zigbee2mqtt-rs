@@ -81,9 +81,9 @@ async fn run_mqtt(
             if p.scope == Scope::Frontend {
                 return;
             }
-            // a failed `bridge/logging` isn't logged: with `log_debug_to_mqtt_frontend` that
-            // line would be published again
+            // a failed `bridge/logging` isn't logged: that line would be published again
             let logging = p.topic == "bridge/logging";
+            let topic = message.topic.clone();
             // zigbee2mqtt logs a publish only while connected to the broker
             if logged(&p) && stats_bus.mqtt_stats().is_connected() {
                 tracing::info!(
@@ -95,7 +95,7 @@ async fn run_mqtt(
             match publisher.publish(message).await {
                 Ok(()) => stats_bus.mqtt_stats().count_published(),
                 Err(_) if logging => {}
-                Err(e) => tracing::debug!("MQTT publish failed: {e}"),
+                Err(e) => tracing::error!("MQTT publish failed: topic '{topic}': {e}"),
             }
         }
     };
@@ -189,6 +189,11 @@ async fn run_mqtt(
             Ok(Incoming::Disconnect { code, reason }) => {
                 let reason = reason.as_deref().unwrap_or("undefined");
                 tracing::error!("MQTT disconnect: reason {code} ({reason})");
+            }
+            // an MQTT 5 broker refusing a publish (its PUBACK / PUBREC names only the packet)
+            Ok(Incoming::Rejected { code, reason }) => {
+                let reason = reason.map(|r| format!(": {r}")).unwrap_or_default();
+                tracing::error!("MQTT publish rejected by the broker: reason {code}{reason}");
             }
             Ok(Incoming::Closed) => {
                 bus.mqtt_stats().set_connected(false);
