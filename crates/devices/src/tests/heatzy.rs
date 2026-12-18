@@ -77,18 +77,18 @@ fn ble_ota_window() {
         "{e:#}"
     );
 
-    // herdsman's `ble_ota_status` (an enumLookup of attribute `{ID: 0}`) looks for `msg.data[0]`
-    // in data keyed by name, and publishes nothing either
+    // `ble_ota_status` (an enumLookup of attribute `{ID: 0}`): herdsman's `getAttributeValue`
+    // finds the attribute under its name `state` in the device's custom cluster
     let report = |state| ZclMessage {
         endpoint: 11,
         ..msg("heatzyBleOta", "attributeReport", json!({ "state": state }))
     };
     assert_eq!(
         convert(&reg, &def, &dev, report(0)),
-        json!({"ble_ota": "OFF"})
+        json!({"ble_ota_status_ble_ota": "disabled", "ble_ota": "OFF"})
     );
     assert_eq!(
         convert(&reg, &def, &dev, report(3)),
-        json!({"ble_ota": "ON"})
+        json!({"ble_ota_status_ble_ota": "receiving", "ble_ota": "ON"})
     );
 }

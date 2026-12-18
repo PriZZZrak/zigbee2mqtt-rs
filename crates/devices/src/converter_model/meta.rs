@@ -26,6 +26,9 @@ pub struct Meta<'a> {
     pub store: &'a DeviceStore,
     /// The definition's meta read by converters (herdsman `meta.mapped.meta`).
     pub flags: DefinitionFlags,
+    /// Cluster and attribute names with the definition's custom clusters (herdsman's
+    /// `device.customClusters`).
+    pub clusters: protocol::zcl::Clusters<'a>,
 }
 
 /// Context of a `/set` / `/get` converter: herdsman's `toZigbee` `meta` and its `entity`.
@@ -137,6 +140,7 @@ impl<'a> Meta<'a> {
             endpoints: &def.endpoints,
             store,
             flags: def.flags_for(device),
+            clusters: def.clusters(),
         }
     }
 

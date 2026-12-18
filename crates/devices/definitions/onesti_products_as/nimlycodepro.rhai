@@ -4,62 +4,7 @@
 // tzLocal.easycode_auto_relock and nimly_pincode_lock. The user of the last pin code request is
 // kept in the store until the lock answers it.
 
-const SOURCES = ["zigbee", "keypad", "fingerprintsensor", "rfid", "unattributed", "self", "unknown"];
-
-// decodePinCode: ASCII digits (older Connect Modules), packed BCD (newer ones), else hex
-fn decode_pin_code(bytes, min_pin_length) {
-    let end = bytes.len();
-    while end > 0 && bytes[end - 1] == 0 { end -= 1; }
-    let data = bytes.extract(0, end);
-    if data.is_empty() { return ""; }
-    if data.len() >= min_pin_length && data.all(|b| b >= 0x30 && b <= 0x39) {
-        return data.reduce(|s, b| s + (b - 0x30).to_string(), "");
-    }
-    let digits = "";
-    for byte in data {
-        let high = byte >> 4;
-        let low = byte & 0x0f;
-        if high > 9 || low > 9 {
-            log_debug(`PIN code ${data.len()} bytes long is neither ASCII digits nor BCD, reporting it as hex`);
-            return data.to_hex();
-        }
-        digits += `${high}${low}`;
-    }
-    digits
-}
-
-// the last action of attribute 256: source octet, action octet, 16 bit user
-fn lock_action(value) {
-    let hex = value.to_hex();
-    while hex.len() < 8 { hex = "0" + hex; }
-    let source = switch hex.sub_string(0, 2) {
-        "00" => "zigbee",
-        "02" => "keypad",
-        "03" => "fingerprintsensor",
-        "04" => "rfid",
-        // NimlyCodePRO sends 05 for Zigbee commands, auto relock and the interior keypad alike
-        "05" => "unattributed",
-        "0a" => "self",
-        _ => "unknown",
-    };
-    let user = parse_int(hex.sub_string(4, 4), 16);
-    let result = #{};
-    let action = hex.sub_string(2, 2);
-    if action == "01" {
-        result.last_lock_user = `${user}`;
-        result.last_lock_source = source;
-        result.action = "lock";
-    } else if action == "02" {
-        result.last_unlock_user = `${user}`;
-        result.last_unlock_source = source;
-        result.action = "unlock";
-    } else {
-        return result;
-    }
-    result.action_user = user;
-    result.action_source_name = source;
-    result
-}
+import "local";
 
 // nimly_set_pin_code_response / nimly_clear_pin_code_response: the answered user from the store
 fn pin_code_response(msg, meta, action) {
@@ -84,26 +29,7 @@ device(#{
     pin_code_count: 50,
 
     from_zigbee: [
-        // nimly_pro_lock_actions
-        #{ cluster: "closuresDoorLock", types: ["attributeReport", "readResponse"], convert: |msg, meta| {
-            let result = #{};
-            let data = msg.data["257"];
-            if data != () {
-                let reported = msg.data.minPinLen ?? meta.state.min_pin_length;
-                let min = if is_number(reported) && reported > 0 { reported } else { 4 };
-                result.last_used_pin_code = switch type_of(data) {
-                    "array" => decode_pin_code(data, min),
-                    "string" => { data.trim(); data }
-                    _ => js_string(data),
-                };
-            }
-            if msg.data["256"] != () { result += lock_action(msg.data["256"]); }
-            if msg.data.contains("autoRelockTime") { result.auto_relock_time = msg.data.autoRelockTime; }
-            if msg.data.numOfPinUsersSupported != () { result.num_pin_users = msg.data.numOfPinUsersSupported; }
-            if msg.data.minPinLen != () { result.min_pin_length = msg.data.minPinLen; }
-            if msg.data.maxPinLen != () { result.max_pin_length = msg.data.maxPinLen; }
-            if result.is_empty() { () } else { result }
-        } },
+        local::fz_lock_actions(),
         #{ cluster: "closuresDoorLock", types: ["commandSetPinCodeRsp"],
            convert: |msg, meta| pin_code_response(msg, meta, "pin_code_added") },
         #{ cluster: "closuresDoorLock", types: ["commandClearPinCodeRsp"],
@@ -116,11 +42,7 @@ device(#{
 
     to_zigbee: [
         tz::lock(),
-        // easycode_auto_relock
-        #{ key: ["auto_relock"], convert_set: |key, value, meta| #{
-            actions: [zcl::write("closuresDoorLock", "autoRelockTime", "uint32", if js_truthy(value) { 1 } else { 0 })],
-            state: #{ auto_relock: value },
-        } },
+        local::tz_auto_relock(),
         tz::lock_auto_relock_time(),
         tz::lock_sound_volume(),
         // nimly_pincode_lock: tz.pincode_lock, the user kept for the lock's answer
@@ -148,14 +70,14 @@ device(#{
         e::battery(),
         e::sound_volume(),
         e::numeric("voltage", access::STATE).with_unit("mV").with_description("Battery voltage"),
-        e::enum_("last_unlock_source", access::STATE, SOURCES).with_description("Last unlock source"),
+        e::enum_("last_unlock_source", access::STATE, local::sources()).with_description("Last unlock source"),
         e::text("last_unlock_user", access::STATE).with_description("Last unlock user (slot number)"),
-        e::enum_("last_lock_source", access::STATE, SOURCES).with_description("Last lock source"),
+        e::enum_("last_lock_source", access::STATE, local::sources()).with_description("Last lock source"),
         e::text("last_lock_user", access::STATE).with_description("Last lock user (slot number)"),
         e::text("last_used_pin_code", access::STATE).with_description("Last used pin code (actual digits)"),
         e::text("action", access::STATE).with_description("Last action"),
         e::numeric("action_user", access::STATE).with_description("User slot that triggered the last action"),
-        e::enum_("action_source_name", access::STATE, SOURCES).with_description("Source of the last action"),
+        e::enum_("action_source_name", access::STATE, local::sources()).with_description("Source of the last action"),
         e::binary("auto_relock", access::STATE_SET, true, false).with_description("Auto relock after 7 seconds."),
         e::numeric("auto_relock_time", access::STATE_SET).with_unit("s").with_value_min(0).with_value_max(255)
             .with_description("Auto relock delay in seconds"),

@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,380 of 4,739** definitions are
-ported (92.4 %); **359** are left, in 113 of herdsman's vendor files (81 partly ported, 32 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,384 of 4,739** definitions are
+ported (92.5 %); **355** are left, in 110 of herdsman's vendor files (79 partly ported, 31 not at
 all; 2026-12-18). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -92,7 +92,7 @@ it agreed before writing them.
 | **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
 | **B2** | Fans | 2 | 0 | S–M | | done (7 with the fans of other batches) |
 | **B3** | IAS ACE keypads and alarm panels | 18 | 0 | M | | done |
-| **B4** | Door locks (Yale, Kwikset, ...) | 51 | 6 | L, design first | | 46 done; 5 hand ports and the new Intelbras IFR 7001 left |
+| **B4** | Door locks (Yale, Kwikset, ...) | 51 | 2 | L, design first | | 50 done; Datek 0402946 (reporting with a manufacturer code) and the new Intelbras IFR 7001 left |
 | **B5** | Mutated modern extends | 5 | 0 | S–M | | done |
 | **B6** | Polling (`m.poll`) | 7 | 0 | M | | done |
 | **B7** | Exposes computed from options and device | 29 | 1 | M, design first | | done; Busch-Jaeger 6735/6736/6737 left (a device predicate on `endpoint10`) |
@@ -335,7 +335,16 @@ five setters), two Onesti locks (Nimly, easyCodeTouch_v1: PIN code decoding and 
 attributes), Heimgard HT-SLM-2 (`heimgard.fzLocal` / `tzLocal`), Wyze WLCKG1 (raw frames of
 cluster 0xFC00 with a sequence check; scripts keep state between messages since 2026-12-15, so it
 is a hand port now) and the new Intelbras IFR 7001 (an encrypted session, see the table at the
-top). Done since: Yale ZYA-C4-MOD-S and Onesti NimlyCodePRO.
+top). Done since: Yale ZYA-C4-MOD-S and Onesti NimlyCodePRO; on 2026-12-18 Nimly, easyCodeTouch_v1
+(their converters shared with NimlyCodePRO in `onesti_products_as/base/local.rhai`), HT-SLM-2 and
+WLCKG1, tested in `crates/devices/src/tests/locks_vendor.rs`. HT-SLM-2's `sound_volume` showed
+that the native `m.numeric` / `m.binary` / `m.enumLookup` / `m.text` missed herdsman's
+`getAttributeValue` fallback (an attribute given by ID is also looked up under its name in the
+cluster, the device's custom clusters included); they have it now.
+
+Datek 0402946 still waits: its configure sends one `configureReporting` of five manufacturer
+attributes with manufacturer code 0x1337, and `zcl::report` has neither a manufacturer code nor
+several attributes per frame.
 
 ## 6. Phase C: Tuya
 

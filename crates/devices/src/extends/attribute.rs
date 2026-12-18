@@ -6,12 +6,12 @@ use anyhow::Result;
 use serde_json::{Value as Json, json};
 
 use crate::REPORT;
-use crate::converters::{fz, num};
+use crate::converters::fz;
 use crate::exposes::{Expose, access};
 use crate::extends::ReportingConfig;
 use crate::utils::get_from_lookup;
 use crate::{
-    Action, Extend, FromZigbee, Payload, SetMeta, SetResult, ToZigbee, ZclAction, number_json,
+    Action, Extend, FromZigbee, Meta, Payload, SetMeta, SetResult, ToZigbee, ZclAction, number_json,
 };
 use protocol::js;
 
@@ -40,7 +40,38 @@ pub struct AttributeArgs {
     pub homeassistant: Option<Json>,
 }
 
+/// The attribute an extend reads from reports and read responses.
+#[derive(Clone)]
+struct AttributeKey {
+    cluster: String,
+    attribute: String,
+    manufacturer_code: Option<u16>,
+}
+
+impl AttributeKey {
+    /// herdsman `getAttributeValue`: the attribute's value in `data`. An attribute given by ID
+    /// is also found under the name zigbee-herdsman decodes it with (the device's custom
+    /// clusters first, with the extend's manufacturer code).
+    fn value<'m>(&self, data: &'m Payload, meta: &Meta) -> Option<&'m Json> {
+        if let Some(v) = data.get(&self.attribute) {
+            return Some(v);
+        }
+        let id = self.attribute.parse::<u16>().ok()?;
+        let cluster = meta.clusters.resolve_cluster(&self.cluster)?;
+        let name = (meta.clusters).find_attribute_name(cluster, id, self.manufacturer_code)?;
+        data.get(&name)
+    }
+}
+
 impl AttributeArgs {
+    fn key(&self) -> AttributeKey {
+        AttributeKey {
+            cluster: self.cluster.clone(),
+            attribute: self.attribute.clone(),
+            manufacturer_code: self.manufacturer_code,
+        }
+    }
+
     /// The required arguments; the others are unset (`..AttributeArgs::new(..)` sets them).
     pub fn new(name: &str, cluster: &str, attribute: &str, description: &str, access: i64) -> Self {
         Self {
@@ -218,14 +249,14 @@ pub fn numeric(a: AttributeArgs, n: NumericArgs) -> Extend {
     if let Some(v) = &n.value_step {
         e = e.with_value_step(v.clone());
     }
-    let (name, attribute, precision) = (a.name.clone(), a.attribute.clone(), n.precision);
+    let (name, attribute, precision) = (a.name.clone(), a.key(), n.precision);
     let scale = n.scale.clone();
     let from_zigbee = vec![fz(
         &a.cluster,
         REPORT,
         vec![],
         Arc::new(move |msg, meta| {
-            let mut v = num(&msg.data, &attribute)?;
+            let mut v = attribute.value(&msg.data, meta)?.as_f64()?;
             match &scale {
                 Some(Scale::Factor(s)) => v /= s,
                 Some(Scale::From(f)) => v = f(v),
@@ -278,14 +309,14 @@ pub fn binary(a: AttributeArgs, value_on: (Json, Json), value_off: (Json, Json))
         value_on.0.clone(),
         value_off.0.clone(),
     ));
-    let (name, attribute) = (a.name.clone(), a.attribute.clone());
+    let (name, attribute) = (a.name.clone(), a.key());
     let (on, off) = (value_on.clone(), value_off.clone());
     let from_zigbee = vec![fz(
         &a.cluster,
         REPORT,
         vec![],
-        Arc::new(move |msg, _| {
-            let v = msg.data.get(&attribute)?;
+        Arc::new(move |msg, meta| {
+            let v = attribute.value(&msg.data, meta)?;
             let state = if js::strict_eq(v, &on.1) {
                 on.0.clone()
             } else {
@@ -313,13 +344,13 @@ pub fn binary(a: AttributeArgs, value_on: (Json, Json), value_off: (Json, Json))
 pub fn enum_lookup(a: AttributeArgs, lookup_table: Vec<(String, Json)>) -> Extend {
     let values = lookup_table.iter().map(|(k, _)| json!(k)).collect();
     let e = a.decorate(Expose::enumeration(&a.name, a.access, values));
-    let (name, attribute, table_fz) = (a.name.clone(), a.attribute.clone(), lookup_table.clone());
+    let (name, attribute, table_fz) = (a.name.clone(), a.key(), lookup_table.clone());
     let from_zigbee = vec![fz(
         &a.cluster,
         REPORT,
         vec![],
-        Arc::new(move |msg, _| {
-            let v = msg.data.get(&attribute)?;
+        Arc::new(move |msg, meta| {
+            let v = attribute.value(&msg.data, meta)?;
             match table_fz.iter().find(|(_, tv)| js::strict_eq(tv, v)) {
                 Some((k, _)) => Some(Payload::from_iter([(name.clone(), json!(k))])),
                 None => {
@@ -345,13 +376,13 @@ pub fn enum_lookup(a: AttributeArgs, lookup_table: Vec<(String, Json)>) -> Exten
 /// `validate` the set fails, as in herdsman.
 pub fn text(a: AttributeArgs, validate: Option<crate::ScriptClosure>) -> Extend {
     let e = a.decorate(Expose::text(&a.name, a.access));
-    let (name, attribute) = (a.name.clone(), a.attribute.clone());
+    let (name, attribute) = (a.name.clone(), a.key());
     let from_zigbee = vec![fz(
         &a.cluster,
         REPORT,
         vec![],
-        Arc::new(move |msg, _| {
-            let v = msg.data.get(&attribute)?;
+        Arc::new(move |msg, meta| {
+            let v = attribute.value(&msg.data, meta)?;
             Some(Payload::from_iter([(name.clone(), v.clone())]))
         }),
     )];

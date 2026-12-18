@@ -70,6 +70,7 @@ pub(super) struct Context {
     state: Payload,
     endpoints: EndpointNames,
     flags: DefinitionFlags,
+    custom_clusters: Vec<protocol::zcl::CustomCluster>,
     /// The request of a `/set` / `/get` converter.
     set: Option<SetRequest>,
 }
@@ -84,6 +85,7 @@ impl Context {
             state: meta.state.clone(),
             endpoints: meta.endpoints.clone(),
             flags: meta.flags,
+            custom_clusters: meta.clusters.custom.to_vec(),
             set: None,
         }
     }
@@ -113,6 +115,7 @@ impl Context {
             endpoints: &self.endpoints,
             store,
             flags: self.flags,
+            clusters: protocol::zcl::Clusters::new(&self.custom_clusters),
         }
     }
 

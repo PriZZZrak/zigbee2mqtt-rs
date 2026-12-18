@@ -43,6 +43,7 @@ mod local_converters;
 mod local_extends;
 mod local_meters;
 mod locks;
+mod locks_vendor;
 mod lowering;
 mod lumi;
 mod modern_args;
