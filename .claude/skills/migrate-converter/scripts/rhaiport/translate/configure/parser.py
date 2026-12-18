@@ -4,16 +4,15 @@ single statements by the table of `statements`."""
 import re
 from typing import Any
 
+from ... import sources
 from ...errors import Unsupported
 from ...js import block, collapse, js_obj, paren_end, statement_end
 from ...rhai import q
 from ..conditions import device_condition
+from ..context import current
 from ..draft import gap
 from .requests import nested, opt, request_options
 from .statements import STATEMENTS
-
-# request options defined at the top of a device file
-FILE_OPTIONS = {"manuSinope": {"manufacturerCode": 0x119C}}  # sinope.ts
 
 # what a statement sees of the statements before it: endpoints by variable (`ep` -> 1 or None),
 # lists (`@binds`) and request options (`%options`) by `const` name
@@ -216,8 +215,9 @@ class Configure:
             return request_options(arg)
         if "%" + arg in env:
             return env["%" + arg]
-        if arg in FILE_OPTIONS:
-            return FILE_OPTIONS[arg]
+        # a constant at the top of the device file (`const manufacturerOptions = {..};`)
+        if re.fullmatch(r"\w+", arg) and (src := sources.file_constant(current().file, arg)):
+            return request_options(src)
         raise Unsupported(f"configure: options {arg}")
 
     def add(self, line: str, optional: bool) -> None:

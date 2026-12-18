@@ -1,6 +1,7 @@
 """The translators of single parts, on herdsman sources as the dump has them."""
 
 import pytest
+from conftest import needs_node
 
 from rhaiport.errors import Unsupported
 from rhaiport.translate.conditions import device_condition, entity_condition, predicate
@@ -87,6 +88,24 @@ def test_configure_try_catch_and_device_branches():
         # over 100 characters: one step per line
         'zcl::if_device(#{ manufacturer_name: ["a"] }, [\n    zcl::read("genOnOff", ["onOff"], #{ endpoint: 1 }),\n], [])',
     ]
+
+
+@needs_node
+def test_configure_takes_request_options_from_a_constant_of_the_device_file():
+    src = """async (device) => {
+        const endpoint3 = device.getEndpoint(3);
+        await endpoint3.read("hvacThermostat", [30464, 30465], manufacturerOptions);
+    }"""
+    # lytko.ts: `const manufacturerOptions = { manufacturerCode: Zcl.ManufacturerCode.CUSTOM_LYTKO }`
+    with translating(definition(file="lytko.js")):
+        assert configure(src).lines == [
+            'zcl::read("hvacThermostat", [30464, 30465], #{ manufacturer_code: 0x7777, endpoint: 3 })'
+        ]
+    # wirenboard.ts: `{ manufacturerCode: sprutCode }`, a value it can't read
+    with translating(definition(file="wirenboard.js")), pytest.raises(Unsupported, match="object literal"):
+        configure(src)
+    with translating(definition(file="tuya.js")), pytest.raises(Unsupported, match="options manufacturerOptions"):
+        configure(src)
 
 
 def test_configure_names_what_it_cannot_translate():

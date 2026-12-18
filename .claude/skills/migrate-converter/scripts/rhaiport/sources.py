@@ -23,6 +23,13 @@ def herdsman(path: str) -> str:
 
 
 @cache
+def file_constant(file: str, name: str) -> str | None:
+    """The object literal of a device file's top-level `const <name> = {..};` (dist/devices/<file>)."""
+    m = re.search(r"^const %s = (\{.*?\});$" % re.escape(name), herdsman(f"devices/{file}"), re.S | re.M)
+    return m.group(1) if m else None
+
+
+@cache
 def value_converters() -> frozenset[str]:
     """The names `ValueConverter::named` (crates/devices/src/vendors/tuya/value_converters.rs) and the
     lookups of value_lookups.rs know."""

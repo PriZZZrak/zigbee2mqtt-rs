@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,376 of 4,739** definitions are
-ported (92.3 %); **363** are left, in 114 of herdsman's vendor files (81 partly ported, 33 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,378 of 4,739** definitions are
+ported (92.4 %); **361** are left, in 114 of herdsman's vendor files (81 partly ported, 33 not at
 all; 2026-12-18). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -87,7 +87,7 @@ it agreed before writing them.
 
 | Batch | What | Sized | Left | Size | Needs | Status |
 |---|---|---:|---:|:---:|---|---|
-| **A1** | Translator gaps | 44 | 4 | S | | done; 4 new or left over (see its outcome) |
+| **A1** | Translator gaps | 44 | 2 | S | | done; the 2 Asteroid sensors left (see its outcome) |
 | **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done, except `tz.temperature`, `tz.humidity`, `tz.occupancy_timeout` (see its outcome) |
 | **A3** | Inline value converters (JS → Rhai closures) | 18 | 0 | S | | 2 done, 16 moved to C4 |
 | **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
@@ -121,7 +121,7 @@ Totals per phase (the effort is the estimate when the plan was made):
 
 | Phase | Sized | Effort, roughly | Left (2026-12-18) |
 |---|---:|---|---:|
-| A | 84 | 1 to 1.5 weeks | 4 |
+| A | 84 | 1 to 1.5 weeks | 2 |
 | B | 128 | 7 weeks | 7 |
 | C | 124 | 5 to 6 weeks | 68 |
 | D | 452 | 14 weeks | 284 |
@@ -129,9 +129,8 @@ Totals per phase (the effort is the estimate when the plan was made):
 Phases A and B are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
 
-1. **Quick wins.** HG08164 (Lidl) translates identically today (`rhaiport batch`); A2's missing
-   `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11 definitions use them, among them
-   the four Hue motion sensors of D2b).
+1. **Quick wins.** A2's missing `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11
+   definitions use them, among them the four Hue motion sensors of D2b).
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
    work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
 3. **Herdsman's legacy Tuya converters** (C2c, 34, and 1 more in C3): the only blocker of each.
@@ -194,11 +193,13 @@ line in rhaiport.
 
 **Left in A1 and A2** (2026-12-18). `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout`
 were never built (`fz.occupancy_timeout` was): they block 11 definitions (Danfoss Icon / Icon2,
-Lytko L101Z, Datek HSE2927E, the Hue motion sensors), each with other blockers too. A1 holds
-HG08164 (it translates identically: run the batch), L101Z-DLN (`manufacturerOptions` in
-configure) and the new Sensor Unit T1 Z / TP1 Z (`overrideHaDiscoveryPayload`: the definition
-changes its Home Assistant discovery payloads, which needs a definition key that
-`crates/api/src/homeassistant/` applies; nothing like it exists yet).
+Lytko L101Z, Datek HSE2927E, the Hue motion sensors), each with other blockers too. Of A1,
+HG08164 and L101Z-DLN are done (2026-12-18; configure now reads request options such as
+`manufacturerOptions` from the constants of the device file). Left: the new Sensor Unit T1 Z /
+TP1 Z (`overrideHaDiscoveryPayload`: the definition changes its Home Assistant discovery
+payloads, which needs a definition key that `crates/api/src/homeassistant/` applies; nothing
+like it exists yet. NEO NAS-AB06B2, ported without it, and Bosch, Lumi, IKEA's air purifier and
+Lidl's HG06467 need it too).
 
 **A3. Inline value converters** (18, S). Tuya datapoint tables with inline `{from, to}`
 functions. Rhai already takes closures for them (`references/rhai-api.md`, section 4). The work
