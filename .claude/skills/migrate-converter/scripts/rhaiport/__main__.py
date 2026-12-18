@@ -2,9 +2,9 @@
 
 import argparse
 
-from .commands import batch, blockers, classify, cmp, compare, draft, emit, regen
+from .commands import batch, blockers, classify, cmp, compare, draft, emit, regen, status
 
-COMMANDS = (emit, draft, batch, compare, cmp, regen, blockers, classify)
+COMMANDS = (status, emit, draft, batch, compare, cmp, regen, blockers, classify)
 
 
 def main(argv: list[str] | None = None) -> None:

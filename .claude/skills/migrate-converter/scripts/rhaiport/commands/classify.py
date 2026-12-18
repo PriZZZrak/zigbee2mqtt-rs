@@ -211,6 +211,14 @@ def batch(m, v):
     return "D5"
 
 
+def grouped(r: dict[str, dict]) -> dict[str, list[str]]:
+    """The models of `blockers`' output by batch, every batch of ORDER (empty ones too)."""
+    batches: dict[str, list[str]] = {b: [] for b in ORDER}
+    for m, v in r.items():
+        batches[batch(m, v)].append(m)
+    return {b: sorted(ms) for b, ms in batches.items()}
+
+
 def add_parser(sub) -> None:
     p = command(sub, __doc__, run)
     p.add_argument("blockers", help="the output of `blockers`")
@@ -222,9 +230,7 @@ def add_parser(sub) -> None:
 def run(a: argparse.Namespace) -> None:
     with open(a.blockers) as f:
         r = json.load(f)
-    batches = collections.defaultdict(list)
-    for m, v in r.items():
-        batches[batch(m, v)].append(m)
+    batches = grouped(r)
     if a.json:
         json.dump({b: sorted(batches[b]) for b in ORDER}, sys.stdout, indent=1)
     elif a.models:

@@ -85,11 +85,16 @@ def blockers(d: Definition) -> list[str]:
     return sorted(set(out))
 
 
-def run(a: argparse.Namespace) -> None:
+def not_ported(defs: list[Definition]) -> dict[str, dict]:
+    """{model: {file, vendor, kind, blockers}} of the definitions without a script."""
     have = ported_models()
     res: dict[str, dict] = {}
-    for d in load(defs_path(a.defs)):
+    for d in defs:
         if d["model"] in have or d["model"] in res:
             continue
         res[d["model"]] = {"file": d["file"], "vendor": d["vendor"], "kind": d.get("kind"), "blockers": blockers(d)}
-    json.dump(res, sys.stdout, indent=0)
+    return res
+
+
+def run(a: argparse.Namespace) -> None:
+    json.dump(not_ported(load(defs_path(a.defs))), sys.stdout, indent=0)

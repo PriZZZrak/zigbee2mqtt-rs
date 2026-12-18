@@ -21,6 +21,7 @@ rp --help
 
 | Command | What it does |
 |---|---|
+| `rp status [--out DIR] [--defs F] [--no-compare] [--top N] [--json]` | What is left, in one step: dumps herdsman's definitions afresh (unless `--defs`), then `blockers`, `classify` and a dry `batch` over the definitions that translate. Prints the definitions left per batch and phase, those that translate as they are (`identical`: ready for `batch --apply`), and the blocker families, libraries (`bosch`, `tz`) and blockers ranked by the definitions each blocks, alone and in total. `--out` keeps `defs.json`, `blockers.json` and the dry batch. |
 | `rp emit MODEL...` / `--models-file F` / `--kind light [--dp]` | Translates definitions and writes `crates/devices/definitions/<brand>/<model>.rhai` (`--out DIR` or `$RHAIPORT_OUT`: flat into a scratch directory). Prints `{"ok": [...], "skipped": [[model, reason], ...]}`. It overwrites the scripts it writes. |
 | `rp compare MODEL [--model-id ID] [--manufacturer M] [--app-version N] [--sw-build-id ID] [--dummy] [--exposes-only] [--dir D]` | Diffs a script with herdsman: model / vendor / description / ota / exposes / options (as in `bridge/devices`), custom clusters (as in `bridge/definitions`), zigbee models and white labels, fromZigbee `(cluster, type)` pairs and toZigbee keys; `--exposes-only` only exposes and options. Exit code 0 means identical. SKILL.md step 4. |
 | `rp cmp MODEL... [--dir D]` | `compare` for each model, for a device that tells it apart: a fingerprint that is no white label's and not claimed by a script outside `crates/devices/definitions/tuya/` (a white label's manufacturer would report a model difference). Exposes functions are also compared for every other device they match and the dummy device. Prints `MODEL: identical`, `MODEL: WL-ONLY` (only white labels' or endpoint fingerprints, nothing compare can stand for) or `== MODEL` and the diff. |
@@ -64,9 +65,8 @@ can change what tests pin.
 ### What to port next
 
 ```bash
-rp blockers > /tmp/blockers.json
-rp classify /tmp/blockers.json                 # the plan's batches, with counts
-rp classify /tmp/blockers.json --models B4     # one batch's models
+rp status --out /tmp/status                         # the plan's batches with counts, rankings
+rp classify /tmp/status/blockers.json --models B4   # one batch's models
 ```
 
 ## How it is built

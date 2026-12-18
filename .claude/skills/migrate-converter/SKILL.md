@@ -137,7 +137,8 @@ definitions that have a script in `crates/devices/definitions/` (matched by mode
 biggest gaps; `--vendor <file>` lists one file's missing definitions with their zigbee models,
 `--missing` / `--json` all of them. Use it to update the device count in README.md and docs/index.md. What to port
 next, in which batch and what each batch must build first, is planned in
-`docs/device-porting-plan.md`.
+`docs/device-porting-plan.md`; `rp status` refreshes its counts (what is left per batch, what
+translates as it is, the blockers ranked by the definitions they block).
 
 **Many definitions at once (any vendor):** `scripts/js/dump.js` dumps herdsman's definitions and
 `rp emit` (the `scripts/rhaiport` package) translates the ones built from known extends /

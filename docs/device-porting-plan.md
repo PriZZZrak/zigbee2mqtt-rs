@@ -54,12 +54,14 @@ models:
 export NODE_PATH="$(.claude/skills/migrate-converter/scripts/hc-setup.sh)"
 S=.claude/skills/migrate-converter/scripts
 rp() { PYTHONPATH=$S python3 -m rhaiport "$@"; }
-DUMP_FILES=all node $S/js/dump.js > /tmp/all_defs.json
-rp blockers --defs /tmp/all_defs.json > /tmp/blockers.json
-rp classify /tmp/blockers.json                 # every batch with its count
-rp classify /tmp/blockers.json --models B4     # one batch: model, file, blockers
-node $S/js/coverage.js                         # ported / total
+rp status --out /tmp/status                         # every count of this plan, in seconds
+rp classify /tmp/status/blockers.json --models B4   # one batch: model, file, blockers
 ```
+
+`status` dumps herdsman's definitions, runs `blockers` and `classify`, and a dry `batch` over the
+definitions that translate. It prints the ported / total count, each batch's and phase's "Left",
+the definitions that translate identically as they are, and the blocker families, libraries
+(`bosch`, `tz`) and blockers ranked by how many definitions each blocks, alone and in total.
 
 A change to this plan (a new batch, a vendor moved) goes into `rhaiport/commands/classify.py` in the same change.
 
@@ -80,7 +82,7 @@ it agreed before writing them.
 
 ## 3. Overview
 
-"Sized" is the count when the batch was planned; "Left" is what `rhaiport classify` gives on
+"Sized" is the count when the batch was planned; "Left" is what `rhaiport status` gives on
 2026-12-18 (models moved between batches are counted where they are now).
 
 | Batch | What | Sized | Left | Size | Needs | Status |
@@ -131,11 +133,11 @@ code or hand ports; by payoff:
    `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11 definitions use them, among them
    the four Hue motion sensors of D2b).
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
-   work. Draft scripts and named local extends exist (2026-12-18); `rhaiport status` is left.
+   work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
 3. **Herdsman's legacy Tuya converters** (C2c, 34, and 1 more in C3): the only blocker of each.
 4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
    `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
-   extends (the only blocker of 14), Sunricher's (8), Yokis's `yokisCommandsExtend` (6), Sber's
+   extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
    `sdevicesExtend` (6).
 5. C4, then the D batches in any order; within D the hand ports go vendor by vendor.
 
@@ -536,7 +538,8 @@ building block from phase B wait for it.
 
 ## 8. Working a batch
 
-1. Refresh the counts (section 1) and list the batch: `rhaiport classify /tmp/blockers.json --models <batch>`.
+1. Refresh the counts (`rhaiport status --out /tmp/status`, section 1) and list the batch:
+   `rhaiport classify /tmp/status/blockers.json --models <batch>`.
 2. For a batch marked "design first", propose the design and agree on it before writing code.
 3. Build the batch's building block:
    * Natively, following `references/native-code.md`, with its Rhai binding and a test pinned to
@@ -582,10 +585,9 @@ starts from a draft instead:
    (EDF Lab's ZIGBEE_ERL keeps 8: its `text()` extends are built in an `Array.from` callback).
    Nothing that translated before changed.
 
-Proposed:
-
-3. **One status command** (`rhaiport status`): dump, blockers, classify and a dry-run batch in
-   one step, printing the overview's "Left" column, the definitions that translate identically
-   as they are (HG08164 on 2026-12-18), and the blockers ranked by how many definitions each
-   blocks, alone and in total (how the order in section 3 was made). Refreshing this plan is
-   then one command instead of five.
+3. **One status command, done** (2026-12-18). `rhaiport status` dumps, lists the blockers,
+   classifies and runs a dry batch in one step (3 seconds), printing the overview's "Left"
+   column, the definitions that translate identically as they are (HG08164), and the blocker
+   families, libraries and blockers ranked by the definitions each blocks, alone and in total
+   (Herdsman's legacy Tuya converters alone block 34, Bosch's 14, Sunricher's 9). Section 1 shows
+   how to run it.

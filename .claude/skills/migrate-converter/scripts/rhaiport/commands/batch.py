@@ -13,14 +13,15 @@ import argparse
 import re
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
-from ..dump import by_model, defs_path, load
+from ..dump import Definition, by_model, defs_path, load
 from ..errors import Unsupported
 from ..paths import DEVICES, ROOT, brand_folder
 from ..translate import translate
 from . import command, read_models, report
-from .cmp import compare_model
+from .cmp import Result, compare_model
 from .emit import write
 
 
@@ -63,14 +64,22 @@ def validate(out: Path) -> dict[str, list[str]]:
     return invalid
 
 
-def run(a: argparse.Namespace) -> None:
-    defs = by_model(load(defs_path(a.defs)))
-    out = Path(a.out).resolve()
+@dataclass
+class DryRun:
+    """What a batch would copy: `files` (model -> script under OUT) that passed `validate`."""
+
+    skipped: list[tuple[str, str]]
+    invalid: dict[str, list[str]]
+    files: dict[str, Path]
+    results: list[Result]
+
+    def models(self, status: str) -> list[str]:
+        return sorted(r.model for r in self.results if r.status == status)
+
+
+def dry_run(defs: dict[str, Definition], models: list[str], out: Path) -> DryRun:
+    """Steps 1 to 3 into the scratch directory `out`."""
     scratch(out)
-    models = read_models(a.models_file)
-    missing = [m for m in models if m not in defs]
-    if missing:
-        raise SystemExit(f"not in the dump: {', '.join(missing)}")
     skipped, files = [], {}
     for m in models:
         try:
@@ -79,32 +88,38 @@ def run(a: argparse.Namespace) -> None:
             files[m] = write(script, out / brand_folder(script.vendor)).relative_to(out)
         except Unsupported as e:
             skipped.append((m, str(e)))
-
-    invalid = validate(out)
+    invalid = validate(out) if files else {}
     for path in invalid:
         Path(path).unlink()
     files = {m: f for m, f in files.items() if (out / f).exists()}
+    return DryRun(skipped, invalid, files, [compare_model(defs[m], out) for m in files])
 
-    results = [compare_model(defs[m], out) for m in files]
+
+def run(a: argparse.Namespace) -> None:
+    defs = by_model(load(defs_path(a.defs)))
+    out = Path(a.out).resolve()
+    models = read_models(a.models_file)
+    missing = [m for m in models if m not in defs]
+    if missing:
+        raise SystemExit(f"not in the dump: {', '.join(missing)}")
+    r = dry_run(defs, models, out)
     copied, exists = [], []
     if a.apply:
-        for r in results:
-            if r.status != "identical":
-                continue
-            target = DEVICES / files[r.model]
+        for model in r.models("identical"):
+            target = DEVICES / r.files[model]
             if target.exists():
                 exists.append(str(target.relative_to(ROOT)))
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(out / files[r.model], target)
+            shutil.copyfile(out / r.files[model], target)
             copied.append(str(target.relative_to(ROOT)))
     report(
         {
-            "skipped": skipped,
-            "invalid": invalid,
-            "different": {r.model: r.detail.strip() for r in results if r.status == "different"},
-            "identical": sorted(r.model for r in results if r.status == "identical"),
-            "uncompared": sorted(r.model for r in results if r.status == "uncompared"),
+            "skipped": r.skipped,
+            "invalid": r.invalid,
+            "different": {x.model: x.detail.strip() for x in r.results if x.status == "different"},
+            "identical": r.models("identical"),
+            "uncompared": r.models("uncompared"),
             "copied": copied,
             "exists": exists,
         }
