@@ -84,6 +84,14 @@ async fn run_mqtt(
             // a failed `bridge/logging` isn't logged: with `log_debug_to_mqtt_frontend` that
             // line would be published again
             let logging = p.topic == "bridge/logging";
+            // zigbee2mqtt logs a publish only while connected to the broker
+            if logged(&p) && stats_bus.mqtt_stats().is_connected() {
+                tracing::info!(
+                    "MQTT publish: topic '{}', payload '{}'",
+                    message.topic,
+                    p.payload.as_str()
+                );
+            }
             match publisher.publish(message).await {
                 Ok(()) => stats_bus.mqtt_stats().count_published(),
                 Err(_) if logging => {}
@@ -197,5 +205,64 @@ async fn run_mqtt(
                 }
             }
         }
+    }
+}
+
+/// The topics zigbee2mqtt publishes with `skipLog` (its `bridge/logging`, and the large retained
+/// bridge payloads); every other publish is logged as `MQTT publish: ..`.
+const UNLOGGED: [&str; 7] = [
+    "bridge/logging",
+    "bridge/info",
+    "bridge/devices",
+    "bridge/groups",
+    "bridge/definitions",
+    "bridge/converters",
+    "bridge/extensions",
+];
+
+/// Whether zigbee2mqtt logs the publish of `p` (`Mqtt.publish` without `skipLog`).
+fn logged(p: &Published) -> bool {
+    p.is_external() || !UNLOGGED.contains(&p.topic.as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use api::bus::Body;
+
+    use super::*;
+
+    fn published(topic: &str, scope: Scope) -> Published {
+        Published {
+            topic: topic.into(),
+            payload: Body::new("{}".into()),
+            retain: false,
+            qos: 0,
+            expiry: None,
+            scope,
+        }
+    }
+
+    /// zigbee2mqtt's `skipLog` publishes: extension/bridge.ts (`bridge/logging`, `bridge/info`,
+    /// `bridge/devices`, `bridge/groups`, `bridge/definitions`), extension/externalJS.ts.
+    #[test]
+    fn publishes_logged_like_zigbee2mqtt() {
+        for topic in UNLOGGED {
+            assert!(!logged(&published(topic, Scope::All)), "{topic}");
+        }
+        for topic in [
+            "kitchen_light",
+            "kitchen_light/availability",
+            "bridge/state",
+        ] {
+            assert!(logged(&published(topic, Scope::All)), "{topic}");
+        }
+        assert!(logged(&published(
+            "bridge/response/permit_join",
+            Scope::All
+        )));
+        assert!(logged(&published("kitchen_light/state", Scope::Mqtt)));
+        // Home Assistant discovery, outside `base_topic`
+        let discovery = "homeassistant/light/0x00158d0001234567/light/config";
+        assert!(logged(&published(discovery, Scope::External)));
     }
 }

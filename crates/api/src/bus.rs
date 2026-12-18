@@ -191,6 +191,10 @@ impl MqttStats {
         self.connected.store(connected, Ordering::Relaxed);
     }
 
+    pub fn is_connected(&self) -> bool {
+        self.connected.load(Ordering::Relaxed)
+    }
+
     pub fn count_published(&self) {
         self.published.fetch_add(1, Ordering::Relaxed);
     }
