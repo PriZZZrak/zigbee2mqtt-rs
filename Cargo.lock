@@ -2297,7 +2297,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -2343,7 +2343,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-api"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2470,7 +2470,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-transport"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "anyhow",
  "axum",
