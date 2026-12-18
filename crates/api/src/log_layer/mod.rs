@@ -140,11 +140,13 @@ impl BusLogLayer {
     }
 }
 
-/// The message and the namespace (`ns`) of a log record.
+/// The message, the namespace (`ns`) and the other fields of a log record.
 #[derive(Default)]
 pub(crate) struct MessageVisitor {
-    message: String,
+    pub(crate) message: String,
     namespace: Option<String>,
+    /// the other fields, as tracing's formatter writes them (` name=value`)
+    pub(crate) fields: String,
 }
 
 impl tracing::field::Visit for MessageVisitor {
@@ -152,28 +154,39 @@ impl tracing::field::Visit for MessageVisitor {
         match field.name() {
             "message" => self.message = format!("{value:?}"),
             "ns" => self.namespace = Some(format!("{value:?}").trim_matches('"').to_string()),
-            _ => {}
+            name => self.fields += &format!(" {name}={value:?}"),
         }
     }
     fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
         match field.name() {
             "message" => self.message = value.to_string(),
             "ns" => self.namespace = Some(value.to_string()),
-            _ => {}
+            name => self.fields += &format!(" {name}={value:?}"),
         }
     }
 }
 
 impl MessageVisitor {
+    /// The fields of `event`.
+    pub(crate) fn record(event: &tracing::Event<'_>) -> Self {
+        let mut v = Self::default();
+        event.record(&mut v);
+        v
+    }
+
+    /// The record's namespace: its `ns` field, else [`namespace_of`] its target.
+    pub(crate) fn namespace<'a>(&'a self, event: &tracing::Event<'a>) -> Cow<'a, str> {
+        match &self.namespace {
+            Some(ns) => Cow::Borrowed(ns),
+            None => namespace_of(event.metadata().target()),
+        }
+    }
+
     /// The record's line, as zigbee2mqtt's logger words it (`logger.log`:
     /// `${namespace}: ${message}`).
     pub(crate) fn of(event: &tracing::Event<'_>) -> String {
-        let mut v = Self::default();
-        event.record(&mut v);
-        match v.namespace {
-            Some(ns) => format!("{ns}: {}", v.message),
-            None => format!("{}: {}", namespace_of(event.metadata().target()), v.message),
-        }
+        let v = Self::record(event);
+        format!("{}: {}", v.namespace(event), v.message)
     }
 }
 

@@ -1,8 +1,9 @@
 //! The log's outputs (zigbee2mqtt `util/logger.ts`, `advanced.log_output`): the console, a file
 //! in the log directory and syslog. `bridge/logging` is [`crate::log_layer`].
 //!
-//! The console and the file use tracing's format (the file without colours); syslog gets
-//! zigbee2mqtt's `<namespace>: <message>`. The file and syslog are written on a thread of their
+//! The console and the file use tracing's format with the record's namespace in place of its
+//! target (`format.rs`; the file without colours); syslog gets zigbee2mqtt's
+//! `<namespace>: <message>`. The file and syslog are written on a thread of their
 //! own each, so the runtime never waits for the disk or the network.
 
 use std::io;
@@ -16,6 +17,7 @@ use tracing_subscriber::{Layer, Registry};
 use app::config::{Config, LogOutput};
 
 mod file;
+mod format;
 mod syslog;
 
 /// An output, filtered with the others by `log_level`.
@@ -53,7 +55,11 @@ impl LogOutputs {
             warnings: vec![],
         };
         if console {
-            opened.layers.push(tracing_subscriber::fmt::layer().boxed());
+            opened.layers.push(
+                tracing_subscriber::fmt::layer()
+                    .event_format(format::NamespaceFormat)
+                    .boxed(),
+            );
         }
         if outputs.contains(&LogOutput::File) {
             let files =
@@ -62,6 +68,7 @@ impl LogOutputs {
             opened.started += &format!(", file (filename: {})", files.file_name());
             let worker = Worker::spawn("log-file", files.sink())?;
             let layer = tracing_subscriber::fmt::layer()
+                .event_format(format::NamespaceFormat)
                 .with_ansi(false)
                 .with_writer(worker.clone());
             opened.layers.push(layer.boxed());

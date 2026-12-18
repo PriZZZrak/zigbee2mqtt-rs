@@ -58,7 +58,7 @@ fn the_file_gets_the_log_in_the_data_directory() {
         "{log}"
     );
     assert!(lines[1].contains(" WARN "), "{log}");
-    assert!(lines[1].ends_with("No converter ns=\"zhc:tz\""), "{log}");
+    assert!(lines[1].ends_with(" WARN zhc:tz: No converter"), "{log}");
     assert!(!log.contains('\u{1b}'), "no colours in the file");
     fs::remove_dir_all(&dir).unwrap();
 }
@@ -71,13 +71,18 @@ fn a_fixed_directory_and_file_name() {
         dir.join("logs").display()
     );
     let config = config_in(&dir, &advanced);
-    log_through(&config, || tracing::info!("hello"));
+    log_through(&config, || tracing::info!(count = 3, name = "x", "hello"));
     let log = fs::read_to_string(dir.join("logs/z2m.log")).unwrap();
     assert!(
         log.contains("Logging to console, file (filename: z2m.log)"),
         "{log}"
     );
-    assert!(log.lines().last().unwrap().ends_with("hello"), "{log}");
+    let last = log.lines().last().unwrap();
+    let namespace = "z2m::api::log_output::tests";
+    assert!(
+        last.ends_with(&format!(" INFO {namespace}: hello count=3 name=\"x\"")),
+        "{log}"
+    );
     fs::remove_dir_all(&dir).unwrap();
 }
 
