@@ -1,22 +1,23 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,369 of 4,739** definitions are
-ported (92.2 %); **370** are left, in 115 of herdsman's vendor files (2026-12-15; the batches below
-were sized when 788 were left). This plan sorts them into batches by what each needs, with an
-approximate size per batch. Ports follow the
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,376 of 4,739** definitions are
+ported (92.3 %); **363** are left, in 114 of herdsman's vendor files (81 partly ported, 33 not at
+all; 2026-12-18). The batches were sized when 788 were left; the "Left" column of the
+[overview](#3-overview) has the current counts. This plan sorts them into batches by what each
+needs, with an approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
 what to port in which order and what has to be built first.
 
-New in 26.139.0 and not ported yet (the batches below don't include them yet):
+New in 26.139.0 and not ported yet (counted in the batch named):
 
-| Device | Needs |
-| --- | --- |
-| Aqara FP400 | `fp400*` extends of `lib/lumi.ts` (zones, areas, room settings, reporting per zone in `device.meta`) |
-| Intelbras IFR 7001 | the lock's encrypted session (key exchange, credential enrollment state machine) |
-| Control4 C4-SR260 | `customReadResponse` and the Control4 interview quirk |
-| EDF Lab ZIGBEE_ERL | its electricity meter clusters (`edflab.ts`) |
-| Sensor Unit T1 Z, Sensor Unit TP1 Z | `overrideHaDiscoveryPayload` |
-| Tuya T000R_ZG | the definition's `meta.timeout` (30 s response timeout; also 07703L, HT-10, SA12IZL, R7049) |
+| Device | Batch | Needs |
+| --- | --- | --- |
+| Aqara FP400 | D2c | `fp400*` extends of `lib/lumi.ts` (zones, areas, room settings, reporting per zone in `device.meta`) |
+| Intelbras IFR 7001 | B4 | the lock's encrypted session (key exchange, credential enrollment state machine) |
+| Control4 C4-SR260 | D5 | its local extend `sr260()`: `customReadResponse` and the Control4 interview quirk |
+| EDF Lab ZIGBEE_ERL | D5 | its electricity meter clusters (`edflabExtend` of `edflab.ts`) |
+| Sensor Unit T1 Z, Sensor Unit TP1 Z | A1 | `overrideHaDiscoveryPayload` |
+| Tuya T000R_ZG | D5 | its local extend. The definition meta `timeout` is accepted where every `toZigbee` is a legacy one (07703L and HT-10 are ported; SA12IZL and R7049 wait in C2c for their legacy converters) |
 
 Contents:
 
@@ -28,6 +29,7 @@ Contents:
 6. [Phase C: Tuya](#6-phase-c-tuya)
 7. [Phase D: vendors](#7-phase-d-vendors)
 8. [Working a batch](#8-working-a-batch)
+9. [Improving the tools](#9-improving-the-tools)
 
 ## 1. How the batches are made
 
@@ -78,52 +80,64 @@ it agreed before writing them.
 
 ## 3. Overview
 
-| Batch | What | Definitions | Size | Needs | Status |
-|---|---|---:|:---:|---|---|
-| **A1** | Translator gaps | 44 | S | | done |
-| **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | S | | done |
-| **A3** | Inline value converters (JS → Rhai closures) | 18 | S | | partly: 2 done, 16 moved to C4 |
-| **B1** | Covers driven by level or on/off | 12 | S | | done |
-| **B2** | Fans | 2 | S–M | | done (7 with the fans of other batches) |
-| **B3** | IAS ACE keypads and alarm panels | 18 | M | | done |
-| **B4** | Door locks (Yale, Kwikset, ...) | 51 | L, design first | | partly: 44 done, 7 left (see its outcome) |
-| **B5** | Mutated modern extends | 5 | S–M | | done |
-| **B6** | Polling (`m.poll`) | 7 | M | | done |
-| **B7** | Exposes computed from options and device | 29 | M, design first | | done (25 in the final list) |
-| **B8** | Custom cluster commands | 0 (unblocks 62) | L, design first | | done |
-| **B9** | `onEvent` handlers | 4 | S | | partly: 3 done, PSBZS A1 moved to C4 |
-| **C1** | Tuya datapoint extends and converters | 41 | M | A1 | done: 28 ported, 6 moved to C2a, C3, C4 (see its outcome) |
-| **C2a** | Legacy Tuya thermostats | 14 | L | | done |
-| **C2b** | Legacy Tuya dimmers and lights | 8 | M | | done |
-| **C2c** | Other legacy Tuya converters | 34 | L | | todo |
-| **C3** | Zosung IR blasters | 4 | M | B8 | todo |
-| **C4** | Tuya, Moes, Hobeian local converters | 23 + 18 | M | A3 | todo |
-| **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | L | A1 | todo |
-| **D2a** | IKEA | 13 | M | B2, B8 | partly: 8 done |
-| **D2b** | Philips | 14 | M | A2 | todo |
-| **D2c** | Lumi / Aqara | 16 | L | | todo |
-| **D2d** | Bosch | 17 | L | B8 | todo |
-| **D2e** | Schneider Electric | 23 | L | B5, B8, B9 | partly: 9 done |
-| **D2f** | Sunricher | 19 | M | D1 (Namron converters) | partly: 3 done (and smarli. S-ZB-COV1-R251) |
-| **D2g** | Legrand, Develco, Ubisys, OSRAM, AduroSmart, eWeLink | 36 | L | B6, B8, B9 | partly: Develco (2), AduroSmart (2) done |
-| **D3** | Remotes and switches with own protocols (Terncy, Candeo, Heiman, Livolo, ...) | 61 | L | B8 | partly: Terncy (13), Heiman (8) done |
-| **D4** | DIY and small makers | 83 | L | B5, B7 | partly: Bituo Technik, Shinasystem, SmartThings, Niko, Centralite 3156105, ZigUSB_C6 done |
-| **D5** | Long tail: 75 vendor files with 1 to 3 definitions each | 98 | XL | | partly: 26 done |
+"Sized" is the count when the batch was planned; "Left" is what `rhaiport classify` gives on
+2026-12-18 (models moved between batches are counted where they are now).
 
-Totals and coverage after each phase:
+| Batch | What | Sized | Left | Size | Needs | Status |
+|---|---|---:|---:|:---:|---|---|
+| **A1** | Translator gaps | 44 | 4 | S | | done; 4 new or left over (see its outcome) |
+| **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done, except `tz.temperature`, `tz.humidity`, `tz.occupancy_timeout` (see its outcome) |
+| **A3** | Inline value converters (JS → Rhai closures) | 18 | 0 | S | | 2 done, 16 moved to C4 |
+| **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
+| **B2** | Fans | 2 | 0 | S–M | | done (7 with the fans of other batches) |
+| **B3** | IAS ACE keypads and alarm panels | 18 | 0 | M | | done |
+| **B4** | Door locks (Yale, Kwikset, ...) | 51 | 6 | L, design first | | 46 done; 5 hand ports and the new Intelbras IFR 7001 left |
+| **B5** | Mutated modern extends | 5 | 0 | S–M | | done |
+| **B6** | Polling (`m.poll`) | 7 | 0 | M | | done |
+| **B7** | Exposes computed from options and device | 29 | 1 | M, design first | | done; Busch-Jaeger 6735/6736/6737 left (a device predicate on `endpoint10`) |
+| **B8** | Custom cluster commands | 0 (unblocks 62) | 0 | L, design first | | done |
+| **B9** | `onEvent` handlers | 4 | 0 | S | | 3 done, PSBZS A1 moved to C4 |
+| **C1** | Tuya datapoint extends and converters | 41 | 0 | M | A1 | done: 28 ported, 6 moved to C2a, C3, C4 (see its outcome) |
+| **C2a** | Legacy Tuya thermostats | 14 | 0 | L | | done |
+| **C2b** | Legacy Tuya dimmers and lights | 8 | 0 | M | | done |
+| **C2c** | Other legacy Tuya converters | 34 | 34 | L | | todo |
+| **C3** | Zosung IR blasters | 4 | 4 | M | B8 | todo (ZM6LT1 / ZM7LT3, moved here, done) |
+| **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 30 | M | A3 | partly: TS0601_cover_5, ZWT198/ZWT100-BH (moved here from A1) done |
+| **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 41 | L | A1 | partly: Sinope (14), Stelpro (6), Acova (2) and single devices of CTM, Lytko, Namron, Owon done |
+| **D2a** | IKEA | 13 | 5 | M | B2, B8 | partly: 8 done |
+| **D2b** | Philips | 14 | 12 | M | A2 | partly: 2 done, among them the Hue dimmer switch v2 (929002398602) |
+| **D2c** | Lumi / Aqara | 16 | 12 | L | | partly: the curtain drivers and the cube done (2026-12-17); FP400 new |
+| **D2d** | Bosch | 17 | 15 | L | B8 | partly: BHI-US, 8750001213 done |
+| **D2e** | Schneider Electric | 23 | 12 | L | B5, B8, B9 | partly: 11 done |
+| **D2f** | Sunricher | 19 | 13 | M | D1 (Namron converters) | partly: 6 done |
+| **D2g** | Legrand, Develco, Ubisys, OSRAM, AduroSmart, eWeLink | 36 | 29 | L | B6, B8, B9 | partly: 7 done (Develco, AduroSmart, Legrand 600087L) |
+| **D3** | Remotes and switches with own protocols (Terncy, Candeo, Heiman, Livolo, ...) | 61 | 34 | L | B8 | partly: Terncy (13), Heiman (12), Candeo (2) done |
+| **D4** | DIY and small makers | 83 | 45 | L | B5, B7 | partly: 38 done (Bituo Technik, ShinaSystem, SmartThings, Niko, EasyIoT, custom_devices_diy, xyzroe, ...) |
+| **D5** | Long tail: vendor files with 1 to 3 definitions each | 98 | 66 | XL | | partly: about 35 done; Control4 C4-SR260, EDF Lab ZIGBEE_ERL, Tuya T000R_ZG new |
 
-| Phase | Definitions | Effort, roughly | Ported afterwards |
-|---|---:|---|---|
-| A | 84 | 1 to 1.5 weeks | 3,915 (84.8 %) |
-| B | 128 | 7 weeks | 4,043 (87.5 %) |
-| C | 124 | 5 to 6 weeks | 4,167 (90.2 %) |
-| D | 452 | 14 weeks | 4,619 (100 %) |
+Totals per phase (the effort is the estimate when the plan was made):
 
-Phase A needs no design and goes first. Within phase B the order can follow the payoff:
+| Phase | Sized | Effort, roughly | Left (2026-12-18) |
+|---|---:|---|---:|
+| A | 84 | 1 to 1.5 weeks | 4 |
+| B | 128 | 7 weeks | 7 |
+| C | 124 | 5 to 6 weeks | 68 |
+| D | 452 | 14 weeks | 284 |
 
-1. B4 (51 definitions; 44 done).
-2. B8, which C3, D2a, D2d, D2e, D2g and D3 need (62 definitions).
-3. B7, then the rest.
+Phases A and B are done except for the leftovers their outcomes name. What is left needs vendor
+code or hand ports; by payoff:
+
+1. **Quick wins.** HG08164 (Lidl) translates identically today (`rhaiport batch`); A2's missing
+   `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11 definitions use them, among them
+   the four Hue motion sensors of D2b).
+2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
+   work, which a draft script and named local extends make shorter.
+3. **Herdsman's legacy Tuya converters** (C2c, 34, and 1 more in C3): the only blocker of each.
+4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
+   `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
+   extends (the only blocker of 14), Sunricher's (8), Yokis's `yokisCommandsExtend` (6), Sber's
+   `sdevicesExtend` (6).
+5. C4, then the D batches in any order; within D the hand ports go vendor by vendor.
 
 Phase C and D batches are independent of each other once their "Needs" have landed.
 
@@ -175,6 +189,14 @@ still missing:
 
 Each is a few lines next to its neighbours in `crates/devices/src/converters/`, with an `FZ` / `TZ`
 line in rhaiport.
+
+**Left in A1 and A2** (2026-12-18). `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout`
+were never built (`fz.occupancy_timeout` was): they block 11 definitions (Danfoss Icon / Icon2,
+Lytko L101Z, Datek HSE2927E, the Hue motion sensors), each with other blockers too. A1 holds
+HG08164 (it translates identically: run the batch), L101Z-DLN (`manufacturerOptions` in
+configure) and the new Sensor Unit T1 Z / TP1 Z (`overrideHaDiscoveryPayload`: the definition
+changes its Home Assistant discovery payloads, which needs a definition key that
+`crates/api/src/homeassistant/` applies; nothing like it exists yet).
 
 **A3. Inline value converters** (18, S). Tuya datapoint tables with inline `{from, to}`
 functions. Rhai already takes closures for them (`references/rhai-api.md`, section 4). The work
@@ -285,6 +307,10 @@ the dummy device. Added on the way:
 * `zcl::set_power_source_when_unknown(..)`, and `else if` chains, `device && ..`, `===` and `!==`
   in configure and device conditions.
 
+Left: Busch-Jaeger 6735/6736/6737. Its configure binds endpoint 10 only when it exists, inside
+an `if (endpoint18 == null)` block; rhaiport doesn't translate that nested device predicate yet
+(a hand port can write it with `if_device`).
+
 **Outcome of B4** (2026-12-10). 44 of the 51 definitions ported, all with exposes and options
 identical to zigbee2mqtt's, and their converters checked against herdsman's in
 `crates/devices/src/tests/locks.rs`. Added on the way:
@@ -302,10 +328,11 @@ identical to zigbee2mqtt's, and their converters checked against herdsman's in
 * an `extend(#{ from_zigbee, responders })` in `from_zigbee`, for converters that also read.
 
 Left, each a hand port: Datek 0402946 (manufacturer attributes of closuresDoorLock and genBasic,
-five setters), the three Onesti locks (Nimly, NimlyCodePRO, easyCodeTouch_v1: PIN code decoding
-and their own attributes), Heimgard HT-SLM-2 (`heimgard.fzLocal` / `tzLocal`), Wyze WLCKG1 (raw
-frames of cluster 0xFC00 with a sequence check that needs state kept between messages, which
-scripts can't keep yet) and Yale ZYA-C4-MOD-S (`manuSpecificAssaDoorLock`, after B8).
+five setters), two Onesti locks (Nimly, easyCodeTouch_v1: PIN code decoding and their own
+attributes), Heimgard HT-SLM-2 (`heimgard.fzLocal` / `tzLocal`), Wyze WLCKG1 (raw frames of
+cluster 0xFC00 with a sequence check; scripts keep state between messages since 2026-12-15, so it
+is a hand port now) and the new Intelbras IFR 7001 (an encrypted session, see the table at the
+top). Done since: Yale ZYA-C4-MOD-S and Onesti NimlyCodePRO.
 
 ## 6. Phase C: Tuya
 
@@ -391,8 +418,8 @@ Each batch is one vendor or a group of similar vendors. They need native vendor 
 `crates/devices/src/vendors/<brand>/` and hand ports of local converters. Shared Rhai goes in
 `crates/devices/definitions/<brand>/base/`.
 
-**D1. Thermostat vendors** (72, L). Sinope (14, done), Slacky DIY (15), Namron (9), CTM (7), Owon (6),
-Stelpro (6), Lytko (6), Danfoss (4), Eurotronic (3), Acova (2).
+**D1. Thermostat vendors** (72, L; 41 left). Done: Sinope (14), Stelpro (6), Acova (2). Left:
+Slacky DIY (14), Namron (7), CTM (5), Owon (5), Lytko (4), Danfoss (3), Eurotronic (3).
 
 * Start with the Namron converters (`namron_hvac_user_interface`, `namron_thermostat_child_lock`,
   `namron_thermostat`). Slacky DIY (13), Namron (4) and Sunricher (2) share them, so they are
@@ -408,8 +435,12 @@ batches extend it.
   remotes' custom clusters.
 * **D2b. Philips** (14, M): the Hue wall switch (with its device mode), Tap, Tap Dial, smart
   button and dimmer switch events, and the motion sensor's sensitivity and LED indication.
-* **D2c. Lumi / Aqara** (16, L): curtain motors (calibration, limits, battery, charging), the TRV
-  (`lumi_trv`), the T1 bathroom heater, and presence settings.
+* **D2c. Lumi / Aqara** (16, L; 12 left): the curtain motors (ZNCLBL01LM, ZNCLDJ01LM,
+  ZNJLBL01LM, C200; `aqara/base/curtain.rhai`) and the cube CTP-R01 are done (2026-12-17). Left:
+  the thermostats SRTS-A01 (E1), WT-A03E (W600) and UT-A01E (W500), the presence sensors
+  RTCZCGQ11LM (FP1), PS-S04D (FP300), FP310 and the new FP400, the bathroom heater ZNYB01LM, the
+  pet feeder ZNCWWSQ01LM, the toilet ACN002, the shutter switch DS-K02D/DS-K02E and the climate
+  sensor TH-S04D (W100).
 * **D2d. Bosch** (17, L, needs B8): about 35 vendor extends (`handleRenamedCustomCluster`,
   `handleZclVersionReadRequest`, `boostHeating`, `childLock`, `errorState`, `testMode`, ...) on
   custom clusters with commands.
@@ -421,8 +452,10 @@ batches extend it.
   Legrand's Green Power converter and device modes; Develco's air quality, pulse counter and LED
   extends; Ubisys's polling and `onEvent` configuration; eWeLink's motor extends.
 
-**D3. Remotes and switches with own protocols** (61, L, needs B8). Terncy (13), Candeo (13),
-Heiman (12), Livolo (10), Yokis (6), Yandex (4), Third Reality (3).
+**D3. Remotes and switches with own protocols** (61, L, needs B8; 34 left). Terncy (13) and
+Heiman (12) are done. Left: Candeo (11 of 13), Livolo (10), Yokis (6), Yandex (4), Third
+Reality (3). Livolo, Yandex and Yokis use local extends that the dump records only as `UNKNOWN`
+(section 9).
 
 * **Terncy, done** (2026-12-11): the 13 definitions, exposes identical to zigbee2mqtt's. Rhai
   in `crates/devices/definitions/terncy/` with a base module (the AduroSmart and dimmer custom clusters with their
@@ -512,11 +545,38 @@ building block from phase B wait for it.
 4. Port the batch's models:
    * `rhaiport batch` on the list ports what translates. Hand-port the rest following the skill.
    * Every port ends with `rhaiport compare` printing `identical`. If something is left out, mark the
-     device 🟡 with a note in `docs/devices.md`; never drop a feature silently.
+     device 🟡 in `docs/verified.yaml` with a note in `docs/devices/notes/<page name>.md`; never
+     drop a feature silently.
 5. Finish:
    * Run `zigbee2mqtt-rs validate` on `crates/devices/definitions`, then `cargo nextest run --workspace`, `cargo fmt --check`
      and `cargo clippy --workspace --all-targets`.
-   * Add the new models to `docs/verified.yaml`, regenerate the device table, and update
-     README.md's device count.
+   * Add the new models to `docs/verified.yaml` (the device pages are generated from the
+     definitions), and update the device count in README.md and docs/index.md.
 6. Update the batch's status in [section 3](#3-overview), and any batch whose count changed. When
    a batch splits or a vendor moves, change `rhaiport/commands/classify.py` with it.
+
+## 9. Improving the tools
+
+What is left is mostly hand work: 150 of the 363 definitions have local converters, 63 have an
+extend the dump records only as `UNKNOWN`, and 54 are blocked by nothing but local converters and
+inline value functions. The translator writes a script only when everything translates, so a hand port
+starts from an empty file. Proposed, in order of payoff (none built yet):
+
+1. **Draft scripts** (`rhaiport draft MODEL... --out DIR`): translate what translates and leave
+   each blocker as a marked gap, `// TODO(port): <blocker>` with herdsman's source of it
+   (the local converter, the configure body, the extend's arguments) next to it. The header,
+   fingerprints, white labels, exposes, options, the known converters and the configure lines
+   come for free; `rhaiport compare` shows what the gaps still change. Drafts go to a scratch
+   directory only, never to `crates/devices/definitions/`. `blockers` already translates each
+   part on its own; the draft renders the parts that translate instead of discarding them.
+2. **Name every local extend.** `js/lib/dump/local.js` names a device file's own extends only
+   when they are called `*Extend` (`yale.lockExtend`); Control4's `sr260()`, Livolo's,
+   Inovelli's and Yandex's helpers stay `UNKNOWN`, with nothing recorded. Name every local
+   function called in an `extend: [..]` array `<file>.<function>`, and record what an extend
+   that stays unknown adds (its converters, toZigbee keys, exposes, configure source, onEvent).
+   `classify` can then group them, and the draft can show their source.
+3. **One status command** (`rhaiport status`): dump, blockers, classify and a dry-run batch in
+   one step, printing the overview's "Left" column, the definitions that translate identically
+   as they are (HG08164 on 2026-12-18), and the blockers ranked by how many definitions each
+   blocks, alone and in total (how the order in section 3 was made). Refreshing this plan is
+   then one command instead of five.

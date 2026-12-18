@@ -119,6 +119,29 @@ MOVED = {
     "TS0601_smart_temperature_switch": "C2a",
     "ZM6LT1": "C3",
     "GX03": "C4",
+    "PSBZS A1": "C4",
+    # A3's inline value converters send datapoints, publish or write state: script converters
+    **dict.fromkeys(
+        [
+            "BAC-001",
+            "BAC-002-ALZB",
+            "E40",
+            "EONE",
+            "L2-T-F-MF",
+            "ME201WZ",
+            "MG-DIM02Z",
+            "PO-BOCO-ELEC",
+            "SAS936RHB-7-Z03",
+            "ST001",
+            "TS0601_6gang_switch_2",
+            "TS0601_floor_thermostat_006",
+            "TS0601_futurehome_thermostat",
+            "TYBAC-006",
+            "ZBS16",
+            "ZHT-S01",
+        ],
+        "C4",
+    ),
 }
 
 # The plan's order, for printing.
