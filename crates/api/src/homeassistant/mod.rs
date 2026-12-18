@@ -37,6 +37,7 @@ use std::time::Duration;
 use tokio::sync::{broadcast, mpsc};
 
 use crate::bus::{Bus, ExternalMessage, Scope};
+use crate::throttle::Throttles;
 use adapter::NetworkInfo;
 use app::ExtensionCx;
 use app::config::{Delivery, LastSeen};
@@ -176,6 +177,7 @@ impl Extension for HomeAssistant {
             bridge: self.bridge,
             discovered: HashMap::new(),
             group_members: HashMap::new(),
+            throttles: Throttles::default(),
             later,
         };
         discovery.start();
@@ -191,6 +193,8 @@ enum Later {
     Rediscover(Entity),
     /// The configs of a renamed entity were cleared: discover it under its new name
     Renamed(Entity),
+    /// The `throttle` window of a device ended: the state it held back
+    Throttled(Ieee),
 }
 
 /// The running extension: one task owning what is discovered.
@@ -202,6 +206,8 @@ struct Discovery {
     discovered: HashMap<Entity, Discovered>,
     /// `groupMemberLookup`: `<ieee>_<endpoint>_<component>` -> unique_id of the device entity
     group_members: HashMap<String, String>,
+    /// The `throttle` option, as the bridge applies it ([`crate::throttle`])
+    throttles: Throttles,
     later: mpsc::Sender<Later>,
 }
 
@@ -281,6 +287,7 @@ impl Discovery {
                 }
                 self.rediscover_renamed(&entity);
             }
+            Later::Throttled(ieee) => self.flush_throttled(ieee),
         }
     }
 
@@ -290,6 +297,7 @@ impl Discovery {
                 ieee,
                 friendly_name,
             }) => {
+                self.throttles.forget(ieee);
                 tracing::debug!("Clearing Home Assistant discovery for '{friendly_name}'");
                 if let Some(d) = self.discovered.remove(&Entity::Device(ieee)) {
                     for topic in d.messages.keys() {
@@ -321,9 +329,18 @@ impl Discovery {
             }),
             // members or options changed: unchanged configs are not republished
             Event::Changed(Changed::Groups) => self.discover_groups(),
-            Event::App(AppEvent::StateChanged { ieee, state, .. }) => {
-                self.on_publish_entity_state(ieee, &state);
+            Event::App(AppEvent::StateChanged {
+                ieee,
+                state,
+                received,
+            }) => {
+                if received {
+                    self.on_received_state(ieee, state);
+                } else {
+                    self.on_publish_entity_state(ieee, &state);
+                }
             }
+            Event::Core(CoreEvent::DeviceLeft { ieee, .. }) => self.throttles.forget(ieee),
             Event::Core(CoreEvent::DeviceJoined { ieee })
             | Event::Core(CoreEvent::DeviceAnnounced { ieee, .. })
             | Event::Core(CoreEvent::DeviceSeen { ieee })

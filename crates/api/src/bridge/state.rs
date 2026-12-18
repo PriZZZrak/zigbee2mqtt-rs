@@ -4,7 +4,6 @@
 
 use serde::Serialize;
 use serde_json::{Map, Value as Json};
-use tokio::time::Instant;
 
 use super::Bridge;
 use crate::bus::{Body, Scope};
@@ -112,22 +111,6 @@ fn attribute_messages(root: &str, payload: &Map<String, Json>, out: &mut Vec<(St
 }
 
 impl Bridge {
-    /// `<friendly_name>` of a message the device sent: at most once per `throttle` seconds when
-    /// the device has that option ([`super::throttle`], zigbee2mqtt `publishThrottle`).
-    pub(super) fn publish_received_state(&self, ieee: Ieee, message: Map<String, Json>) {
-        let period = self
-            .app
-            .read(|v| super::throttle::period(&v.config.device(ieee).options));
-        let message = match period {
-            Some(p) => match self.throttles.lock().gate(ieee, p, message, Instant::now()) {
-                Some(m) => m,
-                None => return,
-            },
-            None => message,
-        };
-        self.publish_device_state(ieee, message);
-    }
-
     /// `<friendly_name>`: the device state with `last_seen`, retained if configured.
     pub(super) fn publish_device_state(&self, ieee: Ieee, mut message: Map<String, Json>) {
         let dev = self.app.zigbee().device(ieee);

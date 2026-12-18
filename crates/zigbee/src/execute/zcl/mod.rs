@@ -98,7 +98,9 @@ impl Zigbee {
         options: &ZclOptions,
     ) -> Result<()> {
         match target {
-            Target::Device(ieee) => self.execute_zcl(*ieee, action, options).await.map(drop),
+            Target::Device(ieee) | Target::Received(ieee) => {
+                self.execute_zcl(*ieee, action, options).await.map(drop)
+            }
             Target::Group { id, member } => {
                 self.group_zcl(*id, &member.definition, action, options)
                     .await

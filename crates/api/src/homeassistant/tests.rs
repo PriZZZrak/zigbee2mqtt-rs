@@ -346,6 +346,46 @@ async fn actions_become_device_triggers() {
     );
 }
 
+/// zigbee2mqtt runs `onPublishEntityState` only when the receive extension's throttled
+/// `publish` happens: a device with `throttle` gets its derived topics (here `<name>/action`,
+/// as `<name>/<endpoint>`) once per window, and at its end the state held back.
+#[tokio::test(start_paused = true)]
+async fn throttled_states_reach_home_assistant_once_per_window() {
+    let mut s = setup(
+        "throttle",
+        &format!(
+            "homeassistant: true\nmqtt:\n  enabled: false\ndevices:\n  '{PLUG}':\n    throttle: 1\n"
+        ),
+        &[record(PLUG, SP_EUC01, "LUMI")],
+    );
+    s.spawn();
+    wait().await;
+    s.drain();
+    let actions = |s: &mut Setup| -> Vec<String> {
+        (s.drain().iter())
+            .filter(|p| !p.is_external() && p.topic == format!("{PLUG}/action"))
+            .map(|p| p.payload.to_string())
+            .collect()
+    };
+    let action = |a: &str| Map::from_iter([("action".to_string(), json!(a))]);
+    for a in ["single", "double", "triple"] {
+        s.app.publish_received(ieee(PLUG), action(a));
+    }
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(actions(&mut s), ["single"]);
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(
+        actions(&mut s),
+        ["triple"],
+        "the latest at the window's end"
+    );
+    // not from a received message: never held back
+    s.app.publish_state(ieee(PLUG), action("hold"));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(actions(&mut s), ["hold"]);
+    let _ = std::fs::remove_dir_all(&s.dir);
+}
+
 #[tokio::test]
 async fn legacy_action_sensor_resets_the_action() {
     let mut s = setup(

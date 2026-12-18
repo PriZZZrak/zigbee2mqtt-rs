@@ -29,6 +29,11 @@ use protocol::types::{EntityId, Ieee};
 pub enum Target {
     /// A device, by IEEE address.
     Device(Ieee),
+    /// A device, for a message it sent: the converters' responses to it and their timers. Its
+    /// `Publish` actions go out as received state ([`crate::Host::publish_received`]), which the
+    /// device's `throttle` option holds back, like the `publish` zigbee2mqtt's receive
+    /// extension gives the converters.
+    Received(Ieee),
     /// A group: requests go to the group, conditions are answered by `member`, the device whose
     /// converter produced the actions (its definition also resolves cluster names).
     Group { id: u16, member: Arc<GroupMember> },
@@ -45,7 +50,7 @@ impl Target {
     /// [`super::timers::Timers`], the state its `Publish` actions go to.
     fn entity(&self) -> EntityId {
         match self {
-            Self::Device(ieee) => EntityId::Device(*ieee),
+            Self::Device(ieee) | Self::Received(ieee) => EntityId::Device(*ieee),
             Self::Group { id, .. } => EntityId::Group(*id),
         }
     }
@@ -54,7 +59,7 @@ impl Target {
 impl fmt::Display for Target {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Device(ieee) => ieee.fmt(f),
+            Self::Device(ieee) | Self::Received(ieee) => ieee.fmt(f),
             Self::Group { id, .. } => write!(f, "group {id}"),
         }
     }
@@ -65,6 +70,15 @@ impl Zigbee {
     /// its continuations returned ([`Action::ReadThen`]), for the result of a `/set`.
     pub async fn execute(self: &Arc<Self>, ieee: Ieee, action: &Action) -> CoreResult<Payload> {
         self.execute_on(&Target::Device(ieee), action).await
+    }
+
+    /// [`Self::execute`] for a message the device sent ([`Target::Received`]).
+    pub(crate) async fn execute_received(
+        self: &Arc<Self>,
+        ieee: Ieee,
+        action: &Action,
+    ) -> CoreResult<Payload> {
+        self.execute_on(&Target::Received(ieee), action).await
     }
 
     /// Executes one action for a device or a group, see [`Self::execute`].
@@ -164,7 +178,7 @@ impl Zigbee {
                 accept,
                 error,
             } => match target {
-                Target::Device(ieee) => {
+                Target::Device(ieee) | Target::Received(ieee) => {
                     self.expect_status(*ieee, command, *response, accept, error)
                         .await
                 }
@@ -196,7 +210,10 @@ impl Zigbee {
                 None => Ok(()),
             },
             Action::PublishState(payload) | Action::PublishBefore(payload) => {
-                self.host().publish_state(target.entity(), payload.clone());
+                match target {
+                    Target::Received(ieee) => self.host().publish_received(*ieee, payload.clone()),
+                    _ => self.host().publish_state(target.entity(), payload.clone()),
+                }
                 Ok(())
             }
             // zigbee2mqtt `emitExposesAndDevicesChanged`
@@ -226,7 +243,7 @@ impl Zigbee {
     /// The device record conditions are evaluated on: the device, or the group's member.
     fn target_device(&self, target: &Target) -> Result<Arc<DeviceRecord>> {
         match target {
-            Target::Device(ieee) => Ok(self.device_snapshot(*ieee)?),
+            Target::Device(ieee) | Target::Received(ieee) => Ok(self.device_snapshot(*ieee)?),
             Target::Group { member, .. } => Ok(member.device.clone()),
         }
     }
@@ -236,7 +253,7 @@ impl Zigbee {
 /// only make sense for one device.
 fn device_only(target: &Target, action: &Action) -> Option<Ieee> {
     match target {
-        Target::Device(ieee) => Some(*ieee),
+        Target::Device(ieee) | Target::Received(ieee) => Some(*ieee),
         Target::Group { .. } => {
             tracing::debug!("{target}: skipping device specific step {action:?}");
             None

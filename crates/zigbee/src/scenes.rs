@@ -18,7 +18,7 @@ impl Zigbee {
         change: &SceneChange,
     ) {
         let (owner, endpoints) = match target {
-            Target::Device(ieee) => {
+            Target::Device(ieee) | Target::Received(ieee) => {
                 let Some(ep) = endpoint else {
                     tracing::warn!("{ieee}: a scene change without an endpoint is ignored");
                     return;

@@ -2,7 +2,10 @@
 
 use serde_json::{Map, Value as Json, json};
 
-use super::{Discovery, Entity};
+use tokio::time::Instant;
+
+use super::{Discovery, Entity, Later};
+use crate::throttle::{Gate, period};
 use protocol::types::Ieee;
 
 use super::mqtt::parse_discovery_topic;
@@ -10,6 +13,31 @@ use devices::PayloadExt;
 use protocol::js;
 
 impl Discovery {
+    /// The state of a message the device sent: seen when the bridge publishes it, at most
+    /// once per `throttle` seconds when the device has that option ([`crate::throttle`]).
+    pub(super) fn on_received_state(&mut self, ieee: Ieee, message: Map<String, Json>) {
+        let Some(period) = period(&self.cx.device_settings(ieee).options) else {
+            return self.on_publish_entity_state(ieee, &message);
+        };
+        let now = Instant::now();
+        match self.throttles.gate(ieee, period, message, now) {
+            Gate::Now(message) => self.on_publish_entity_state(ieee, &message),
+            Gate::Held { flush_at: None } => {}
+            Gate::Held { flush_at: Some(at) } => self.after(at - now, Later::Throttled(ieee)),
+        }
+    }
+
+    /// The end of a device's `throttle` window: the state held back, as it is cached now.
+    pub(super) fn flush_throttled(&mut self, ieee: Ieee) {
+        let period = period(&self.cx.device_settings(ieee).options);
+        let cached =
+            (self.cx.settings().advanced.cache_state).then(|| Map::clone(&self.cx.state(ieee)));
+        let message = (self.throttles).flush(ieee, Instant::now(), period, cached.as_ref());
+        if let Some(message) = message {
+            self.on_publish_entity_state(ieee, &message);
+        }
+    }
+
     /// `onPublishEntityState`
     pub(super) fn on_publish_entity_state(&mut self, ieee: Ieee, message: &Map<String, Json>) {
         let name = self.cx.friendly_name(ieee);

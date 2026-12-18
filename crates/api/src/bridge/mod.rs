@@ -56,7 +56,7 @@ pub struct Bridge {
     /// The publisher task's queue ([`coalesce`]), set when it starts
     outgoing: std::sync::OnceLock<mpsc::Sender<coalesce::Outgoing>>,
     /// Devices with the `throttle` option ([`throttle`])
-    throttles: parking_lot::Mutex<throttle::Throttles>,
+    throttles: parking_lot::Mutex<crate::throttle::Throttles>,
     /// The publisher and `bridge/health`, stopped by [`Bridge::stop`]
     pub(super) tasks: Tasks,
     /// Taking requests and the requests in flight, stopped by [`Bridge::stop_requests`]
@@ -104,7 +104,6 @@ impl Bridge {
         (self.tasks).spawn(async move { this.publish_converters().await });
         self.publish_cached_states();
         self.spawn_health();
-        self.spawn_throttle();
         self.spawn_publisher(events);
         let this = self.clone();
         self.requests.spawn(async move {
@@ -134,7 +133,7 @@ impl Bridge {
 
     /// The topics follow zigbee2mqtt's bridge extension (`onDevicesChanged`, `onDeviceJoined`,
     /// ...); the snapshots are coalesced.
-    fn on_event(&self, event: Event) {
+    fn on_event(self: &Arc<Self>, event: Event) {
         match event {
             Event::Changed(Changed::Devices) => {
                 self.mark(Snapshots::DEVICES | Snapshots::INFO | Snapshots::DEFINITIONS);
@@ -167,6 +166,7 @@ impl Bridge {
                 friendly_name,
             }) => {
                 self.health.lock().left(ieee);
+                self.forget_throttled(ieee);
                 // the device is gone: its name as it was
                 let device = DeviceRef {
                     friendly_name,
@@ -181,7 +181,11 @@ impl Bridge {
                 self.health.lock().message(ieee);
             }
             // clear the retained state of the old topic
-            Event::App(AppEvent::DeviceRemoved { friendly_name, .. }) => {
+            Event::App(AppEvent::DeviceRemoved {
+                ieee,
+                friendly_name,
+            }) => {
+                self.forget_throttled(ieee);
                 self.bus.publish(&friendly_name, String::new(), true);
             }
             // zigbee2mqtt bridge `onEntityRenamed` republishes `bridge/info`

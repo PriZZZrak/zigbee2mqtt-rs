@@ -335,16 +335,16 @@ impl Zigbee {
             .into_iter()
             .partition(|a| matches!(a, Action::PublishBefore(_)));
         for a in before {
-            // the same `publish` as from timers
+            // the same throttled `publish` as the responses and their timers
             if let Action::PublishBefore(p) = a {
-                host.publish_state(EntityId::Device(ieee), p);
+                host.publish_received(ieee, p);
             }
         }
         if !responses.is_empty() {
             let (this, ieee) = (self.clone(), ieee);
             self.tasks.spawn(async move {
                 for a in &responses {
-                    if let Err(e) = this.execute(ieee, a).await {
+                    if let Err(e) = this.execute_received(ieee, a).await {
                         tracing::error!("Failed to respond to '{ieee}': {e:#}");
                     }
                 }

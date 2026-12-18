@@ -181,7 +181,7 @@ impl State {
             Kind::Notice(_) if self.queued(&kind).is_some() => return None,
             Kind::State(_) if self.events.len() >= LAG => {
                 if let Some(i) = self.queued(&kind) {
-                    self.events[i] = event.clone();
+                    self.events[i] = replacing(&self.events[i], event);
                     self.lag.replaced += 1;
                     return None;
                 }
@@ -228,6 +228,27 @@ impl State {
             return (event, Some(Report::CaughtUp { replaced, dropped }));
         }
         (event, None)
+    }
+}
+
+/// `event` in place of the queued state `old` of the same entity. A device state stays one that
+/// isn't from a received message if either was (`received: false`), so the replacement neither
+/// throttles a `/set` result nor lets a report skip the device's `throttle`.
+fn replacing(old: &Event, event: &Event) -> Event {
+    match (old, event) {
+        (
+            Event::App(AppEvent::StateChanged { received: a, .. }),
+            Event::App(AppEvent::StateChanged {
+                ieee,
+                state,
+                received: b,
+            }),
+        ) => Event::App(AppEvent::StateChanged {
+            ieee: *ieee,
+            state: state.clone(),
+            received: *a && *b,
+        }),
+        _ => event.clone(),
     }
 }
 
@@ -339,6 +360,49 @@ mod tests {
             panic!("a state");
         };
         assert_eq!(state["brightness"], 9_999);
+    }
+
+    /// A lagging subscriber's replaced state keeps `received: false` if either state had it:
+    /// a `/set` result replaced by a report isn't throttled, a report replacing it doesn't
+    /// skip the throttle either (both are in the one state left).
+    #[test]
+    fn a_replaced_state_stays_not_received_if_either_was() {
+        let received = |e: &Event| match e {
+            Event::App(AppEvent::StateChanged { received, .. }) => *received,
+            _ => panic!("a state"),
+        };
+        let set_result = |n| match state(n) {
+            Event::App(AppEvent::StateChanged { ieee, state, .. }) => {
+                Event::App(AppEvent::StateChanged {
+                    ieee,
+                    state,
+                    received: false,
+                })
+            }
+            _ => unreachable!(),
+        };
+        // a `/set` result, then a report replacing it
+        let mut queue = State::default();
+        push_all(&mut queue, (0..LAG).map(state));
+        push_all(&mut queue, [set_result(LAG), state(LAG + 1)]);
+        let (queued, _) = pop_all(&mut queue);
+        assert!(!received(queued.last().unwrap()));
+        // a report, then a `/set` result replacing it
+        let mut queue = State::default();
+        push_all(&mut queue, (0..LAG).map(state));
+        push_all(&mut queue, [set_result(LAG + 1)]);
+        let (queued, _) = pop_all(&mut queue);
+        let last = queued.last().unwrap();
+        assert!(!received(last));
+        let Event::App(AppEvent::StateChanged { state: s, .. }) = last else {
+            unreachable!()
+        };
+        assert_eq!(s["brightness"], LAG + 1);
+        // reports only stay received
+        let mut queue = State::default();
+        push_all(&mut queue, (0..LAG + 5).map(state));
+        let (queued, _) = pop_all(&mut queue);
+        assert!(received(queued.last().unwrap()));
     }
 
     #[test]

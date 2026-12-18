@@ -28,14 +28,14 @@ impl Zigbee {
         };
         let dev = self.target_device(target)?;
         let def = match target {
-            Target::Device(_) => self.definition_for(&dev),
+            Target::Device(_) | Target::Received(_) => self.definition_for(&dev),
             Target::Group { member, .. } => Some(member.definition.clone()),
         };
         let def = def.ok_or_else(|| anyhow!("{target}: no definition to continue with"))?;
         let result = {
             let cx = self.host().converter_context(target.entity());
             let group = match target {
-                Target::Device(_) => None,
+                Target::Device(_) | Target::Received(_) => None,
                 Target::Group { id, .. } => Some(*id),
             };
             (r.then.0)(&ContinuationCx {
@@ -65,7 +65,9 @@ impl Zigbee {
             return Ok(Payload::new());
         };
         match (target, r.group) {
-            (Target::Device(ieee), _) => self.execute_zcl(*ieee, read, &r.options).await,
+            (Target::Device(ieee) | Target::Received(ieee), _) => {
+                self.execute_zcl(*ieee, read, &r.options).await
+            }
             (Target::Group { id, .. }, GroupRead::Member) => {
                 // herdsman reads `null` when the group has no member
                 let (ieee, endpoint) = self

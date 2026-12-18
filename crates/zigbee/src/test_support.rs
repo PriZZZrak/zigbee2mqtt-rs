@@ -156,6 +156,8 @@ pub(crate) struct TestHost {
     options: Mutex<HashMap<Ieee, Arc<TestOptions>>>,
     states: Mutex<HashMap<EntityId, Arc<Payload>>>,
     published: Mutex<Vec<(EntityId, Payload)>>,
+    /// The devices of the updates published as received ([`Host::publish_received`])
+    received: Mutex<Vec<Ieee>>,
     elapsed: Mutex<Vec<(Ieee, bool, bool)>>,
     rejected: Mutex<Vec<Ieee>>,
     left: Mutex<Vec<Ieee>>,
@@ -184,6 +186,7 @@ impl TestHost {
             options: Mutex::default(),
             states: Mutex::default(),
             published: Mutex::default(),
+            received: Mutex::default(),
             elapsed: Mutex::default(),
             rejected: Mutex::default(),
             left: Mutex::default(),
@@ -209,6 +212,11 @@ impl TestHost {
     /// The updates published since the last call, in order.
     pub(crate) fn take_published(&self) -> Vec<(EntityId, Payload)> {
         std::mem::take(&mut *self.published.lock())
+    }
+
+    /// The devices whose updates were published as received since the last call, in order.
+    pub(crate) fn take_received(&self) -> Vec<Ieee> {
+        std::mem::take(&mut *self.received.lock())
     }
 
     /// The `(device, converted, handled)` of every [`Host::elapsed`] question so far.
@@ -248,6 +256,11 @@ impl Host for TestHost {
         let state = Arc::make_mut(states.entry(id).or_default());
         state.extend(update.iter().map(|(k, v)| (k.clone(), v.clone())));
         self.published.lock().push((id, update));
+    }
+
+    fn publish_received(&self, ieee: Ieee, update: Payload) {
+        self.received.lock().push(ieee);
+        self.publish_state(EntityId::Device(ieee), update);
     }
 
     fn publish_members_state(&self, _: u16, states: &[(Ieee, Payload)]) {

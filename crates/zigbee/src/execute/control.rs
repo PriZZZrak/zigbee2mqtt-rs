@@ -466,4 +466,54 @@ mod tests {
             );
         }
     }
+
+    mod received {
+        //! Actions run for a message the device sent ([`Target::Received`]): their `Publish`
+        //! actions, also from timers, go out as received state, which `throttle` holds back.
+
+        use std::time::Duration;
+
+        use serde_json::json;
+
+        use super::brightness_move::{IEEE, core};
+        use crate::Host;
+        use devices::{Action, Payload};
+        use protocol::types::EntityId;
+
+        fn publish(key: &str, value: serde_json::Value) -> Action {
+            Action::PublishState(Payload::from_iter([(key.to_string(), value)]))
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn publishes_of_a_received_message_are_received_state() {
+            let (c, host) = core();
+            // the converters' `publish` and `publish_before`
+            c.execute_received(IEEE, &publish("action", json!("single")))
+                .await
+                .unwrap();
+            let before =
+                Action::PublishBefore(Payload::from_iter([("action".to_string(), json!("hold"))]));
+            c.execute_received(IEEE, &before).await.unwrap();
+            assert_eq!(host.take_received(), [IEEE, IEEE]);
+            // a timer a converter started (`occupancy_timeout`, a lumi `release`)
+            let timer = Action::Timer {
+                key: "occupancy_timer_1".into(),
+                ms: 100,
+                action: Box::new(publish("occupancy", json!(false))),
+            };
+            c.execute_received(IEEE, &timer).await.unwrap();
+            assert!(host.take_received().is_empty());
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            assert_eq!(host.take_received(), [IEEE]);
+            assert_eq!(host.state(EntityId::Device(IEEE))["occupancy"], false);
+            // the same actions for a `/set`, a configure step or a poll are not received state
+            c.execute(IEEE, &publish("state", json!("ON")))
+                .await
+                .unwrap();
+            c.execute(IEEE, &timer).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            assert!(host.take_received().is_empty());
+            assert_eq!(host.state(EntityId::Device(IEEE))["state"], "ON");
+        }
+    }
 }
