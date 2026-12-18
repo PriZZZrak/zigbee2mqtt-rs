@@ -57,12 +57,12 @@ device(#{
             #{ config: #{ id: 0x0031, type: "bitmap16", write: true } },
             #{ manufacturer_code: 0x100b, commands_response: #{
                 hueNotification: #{ id: 0x00, parameters: [
-                    #{ name: "button", type: "uint8" },
-                    #{ name: "unknown1", type: "uint24" },
-                    #{ name: "type", type: "uint8" },
-                    #{ name: "unknown2", type: "uint8" },
-                    #{ name: "time", type: "uint8" },
-                    #{ name: "unknown3", type: "uint8" },
+                    #{ name: "button", type: "uint8", max: 0xff },
+                    #{ name: "unknown1", type: "uint24", max: 0xffffff },
+                    #{ name: "type", type: "uint8", max: 0xff },
+                    #{ name: "unknown2", type: "uint8", max: 0xff },
+                    #{ name: "time", type: "uint8", max: 0xff },
+                    #{ name: "unknown3", type: "uint8", max: 0xff },
                 ] },
             } }),
     ],
