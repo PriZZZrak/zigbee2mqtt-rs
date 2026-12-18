@@ -344,14 +344,9 @@ fn yale_lock_extend_configure() {
         let def = reg.find_device(&dev).expect(model);
         flat_configure(&def)
             .iter()
-            .filter_map(|a| match a {
-                Action::Zcl(ZclAction::ConfigureReporting {
-                    cluster,
-                    attribute,
-                    max,
-                    ..
-                }) => Some((cluster.clone(), attribute.clone(), *max)),
-                _ => None,
+            .filter_map(|a| {
+                let (cluster, _, item) = action_reporting(a)?;
+                Some((cluster.to_string(), item.attribute.clone(), item.max))
             })
             .collect()
     };

@@ -202,7 +202,13 @@ async fn bindings_reporting_and_network_tables() {
     assert_eq!(on_off_binds(), before);
 
     c.zigbee()
-        .configure_reporting(ieee, 1, "genOnOff", "onOff", 1, 300, serde_json::json!(0))
+        .configure_reporting(
+            ieee,
+            1,
+            "genOnOff",
+            devices::ReportingItem::new("onOff", 1, 300, serde_json::json!(0)),
+            None,
+        )
         .await
         .unwrap();
     assert!(

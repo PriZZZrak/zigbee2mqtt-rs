@@ -130,7 +130,9 @@ fn shelly_blu_motion_and_flood() {
         json!({"water_leak": true, "tamper": false, "battery_low": false, "trouble": true})
     );
     // percentageReportingConfig: false -> the battery is read, not configured for reporting
-    assert!(!flood.configure.iter().any(|a| matches!(a, Action::Zcl(ZclAction::ConfigureReporting { attribute, .. }) if attribute == "batteryPercentageRemaining")));
+    assert!(!flood.configure.iter().any(|a| {
+        action_reporting(a).is_some_and(|(_, _, i)| i.attribute == "batteryPercentageRemaining")
+    }));
 }
 
 #[test]

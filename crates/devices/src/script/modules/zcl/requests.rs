@@ -9,7 +9,7 @@ use crate::extends::{MEASUREMENT_REPORTING, configure_for_reading, configure_for
 use crate::script::RhaiResult;
 use crate::script::convert::{attr_name, endpoint_names, err, strict_bytes, to_json};
 use crate::script::extend_fns::{access_value, reporting_config};
-use crate::{Action, Answer, CommandKey, CommandPayload, ZclAction, ZclCommand};
+use crate::{Action, Answer, CommandKey, CommandPayload, ReportingItem, ZclAction, ZclCommand};
 use protocol::zcl;
 
 /// `zcl::command(cluster, command, payload)`: herdsman's `endpoint.command(..)`. The command is
@@ -205,7 +205,7 @@ fn save_attributes(cluster: &str, data: &Dynamic, opts: &Map) -> RhaiResult<Acti
 }
 
 /// `zcl::report(cluster, attribute, min, max, change[, options])`; the attribute is a name, an
-/// ID, or herdsman's `{ID, type}` as `#{ id, type: "uint16" }` (sent with that data type)
+/// ID, or herdsman's `{ID, type}` as `#{ id, type: "uint16" }` (sent with that data type).
 fn report(
     cluster: &str,
     attribute: &Dynamic,
@@ -213,7 +213,46 @@ fn report(
     change: &Dynamic,
     opts: &Map,
 ) -> RhaiResult<Action> {
-    let o = Options::new("report", opts, &[&["endpoint"]])?;
+    let item = reporting_item(attribute, [min, max], change)?;
+    configure_reporting(cluster, vec![item], opts)
+}
+
+/// `zcl::report(cluster, [#{ attribute, min, max, change }, ..][, options])`: several attributes
+/// in one frame (herdsman `endpoint.configureReporting(cluster, items, options)`).
+fn report_items(cluster: &str, items: &Array, opts: &Map) -> RhaiResult<Action> {
+    let items = items
+        .iter()
+        .map(|item| {
+            let m = item
+                .read_lock::<Map>()
+                .ok_or("report: each item is a map #{ attribute, min, max, change }")?;
+            let get = |k: &str| {
+                m.get(k)
+                    .ok_or_else(|| format!("report: an item needs '{k}'"))
+            };
+            let int = |k: &str| {
+                get(k)?
+                    .as_int()
+                    .map_err(|_| format!("report: '{k}' must be an integer"))
+            };
+            reporting_item(
+                get("attribute")?,
+                [int("min")?, int("max")?],
+                get("change")?,
+            )
+        })
+        .collect::<RhaiResult<Vec<_>>>()?;
+    if items.is_empty() {
+        return err("report: no items");
+    }
+    configure_reporting(cluster, items, opts)
+}
+
+fn reporting_item(
+    attribute: &Dynamic,
+    [min, max]: [i64; 2],
+    change: &Dynamic,
+) -> RhaiResult<ReportingItem> {
     let (attribute, data_type) = match attribute.read_lock::<Map>() {
         Some(m) => {
             let id = m.get("id").ok_or("report: the attribute map needs an id")?;
@@ -224,15 +263,23 @@ fn report(
         }
         None => (attr_name(attribute), None),
     };
-    Ok(Action::Zcl(ZclAction::ConfigureReporting {
-        endpoint: o.endpoint()?,
-        cluster: cluster.into(),
+    Ok(ReportingItem {
         attribute,
         min: u16::try_from(min).map_err(|_| "min out of range")?,
         max: u16::try_from(max).map_err(|_| "max out of range")?,
         change: to_json(change),
         data_type,
-    }))
+    })
+}
+
+fn configure_reporting(cluster: &str, items: Vec<ReportingItem>, opts: &Map) -> RhaiResult<Action> {
+    let o = Options::new("report", opts, &[REQUEST])?;
+    o.wrap(ZclAction::ConfigureReporting {
+        endpoint: o.endpoint()?,
+        cluster: cluster.into(),
+        items,
+        manufacturer_code: o.manufacturer_code()?,
+    })
 }
 
 fn bind(cluster: &str, opts: &Map) -> RhaiResult<Action> {
@@ -362,6 +409,12 @@ pub(super) fn register(m: &mut Module) {
             report(c, &a, [min, max], &change, &o)
         },
     );
+    FuncRegistration::new("report").set_into_module(m, move |c: &str, items: Array| {
+        report_items(c, &items, &none())
+    });
+    FuncRegistration::new("report").set_into_module(m, |c: &str, items: Array, o: Map| {
+        report_items(c, &items, &o)
+    });
     FuncRegistration::new("send_report")
         .set_into_module(m, move |c: &str, a: Array| send_report(c, a, &none()));
     FuncRegistration::new("send_report")

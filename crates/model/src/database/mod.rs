@@ -95,6 +95,21 @@ impl ReportingRecord {
             extra: Map::new(),
         }
     }
+
+    /// herdsman's `manufacturerCode` of the configuration (written only when there is one).
+    #[must_use]
+    pub fn with_manufacturer_code(mut self, code: Option<u16>) -> Self {
+        match code {
+            Some(code) => self.extra.insert("manufacturerCode".into(), code.into()),
+            None => self.extra.remove("manufacturerCode"),
+        };
+        self
+    }
+
+    pub fn manufacturer_code(&self) -> Option<u16> {
+        let code = self.extra.get("manufacturerCode")?.as_u64()?;
+        u16::try_from(code).ok()
+    }
 }
 
 /// A list of records; entries that don't have the expected shape are dropped (logged), so one
@@ -144,8 +159,14 @@ impl EndpointRecord {
 
     /// Records (or with `max` 0xffff, which disables reporting, forgets) a configured report.
     pub fn record_reporting(&mut self, record: ReportingRecord) {
-        self.configured_reportings
-            .retain(|r| r.cluster != record.cluster || r.attribute != record.attribute);
+        // herdsman: replaces the configuration of the attribute with the same manufacturer code,
+        // or one recorded without
+        let code = record.manufacturer_code();
+        self.configured_reportings.retain(|r| {
+            r.cluster != record.cluster
+                || r.attribute != record.attribute
+                || r.extra.contains_key("manufacturerCode") && r.manufacturer_code() != code
+        });
         // like zigbee-herdsman: a maximum interval of 0xffff disables reporting
         if record.max != 0xffff {
             self.configured_reportings.push(record);
@@ -446,142 +467,4 @@ pub enum GroupKind {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    pub(super) const LINE: &str = r#"{"id":2,"type":"EndDevice","ieeeAddr":"0x00124b0012345678","nwkAddr":12345,"manufId":4742,"manufName":"eWeLink","powerSource":"Battery","modelId":"DS01","epList":[1],"endpoints":{"1":{"profId":260,"epId":1,"devId":1026,"inClusterList":[0,3,1280,1],"outClusterList":[3],"clusters":{"genBasic":{"attributes":{"modelId":"DS01"}}},"binds":[],"configuredReportings":[],"meta":{}}},"appVersion":0,"stackVersion":0,"hwVersion":1,"dateCode":"20201026","swBuildId":"2.0","zclVersion":1,"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{"configured":332242049},"lastSeen":1700000000000,"checkinInterval":null,"futureField":42}"#;
-
-    /// herdsman reads a stored `null` as present (`null * 1000` is 0) and writes integral
-    /// intervals without a fraction.
-    #[test]
-    fn checkin_interval_is_kept_like_herdsman() {
-        let mut dev: DeviceRecord = serde_json::from_str(LINE).unwrap();
-        assert_eq!(dev.checkin_interval(), Some(0.0));
-        dev.set_checkin_interval(Some(900.0));
-        assert_eq!(dev.extra["checkinInterval"].to_string(), "900");
-        dev.set_checkin_interval(Some(7.5));
-        assert_eq!(dev.checkin_interval(), Some(7.5));
-        dev.set_checkin_interval(None);
-        assert!(!dev.extra.contains_key("checkinInterval"));
-        assert_eq!(dev.checkin_interval(), None);
-    }
-
-    /// zigbee2mqtt `Device.interviewed`: a failed (re-)interview keeps the definition, e.g. a
-    /// sleeping sensor not answering the re-interview after an OTA update.
-    #[test]
-    fn definition_after_failed_interview() {
-        let dev = |state, completed| DeviceRecord {
-            interview_state: Some(state),
-            interview_completed: completed,
-            ..Default::default()
-        };
-        assert!(dev(InterviewState::Successful, true).has_definition());
-        assert!(dev(InterviewState::Failed, false).has_definition());
-        // a re-interview keeps the definition of the previous successful one
-        assert!(dev(InterviewState::InProgress, true).has_definition());
-        assert!(!dev(InterviewState::InProgress, false).has_definition());
-        assert!(!dev(InterviewState::Pending, false).has_definition());
-        assert!(!dev(InterviewState::Failed, false).is_interviewed());
-    }
-
-    /// herdsman `toDatabaseEntry` writes `scheduledOta` last, `url` only when set.
-    #[test]
-    fn scheduled_ota_roundtrips() {
-        let line = LINE.replace(
-            r#""futureField":42}"#,
-            r#""futureField":42,"scheduledOta":{"downgrade":true,"url":"/data/ota/x.ota"}}"#,
-        );
-        let d: DeviceRecord = serde_json::from_str(&line).unwrap();
-        assert_eq!(
-            d.scheduled_ota,
-            Some(OtaSource {
-                downgrade: true,
-                url: Some("/data/ota/x.ota".into())
-            })
-        );
-        assert!(!d.extra.contains_key("scheduledOta"));
-        assert_eq!(serde_json::to_string(&d).unwrap(), line);
-        let mut d = d;
-        d.scheduled_ota = Some(OtaSource::default());
-        let text = serde_json::to_string(&d).unwrap();
-        assert!(
-            text.ends_with(r#""scheduledOta":{"downgrade":false}}"#),
-            "{text}"
-        );
-    }
-
-    #[test]
-    fn roundtrip_preserves_unknown_fields() {
-        let d: DeviceRecord = serde_json::from_str(LINE).unwrap();
-        assert_eq!(d.model_id.as_deref(), Some("DS01"));
-        assert_eq!(
-            d.endpoint(1)
-                .unwrap()
-                .cached_attribute("genBasic", "modelId")
-                .unwrap(),
-            "DS01"
-        );
-        let back: Json = serde_json::to_value(&d).unwrap();
-        let orig: Json = serde_json::from_str(LINE).unwrap();
-        assert_eq!(back, orig);
-    }
-
-    /// A Green Power device as herdsman's `Device.create("GreenPower", ..)` and its first
-    /// message (`createEndpoint(242)`) save it.
-    #[test]
-    fn green_power_devices_roundtrip() {
-        let line = r#"{"id":5,"type":"GreenPower","ieeeAddr":"0x000000000155a1b2","nwkAddr":41394,"modelId":"GreenPower_2","epList":[242],"endpoints":{"242":{"epId":242,"inClusterList":[],"outClusterList":[],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{},"lastSeen":1700000000000,"gpSecurityKey":[33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}"#;
-        let d: DeviceRecord = serde_json::from_str(line).unwrap();
-        assert_eq!(d.device_type, DeviceType::GreenPower);
-        assert_eq!(d.gp_security_key.as_deref().map(<[u8]>::len), Some(16));
-        let back: Json = serde_json::to_value(&d).unwrap();
-        assert_eq!(back, serde_json::from_str::<Json>(line).unwrap());
-    }
-
-    /// `JSON.stringify` writes integer-like keys in ascending numeric order (herdsman's
-    /// `endpoints` object), not in string order.
-    #[test]
-    fn endpoints_are_written_in_node_order() {
-        let endpoints =
-            r#""endpoints":{"1":{"epId":1},"2":{"epId":2},"10":{"epId":10},"242":{"epId":242}}"#;
-        let line = format!(
-            r#"{{"id":3,"type":"Router","ieeeAddr":"0x00124b0012345679","nwkAddr":1,{endpoints}}}"#
-        );
-        let d: DeviceRecord = serde_json::from_str(&line).unwrap();
-        assert_eq!(
-            d.endpoints.keys().copied().collect::<Vec<_>>(),
-            [1, 2, 10, 242]
-        );
-        let order = |text: &str| ["\"1\"", "\"2\"", "\"10\"", "\"242\""].map(|k| text.find(k));
-        let text = serde_json::to_string(&d).unwrap();
-        assert!(order(&text).is_sorted(), "{text}");
-
-        let bad = line.replace(r#""242":"#, r#""x":"#);
-        let d: DeviceRecord = serde_json::from_str(&bad).unwrap();
-        assert_eq!(d.endpoints.len(), 3, "the odd key is dropped");
-        assert!(serde_json::from_str::<DeviceRecord>(&line.replace("0x00124b", "plug")).is_err());
-    }
-
-    #[test]
-    fn binds_and_reportings_keep_herdsmans_format() {
-        let ep = serde_json::json!({
-            "epId": 1,
-            "binds": [
-                {"cluster": 6, "type": "endpoint", "deviceIeeeAddress": "0x00124b0011223344", "endpointID": 1},
-                {"cluster": 8, "type": "group", "groupID": 901},
-                {"cluster": 8, "type": "somethingElse"}
-            ],
-            "configuredReportings": [
-                {"cluster": 6, "attrId": 0, "minRepIntval": 0, "maxRepIntval": 300, "repChange": 1, "manufacturerCode": 4447}
-            ]
-        });
-        let record: EndpointRecord = serde_json::from_value(ep.clone()).unwrap();
-        assert_eq!(record.binds.len(), 2, "the odd entry is dropped");
-        assert_eq!(record.binds[1].target, BindTarget::Group { id: 901 });
-        assert_eq!(record.configured_reportings[0].max, 300);
-        let out = serde_json::to_value(&record).unwrap();
-        assert_eq!(out["binds"][0], ep["binds"][0]);
-        assert_eq!(out["binds"][1], ep["binds"][1]);
-        assert_eq!(out["configuredReportings"], ep["configuredReportings"]);
-    }
-}
+mod tests;

@@ -14,11 +14,8 @@ fn reports(def: &Definition) -> Vec<(String, String)> {
             Action::ScaledReporting { action, .. } => Some(action.as_ref()),
             _ => None,
         };
-        if let Some(ZclAction::ConfigureReporting {
-            cluster, attribute, ..
-        }) = reporting
-        {
-            out.push((cluster.clone(), attribute.clone()));
+        if let Some((cluster, _, item)) = reporting.and_then(reporting_of) {
+            out.push((cluster.to_string(), item.attribute.clone()));
         }
     }
     out
@@ -43,15 +40,10 @@ fn link_quality_reporting() {
     };
     assert_eq!(convert(&reg, &def, &dev, m)["linkquality"], json!(87));
     assert!(
-        flat_configure(&def).contains(&Action::Zcl(ZclAction::ConfigureReporting {
-            endpoint: None,
-            cluster: "genBasic".into(),
-            attribute: "zclVersion".into(),
-            min: 3600,
-            max: 14400,
-            change: json!(0),
-            data_type: None,
-        }))
+        flat_configure(&def).contains(&Action::Zcl(ZclAction::configure_reporting(
+            "genBasic",
+            ReportingItem::new("zclVersion", 3600, 14400, json!(0))
+        )))
     );
 }
 

@@ -277,8 +277,7 @@ fn endpoint_payload<'a>(
         .collect();
     let configured_reportings = (ep.configured_reportings.iter().enumerate())
         .map(|(i, r)| {
-            let manufacturer = (r.extra.get("manufacturerCode").and_then(Json::as_u64))
-                .and_then(|m| u16::try_from(m).ok());
+            let manufacturer = r.manufacturer_code();
             // herdsman names an attribute it doesn't know `attr<index>`
             let attribute = clusters
                 .find_attribute_name(r.cluster, r.attribute, manufacturer)

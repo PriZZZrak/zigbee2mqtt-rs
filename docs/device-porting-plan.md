@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,384 of 4,739** definitions are
-ported (92.5 %); **355** are left, in 110 of herdsman's vendor files (79 partly ported, 31 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,385 of 4,739** definitions are
+ported (92.5 %); **354** are left, in 110 of herdsman's vendor files (79 partly ported, 31 not at
 all; 2026-12-18). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -92,7 +92,7 @@ it agreed before writing them.
 | **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
 | **B2** | Fans | 2 | 0 | S–M | | done (7 with the fans of other batches) |
 | **B3** | IAS ACE keypads and alarm panels | 18 | 0 | M | | done |
-| **B4** | Door locks (Yale, Kwikset, ...) | 51 | 2 | L, design first | | 50 done; Datek 0402946 (reporting with a manufacturer code) and the new Intelbras IFR 7001 left |
+| **B4** | Door locks (Yale, Kwikset, ...) | 51 | 1 | L, design first | | 51 done; the new Intelbras IFR 7001 left |
 | **B5** | Mutated modern extends | 5 | 0 | S–M | | done |
 | **B6** | Polling (`m.poll`) | 7 | 0 | M | | done |
 | **B7** | Exposes computed from options and device | 29 | 1 | M, design first | | done; Busch-Jaeger 6735/6736/6737 left (a device predicate on `endpoint10`) |
@@ -342,9 +342,15 @@ that the native `m.numeric` / `m.binary` / `m.enumLookup` / `m.text` missed herd
 `getAttributeValue` fallback (an attribute given by ID is also looked up under its name in the
 cluster, the device's custom clusters included); they have it now.
 
-Datek 0402946 still waits: its configure sends one `configureReporting` of five manufacturer
-attributes with manufacturer code 0x1337, and `zcl::report` has neither a manufacturer code nor
-several attributes per frame.
+Datek 0402946 (2026-12-18) needed reporting as herdsman's `configureReporting(cluster, items,
+options)` sends it: `ZclAction::ConfigureReporting` now carries a list of items and a manufacturer
+code, sent in one frame (herdsman's `ensureManufacturerCodeIsUniqueAndGet` included) and recorded
+with its `manufacturerCode`; `zcl::report` takes a list of items and the request options, and
+`device/reporting/configure` its `options.manufacturerCode`. rhaiport translates both forms and
+`{ID, type}` records; three generated scripts with multi-record calls (PEHWE20, TH1123ZB-G2,
+TH1124ZB-G2) send one frame now. The other definitions that were blocked by a reporting manufacturer
+code (Datek MBD-S / CTM_MBD_Dim, Eurotronic, Namron, Sunricher, Samsung, ...) still wait for their
+local or vendor converters in their batches.
 
 ## 6. Phase C: Tuya
 

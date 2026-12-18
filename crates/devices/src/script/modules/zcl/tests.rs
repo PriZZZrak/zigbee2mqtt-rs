@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use crate::action::TimeEpoch;
 use crate::{
-    Action, Answer, CommandKey, CommandPayload, DeviceStore, ZclAction, ZclCommand, ZclOptions,
+    Action, Answer, CommandKey, CommandPayload, DeviceStore, ReportingItem, ZclAction, ZclCommand,
+    ZclOptions,
 };
 use protocol::zcl::{self, SendPolicy};
 
@@ -212,6 +213,47 @@ fn request_options_wrap_the_action() {
     );
 }
 
+/// herdsman `configureReporting(cluster, items, {manufacturerCode})`: `zcl::report` with a list of
+/// items is one action; an attribute `#{ id, type }` keeps its data type.
+#[test]
+fn a_report_of_several_attributes() {
+    let script = r#"zcl::report("closuresDoorLock", [
+        #{ attribute: "masterPinMode", min: 0, max: 3600, change: 1 },
+        #{ attribute: #{ id: 0x4003, type: "uint8" }, min: 1, max: 60, change: 2 },
+    ], #{ manufacturer_code: 0x1337, endpoint: 1 })"#;
+    let mode = ReportingItem::new("masterPinMode", 0, 3600, serde_json::json!(1));
+    let service = ReportingItem {
+        data_type: Some(0x20),
+        ..ReportingItem::new("16387", 1, 60, serde_json::json!(2))
+    };
+    let expected = ZclAction::ConfigureReporting {
+        endpoint: Some(1),
+        cluster: "closuresDoorLock".into(),
+        items: vec![mode, service],
+        manufacturer_code: Some(0x1337),
+    };
+    assert_eq!(eval(script), Ok(Action::Zcl(expected)));
+    let single = r#"zcl::report("genOnOff", "onOff", 0, 3600, 0, #{ manufacturer_code: 4447 })"#;
+    let on_off = ReportingItem::new("onOff", 0, 3600, serde_json::json!(0));
+    assert_eq!(
+        eval(single),
+        Ok(Action::Zcl(
+            ZclAction::configure_reporting("genOnOff", on_off).manufacturer(4447)
+        ))
+    );
+    assert!(
+        eval(r#"zcl::report("genOnOff", [])"#)
+            .unwrap_err()
+            .contains("report: no items")
+    );
+    let missing = eval(r#"zcl::report("genOnOff", [#{ attribute: "onOff", min: 0, max: 1 }])"#);
+    assert!(
+        missing
+            .unwrap_err()
+            .contains("report: an item needs 'change'")
+    );
+}
+
 /// An option a function doesn't read is an error naming the ones it does, so herdsman's
 /// `manufacturerCode` isn't silently dropped; so is a value of the wrong type.
 #[test]
@@ -224,11 +266,11 @@ fn unknown_or_invalid_options_are_errors() {
         "{message}"
     );
     let report =
-        eval(r#"zcl::report("genOnOff", "onOff", 0, 3600, 0, #{ endpoint: 1, timeout: 5 })"#);
+        eval(r#"zcl::report("genOnOff", "onOff", 0, 3600, 0, #{ disable_response: true })"#);
     assert!(
         report
             .unwrap_err()
-            .contains("zcl::report: unknown option 'timeout'")
+            .contains("zcl::report: unknown option 'disable_response'")
     );
     let endpoint = eval(r#"zcl::bind("genOnOff", #{ endpoint: 300 })"#);
     assert!(

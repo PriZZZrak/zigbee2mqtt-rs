@@ -9,11 +9,13 @@ use super::Target;
 use crate::Zigbee;
 use crate::request::ZclRequest;
 use adapter::{COORDINATOR_ENDPOINT, Destination};
-use devices::{Answer, Definition, ZclAction, ZclCommand, ZclOptions, encode_response};
+use devices::{
+    Answer, Definition, ReportingItem, ZclAction, ZclCommand, ZclOptions, encode_response,
+};
 use model::database::{BindRecord, BindTarget, Change, DeviceRecord, ReportingRecord};
 use protocol::types::Ieee;
 use protocol::zcl::{self, Clusters, cmd};
-use resolve::{RecordCommand, resolve_command, resolve_read, resolve_records};
+use resolve::{RecordCommand, resolve_command, resolve_read, resolve_records, resolve_reporting};
 
 mod resolve;
 
@@ -251,21 +253,12 @@ impl Zigbee {
                 }
             }
             ZclAction::ConfigureReporting {
-                attribute,
-                min,
-                max,
-                change,
-                data_type,
+                items,
+                manufacturer_code,
                 ..
             } => {
-                let report = Reporting {
-                    attribute,
-                    min: *min,
-                    max: *max,
-                    change,
-                    data_type: *data_type,
-                };
-                self.zcl_configure_reporting(&t, &report).await?;
+                self.zcl_configure_reporting(&t, items, *manufacturer_code)
+                    .await?;
             }
             ZclAction::Response { answer, .. } => self.zcl_respond(&t, answer).await?,
         }
@@ -465,39 +458,50 @@ impl Zigbee {
     }
 
     /// Configures reporting of an attribute and records the configuration.
+    /// [`ZclAction::ConfigureReporting`]: one frame with every item, recorded in the database
+    /// with its manufacturer code (herdsman `Endpoint.configureReporting`).
     async fn zcl_configure_reporting(
         &self,
         t: &ZclTarget<'_>,
-        report: &Reporting<'_>,
+        items: &[ReportingItem],
+        manufacturer_code: Option<u16>,
     ) -> Result<()> {
-        let Reporting {
-            attribute,
-            min,
-            max,
-            change,
-            data_type,
-        } = *report;
         let clusters = t.clusters();
-        let (id, dt, manuf) = clusters
-            .resolve_attribute(t.cluster, attribute)
-            .ok_or_else(|| anyhow!("unknown attribute '{attribute}'"))?;
-        let dt = (data_type.or(dt))
-            .ok_or_else(|| anyhow!("data type of attribute '{attribute}' unknown"))?;
-        let payload = zcl::encode_configure_reporting(id, dt, min, max, change)?;
-        let req = t.global(
-            cmd::CONFIGURE_REPORTING,
-            payload,
-            clusters.request_manufacturer(t.cluster, manuf),
-        );
+        let (ids, manufacturer_code) = resolve_reporting(
+            &clusters,
+            t.cluster,
+            t.cluster_name,
+            items,
+            manufacturer_code,
+        )?;
+        let mut payload = vec![];
+        for (&(id, data_type), item) in ids.iter().zip(items) {
+            payload.extend(zcl::encode_configure_reporting(
+                id,
+                data_type,
+                item.min,
+                item.max,
+                &item.change,
+            )?);
+        }
+        let req = t.global(cmd::CONFIGURE_REPORTING, payload, manufacturer_code);
         if let Some(f) = self.zcl_request(req).await? {
             zcl::ZclStatusError::check(zcl::parse_status_records(&f.payload), || {
-                format!("configure reporting {}/{attribute}", t.cluster_name)
+                let names: Vec<&str> = items.iter().map(|i| i.attribute.as_str()).collect();
+                format!("configure reporting {}/{}", t.cluster_name, names.join(","))
             })?;
         }
-        let cluster = t.cluster;
-        let record = ReportingRecord::new(cluster, id, min, max, change.clone());
+        let records: Vec<ReportingRecord> = (ids.iter().zip(items))
+            .map(|(&(id, _), item)| {
+                ReportingRecord::new(t.cluster, id, item.min, item.max, item.change.clone())
+                    .with_manufacturer_code(manufacturer_code)
+            })
+            .collect();
         self.update_device(t.ieee, Change::Structural, |d| {
-            d.endpoint_mut(t.endpoint).record_reporting(record);
+            let endpoint = d.endpoint_mut(t.endpoint);
+            records
+                .into_iter()
+                .for_each(|r| endpoint.record_reporting(r));
         });
         Ok(())
     }
@@ -508,17 +512,6 @@ struct Records<'a> {
     attributes: &'a [(String, Option<u8>, Json)],
     manufacturer_code: Option<u16>,
     disable_response: bool,
-}
-
-/// A [`ZclAction::ConfigureReporting`]'s record.
-#[derive(Clone, Copy)]
-struct Reporting<'a> {
-    attribute: &'a str,
-    min: u16,
-    max: u16,
-    change: &'a Json,
-    /// herdsman's attribute `{ID, type}`: sent with this type instead of the cluster's
-    data_type: Option<u8>,
 }
 
 /// herdsman `getCluster(name)`'s error for a cluster neither the device nor the table knows.

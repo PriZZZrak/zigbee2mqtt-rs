@@ -319,10 +319,8 @@ fn hs2aq_writes_the_time_at_configure() {
     let (def, _) = def_dev(&reg, "HS2AQ-EF-3.0", "HEIMAN", "HS2AQ-EF-3.0");
     let pm25 = flat_configure(&def)
         .into_iter()
-        .find(|a| matches!(a, Action::Zcl(ZclAction::ConfigureReporting { cluster, .. }) if cluster == "pm25Measurement"))
+        .find(|a| action_reporting(a).is_some_and(|(c, _, _)| c == "pm25Measurement"))
         .expect("the PM2.5 reporting");
-    assert!(matches!(
-        pm25,
-        Action::Zcl(ZclAction::ConfigureReporting { attribute, data_type: Some(0x21), .. }) if attribute == "0"
-    ));
+    let (_, _, item) = action_reporting(&pm25).expect("a report");
+    assert_eq!((item.attribute.as_str(), item.data_type), ("0", Some(0x21)));
 }

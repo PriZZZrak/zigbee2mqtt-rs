@@ -94,15 +94,8 @@ fn ias_zone_alarm_zone_status_reporting() {
     let reg = registry();
     let (def, _) = by_model(&reg, "BADRING Water Leakage Sensor");
     let configure = flat_configure(&def);
-    let reporting = configure.iter().find_map(|a| match a {
-        Action::Zcl(ZclAction::ConfigureReporting {
-            cluster,
-            attribute,
-            min,
-            max,
-            change,
-            ..
-        }) if cluster == "ssIasZone" => Some((attribute.clone(), *min, *max, change.clone())),
+    let reporting = configure.iter().find_map(|a| match action_reporting(a)? {
+        ("ssIasZone", _, i) => Some((i.attribute.clone(), i.min, i.max, i.change.clone())),
         _ => None,
     });
     assert_eq!(reporting, Some(("zoneStatus".into(), 0, 65000, json!(0))));

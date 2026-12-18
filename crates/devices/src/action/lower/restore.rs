@@ -1,7 +1,7 @@
 //! [`Action::Restore`] lowered: the bindings and reportings the database records, set up again.
 
 use super::device_step;
-use crate::{Action, Restore, ZclAction};
+use crate::{Action, ReportingItem, Restore, ZclAction};
 
 /// [`Action::Restore`]: for each endpoint of the device, its recorded bindings (unless only
 /// reporting) and configured reportings requested again. Restoring both, each request is on its
@@ -26,15 +26,19 @@ pub(super) fn restore(action: &Action, what: Restore) -> Action {
                 })
             }));
             steps.extend(record.configured_reportings.iter().map(|c| {
-                let request = ZclAction::ConfigureReporting {
-                    endpoint,
-                    cluster: clusters.cluster_name(c.cluster),
-                    attribute: clusters.attribute_name(c.cluster, c.attribute, None),
-                    min: c.min,
-                    max: c.max,
-                    change: c.change.clone(),
-                    data_type: None,
-                };
+                // herdsman's `configuredReportings` names the attribute with the recorded
+                // manufacturer code; the loops pass no options
+                let manufacturer = c.manufacturer_code();
+                let request = ZclAction::configure_reporting(
+                    clusters.cluster_name(c.cluster),
+                    ReportingItem::new(
+                        clusters.attribute_name(c.cluster, c.attribute, manufacturer),
+                        c.min,
+                        c.max,
+                        c.change.clone(),
+                    ),
+                )
+                .endpoint(endpoint);
                 match what {
                     Restore::BindingsAndReporting => optional(request),
                     Restore::Reporting => Action::Zcl(request),

@@ -425,14 +425,17 @@ fn trv_zbl_thermostat_configure_like_herdsman() {
         .filter_map(|a| match a {
             Action::Optional(a) => Some(logged(a)),
             Action::Zcl(ZclAction::Bind { cluster, .. }) => Some(json!(["bind", cluster])),
-            Action::Zcl(ZclAction::ConfigureReporting {
-                cluster,
-                attribute,
-                min,
-                max,
-                change,
-                ..
-            }) => Some(json!(["report", cluster, attribute, min, max, change])),
+            Action::Zcl(z @ ZclAction::ConfigureReporting { .. }) => {
+                let (cluster, _, i) = reporting_of(z).expect("a report");
+                Some(json!([
+                    "report",
+                    cluster,
+                    i.attribute,
+                    i.min,
+                    i.max,
+                    i.change
+                ]))
+            }
             Action::ReadInBatches { attributes, .. } => Some(json!(["batches", attributes.len()])),
             _ => None,
         })

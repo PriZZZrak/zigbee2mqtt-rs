@@ -1,10 +1,10 @@
 //! Names to IDs and parameters to bytes, with the device's custom clusters: herdsman's
 //! `Endpoint.read` / `write` / `zclCommand` before the frame goes out.
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use serde_json::Value as Json;
 
-use devices::ZclCommand;
+use devices::{ReportingItem, ZclCommand};
 use protocol::zcl::{Clusters, cmd};
 
 /// The attribute IDs of a read and its manufacturer code: given, that of a manufacturer
@@ -88,6 +88,44 @@ pub(super) fn resolve_records(
     Ok((attrs, manufacturer_code))
 }
 
+/// One record of a configure reporting: the attribute's ID and data type.
+pub(super) type ReportingRecordId = (u16, u8);
+
+/// The records of a configure reporting and its manufacturer code, as herdsman's
+/// `Endpoint.configureReporting` resolves them: the code is that of each attribute's manufacturer
+/// specific attribute, else the one given, else the cluster's (`ensureManufacturerCodeIsUniqueAndGet`,
+/// which refuses items that disagree); an attribute given as `{ID, type}` takes the latter.
+pub(super) fn resolve_reporting(
+    clusters: &Clusters<'_>,
+    cluster: u16,
+    cluster_name: &str,
+    items: &[ReportingItem],
+    manufacturer_code: Option<u16>,
+) -> Result<(Vec<ReportingRecordId>, Option<u16>)> {
+    let fallback = clusters.request_manufacturer(cluster, manufacturer_code);
+    let invalid = |a: &str| anyhow!("Invalid attribute '{a}' for cluster '{cluster_name}'");
+    let mut code = None;
+    let mut records = Vec::with_capacity(items.len());
+    for (i, item) in items.iter().enumerate() {
+        let a = &item.attribute;
+        let resolved = clusters.resolve_attribute(cluster, a);
+        let item_code = match (item.data_type, resolved) {
+            (None, Some((_, _, Some(attribute_code)))) => Some(attribute_code),
+            _ => fallback,
+        };
+        if i > 0 && code != item_code {
+            bail!(
+                "Cannot have attributes with different manufacturerCode in single 'configureReporting' call"
+            );
+        }
+        code = item_code;
+        let (id, known_type, _) = resolved.ok_or_else(|| invalid(a))?;
+        let data_type = (item.data_type.or(known_type)).ok_or_else(|| invalid(a))?;
+        records.push((id, data_type));
+    }
+    Ok((records, code))
+}
+
 /// A cluster specific command ready to be sent (herdsman's `zclCommand`).
 #[derive(Debug, PartialEq)]
 pub(super) struct ResolvedCommand {
@@ -128,7 +166,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use devices::{CommandKey, CustomCluster};
+    use devices::{CommandKey, CustomCluster, ReportingItem};
     use protocol::zcl::CustomAttribute;
     use protocol::zcl::dt;
 
@@ -165,6 +203,51 @@ mod tests {
         let none = Clusters::new(&[]);
         let (_, code) = resolve_read(&none, 0x0006, &["onOff".into()], None).unwrap();
         assert_eq!(code, None);
+    }
+
+    /// herdsman's `Endpoint.configureReporting`: a manufacturer specific attribute's code wins
+    /// over the one given, others (and `{ID, type}`) take the given or the cluster's, and items
+    /// that disagree are refused.
+    #[test]
+    fn reporting_items_share_one_manufacturer_code() {
+        let custom = [
+            CustomCluster::new(0xfc00, "vendor", &[(0x0001, "a", dt::UINT8)], Some(0x1234)),
+            CustomCluster::new(
+                0x0101,
+                "closuresDoorLock",
+                &[(0x4000, "pin", dt::BOOL)],
+                None,
+            ),
+        ];
+        let clusters = Clusters::new(&custom);
+        let item = |a: &str| ReportingItem::new(a, 0, 3600, json!(1));
+        let resolve = |cluster, items: &[ReportingItem], code| {
+            resolve_reporting(&clusters, cluster, "cluster", items, code)
+        };
+        let vendor = resolve(0xfc00, &[item("a")], Some(0x1111)).unwrap();
+        assert_eq!(vendor, (vec![(0x0001, dt::UINT8)], Some(0x1234)));
+        // Datek 0402946: its custom attributes have no code, the one given is sent
+        let lock = resolve(0x0101, &[item("pin"), item("lockState")], Some(0x1337)).unwrap();
+        assert_eq!(
+            lock,
+            (vec![(0x4000, dt::BOOL), (0x0000, dt::ENUM8)], Some(0x1337))
+        );
+        let by_id = ReportingItem {
+            data_type: Some(dt::UINT8),
+            ..item("2")
+        };
+        assert_eq!(
+            resolve(0xfc00, &[item("a"), by_id], None)
+                .unwrap_err()
+                .to_string(),
+            "Cannot have attributes with different manufacturerCode in single 'configureReporting' call"
+        );
+        assert_eq!(
+            resolve(0x0101, &[item("nope")], None)
+                .unwrap_err()
+                .to_string(),
+            "Invalid attribute 'nope' for cluster 'cluster'"
+        );
     }
 
     /// herdsman's `Endpoint.write` checks an attribute given by name with

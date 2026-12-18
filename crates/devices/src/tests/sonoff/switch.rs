@@ -180,15 +180,10 @@ fn zbmini_on_with_timed_off() {
     assert_eq!(Json::Object(r.state), json!({"state": "OFF"}));
     // m.onOff configure: reporting + read, power source
     assert!(
-        flat_configure(&def).contains(&Action::Zcl(ZclAction::ConfigureReporting {
-            endpoint: None,
-            cluster: "genOnOff".into(),
-            attribute: "onOff".into(),
-            min: 0,
-            max: 65000,
-            change: json!(1),
-            data_type: None,
-        }))
+        flat_configure(&def).contains(&Action::Zcl(ZclAction::configure_reporting(
+            "genOnOff",
+            ReportingItem::new("onOff", 0, 65000, json!(1))
+        )))
     );
 }
 

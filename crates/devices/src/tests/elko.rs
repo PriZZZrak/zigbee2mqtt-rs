@@ -127,14 +127,10 @@ fn display_text_is_validated_before_it_is_written() {
 #[test]
 fn a_null_reportable_change_is_kept() {
     let elko = Elko::new();
-    let regulator_mode = flat_configure(&elko.def).into_iter().find_map(|a| match a {
-        Action::Zcl(ZclAction::ConfigureReporting {
-            attribute,
-            max,
-            change,
-            ..
-        }) if attribute == "elkoRegulatorMode" => Some((max, change)),
-        _ => None,
+    let configure = flat_configure(&elko.def);
+    let regulator_mode = configure.iter().find_map(|a| {
+        let (_, _, item) = action_reporting(a)?;
+        (item.attribute == "elkoRegulatorMode").then(|| (item.max, item.change.clone()))
     });
     assert_eq!(regulator_mode, Some((3600, Json::Null)));
 }

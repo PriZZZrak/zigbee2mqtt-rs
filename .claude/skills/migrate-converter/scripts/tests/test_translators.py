@@ -108,6 +108,31 @@ def test_configure_takes_request_options_from_a_constant_of_the_device_file():
         configure(src)
 
 
+def test_configure_reporting_is_one_frame_with_its_options():
+    # datek.ts 0402946: several records and a manufacturer code in one configureReporting
+    src = """async (device, coordinatorEndpoint) => {
+        const endpoint = device.getEndpoint(1);
+        const options = { manufacturerCode: zigbee_herdsman_1.Zcl.ManufacturerCode.DATEK_WIRELESS_AS };
+        const payload = [
+            { attribute: "lockState", minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: 1 },
+            { attribute: "soundVolume", minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: 1 },
+        ];
+        await endpoint.configureReporting("closuresDoorLock", payload, options);
+        await endpoint.configureReporting("genOnOff", [{ attribute: "onOff", minimumReportInterval: 0, maximumReportInterval: 60, reportableChange: 0 }], options);
+        await endpoint.configureReporting("hvacThermostat", [{ attribute: { ID: 0x1000, type: 0x30 }, minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: null }]);
+    }"""
+    with translating(definition(file="datek.js")):
+        assert configure(src).lines == [
+            'zcl::report("closuresDoorLock", [\n'
+            '    #{ attribute: "lockState", min: 0, max: 3600, change: 1 },\n'
+            '    #{ attribute: "soundVolume", min: 0, max: 3600, change: 1 },\n'
+            "], #{ manufacturer_code: 0x1337, endpoint: 1 })",
+            'zcl::report("genOnOff", "onOff", 0, 60, 0, #{ manufacturer_code: 0x1337, endpoint: 1 })',
+            # sunricher.ts SR-ZG9092A: `{ID, type}` keeps its type
+            'zcl::report("hvacThermostat", #{ id: 0x1000, type: "enum8" }, 0, 3600, 0, #{ endpoint: 1 })',
+        ]
+
+
 def test_configure_names_what_it_cannot_translate():
     with translating(definition()), pytest.raises(Unsupported, match=r"configure: await device\.interview"):
         configure("async (device) => { await device.interview(); }")

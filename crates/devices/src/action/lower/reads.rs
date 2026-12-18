@@ -5,7 +5,7 @@ use anyhow::anyhow;
 use serde_json::{Value as Json, json};
 
 use super::device_step;
-use crate::{Action, Payload, ReadThen, SetResult, ZclAction};
+use crate::{Action, Payload, ReadThen, ReportingItem, SetResult, ZclAction};
 
 /// [`Action::ExpectRead`]: the read, then `error` unless the device answered `attribute` =
 /// `value`. Device only.
@@ -67,11 +67,8 @@ pub(super) fn scaled_reporting(
         let ZclAction::ConfigureReporting {
             endpoint,
             cluster,
-            attribute,
-            min,
-            max,
-            change,
-            data_type,
+            items,
+            manufacturer_code,
         } = &report
         else {
             return vec![Action::Fail(
@@ -89,14 +86,17 @@ pub(super) fn scaled_reporting(
             (Ok(d), Ok(m)) => (d, m),
             (Err(e), _) | (_, Err(e)) => return vec![Action::Fail(e)],
         };
+        let items = (items.iter())
+            .map(|item| ReportingItem {
+                change: scaled_change(&item.change, divisor, multiplier),
+                ..item.clone()
+            })
+            .collect();
         vec![Action::Zcl(ZclAction::ConfigureReporting {
             endpoint: *endpoint,
             cluster: cluster.clone(),
-            attribute: attribute.clone(),
-            min: *min,
-            max: *max,
-            change: scaled_change(change, divisor, multiplier),
-            data_type: *data_type,
+            items,
+            manufacturer_code: *manufacturer_code,
         })]
     })
 }

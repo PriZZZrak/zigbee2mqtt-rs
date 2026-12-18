@@ -34,7 +34,7 @@ FAMILIES = [
     ("VENDOR", r"converter \w+\.|extend (?!m\.)\w+\."),
     (
         "CFG_SIMPLE",
-        r"configure: (options manufacturerOptions|report option manufacturerCode"
+        r"configure: (options manufacturerOptions|report option \w+"
         r"|write option disableDefaultResponse|reportableChange None|attribute )",
     ),
     ("HAND", r"local converter|extend UNKNOWN|object literal|configure|overrideHaDiscoveryPayload"),

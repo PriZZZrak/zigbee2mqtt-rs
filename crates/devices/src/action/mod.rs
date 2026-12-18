@@ -20,7 +20,7 @@ pub use device::BrightnessMove;
 pub use endpoints::EndpointSelector;
 pub use scene::{SceneChange, SceneState};
 pub use then::{Continuation, ContinuationCx, ContinuationFn, GroupRead, ReadFailure, ReadThen};
-pub use zcl::{Answer, ZclAction, ZclOptions, encode_response};
+pub use zcl::{Answer, ReportingItem, ZclAction, ZclOptions, encode_response};
 
 /// A field of the device record that [`Action::SetDeviceField`] sets (`database.db` names).
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -8,7 +8,7 @@ use serde_json::{Value as Json, json};
 
 use super::request::ZclRequest;
 use super::{CoreResult, Zigbee};
-use devices::{Action, Definition, ZclAction};
+use devices::{Action, Definition, ReportingItem, ZclAction};
 use model::database::{BindRecord, BindTarget, Change, DeviceRecord, ReportingRecord};
 use protocol::types::Ieee;
 use protocol::zcl::{self, cmd};
@@ -125,17 +125,14 @@ impl Zigbee {
     }
 
     /// `device/reporting/configure`: binds the cluster to the coordinator, then configures
-    /// reporting of the attribute (like zigbee2mqtt).
-    #[expect(clippy::too_many_arguments, reason = "the fields of the request")]
+    /// reporting of the attribute (like zigbee2mqtt), with the request's `{manufacturerCode}`.
     pub async fn configure_reporting(
         self: &Arc<Self>,
         ieee: Ieee,
         endpoint: u8,
         cluster: &str,
-        attribute: &str,
-        min: u16,
-        max: u16,
-        change: Json,
+        item: ReportingItem,
+        manufacturer_code: Option<u16>,
     ) -> CoreResult<()> {
         let bind = ZclAction::Bind {
             endpoint: Some(endpoint),
@@ -143,15 +140,9 @@ impl Zigbee {
             to: None,
         };
         self.execute(ieee, &Action::Zcl(bind)).await?;
-        let report = ZclAction::ConfigureReporting {
-            endpoint: Some(endpoint),
-            cluster: cluster.to_string(),
-            attribute: attribute.to_string(),
-            min,
-            max,
-            change,
-            data_type: None,
-        };
+        let report = ZclAction::configure_reporting(cluster, item)
+            .endpoint(endpoint)
+            .manufacturer(manufacturer_code);
         self.execute(ieee, &Action::Zcl(report)).await?;
         Ok(())
     }

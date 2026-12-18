@@ -142,14 +142,10 @@ fn step(a: &Action) -> Json {
             attributes,
             ..
         }) => json!(["read", endpoint, cluster, attributes]),
-        Action::Zcl(ZclAction::ConfigureReporting {
-            cluster,
-            attribute,
-            min,
-            max,
-            change,
-            ..
-        }) => json!(["report", cluster, attribute, min, max, change]),
+        Action::Zcl(z @ ZclAction::ConfigureReporting { .. }) => {
+            let (cluster, _, i) = reporting_of(z).expect("a report");
+            json!(["report", cluster, i.attribute, i.min, i.max, i.change])
+        }
         other => panic!("unexpected configure step {other:?}"),
     }
 }

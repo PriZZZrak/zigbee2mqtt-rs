@@ -98,16 +98,13 @@ pub enum ZclAction {
         endpoint: Option<u8>,
         cluster: String,
     },
+    /// herdsman `endpoint.configureReporting(cluster, items, {manufacturerCode})`: one frame
+    /// for all the items, recorded in the database.
     ConfigureReporting {
         endpoint: Option<u8>,
         cluster: String,
-        attribute: String,
-        min: u16,
-        max: u16,
-        change: Json,
-        /// herdsman's attribute `{ID, type}`: the data type sent instead of the cluster's
-        /// (Heiman reports a float attribute as `UINT16`).
-        data_type: Option<u8>,
+        items: Vec<ReportingItem>,
+        manufacturer_code: Option<u16>,
     },
     /// herdsman `endpoint.saveClusterAttributeKeyValue`: stores attribute values in the
     /// database cache without talking to the device (e.g. fixed divisors).
@@ -124,6 +121,33 @@ pub enum ZclAction {
         cluster: String,
         answer: Answer,
     },
+}
+
+/// One attribute of a [`ZclAction::ConfigureReporting`] (herdsman's `ConfigureReportingItem`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReportingItem {
+    pub attribute: String,
+    /// `minimumReportInterval`
+    pub min: u16,
+    /// `maximumReportInterval` (0xffff disables reporting)
+    pub max: u16,
+    /// `reportableChange`
+    pub change: Json,
+    /// herdsman's attribute `{ID, type}`: the data type sent instead of the cluster's
+    /// (Heiman reports a float attribute as `UINT16`).
+    pub data_type: Option<u8>,
+}
+
+impl ReportingItem {
+    pub fn new(attribute: impl Into<String>, min: u16, max: u16, change: Json) -> Self {
+        Self {
+            attribute: attribute.into(),
+            min,
+            max,
+            change,
+            data_type: None,
+        }
+    }
 }
 
 /// What a [`ZclAction::Response`] sends.
@@ -190,6 +214,16 @@ impl ZclAction {
         }
     }
 
+    /// `endpoint.configureReporting(cluster, [item])`
+    pub fn configure_reporting(cluster: impl Into<String>, item: ReportingItem) -> Self {
+        Self::ConfigureReporting {
+            endpoint: None,
+            cluster: cluster.into(),
+            items: vec![item],
+            manufacturer_code: None,
+        }
+    }
+
     /// `endpoint.write(cluster, {attribute: {value, type}})`: `(attribute, explicit data type,
     /// value)`; without a data type it comes from the cluster definition.
     pub fn write(cluster: impl Into<String>, attributes: Vec<(String, Option<u8>, Json)>) -> Self {
@@ -250,7 +284,7 @@ impl ZclAction {
         }
     }
 
-    /// `{manufacturerCode}` of a read / write / command.
+    /// `{manufacturerCode}` of a read / write / command / configure reporting.
     #[must_use]
     pub fn manufacturer(mut self, code: impl Into<Option<u16>>) -> Self {
         let code = code.into();
@@ -264,6 +298,9 @@ impl ZclAction {
             manufacturer_code, ..
         }
         | Self::Report {
+            manufacturer_code, ..
+        }
+        | Self::ConfigureReporting {
             manufacturer_code, ..
         } = &mut self
         {

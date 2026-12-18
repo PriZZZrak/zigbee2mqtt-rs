@@ -60,13 +60,8 @@ fn cc2530_router_and_trigger() {
         ("genOnOff", 0x42, &[0, 13, 0, 0, 0][..])
     );
     let r = set_on(&reg, &def, &dev, "interval", json!(60));
-    let Action::Zcl(ZclAction::ConfigureReporting {
-        cluster, min, max, ..
-    }) = &r.actions[0]
-    else {
-        panic!("not a report: {:?}", r.actions);
-    };
-    assert_eq!((cluster.as_str(), *min, *max), ("genOnOff", 60, 60));
+    let (cluster, _, item) = action_reporting(&r.actions[0]).expect("a report");
+    assert_eq!((cluster, item.min, item.max), ("genOnOff", 60, 60));
 }
 
 #[test]
@@ -317,11 +312,6 @@ fn xyzroe_zigdc() {
         json!({"uptime": 77})
     );
     let r = set_on(&reg, &def, &dev, "interval", json!("30"));
-    let Action::Zcl(ZclAction::ConfigureReporting {
-        endpoint, min, max, ..
-    }) = &r.actions[0]
-    else {
-        panic!("not a report: {:?}", r.actions);
-    };
-    assert_eq!((*endpoint, *min, *max), (Some(2), 30, 30));
+    let (_, endpoint, item) = action_reporting(&r.actions[0]).expect("a report");
+    assert_eq!((endpoint, item.min, item.max), (Some(2), 30, 30));
 }

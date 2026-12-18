@@ -20,6 +20,15 @@ pub(super) struct Configure {
     maximum_report_interval: u16,
     #[serde(default)]
     reportable_change: Option<Json>,
+    /// herdsman's options of `configureReporting`; only `manufacturerCode` is read
+    #[serde(default)]
+    options: Option<ConfigureOptions>,
+}
+
+#[derive(Deserialize)]
+struct ConfigureOptions {
+    #[serde(rename = "manufacturerCode", default, deserialize_with = "lenient")]
+    manufacturer_code: Option<u16>,
 }
 
 /// `device/reporting/read`: `{id, endpoint, cluster, configs: [{attribute, direction?}],
@@ -78,15 +87,15 @@ impl Request for Configure {
         let (cluster, attribute) = (r.cluster.as_str(), r.attribute.as_str());
         let (min, max) = (r.minimum_report_interval, r.maximum_report_interval);
         let change = r.reportable_change.clone().unwrap_or_else(|| Json::from(0));
+        let item = devices::ReportingItem::new(attribute, min, max, change);
+        let manufacturer_code = r.options.as_ref().and_then(|o| o.manufacturer_code);
         c.zigbee()
             .configure_reporting(
                 device.ieee,
                 device.endpoint,
                 cluster,
-                attribute,
-                min,
-                max,
-                change,
+                item,
+                manufacturer_code,
             )
             .await?;
         tracing::info!(

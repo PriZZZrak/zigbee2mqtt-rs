@@ -32,12 +32,9 @@ fn electricity_meter_like_herdsman() {
         .filter_map(|a| match a {
             Action::ScaledReporting {
                 divisor, action, ..
-            } => match &**action {
-                ZclAction::ConfigureReporting {
-                    cluster, attribute, ..
-                } => Some((cluster.clone(), attribute.clone(), divisor.clone())),
-                _ => None,
-            },
+            } => reporting_of(action).map(|(cluster, _, item)| {
+                (cluster.into(), item.attribute.clone(), divisor.clone())
+            }),
             _ => None,
         })
         .collect();
@@ -76,15 +73,15 @@ fn electricity_meter_metering_cluster_like_herdsman() {
     let reported: Vec<(String, String, String)> = flat_configure(&def)
         .iter()
         .filter_map(|a| match a {
-            Action::ScaledReporting { action, .. } => match &**action {
-                ZclAction::ConfigureReporting {
-                    cluster,
-                    attribute,
-                    change,
-                    ..
-                } => Some((cluster.clone(), attribute.clone(), change.to_string())),
-                _ => None,
-            },
+            Action::ScaledReporting { action, .. } => {
+                reporting_of(action).map(|(cluster, _, item)| {
+                    (
+                        cluster.into(),
+                        item.attribute.clone(),
+                        item.change.to_string(),
+                    )
+                })
+            }
             _ => None,
         })
         .collect();
@@ -148,12 +145,14 @@ fn reported_attributes(configure: &[Action]) -> Vec<(String, Option<String>)> {
             Action::ScaledReporting {
                 divisor, action, ..
             } => {
-                if let ZclAction::ConfigureReporting { attribute, .. } = &**action {
-                    out.push((attribute.clone(), Some(divisor.clone())));
+                if let Some((_, _, item)) = reporting_of(action) {
+                    out.push((item.attribute.clone(), Some(divisor.clone())));
                 }
             }
-            Action::Zcl(ZclAction::ConfigureReporting { attribute, .. }) => {
-                out.push((attribute.clone(), None));
+            Action::Zcl(z) => {
+                if let Some((_, _, item)) = reporting_of(z) {
+                    out.push((item.attribute.clone(), None));
+                }
             }
             _ => {}
         }

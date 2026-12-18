@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::*;
 use model::database::DeviceRecord;
 use protocol::types::DeviceType;
+use reporting::{action_reporting, reporting_of};
 
 mod adurosmart;
 mod aqara;
@@ -57,6 +58,7 @@ mod pushok;
 mod read_then;
 mod registry;
 mod repenic_ltd;
+mod reporting;
 mod salus;
 mod scenes;
 mod schneider;

@@ -262,14 +262,12 @@ fn read_result_publishes_the_values_read() {
 #[test]
 fn scaled_reporting_uses_the_cached_divisor() {
     let reg = registry();
-    let report = |change: Json| ZclAction::ConfigureReporting {
-        endpoint: Some(1),
-        cluster: "haElectricalMeasurement".into(),
-        attribute: "activePower".into(),
-        min: 5,
-        max: 3600,
-        change,
-        data_type: None,
+    let report = |change: Json| {
+        ZclAction::configure_reporting(
+            "haElectricalMeasurement",
+            ReportingItem::new("activePower", 5, 3600, change),
+        )
+        .endpoint(Some(1))
     };
     let action = Action::ScaledReporting {
         divisor: "acPowerDivisor".into(),
@@ -473,15 +471,13 @@ fn restore_requests_the_recorded_binds_and_reportings() {
             to: Some(to.clone()),
         })))
     };
-    let report = Action::Optional(Box::new(Action::Zcl(ZclAction::ConfigureReporting {
-        endpoint: Some(1),
-        cluster: "haElectricalMeasurement".into(),
-        attribute: "rmsVoltage".into(),
-        min: 5,
-        max: 300,
-        change: json!(10),
-        data_type: None,
-    })));
+    let report = Action::Optional(Box::new(Action::Zcl(
+        ZclAction::configure_reporting(
+            "haElectricalMeasurement",
+            ReportingItem::new("rmsVoltage", 5, 300, json!(10)),
+        )
+        .endpoint(Some(1)),
+    )));
     let all = Action::Restore(Restore::BindingsAndReporting);
     assert_eq!(
         lowered_for(&reg, &dev, &all),

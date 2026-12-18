@@ -349,15 +349,13 @@ fn nodon_pilot_wire() {
         vec![command("customClusterNodOnPilotWire", 0, &[4], None, false)]
     );
     assert!(
-        flat_configure(&def).contains(&Action::Zcl(ZclAction::ConfigureReporting {
-            endpoint: Some(1),
-            cluster: "customClusterNodOnPilotWire".into(),
-            attribute: "mode".into(),
-            min: 1,
-            max: 3600,
-            change: json!(0),
-            data_type: None,
-        }))
+        flat_configure(&def).contains(&Action::Zcl(
+            ZclAction::configure_reporting(
+                "customClusterNodOnPilotWire",
+                ReportingItem::new("mode", 1, 3600, json!(0))
+            )
+            .endpoint(Some(1))
+        ))
     );
 }
 

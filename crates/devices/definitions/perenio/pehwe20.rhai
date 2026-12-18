@@ -29,8 +29,10 @@ device(#{
         zcl::bind("haDiagnostic", #{ endpoint: 10 }),
         zcl::report("genOnOff", "onOff", 0, 3600, 0, #{ endpoint: 1 }),
         zcl::report("genOnOff", "onOff", 0, 3600, 0, #{ endpoint: 2 }),
-        zcl::report("haDiagnostic", "lastMessageLqi", 5, 60, 0, #{ endpoint: 10 }),
-        zcl::report("haDiagnostic", "lastMessageRssi", 5, 60, 0, #{ endpoint: 10 }),
+        zcl::report("haDiagnostic", [
+            #{ attribute: "lastMessageLqi", min: 5, max: 60, change: 0 },
+            #{ attribute: "lastMessageRssi", min: 5, max: 60, change: 0 },
+        ], #{ endpoint: 10 }),
         zcl::read("genOnOff", ["onOff", "startUpOnOff"], #{ endpoint: 1 }),
         zcl::read("genOnOff", ["onOff", "startUpOnOff"], #{ endpoint: 2 }),
         zcl::read("genMultistateValue", ["presentValue"], #{ endpoint: 1 }),

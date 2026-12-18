@@ -76,14 +76,8 @@ fn snzb04_configure_matches_ewelink_battery() {
     let reports: Vec<_> = def
         .configure
         .iter()
-        .filter_map(|a| match a {
-            Action::Zcl(ZclAction::ConfigureReporting {
-                attribute,
-                min,
-                max,
-                change,
-                ..
-            }) => Some((attribute.as_str(), *min, *max, change.clone())),
+        .filter_map(|a| match action_reporting(a) {
+            Some((_, _, i)) => Some((i.attribute.as_str(), i.min, i.max, i.change.clone())),
             _ => None,
         })
         .collect();
@@ -192,14 +186,8 @@ fn snzb02ld_custom_cluster_numeric_and_enum() {
     let configure = flat_configure(&def);
     let reports: Vec<_> = configure
         .iter()
-        .filter_map(|a| match a {
-            Action::Zcl(ZclAction::ConfigureReporting {
-                cluster,
-                min,
-                max,
-                change,
-                ..
-            }) => Some((cluster.as_str(), *min, *max, change.clone())),
+        .filter_map(|a| match action_reporting(a) {
+            Some((cluster, _, i)) => Some((cluster, i.min, i.max, i.change.clone())),
             _ => None,
         })
         .collect();

@@ -54,9 +54,11 @@ device(#{
         zcl::report("seMetering", "currentSummDelivered", 60, 300, 10, #{ endpoint: 1 }),
         zcl::read("haElectricalMeasurement", ["acVoltageMultiplier", "acVoltageDivisor", "acCurrentMultiplier"], #{ endpoint: 1 }),
         zcl::read("haElectricalMeasurement", ["acCurrentDivisor", "acPowerMultiplier", "acPowerDivisor"], #{ endpoint: 1 }),
-        zcl::report("haElectricalMeasurement", "rmsVoltage", 60, 300, 5, #{ endpoint: 1 }),
-        zcl::report("haElectricalMeasurement", "rmsCurrent", 10, 60, 0.1, #{ endpoint: 1 }),
-        zcl::report("haElectricalMeasurement", "activePower", 10, 60, 5, #{ endpoint: 1 }),
+        zcl::report("haElectricalMeasurement", [
+            #{ attribute: "rmsVoltage", min: 60, max: 300, change: 5 },
+            #{ attribute: "rmsCurrent", min: 10, max: 60, change: 0.1 },
+            #{ attribute: "activePower", min: 10, max: 60, change: 5 },
+        ], #{ endpoint: 1 }),
         zcl::optional(zcl::report("hvacThermostat", "unoccupiedHeatingSetpoint", 0, 3600, 10, #{ endpoint: 1 })),
     ],
 });

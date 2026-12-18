@@ -134,6 +134,7 @@ Converters only describe the work; zigbee2mqtt-rs sends it after the converter r
 | `zcl::command(cluster, command, #{ parameters })` | sends a cluster command by name |
 | `zcl::bind(cluster)` | binds the cluster to the coordinator |
 | `zcl::report(cluster, attribute, min, max, change)` | configures reporting |
+| `zcl::report(cluster, [#{ attribute, min, max, change }, ..])` | configures reporting of several attributes in one request |
 | `zcl::wait(ms)` | pauses before the next action |
 | `zcl::optional(action)` | an action whose failure is ignored |
 

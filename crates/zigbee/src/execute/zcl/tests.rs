@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use crate::test_support::{Sleepy, test_core_on};
-use devices::{Answer, ZclAction, ZclOptions};
+use devices::{Answer, ReportingItem, ZclAction, ZclOptions};
 use protocol::types::Ieee;
 use protocol::zcl::{cmd, dt};
 
@@ -229,14 +229,12 @@ async fn a_reporting_is_sent_with_the_actions_data_type() {
     let sleepy = Sleepy::default();
     let (c, _host) = test_core_on("reporting-type", &[record], Some(sleepy.link()));
     sleepy.wake(true);
-    let report = |data_type| ZclAction::ConfigureReporting {
-        endpoint: None,
-        cluster: "pm25Measurement".into(),
-        attribute: "0".into(),
-        min: 0,
-        max: 3600,
-        change: json!(1),
-        data_type,
+    let report = |data_type| {
+        let item = ReportingItem {
+            data_type,
+            ..ReportingItem::new("0", 0, 3600, json!(1))
+        };
+        ZclAction::configure_reporting("pm25Measurement", item)
     };
     let options = ZclOptions::default();
     for (data_type, sent, change) in [
@@ -250,6 +248,59 @@ async fn a_reporting_is_sent_with_the_actions_data_type() {
         expected.extend_from_slice(change);
         assert_eq!(frames[0][2..], expected);
     }
+}
+
+/// herdsman's `configureReporting("closuresDoorLock", [5 items], {manufacturerCode: 0x1337})`
+/// (Datek 0402946): one manufacturer specific frame with a record per item; the attributes
+/// come from the definition's custom cluster, discrete ones without a reportable change.
+#[tokio::test(start_paused = true)]
+async fn a_reporting_of_several_attributes_is_one_frame() {
+    const IEEE: Ieee = Ieee(0x0015_8d00_0123_4567);
+    let record = json!({
+        "id": 2, "type": "EndDevice", "ieeeAddr": IEEE, "nwkAddr": 0x1234, "epList": [1],
+        "manufName": "Datek", "modelId": "ID Lock 150",
+        "endpoints": {"1": {"epId": 1, "inClusterList": [0, 0x0101], "outClusterList": []}},
+        "interviewCompleted": true, "meta": {}
+    });
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("reporting-items", &[record], Some(sleepy.link()));
+    sleepy.wake(true);
+    let names = [
+        "masterPinMode",
+        "rfidEnable",
+        "serviceMode",
+        "lockMode",
+        "relockEnabled",
+    ];
+    let items = names
+        .map(|a| ReportingItem::new(a, 0, 3600, json!(1)))
+        .to_vec();
+    let report = ZclAction::ConfigureReporting {
+        endpoint: None,
+        cluster: "closuresDoorLock".into(),
+        items,
+        manufacturer_code: Some(0x1337),
+    };
+    // the device never answers
+    let _ = c.execute_zcl(IEEE, &report, &ZclOptions::default()).await;
+    let frames = sleepy.take_delivered();
+    assert_eq!(frames.len(), 1);
+    // global, manufacturer specific, disable default response; 0x1337; tsn
+    assert_eq!(frames[0][..3], [0x14, 0x37, 0x13]);
+    let record = |id: u16, data_type, change: &[u8]| {
+        let mut r = vec![0];
+        r.extend(id.to_le_bytes());
+        r.extend([data_type, 0, 0, 0x10, 0x0e]);
+        r.extend(change);
+        r
+    };
+    let mut expected = vec![cmd::CONFIGURE_REPORTING];
+    expected.extend(record(0x4000, dt::BOOL, &[]));
+    expected.extend(record(0x4001, dt::BOOL, &[]));
+    expected.extend(record(0x4003, dt::UINT8, &[1]));
+    expected.extend(record(0x4004, dt::UINT8, &[1]));
+    expected.extend(record(0x4005, dt::BOOL, &[]));
+    assert_eq!(frames[0][4..], expected);
 }
 
 /// A Shelly BLU TRV, which takes the room temperature as a report of a bound sensor.

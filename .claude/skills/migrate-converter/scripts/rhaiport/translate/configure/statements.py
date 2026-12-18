@@ -147,11 +147,8 @@ def _configure_reporting(c, m, env, optional):
     # the custom cluster's own code, which the reporting request carries anyway
     if report_options.get("manufacturerCode") == (cluster_table(m.group(2)) or {}).get("manufacturerCode"):
         report_options.pop("manufacturerCode", None)
-    if report_options and zcl_options(report_options, "report"):
-        raise Unsupported("configure: configureReporting options")
     ep = c.ep(m.group(1), env)
-    for r in c.list_arg(m.group(3), env):
-        c.add(configure_reporting(m.group(2), r, ep), optional)
+    c.add(configure_reporting(m.group(2), c.list_arg(m.group(3), env), report_options, ep), optional)
 
 
 @statement(r"await (.+?)\.write\(\"(\w+)\", (\{.*?\})(?:, (\{[^{}]*\}|\w+))?\)")

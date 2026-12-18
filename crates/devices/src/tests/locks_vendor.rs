@@ -137,3 +137,104 @@ fn wlckg1_raw_lock_state() {
     assert_eq!(frame(85, 200, 3), locked);
     assert_eq!(frame(85, 140, 0), unlocked);
 }
+
+/// Datek 0402946: fzLocal.idlock (its booleans compared `=== true` with the numbers the lock
+/// reports, so always false; a service mode outside the lookup publishes nothing), idlock_fw,
+/// the five setters writing with Datek's manufacturer code, and one reporting of the five
+/// attributes.
+#[test]
+fn datek_idlock() {
+    let reg = registry();
+    let (dev, def) = found(&reg, "ID Lock 150");
+    let read = |cluster, data| convert(&reg, &def, &dev, msg(cluster, "readResponse", data));
+    assert_eq!(
+        read(
+            "closuresDoorLock",
+            json!({"masterPinMode": 1, "rfidEnable": 0, "serviceMode": 5, "lockMode": 2, "relockEnabled": 1})
+        ),
+        json!({"master_pin_mode": false, "rfid_enable": false, "service_mode": "random_pin_1x_use",
+               "lock_mode": "auto_off_away_on", "relock_enabled": false})
+    );
+    assert_eq!(
+        read("closuresDoorLock", json!({"serviceMode": 2})),
+        json!({})
+    );
+    assert_eq!(
+        read("genBasic", json!({"lockFw": "1.2.3"})),
+        json!({"idlock_lock_fw": "1.2.3"})
+    );
+
+    for (key, value, id, data_type, written, attribute) in [
+        (
+            "service_mode",
+            json!("random_pin_24_hours"),
+            16387,
+            0x20,
+            6,
+            "serviceMode",
+        ),
+        (
+            "master_pin_mode",
+            json!(true),
+            16384,
+            0x10,
+            1,
+            "masterPinMode",
+        ),
+        (
+            "lock_mode",
+            json!("auto_on_away_on"),
+            16388,
+            0x20,
+            3,
+            "lockMode",
+        ),
+        (
+            "relock_enabled",
+            json!(false),
+            16389,
+            0x10,
+            0,
+            "relockEnabled",
+        ),
+    ] {
+        let message = json!({ key: value });
+        let result = set_with(&reg, &def, &dev, json!({}), message.clone(), key).unwrap();
+        assert_eq!(result.state, data(message.clone()));
+        let (cluster, record, manufacturer) = write_of(&result.actions[0]);
+        assert_eq!(
+            (cluster, record, manufacturer),
+            (
+                "closuresDoorLock",
+                &(id.to_string(), Some(data_type), json!(written)),
+                Some(0x1337)
+            )
+        );
+        let message = data(message);
+        let dev = &Arc::new(dev.test_copy());
+        let meta = Meta::new(&def, dev, reg.store(), &EMPTY, &EMPTY).for_set(&message);
+        assert_eq!(
+            reg.convert_get(&def, key, &meta).unwrap(),
+            [Action::Zcl(
+                ZclAction::read("closuresDoorLock", [attribute]).manufacturer(0x1337)
+            )]
+        );
+    }
+
+    let names = [
+        "masterPinMode",
+        "rfidEnable",
+        "serviceMode",
+        "lockMode",
+        "relockEnabled",
+    ];
+    let reporting = ZclAction::ConfigureReporting {
+        endpoint: Some(1),
+        cluster: "closuresDoorLock".into(),
+        items: names
+            .map(|a| ReportingItem::new(a, 0, 3600, json!(1)))
+            .to_vec(),
+        manufacturer_code: Some(0x1337),
+    };
+    assert!(flat_configure(&def).contains(&Action::Zcl(reporting)));
+}

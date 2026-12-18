@@ -4,7 +4,7 @@
 use super::ReportingConfig;
 use crate::converters::read;
 use crate::exposes::access;
-use crate::{Action, ClusterSide, EndpointSelector, ZclAction};
+use crate::{Action, ClusterSide, EndpointSelector, ReportingItem, ZclAction};
 
 /// `setupAttributes` of one attribute: bind, configure its reporting, read it when
 /// `read_after` (a read failure is ignored).
@@ -31,15 +31,10 @@ pub(crate) fn setup_attributes(
         to: None,
     })];
     actions.extend(attributes.iter().map(|(attribute, cfg)| {
-        Action::Zcl(ZclAction::ConfigureReporting {
-            endpoint: None,
-            cluster: cluster.into(),
-            attribute: (*attribute).into(),
-            min: cfg.min,
-            max: cfg.max,
-            change: cfg.change_json(),
-            data_type: None,
-        })
+        Action::Zcl(ZclAction::configure_reporting(
+            cluster,
+            ReportingItem::new(*attribute, cfg.min, cfg.max, cfg.change_json()),
+        ))
     }));
     if read_after {
         let names: Vec<&str> = attributes.iter().map(|(a, _)| *a).collect();

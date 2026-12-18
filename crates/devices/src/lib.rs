@@ -58,8 +58,8 @@ mod vendors;
 pub use action::{
     Action, Answer, BrightnessMove, ClusterSide, CommandKey, CommandPayload, Continuation,
     ContinuationCx, ContinuationFn, DeviceCondition, DeviceField, EndpointSelector, GroupRead,
-    ReadFailure, ReadThen, Restore, SceneChange, SceneState, ZclAction, ZclCommand, ZclOptions,
-    encode_response,
+    ReadFailure, ReadThen, ReportingItem, Restore, SceneChange, SceneState, ZclAction, ZclCommand,
+    ZclOptions, encode_response,
 };
 pub use definition::{
     Definition, DefinitionBody, DefinitionPayload, Fingerprint, FingerprintEndpoint, IeeePattern,

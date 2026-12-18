@@ -91,15 +91,10 @@ fn shelly_power_strip_sockets_and_rpc_settings() {
     // forced reporting changes are sent as they are, per endpoint with the cluster
     let configure = flat_configure(&def);
     assert!(
-        configure.contains(&Action::Zcl(ZclAction::ConfigureReporting {
-            endpoint: None,
-            cluster: "haElectricalMeasurement".into(),
-            attribute: "activePower".into(),
-            min: 10,
-            max: 65000,
-            change: json!(6),
-            data_type: None,
-        }))
+        configure.contains(&Action::Zcl(ZclAction::configure_reporting(
+            "haElectricalMeasurement",
+            ReportingItem::new("activePower", 10, 65000, json!(6))
+        )))
     );
     assert!(def.configure.iter().any(|a| matches!(
         a,

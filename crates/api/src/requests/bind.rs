@@ -334,15 +334,8 @@ impl Bridge {
                 .map(|r| protocol::zcl::attribute_name(cluster, r.attribute))
                 .collect();
             for attribute in attributes {
-                let report = devices::ZclAction::ConfigureReporting {
-                    endpoint: Some(endpoint),
-                    cluster: name.clone(),
-                    attribute: attribute.clone(),
-                    min: 0,
-                    max: 0xffff,
-                    change: Json::from(0),
-                    data_type: None,
-                };
+                let item = devices::ReportingItem::new(&attribute, 0, 0xffff, Json::from(0));
+                let report = devices::ZclAction::configure_reporting(name, item).endpoint(endpoint);
                 if let Err(e) = c
                     .zigbee()
                     .execute(ieee, &devices::Action::Zcl(report))

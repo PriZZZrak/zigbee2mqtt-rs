@@ -48,21 +48,43 @@ def cluster_attribute(cluster, attr):
     return a
 
 
-def configure_reporting(cluster, r, ep):
-    """`zcl::report` of one `endpoint.configureReporting` record (named attributes only)."""
+def reporting_item(cluster, r):
+    """`(attribute, min, max, change)` of one `endpoint.configureReporting` record: an attribute
+    by name, or herdsman's `{ID, type}` as `#{ id, type }` (sent with that type)."""
     keys = {"attribute", "minimumReportInterval", "maximumReportInterval", "reportableChange"}
-    if not isinstance(r, dict) or set(r) != keys or not isinstance(r["attribute"], str):
+    if not isinstance(r, dict) or set(r) != keys:
         raise Unsupported(f"configure: configureReporting record {r!r}"[:110])
-    cluster_attribute(cluster, r["attribute"])
+    a = r["attribute"]
+    if isinstance(a, dict) and set(a) == {"ID", "type"} and isinstance(a["ID"], int) and a["type"] in DATA_TYPES:
+        attribute = f"#{{ id: {a['ID']:#06x}, type: {q(DATA_TYPES[a['type']])} }}"
+    elif isinstance(a, str):
+        cluster_attribute(cluster, a)
+        attribute = q(a)
+    else:
+        raise Unsupported(f"configure: configureReporting record {r!r}"[:110])
     change = r["reportableChange"]
     if change is None:  # Node's Buffer writes `null` as 0
         change = 0
     if not isinstance(change, (int, float)):
         raise Unsupported(f"configure: reportableChange {change!r}")
-    return (
-        f"zcl::report({q(cluster)}, {q(r['attribute'])}, {r['minimumReportInterval']}, "
-        f"{r['maximumReportInterval']}, {change}{opt(ep)})"
-    )
+    return attribute, r["minimumReportInterval"], r["maximumReportInterval"], change
+
+
+def configure_reporting(cluster, records, options, ep):
+    """`zcl::report` of `endpoint.configureReporting(cluster, records, options)`: one frame,
+    with a list of items for several records."""
+    o = zcl_options(options, "report")
+    if ep is not None:
+        o.append(f"endpoint: {ep}")
+    opts = f", #{{ {', '.join(o)} }}" if o else ""
+    items = [reporting_item(cluster, r) for r in records]
+    if not items:
+        raise Unsupported("configure: configureReporting without records")
+    if len(items) == 1:
+        attr, mn, mx, change = items[0]
+        return f"zcl::report({q(cluster)}, {attr}, {mn}, {mx}, {change}{opts})"
+    lines = "".join(f"\n    #{{ attribute: {a}, min: {mn}, max: {mx}, change: {ch} }}," for a, mn, mx, ch in items)
+    return f"zcl::report({q(cluster)}, [{lines}\n]{opts})"
 
 
 def request_options(src):
@@ -80,14 +102,14 @@ def zcl_options(options, kind):
     commands, so it changes nothing; anything without a Rhai form is unsupported."""
     o = []
     for k, v in options.items():
-        if k == "manufacturerCode" and isinstance(v, int) and kind != "report":
+        if k == "manufacturerCode" and isinstance(v, int):
             o.append(f"manufacturer_code: {v:#06x}")
-        elif k == "sendPolicy" and isinstance(v, str) and kind != "report":
+        elif k == "sendPolicy" and isinstance(v, str):
             o.append(f"send_policy: {q(v)}")
-        elif k == "disableRecovery" and isinstance(v, bool) and kind != "report":
+        elif k == "disableRecovery" and isinstance(v, bool):
             if v:
                 o.append("disable_recovery: true")
-        elif k == "profileId" and isinstance(v, int) and kind != "report":
+        elif k == "profileId" and isinstance(v, int):
             o.append(f"profile: {v:#06x}")
         elif k == "disableResponse" and isinstance(v, bool) and kind in ("write", "command"):
             o.append(f"disable_response: {str(v).lower()}")

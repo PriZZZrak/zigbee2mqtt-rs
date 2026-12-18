@@ -4,7 +4,7 @@
 use super::{MeasurementType, MeterArgs, MeterCluster, MeterType};
 use crate::converters::read;
 use crate::extends::commands::bind_action;
-use crate::{Action, EndpointSelector, Payload, ZclAction, number_json};
+use crate::{Action, EndpointSelector, Payload, ReportingItem, ZclAction, number_json};
 
 /// One `configureLookup` entry.
 struct Reported {
@@ -255,15 +255,15 @@ pub(super) fn configure(args: &MeterArgs) -> Vec<Action> {
                 .find(|(p, _)| p == r.arg)
                 .map(|(_, f)| *f)
                 .unwrap_or_default();
-            let report = ZclAction::ConfigureReporting {
-                endpoint: None,
-                cluster: cluster.into(),
-                attribute: r.attribute.into(),
-                min: forced.min.unwrap_or(10),
-                max: forced.max.unwrap_or(65000),
-                change: number_json(forced.change.unwrap_or(args.change(r))),
-                data_type: None,
-            };
+            let report = ZclAction::configure_reporting(
+                cluster,
+                ReportingItem::new(
+                    r.attribute,
+                    forced.min.unwrap_or(10),
+                    forced.max.unwrap_or(65000),
+                    number_json(forced.change.unwrap_or(args.change(r))),
+                ),
+            );
             actions.push(match (forced.change, r.scale) {
                 (None, Some((divisor, multiplier))) => Action::ScaledReporting {
                     divisor: divisor.into(),

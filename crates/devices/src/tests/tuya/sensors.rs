@@ -37,15 +37,10 @@ fn ts0205_smoke_2_definition_matches_zigbee2mqtt() {
                 cluster: "genPowerCfg".into(),
                 to: None,
             }),
-            Action::Zcl(ZclAction::ConfigureReporting {
-                endpoint: None,
-                cluster: "genPowerCfg".into(),
-                attribute: "batteryPercentageRemaining".into(),
-                min: 3600,
-                max: 65000,
-                change: json!(0),
-                data_type: None,
-            }),
+            Action::Zcl(ZclAction::configure_reporting(
+                "genPowerCfg",
+                ReportingItem::new("batteryPercentageRemaining", 3600, 65000, json!(0))
+            )),
             native_read("genPowerCfg", &["batteryPercentageRemaining"]),
         ]
     );

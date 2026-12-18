@@ -186,15 +186,10 @@ fn co2_preset_scales_and_reports_fractions() {
     );
     assert_eq!(p["co2"], json!(400));
     assert!(
-        flat_configure(&def).contains(&Action::Zcl(ZclAction::ConfigureReporting {
-            endpoint: None,
-            cluster: "msCO2".into(),
-            attribute: "measuredValue".into(),
-            min: 10,
-            max: 3600,
-            change: json!(0.00005),
-            data_type: None,
-        }))
+        flat_configure(&def).contains(&Action::Zcl(ZclAction::configure_reporting(
+            "msCO2",
+            ReportingItem::new("measuredValue", 10, 3600, json!(0.00005))
+        )))
     );
 }
 

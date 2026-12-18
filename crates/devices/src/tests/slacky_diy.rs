@@ -73,8 +73,11 @@ fn local_action_configure() {
     let def = def_of(&reg, &dev, "TS0001_power-SlD");
     let steps = flat_configure(&def);
     let report = steps.iter().position(|a| {
-        matches!(a, Action::Zcl(ZclAction::ConfigureReporting { cluster, attribute, min: 10, max: 0, change, .. })
-            if cluster == "genMultistateInput" && attribute == "presentValue" && change == &json!(1))
+        action_reporting(a).is_some_and(|(cluster, _, i)| {
+            cluster == "genMultistateInput"
+                && i.attribute == "presentValue"
+                && (i.min, i.max, &i.change) == (10, 0, &json!(1))
+        })
     });
     let report = report.expect("presentValue reporting");
     assert!(
