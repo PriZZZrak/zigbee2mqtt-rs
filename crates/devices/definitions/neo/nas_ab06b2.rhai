@@ -1,9 +1,6 @@
 // NEO NAS-AB06B2 — Outdoor solar alarm
 // Port of the zigbee-herdsman-converters definition (src/devices/neo.ts, "NAS-AB06B2").
 
-// Not ported from herdsman-converters 26.139.0: `meta.overrideHaDiscoveryPayload`, which with
-// `homeassistant: {type: "siren"}` on `alarm_switch` makes it a Home Assistant siren; it stays a
-// switch here.
 device(#{
     fingerprint: [
         #{ model_id: "TS0601", manufacturer_name: "_TZE200_nlrfgpny" },
@@ -14,6 +11,21 @@ device(#{
     model: "NAS-AB06B2",
     vendor: "NEO",
     description: "Outdoor solar alarm",
+
+    // `alarm_switch` can become a Home Assistant siren (`homeassistant: {alarm_switch: {type:
+    // "siren"}}` in the device's options): the payload a siren takes
+    override_ha_discovery_payload: |payload, options| {
+        if type_of(payload.command_topic) == "string" && payload.command_topic.ends_with("/set/alarm_switch") {
+            payload.command_template = "{{ value }}";
+            payload.state_value_template = "{{ value_json.alarm_switch | default('') }}";
+            payload.remove("value_template");
+            payload.payload_on = "ON";
+            payload.payload_off = "OFF";
+            payload.support_duration = false;
+            payload.support_volume_set = false;
+        }
+        payload
+    },
 
     exposes: [
         e::enum_("alarm_state", access::STATE, ["alarm_sound", "alarm_light", "alarm_sound_light", "no_alarm"]).with_description("Alarm status"),

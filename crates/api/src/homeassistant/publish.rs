@@ -11,7 +11,7 @@ use model::database::{SceneInfo, scene_list};
 use protocol::types::Ieee;
 
 use super::mqtt::parse_discovery_topic;
-use devices::{Fields, PayloadExt};
+use devices::{Definition, Fields, PayloadExt};
 use protocol::js;
 
 impl Discovery {
@@ -197,11 +197,13 @@ impl Discovery {
     /// configs it no longer has.
     pub(super) fn discover(&mut self, entity: &Entity, publish: bool) {
         let options = self.entity_options(entity);
+        let mut definition = None;
         if let Entity::Device(ieee) = *entity {
             let Some(dev) = self.cx.device(ieee) else {
                 return;
             };
-            if self.cx.definition_for(&dev).is_none() || !dev.interview_completed {
+            definition = self.cx.definition_for(&dev);
+            if definition.is_none() || !dev.interview_completed {
                 return;
             }
             if options.get("homeassistant").is_some_and(|h| !js::truthy(h)) {
@@ -233,7 +235,14 @@ impl Discovery {
                 config.object_id
             );
             let group = self.group_member_ids(entity, &options, &config);
-            let payload = self.config_payload(entity, &options, &config, &device_payload, group);
+            let payload = self.config_payload(
+                entity,
+                definition.as_deref(),
+                &options,
+                &config,
+                &device_payload,
+                group,
+            );
             payloads.push((topic, payload));
         }
 
@@ -331,6 +340,7 @@ impl Discovery {
     pub(super) fn config_payload(
         &self,
         entity: &Entity,
+        definition: Option<&Definition>,
         options: &Map<String, Json>,
         config: &Config,
         device_payload: &Json,
@@ -475,6 +485,12 @@ impl Discovery {
             }
         }
 
+        // the definition's, then the user's overrides
+        if let Some(def) = definition
+            && let Err(e) = self.cx.override_ha_discovery(def, &mut p, options)
+        {
+            tracing::error!("Failed to override HA discovery payload ({e})");
+        }
         // user overrides from configuration.yaml come last
         if let Some(ha) = options.get("homeassistant").filter(|h| !h.is_null()) {
             override_payload(&mut p, ha, true);

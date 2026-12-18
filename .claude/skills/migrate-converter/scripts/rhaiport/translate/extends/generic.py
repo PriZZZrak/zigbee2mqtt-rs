@@ -46,6 +46,8 @@ ATTRIBUTE_ARGS: ArgTable = {
     "endpointNames": ("endpoint_names", plain),
     "homeassistant": ("homeassistant", rhai_map),
 }
+# m.numeric's arguments that may be a list, one value per endpoint
+PER_ENDPOINT = {"name", "label", "homeassistant", "unit", "valueMin", "valueMax", "valueStep", "precision"}
 EXTEND_ARGS: dict[str, tuple[str, ArgTable]] = {
     "m.numeric": (
         "numeric",
@@ -276,6 +278,9 @@ def generic_extend(name, args):
         if k not in table:
             raise Unsupported(f"{name} {k}")
         key, conv = table[k]
+        # herdsman's m.numeric takes a list per endpoint for these; ours only for `description`
+        if name == "m.numeric" and k in PER_ENDPOINT and isinstance(v, list):
+            raise Unsupported(f"{name} {k} per endpoint")
         if k == "zigbeeCommandOptions" and v == {}:  # no options: the same as leaving it out
             continue
         if key is None:  # a value that is the default: validated, then left out

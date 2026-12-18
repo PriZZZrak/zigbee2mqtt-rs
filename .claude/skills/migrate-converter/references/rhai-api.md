@@ -39,6 +39,7 @@ device(#{
     configure: [ ... ],                                 // configure: a list of zcl:: actions, run in order
     poll: #{ interval: 1800, option: "x_poll_interval", actions: [ ... ] },   // m.poll / onEvent polling (also in extend(#{..}))
     on_event: [#{ events: ["deviceAnnounce"], actions: [ ... ] }],  // onEvent: fixed steps, or a closure |event, meta| (see 6.)
+    override_ha_discovery_payload: |payload, options| { ..; payload },  // meta.overrideHaDiscoveryPayload (see 6.)
     endpoints: [["l1", 1], ["l2", 2]],                  // endpoint: (device) => ({l1: 1, l2: 2})
     endpoints: |device| #{ "default": 11 },             // endpoint: (device) => {..} reading the device (see below)
     multi_endpoint: true, multi_endpoint_skip: ["power"], // meta.multiEndpoint / multiEndpointSkip
@@ -909,6 +910,16 @@ successful interview), `meta` the device's converter context (`meta.device`, `me
 (an action, actions or `()`). A failing step is logged and the next one runs; a throwing closure
 is logged and sends nothing. herdsman's `stop` event needs no port: the store is not kept
 across restarts.
+**`meta.overrideHaDiscoveryPayload`** (definition or local extend key):
+`override_ha_discovery_payload: |payload, options| { ..; payload }` changes each Home Assistant
+discovery payload of the device, after the topics are filled in and before the user's
+`homeassistant` options, as zigbee2mqtt calls it. `payload` is the payload as published (full key
+names, `availability` a list), `options` the device's options. Rhai passes maps by value, so the
+closure returns the payload (herdsman's early `return;` is `return payload;`); anything else is
+logged as `Failed to override HA discovery payload` and publishes the payload unchanged.
+JavaScript regular expressions have no Rhai form: write them as string tests
+(`crates/devices/definitions/asteroid/base/local.rhai`: `\b<word>\b`, `(?:^|_)<word>$`). Check the result
+with the ha-discovery skill's device comparison, which runs herdsman's function.
 Converters that answer the device or schedule work are `responders: [#{ cluster, types,
 respond: |msg, meta| [actions] }]` (definition or local extend key); they run after the
 `fromZigbee` converters and return actions, not state.

@@ -293,6 +293,29 @@ pub fn call_on_event(
     actions(call(engine, f, args, || Context::of_meta(meta))?)
 }
 
+/// herdsman `meta.overrideHaDiscoveryPayload(payload, options)`: `|payload, options|` returns
+/// the changed payload (Rhai passes maps by value, where herdsman changes its argument). There is
+/// no message or entity, so native converters can't be called from it.
+pub fn call_ha_discovery(
+    engine: &Arc<Engine>,
+    f: &ScriptFn,
+    payload: &Payload,
+    options: &Payload,
+) -> Result<Payload> {
+    let args = vec![
+        to_dyn(&Json::Object(payload.clone())),
+        to_dyn(&Json::Object(options.clone())),
+    ];
+    let out = running(engine, &f.ast, || {
+        f.ptr.call::<Dynamic>(engine, &f.ast, args)
+    })
+    .map_err(|e| anyhow!("{e}"))?;
+    match to_json(&out) {
+        Json::Object(map) => Ok(map),
+        other => bail!("override_ha_discovery_payload must return the payload, got {other}"),
+    }
+}
+
 impl ScriptClosure {
     /// Calls `|msg, attribute|` (`m.actionEnumLookup`'s `parse`): the value looked up.
     pub fn call_parse(&self, msg: &ZclMessage, meta: &Meta, attribute: &str) -> Result<Json> {

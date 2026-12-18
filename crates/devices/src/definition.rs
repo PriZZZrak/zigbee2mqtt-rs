@@ -286,6 +286,9 @@ pub struct DefinitionBody {
     pub ota: Option<OtaExtraMetas>,
     /// Executed on device events (herdsman `onEvent`).
     pub on_event: Vec<crate::EventHook>,
+    /// herdsman `meta.overrideHaDiscoveryPayload(payload, options)`: changes each Home Assistant
+    /// discovery payload of the device (`Registry::override_ha_discovery`).
+    pub ha_discovery: Option<crate::ScriptFn>,
     /// `m.customTimeResponse`
     pub time_response: Option<crate::TimeResponse>,
     /// `m.skipDefaultResponse()` (herdsman `device.skipDefaultResponse`, set on `start`): the
@@ -361,6 +364,8 @@ impl DefinitionBody {
             self.responders.extend(ext.responders);
             self.poll.extend(ext.poll);
             self.on_event.extend(ext.on_event);
+            // `meta = Object.assign({}, ext.meta, meta)`: the definition's own wins
+            self.ha_discovery = self.ha_discovery.take().or(ext.ha_discovery);
             self.time_response = ext.time_response.or(self.time_response);
             self.skip_default_response |= ext.skip_default_response;
             self.flags = self.flags.or(ext.flags);

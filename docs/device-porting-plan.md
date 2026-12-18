@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,378 of 4,739** definitions are
-ported (92.4 %); **361** are left, in 114 of herdsman's vendor files (81 partly ported, 33 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,380 of 4,739** definitions are
+ported (92.4 %); **359** are left, in 113 of herdsman's vendor files (81 partly ported, 32 not at
 all; 2026-12-18). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -16,7 +16,6 @@ New in 26.139.0 and not ported yet (counted in the batch named):
 | Intelbras IFR 7001 | B4 | the lock's encrypted session (key exchange, credential enrollment state machine) |
 | Control4 C4-SR260 | D5 | its local extend `sr260()`: `customReadResponse` and the Control4 interview quirk |
 | EDF Lab ZIGBEE_ERL | D5 | its electricity meter clusters (`edflabExtend` of `edflab.ts`) |
-| Sensor Unit T1 Z, Sensor Unit TP1 Z | A1 | `overrideHaDiscoveryPayload` |
 | Tuya T000R_ZG | D5 | its local extend. The definition meta `timeout` is accepted where every `toZigbee` is a legacy one (07703L and HT-10 are ported; SA12IZL and R7049 wait in C2c for their legacy converters) |
 
 Contents:
@@ -87,7 +86,7 @@ it agreed before writing them.
 
 | Batch | What | Sized | Left | Size | Needs | Status |
 |---|---|---:|---:|:---:|---|---|
-| **A1** | Translator gaps | 44 | 2 | S | | done; the 2 Asteroid sensors left (see its outcome) |
+| **A1** | Translator gaps | 44 | 0 | S | | done |
 | **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done, except `tz.temperature`, `tz.humidity`, `tz.occupancy_timeout` (see its outcome) |
 | **A3** | Inline value converters (JS → Rhai closures) | 18 | 0 | S | | 2 done, 16 moved to C4 |
 | **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
@@ -121,7 +120,7 @@ Totals per phase (the effort is the estimate when the plan was made):
 
 | Phase | Sized | Effort, roughly | Left (2026-12-18) |
 |---|---:|---|---:|
-| A | 84 | 1 to 1.5 weeks | 2 |
+| A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 7 |
 | C | 124 | 5 to 6 weeks | 68 |
 | D | 452 | 14 weeks | 284 |
@@ -194,12 +193,13 @@ line in rhaiport.
 **Left in A1 and A2** (2026-12-18). `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout`
 were never built (`fz.occupancy_timeout` was): they block 11 definitions (Danfoss Icon / Icon2,
 Lytko L101Z, Datek HSE2927E, the Hue motion sensors), each with other blockers too. Of A1,
-HG08164 and L101Z-DLN are done (2026-12-18; configure now reads request options such as
-`manufacturerOptions` from the constants of the device file). Left: the new Sensor Unit T1 Z /
-TP1 Z (`overrideHaDiscoveryPayload`: the definition changes its Home Assistant discovery
-payloads, which needs a definition key that `crates/api/src/homeassistant/` applies; nothing
-like it exists yet. NEO NAS-AB06B2, ported without it, and Bosch, Lumi, IKEA's air purifier and
-Lidl's HG06467 need it too).
+the rest is done (2026-12-18): HG08164, L101Z-DLN (configure reads request options such as
+`manufacturerOptions` from the constants of the device file), and the new Sensor Unit T1 Z /
+TP1 Z, with `override_ha_discovery_payload`, the definition key for herdsman's
+`meta.overrideHaDiscoveryPayload` (Home Assistant discovery runs it as zigbee2mqtt does). NEO
+NAS-AB06B2, ported without it before, has it now. Bosch (4), Lumi (2), IKEA's air purifier and
+Lidl's HG06467 use it too; it is hand work (`classify` counts it as HAND), and the ha-discovery
+skill's device comparison runs herdsman's functions to check each port.
 
 **A3. Inline value converters** (18, S). Tuya datapoint tables with inline `{from, to}`
 functions. Rhai already takes closures for them (`references/rhai-api.md`, section 4). The work
@@ -563,7 +563,7 @@ building block from phase B wait for it.
 
 ## 9. Improving the tools
 
-What is left is mostly hand work: 150 of the 363 definitions have local converters, 13 have an
+What is left is mostly hand work: 150 of the 363 definitions (2026-12-18, before A1's last ports) have local converters, 13 have an
 extend that is an object literal (`UNKNOWN`), and 54 are blocked by nothing but local converters and
 inline value functions. `emit` writes a script only when everything translates; a hand port
 starts from a draft instead:

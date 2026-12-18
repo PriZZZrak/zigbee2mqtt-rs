@@ -268,6 +268,21 @@ impl Registry {
             .collect()
     }
 
+    /// zigbee2mqtt's call of `meta.overrideHaDiscoveryPayload(payload, entity.options)`: the
+    /// definition's hook changes a device's discovery payload in place. On an error the payload
+    /// stays as it was.
+    pub fn override_ha_discovery(
+        &self,
+        def: &Definition,
+        payload: &mut Payload,
+        options: &Payload,
+    ) -> Result<()> {
+        if let Some(f) = &def.ha_discovery {
+            *payload = script::call_ha_discovery(&self.engine, f, payload, options)?;
+        }
+        Ok(())
+    }
+
     /// Runs all matching `fromZigbee` converters and applies calibration / precision.
     pub fn convert_from_zigbee(&self, def: &Definition, msg: &ZclMessage, meta: &Meta) -> Payload {
         let mut payload = Payload::new();

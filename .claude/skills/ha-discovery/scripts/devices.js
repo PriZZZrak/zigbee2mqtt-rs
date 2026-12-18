@@ -3,8 +3,13 @@
 // `dump_discovery_for_comparison` and writes every message it publishes, by topic.
 // Extra settings (e.g. legacy_action_sensor) can be merged in with Z2M_SETTINGS='<json>'.
 //
+// The definitions' `meta.overrideHaDiscoveryPayload` comes from zigbee-herdsman-converters, which
+// must resolve from NODE_PATH (.claude/skills/migrate-converter/scripts/hc-setup.sh).
+//
 // Usage: node devices.js <homeassistant.js> <dump.json> <out.json>
 const Module = require("module");
+const fs = require("fs");
+const path = require("path");
 const [haPath, oursPath, outPath] = process.argv.slice(2);
 const ours = JSON.parse(require("fs").readFileSync(oursPath, "utf8"));
 const BASE = "zigbee2mqtt";
@@ -53,11 +58,42 @@ const load = Module._load;
 Module._load = function (request, ...rest) { return request in stubs ? stubs[request] : load.call(this, request, ...rest); };
 const { HomeAssistant } = require(haPath);
 
+// herdsman's definitions by model (a white label's model gives its definition), prepared as
+// zigbee2mqtt gets them (the meta of their extends merged in)
+const herdsman = (() => {
+    let hc;
+    try {
+        hc = require("zigbee-herdsman-converters");
+    } catch {
+        console.error("zigbee-herdsman-converters doesn't resolve: export NODE_PATH from migrate-converter's hc-setup.sh");
+        process.exit(2);
+    }
+    const dir = path.join(path.dirname(require.resolve("zigbee-herdsman-converters/package.json")), "dist/devices");
+    const byModel = new Map();
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".js")).sort()) {
+        for (const def of require(path.join(dir, file)).definitions ?? []) {
+            for (const model of [def.model, ...(def.whiteLabel ?? []).map((w) => w.model)]) {
+                if (!byModel.has(model)) byModel.set(model, def);
+            }
+        }
+    }
+    const prepared = new Map();
+    return (model) => {
+        if (!byModel.has(model)) return undefined;
+        if (!prepared.has(model)) prepared.set(model, hc.prepareDefinition(byModel.get(model)));
+        return prepared.get(model);
+    };
+})();
+const meta = (model) => {
+    const hook = herdsman(model)?.meta?.overrideHaDiscoveryPayload;
+    return hook ? { overrideHaDiscoveryPayload: hook } : undefined;
+};
+
 const devices = ours.devices.map((d) => ({
     isDevice: () => true, isGroup: () => false,
     ID: d.ieee, ieeeAddr: d.ieee, name: d.friendly_name,
     options: { ID: d.ieee },
-    definition: { model: d.model, vendor: d.vendor, description: d.description, ota: d.ota || undefined },
+    definition: { model: d.model, vendor: d.vendor, description: d.description, ota: d.ota || undefined, meta: meta(d.model) },
     exposes: () => JSON.parse(JSON.stringify(d.exposes)),
     interviewed: true,
     zh: { softwareBuildID: d.sw_build_id ?? undefined, hardwareVersion: undefined, endpoints: [] },

@@ -56,6 +56,7 @@ device(#{
 | `ota` | `true` when the device can be [updated](../guide/ota.md) | `ota` |
 | `poll` | actions repeated on an interval, `#{ interval, option, actions }` | polling in `onEvent` |
 | `on_event` | actions on `deviceAnnounce`, `deviceJoined`, ... | `onEvent` |
+| `override_ha_discovery_payload` | `\|payload, options\| { ..; payload }`: changes each Home Assistant discovery payload, returns it | `meta.overrideHaDiscoveryPayload` |
 
 `zigbee_model`, `fingerprint` and `model` are read without running the script, so they must be plain values: no
 variables or function calls.

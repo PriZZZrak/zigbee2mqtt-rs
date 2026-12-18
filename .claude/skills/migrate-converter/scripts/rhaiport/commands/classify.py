@@ -37,7 +37,7 @@ FAMILIES = [
         r"configure: (options manufacturerOptions|report option manufacturerCode"
         r"|write option disableDefaultResponse|reportableChange None|attribute )",
     ),
-    ("HAND", r"local converter|extend UNKNOWN|object literal|configure"),
+    ("HAND", r"local converter|extend UNKNOWN|object literal|configure|overrideHaDiscoveryPayload"),
     ("TRANSLATOR", r""),
 ]
 

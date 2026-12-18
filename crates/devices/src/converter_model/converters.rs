@@ -268,6 +268,8 @@ pub struct Extend {
     pub skip_default_response: bool,
     /// Definition meta set by the extend (`supportsEnhancedHue`, `coverInverted`).
     pub flags: DefinitionFlags,
+    /// herdsman `meta.overrideHaDiscoveryPayload`.
+    pub ha_discovery: Option<ScriptFn>,
 }
 
 /// `m.deviceAddCustomCluster(..)`: an extend that only adds the cluster.

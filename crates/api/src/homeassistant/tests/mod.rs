@@ -816,7 +816,7 @@ async fn dump_discovery_for_comparison() {
 /// What zigbee2mqtt 2.14.4 publishes for the groups of [`groups_match_zigbee2mqtt`], generated
 /// by running zigbee2mqtt's extension on the test's input (`ha-discovery` skill in
 /// `.claude/skills/`, which also describes how to regenerate it).
-const GROUPS_FIXTURE: &str = include_str!("fixtures/groups_zigbee2mqtt.json");
+const GROUPS_FIXTURE: &str = include_str!("../fixtures/groups_zigbee2mqtt.json");
 
 /// Group discovery against zigbee2mqtt's own extension: lights with different color support,
 /// two endpoints of a multi gang switch, a cover, an empty group and a group of a light and a
@@ -931,3 +931,5 @@ async fn groups_match_zigbee2mqtt() {
     }
     let _ = std::fs::remove_dir_all(&s.dir);
 }
+
+mod hooks;

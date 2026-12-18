@@ -255,6 +255,7 @@ fn parse_extend(m: &Map, script: &Compiled) -> Result<Extend> {
         dynamic_exposes,
         endpoints,
         on_event: event_hooks(m, script)?,
+        ha_discovery: script_fn(m.get("override_ha_discovery_payload"), script),
         poll: polls(m)?,
         flags: definition_flags(m),
         ..Default::default()
@@ -460,6 +461,7 @@ fn parse_definition(m: Map, script: &Compiled) -> Result<Definition> {
             .collect(),
         endpoints: parts.endpoints.unwrap_or_default(),
         on_event: parts.on_event,
+        ha_discovery: parts.ha_discovery,
         time_response: None,
         skip_default_response: false,
         flags: definition_flags(&m),

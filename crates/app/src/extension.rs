@@ -174,6 +174,16 @@ impl ExtensionCx {
         self.app.zigbee().definition_for(dev)
     }
 
+    /// The definition's `overrideHaDiscoveryPayload` applied to a discovery payload.
+    pub fn override_ha_discovery(
+        &self,
+        def: &Definition,
+        payload: &mut Payload,
+        options: &Payload,
+    ) -> Result<()> {
+        (self.app.zigbee().registry()).override_ha_discovery(def, payload, options)
+    }
+
     /// Configured groups with their members.
     pub fn groups(&self) -> Vec<GroupInfo> {
         self.app.groups()

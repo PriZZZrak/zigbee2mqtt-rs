@@ -64,7 +64,11 @@ should differ.
 `dump_discovery_for_comparison` (ignored, its output is several MB) discovers one device of every
 bundled definition. It writes their exposes and discovery messages:
 
+`devices.js` gives zigbee2mqtt's extension each definition's `meta.overrideHaDiscoveryPayload`
+from zigbee-herdsman-converters, so it needs `NODE_PATH` from the migrate-converter skill:
+
 ```sh
+export NODE_PATH="$(.claude/skills/migrate-converter/scripts/hc-setup.sh)"
 Z2M_HA_DUMP=/tmp/ours.json cargo nextest run -p zigbee2mqtt-rs-api --lib --run-ignored only dump_discovery_for_comparison
 node .claude/skills/ha-discovery/scripts/devices.js "$HA_JS" /tmp/ours.json /tmp/z2m.json
 python3 .claude/skills/ha-discovery/scripts/compare.py /tmp/ours.json /tmp/z2m.json | tail -1
