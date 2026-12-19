@@ -69,15 +69,16 @@ fn custom_response(
     match custom {
         CustomReadResponse::ZclVersion => basic(0x0000, 1),
         CustomReadResponse::AppVersion => basic(0x0001, 99),
-        _ => (cluster == GEN_TIME).then(|| custom_time(custom)),
+        _ if cluster == GEN_TIME => custom_time(custom),
+        _ => None,
     }
 }
 
-/// `customTimeResponse(start)`.
-fn custom_time(start: CustomReadResponse) -> Answers {
+/// `customTimeResponse(start)`, `None` for a response that isn't about the time.
+fn custom_time(start: CustomReadResponse) -> Option<Answers> {
     let now = chrono::Utc::now();
     let offset = i64::from(chrono::Local::now().offset().local_minus_utc());
-    match start {
+    Some(match start {
         CustomReadResponse::Unix => {
             let time = now.timestamp();
             vec![
@@ -103,8 +104,8 @@ fn custom_time(start: CustomReadResponse) -> Answers {
         }
         CustomReadResponse::ZclVersion
         | CustomReadResponse::AppVersion
-        | CustomReadResponse::Cached(_) => vec![],
-    }
+        | CustomReadResponse::Cached(_) => return None,
+    })
 }
 
 /// [`CustomReadResponse::Cached`]: what `device` has cached for its `endpoint`. An attribute
@@ -361,6 +362,24 @@ mod tests {
                 read(json!({}), &[0x0012]).await,
                 (1, None, vec![0x12, 0x00, 0x86])
             );
+        }
+    }
+
+    /// The time of a thermostat whose other reads are answered from the cache: "genBasic/genTime
+    /// reads are answered by zigbee-herdsman itself" (herdsman-converters' schneider_electric.ts).
+    #[tokio::test]
+    async fn cached_reads_leave_the_time_to_herdsman() {
+        for (model, endpoint) in [("Thermostat", 1), ("EH-ZB-RTS", 11), ("EH-ZB-VACT", 11)] {
+            let device = (model, "Schneider Electric", endpoint);
+            let now = || chrono::Utc::now().timestamp() - zcl::UTC_EPOCH;
+            let before = now();
+            let (from, code, payload) =
+                answer(device, json!({}), (GEN_TIME, &[0x0000]), None).await;
+            assert_eq!((from, code), (1, None), "{model}");
+            let (header, time) = payload.split_at_checked(4).expect("a time");
+            assert_eq!(header, [0x00, 0x00, 0x00, dt::UTC], "{model}");
+            let time = u32::from_le_bytes(time.try_into().expect("4 bytes"));
+            assert!((before..=now()).contains(&i64::from(time)), "{model}");
         }
     }
 
