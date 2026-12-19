@@ -22,11 +22,11 @@
 // then calibrated and rounded as zigbee2mqtt does; `undefined` values left out), a set's `{state, actions}` or `{error}`. Actions are
 // `{command, name, dps}` for manuSpecificTuya commands (the datapoints as `[dp, datatype,
 // [bytes]]`), `{command, name, payload}` for other commands, `{write, attributes}`,
-// `{read, attributes}`, each with `options` when given.
 // A get's `expected` is `{actions}` or `{error}`.
-// Optional: a message's `group_id`, `device_meta` (`device.meta`) and `frame` (the bytes of the
-// ZCL frame: `msg.meta.rawData` and its manufacturer code), a set's `message` (the whole
-// `/set` payload) and `seq: true` (records the sequence number of the datapoint commands; only
+// `{read, attributes}`, each with `options` when given, and `{publish}` for `meta.publish`.
+// Optional: `device_meta` (`device.meta`) of a message or set, a message's `group_id` and `frame`
+// (the bytes of the ZCL frame: `msg.meta.rawData` and its manufacturer code; the data of a
+// `raw` message), a set's `message` (the whole `/set` payload) and `seq: true` (records the sequence number of the datapoint commands; only
 // for converters that give it themselves, the others count).
 // Needs zigbee-herdsman-converters resolvable from NODE_PATH (see hc-setup.sh).
 const fs = require('node:fs');
@@ -136,7 +136,8 @@ function messageOf(m, device) {
   return {
     cluster: m.cluster ?? 'manuSpecificTuya',
     type: m.type ?? 'commandDataReport',
-    data: dps ? { seq: 1, dpValues: dps } : m.data,
+    // a `raw` message is the frame itself
+    data: m.type === 'raw' ? Buffer.from(m.frame) : dps ? { seq: 1, dpValues: dps } : m.data,
     endpoint: new Endpoint(device, m.endpoint ?? 1),
     device,
     groupID: m.group_id ?? 0,
@@ -176,8 +177,8 @@ async function fromZigbee(def, device, m) {
 }
 
 /** The endpoint a toZigbee converter talks to, writing down what it sends. */
-function recordingEndpoint(device, actions, withSeq) {
-  return Object.assign(new Endpoint(device, 1), {
+function recordingEndpoint(device, id, actions, withSeq) {
+  return Object.assign(new Endpoint(device, id), {
     getDevice: () => device,
     command: async (cluster, name, payload, options) => {
       const action =
@@ -222,7 +223,8 @@ async function toZigbee(def, device, s, get = false) {
   );
   if (!converter) return { error: `no converter for '${s.key}'` };
   const actions = [];
-  const entity = recordingEndpoint(device, actions, s.seq);
+  const id = def.endpoint?.(device)?.[s.endpoint_name] ?? 1;
+  const entity = recordingEndpoint(device, id, actions, s.seq);
   // converters that send on `meta.device.endpoints[0]` or `getEndpoint(1)`
   const target = { ...device, endpoints: [entity], getEndpoint: () => entity };
   const meta = {
@@ -232,7 +234,9 @@ async function toZigbee(def, device, s, get = false) {
     mapped: def,
     options: s.options ?? {},
     endpoint_name: s.endpoint_name,
+    publish: (payload) => actions.push({ publish: json(payload) }),
   };
+  if (s.device_meta) target.meta = structuredClone(s.device_meta);
   try {
     if (get) {
       await converter.convertGet(entity, s.key, meta);

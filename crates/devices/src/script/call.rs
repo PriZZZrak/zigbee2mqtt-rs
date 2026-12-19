@@ -52,6 +52,19 @@ fn device_json(device: Option<&DeviceRecord>) -> Json {
     })
 }
 
+/// The key of an endpoint of an exposes function's `device` that holds its cached attributes
+/// (`#{ <cluster>: #{ <attribute>: value } }`), which `cluster_attribute_value(ep, ..)` reads.
+pub(super) const CACHED_ATTRIBUTES: &str = "cached_attributes";
+
+fn cached_attributes(device: &DeviceRecord, endpoint: u8) -> Json {
+    let clusters = device.endpoint(endpoint).map(|e| &e.clusters);
+    let attributes = clusters
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, c)| Some((name.clone(), c.get("attributes")?.clone())));
+    Json::Object(attributes.collect())
+}
+
 /// What a Tuya value converter's script `from` returned: the value of its datapoint, and the
 /// other state it changed (`tuya::with_state`).
 #[derive(Default)]
@@ -411,10 +424,14 @@ impl ScriptClosure {
         device: Option<&DeviceRecord>,
         options: &Payload,
     ) -> Result<Vec<Expose>> {
-        let args = vec![
-            to_dyn(&device_json(device)),
-            to_dyn(&Json::Object(options.clone())),
-        ];
+        let mut json = device_json(device);
+        if let Some(d) = device {
+            let endpoints = json["endpoints"].as_array_mut();
+            for (ep, id) in endpoints.into_iter().flatten().zip(&d.ep_list) {
+                ep[CACHED_ATTRIBUTES] = cached_attributes(d, *id);
+            }
+        }
+        let args = vec![to_dyn(&json), to_dyn(&Json::Object(options.clone()))];
         let out = self.call(args)?;
         let list = out
             .into_array()

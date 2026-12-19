@@ -11,6 +11,7 @@ use reporting::{action_reporting, reporting_of};
 
 mod adurosmart;
 mod aqara;
+mod bosch;
 mod covers;
 mod custom_clusters;
 mod develco;
@@ -244,6 +245,7 @@ pub(super) fn resume(
 pub(super) struct Situation<'a> {
     pub(super) group: Option<u16>,
     pub(super) error: Option<&'a str>,
+    pub(super) status: Option<u8>,
 }
 
 /// [`resume`] in a [`Situation`].
@@ -267,6 +269,7 @@ pub(super) fn resume_in(
         clusters: def.clusters(),
         group: situation.group,
         error: situation.error,
+        status: situation.status,
         coordinator: protocol::types::Ieee(0x0012_4b00_1122_3344),
     })
 }

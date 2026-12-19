@@ -1,13 +1,14 @@
 //! Read requests a device sends to the coordinator (zigbee-herdsman `Device.onZclData`, `read`):
 //! genTime is answered with the coordinator's time (or a definition's `customTimeResponse`),
-//! genBasic with the spec defaults (or a definition's custom genBasic `default`s), anything else with UNSUPPORTED_ATTRIBUTE.
+//! genBasic with the spec defaults (or a definition's custom genBasic `default`s), anything else
+//! with UNSUPPORTED_ATTRIBUTE. A definition's `customReadResponse` comes first.
 
 use std::sync::Arc;
 
 use serde_json::{Value as Json, json};
 
 use super::Zigbee;
-use devices::{CustomCluster, Definition, DefinitionBody, TimeResponse};
+use devices::{CustomCluster, CustomReadResponse, Definition, DefinitionBody};
 use model::time_service::time_attributes;
 use protocol::zcl::{self, Frame, cmd, dt};
 
@@ -48,24 +49,41 @@ fn time_value(id: u16) -> Option<(u8, Json)> {
     })
 }
 
-/// `customTimeResponse(start)`: the attributes answered whatever was asked (as herdsman does).
-fn custom_time(start: TimeResponse) -> Vec<(u16, Option<(u8, Json)>)> {
+/// Attribute ID → its data type and value, `None` for one that isn't supported.
+type Answers = Vec<(u16, Option<(u8, Json)>)>;
+
+/// herdsman `device.customReadResponse`: the attributes answered whatever was asked (as herdsman
+/// does), or `None` for a request it doesn't handle.
+fn custom_response(
+    custom: CustomReadResponse,
+    cluster: u16,
+    attributes: &[u16],
+) -> Option<Answers> {
+    match custom {
+        CustomReadResponse::ZclVersion => (cluster == GEN_BASIC && attributes.contains(&0x0000))
+            .then(|| vec![(0x0000, Some((dt::UINT8, json!(1))))]),
+        _ => (cluster == GEN_TIME).then(|| custom_time(custom)),
+    }
+}
+
+/// `customTimeResponse(start)`.
+fn custom_time(start: CustomReadResponse) -> Answers {
     let now = chrono::Utc::now();
     let offset = i64::from(chrono::Local::now().offset().local_minus_utc());
     match start {
-        TimeResponse::Unix => {
+        CustomReadResponse::Unix => {
             let time = now.timestamp();
             vec![
                 (0x0000, Some((dt::UTC, json!(time)))),
                 (0x0007, Some((dt::UINT32, json!(time + offset)))),
             ]
         }
-        TimeResponse::Local2000 => {
+        CustomReadResponse::Local2000 => {
             let seconds = now.timestamp() - zcl::UTC_EPOCH;
             vec![(0x0000, Some((dt::UTC, json!(seconds + offset))))]
         }
         // `{time, timeZone, localTime, dstStart: 0, dstEnd: 0, dstShift}` in this order
-        TimeResponse::ZeroDst => {
+        CustomReadResponse::ZeroDst => {
             let t = time_attributes();
             vec![
                 (0x0000, Some((dt::UTC, json!(t.time)))),
@@ -76,6 +94,7 @@ fn custom_time(start: TimeResponse) -> Vec<(u16, Option<(u8, Json)>)> {
                 (0x0005, Some((dt::INT32, json!(t.dst_shift)))),
             ]
         }
+        CustomReadResponse::ZclVersion => vec![],
     }
 }
 
@@ -94,13 +113,10 @@ fn custom_basic(custom: &[CustomCluster], id: u16) -> Option<Option<(u8, Json)>>
 }
 
 /// The read response records for `attributes` of `cluster`, for a device of `def`.
-fn records(
-    cluster: u16,
-    attributes: &[u16],
-    def: Option<&DefinitionBody>,
-) -> Vec<(u16, Option<(u8, Json)>)> {
-    if let (GEN_TIME, Some(start)) = (cluster, def.and_then(|d| d.time_response)) {
-        return custom_time(start);
+fn records(cluster: u16, attributes: &[u16], def: Option<&DefinitionBody>) -> Answers {
+    let response = def.and_then(|d| d.read_response);
+    if let Some(records) = response.and_then(|r| custom_response(r, cluster, attributes)) {
+        return records;
     }
     let custom = def.map_or(&[][..], |d| &d.custom_clusters);
     attributes
@@ -193,14 +209,28 @@ mod tests {
         let t = records(GEN_TIME, &[0x0000], None);
         assert_eq!(encode(&t).len(), 2 + 1 + 1 + 4);
         let time = |start| DefinitionBody {
-            time_response: Some(start),
+            read_response: Some(start),
             ..DefinitionBody::default()
         };
         // customTimeResponse("1970_UTC"): time and localTime whatever is asked
-        let c = records(GEN_TIME, &[0x0001], Some(&time(TimeResponse::Unix)));
+        let c = records(GEN_TIME, &[0x0001], Some(&time(CustomReadResponse::Unix)));
         assert_eq!(c.iter().map(|(id, _)| *id).collect::<Vec<_>>(), vec![0, 7]);
+        // Bosch handleZclVersionReadRequest: zclVersion 1 alone when it is asked for, whatever
+        // else is; other requests as usual
+        let bosch = time(CustomReadResponse::ZclVersion);
+        assert_eq!(
+            encode(&records(GEN_BASIC, &[0x0004, 0x0000], Some(&bosch))),
+            vec![0x00, 0x00, 0x00, dt::UINT8, 1]
+        );
+        let name = encode(&records(GEN_BASIC, &[0x0004], Some(&bosch)));
+        assert_eq!(name, vec![0x04, 0x00, 0x00, dt::CHAR_STR, 0]);
+        assert_eq!(records(GEN_TIME, &[0x0000], Some(&bosch)).len(), 1);
         // swvznGenTimeCompatResponse: time, timeZone, localTime, dstStart 0, dstEnd 0, dstShift
-        let z = records(GEN_TIME, &[0x0000], Some(&time(TimeResponse::ZeroDst)));
+        let z = records(
+            GEN_TIME,
+            &[0x0000],
+            Some(&time(CustomReadResponse::ZeroDst)),
+        );
         assert_eq!(
             z.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![0, 2, 7, 3, 4, 5]

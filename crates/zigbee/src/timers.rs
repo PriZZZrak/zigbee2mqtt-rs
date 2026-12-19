@@ -44,6 +44,15 @@ impl Timers {
         }
     }
 
+    /// Cancels the pending timers with this key of every owner.
+    pub(super) fn cancel_all(&self, key: &str) {
+        let mut devices = self.lock();
+        for h in (devices.values_mut()).flat_map(|keys| keys.remove(key).unwrap_or_default()) {
+            h.abort();
+        }
+        devices.retain(|_, keys| !keys.is_empty());
+    }
+
     /// Cancels every pending timer of the owner (it left or was removed).
     pub(super) fn clear(&self, owner: EntityId) {
         let keys = self.lock().remove(&owner).unwrap_or_default();
@@ -91,6 +100,19 @@ mod tests {
         assert!(b.is_finished(), "cleared with the device");
         assert_eq!(timers.pending(A), 0);
         assert!(!c.is_finished(), "other owners keep their timers");
+    }
+
+    #[tokio::test]
+    async fn cancel_all_aborts_a_key_of_every_owner() {
+        let timers = Timers::default();
+        let (a, b, c) = (sleeping(), sleeping(), sleeping());
+        timers.add(A, "alarm", a.clone());
+        timers.add(A, "other", b.clone());
+        timers.add(B, "alarm", c.clone());
+        timers.cancel_all("alarm");
+        tokio::task::yield_now().await;
+        assert!(a.is_finished() && c.is_finished() && !b.is_finished());
+        assert_eq!((timers.pending(A), timers.pending(B)), (1, 0));
     }
 
     #[tokio::test]

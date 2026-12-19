@@ -15,7 +15,8 @@ use protocol::zcl::Clusters;
 
 /// What a continuation is called with.
 pub struct ContinuationCx<'a> {
-    /// The values read (attribute name → value); empty without a read, when the read failed
+    /// The values read (attribute name → value), or the parameters of the command answering a
+    /// command; empty without a read, when the read failed
     /// with [`ReadFailure::Continue`], or went to a group with [`GroupRead::Multicast`].
     pub values: &'a Payload,
     /// The device's converter meta (for a group, its member's, with the group's options and
@@ -27,6 +28,9 @@ pub struct ContinuationCx<'a> {
     pub group: Option<u16>,
     /// The error of a read that failed with [`ReadFailure::Continue`].
     pub error: Option<&'a str>,
+    /// The ZCL status of [`Self::error`], when the device answered with one (herdsman
+    /// `response.statusCode` of a command); `None`: no answer.
+    pub status: Option<u8>,
     /// The coordinator's IEEE address (herdsman `coordinatorEndpoint.deviceIeeeAddress`).
     pub coordinator: Ieee,
 }
@@ -171,6 +175,11 @@ impl Action {
         f: impl Fn(&DeviceRecord, &DeviceStore, &Payload) -> Vec<Action> + Send + Sync + 'static,
     ) -> Action {
         computed(move |cx| f(cx.meta.device, cx.meta.store, cx.meta.state))
+    }
+
+    /// [`Self::for_device`] with the whole [`ContinuationCx`].
+    pub fn computed(f: impl Fn(&ContinuationCx) -> Vec<Action> + Send + Sync + 'static) -> Action {
+        computed(f)
     }
 }
 

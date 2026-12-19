@@ -160,13 +160,13 @@ pub(super) fn register_light(engine: &mut Engine) {
     engine.register_fn(
         "custom_time_response",
         |start: &str| -> RhaiResult<Extend> {
-            let time_response = match start {
-                "1970_UTC" => crate::TimeResponse::Unix,
-                "2000_LOCAL" => crate::TimeResponse::Local2000,
+            let read_response = match start {
+                "1970_UTC" => crate::CustomReadResponse::Unix,
+                "2000_LOCAL" => crate::CustomReadResponse::Local2000,
                 other => return err(format!("custom_time_response: unknown start '{other}'")),
             };
             Ok(Extend {
-                time_response: Some(time_response),
+                read_response: Some(read_response),
                 ..Default::default()
             })
         },

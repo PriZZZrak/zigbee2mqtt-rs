@@ -463,7 +463,7 @@ fn parse_definition(m: Map, script: &Compiled) -> Result<Definition> {
         endpoints: parts.endpoints.unwrap_or_default(),
         on_event: parts.on_event,
         ha_discovery: parts.ha_discovery,
-        time_response: None,
+        read_response: None,
         skip_default_response: false,
         flags: definition_flags(&m),
         flag_conditions,

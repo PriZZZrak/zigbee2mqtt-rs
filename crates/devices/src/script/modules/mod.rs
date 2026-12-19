@@ -1,5 +1,6 @@
 //! The Rhai modules (`e::`, `fz::`, `zcl::`, vendor modules, ...) registered in the engine.
 
+mod bosch;
 mod buffer;
 mod converters;
 mod develco;
@@ -20,6 +21,7 @@ mod utils;
 mod zcl;
 mod zosung;
 
+pub(super) use bosch::bosch_module;
 pub(super) use buffer::buffer_module;
 pub(super) use converters::{fz_module, tz_module, voltage_to_percentage};
 pub(super) use develco::develco_module;

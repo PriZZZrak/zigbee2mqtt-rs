@@ -52,6 +52,7 @@ impl Zigbee {
                     // herdsman `catch (error) { ..; throw error; }`
                     Action::Fail(m) if m == Action::CAUGHT_ERROR => return Err(e),
                     Action::Fail(m) => anyhow::bail!("{}", m.replace(Action::CAUGHT_ERROR, &error)),
+                    Action::Warn(m) => Action::Warn(m.replace(Action::CAUGHT_ERROR, &error)),
                     Action::PublishState(p) => Action::PublishState(substitute_error(p, &error)),
                     other => other.clone(),
                 };
@@ -211,6 +212,41 @@ mod tests {
 
     /// herdsman `catch (error) { cleanup; throw error; }`: the fallback runs, then the `Try`
     /// fails with the error caught, or with the fallback's own message.
+    /// herdsman's promise chains in `globalStore`: the second waits for the whole first one.
+    #[tokio::test(start_paused = true)]
+    async fn serialized_actions_run_one_after_the_other() {
+        let (c, host) = brightness_move::core();
+        let ieee = brightness_move::IEEE;
+        let publish = |v: u8| Action::PublishState(Payload::from_iter([("n".into(), json!(v))]));
+        let queued = |key: &str, v| Action::Serialized {
+            key: key.into(),
+            actions: vec![publish(v), Action::Wait { ms: 1000 }, publish(v + 1)],
+        };
+        let (first, second, other) = (queued("a", 1), queued("a", 3), queued("b", 5));
+        let (a, b, o) = tokio::join!(
+            c.execute(ieee, &first),
+            c.execute(ieee, &second),
+            c.execute(ieee, &other)
+        );
+        assert!(a.is_ok() && b.is_ok() && o.is_ok());
+        let order: Vec<_> = (host.take_published().into_iter())
+            .map(|(_, p)| p["n"].as_u64().unwrap())
+            .collect();
+        let of_a: Vec<_> = order.iter().copied().filter(|n| *n < 5).collect();
+        assert_eq!(of_a, [1, 2, 3, 4]);
+        assert!(
+            order[..2].contains(&5),
+            "another key doesn't wait: {order:?}"
+        );
+        // a failure doesn't block the queue
+        let fail = Action::Serialized {
+            key: "a".into(),
+            actions: vec![Action::Fail("no".into())],
+        };
+        assert!(c.execute(ieee, &fail).await.is_err());
+        assert!(c.execute(ieee, &queued("a", 7)).await.is_ok());
+    }
+
     #[tokio::test]
     async fn try_fallback_can_fail() {
         use crate::Host;

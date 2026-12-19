@@ -116,6 +116,15 @@ pub enum ZclAction {
         cluster: String,
         data: Payload,
     },
+    /// herdsman `endpoint.zclCommandBroadcast(endpoint, address, cluster, command, payload,
+    /// options)`: `command` to every device behind the broadcast `address` that has the cluster
+    /// on `endpoint` (0xff: on any). The command's own endpoint is the source endpoint. Groups
+    /// skip it.
+    Broadcast {
+        command: ZclCommand,
+        address: u16,
+        endpoint: u8,
+    },
     /// An answer to the device, sent server to client and not waited for: herdsman
     /// `endpoint.commandResponse(..)` / `endpoint.defaultResponse(..)` (responders answering a
     /// command, `tz.arm_mode`). Groups skip it.
@@ -276,6 +285,10 @@ impl ZclAction {
     fn endpoint_mut(&mut self) -> &mut Option<u8> {
         match self {
             Self::Command(ZclCommand { endpoint, .. })
+            | Self::Broadcast {
+                command: ZclCommand { endpoint, .. },
+                ..
+            }
             | Self::Read { endpoint, .. }
             | Self::Write { endpoint, .. }
             | Self::Report { endpoint, .. }
@@ -361,6 +374,12 @@ impl ZclAction {
             Self::Command(ZclCommand {
                 cluster, endpoint, ..
             })
+            | Self::Broadcast {
+                command: ZclCommand {
+                    cluster, endpoint, ..
+                },
+                ..
+            }
             | Self::Read {
                 cluster, endpoint, ..
             }

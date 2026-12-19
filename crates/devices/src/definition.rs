@@ -289,8 +289,8 @@ pub struct DefinitionBody {
     /// herdsman `meta.overrideHaDiscoveryPayload(payload, options)`: changes each Home Assistant
     /// discovery payload of the device (`Registry::override_ha_discovery`).
     pub ha_discovery: Option<crate::ScriptFn>,
-    /// `m.customTimeResponse`
-    pub time_response: Option<crate::TimeResponse>,
+    /// herdsman `device.customReadResponse` (`m.customTimeResponse`, ..)
+    pub read_response: Option<crate::CustomReadResponse>,
     /// `m.skipDefaultResponse()` (herdsman `device.skipDefaultResponse`, set on `start`): the
     /// device's frames are not answered with a default response
     pub skip_default_response: bool,
@@ -366,7 +366,7 @@ impl DefinitionBody {
             self.on_event.extend(ext.on_event);
             // `meta = Object.assign({}, ext.meta, meta)`: the definition's own wins
             self.ha_discovery = self.ha_discovery.take().or(ext.ha_discovery);
-            self.time_response = ext.time_response.or(self.time_response);
+            self.read_response = ext.read_response.or(self.read_response);
             self.skip_default_response |= ext.skip_default_response;
             self.flags = self.flags.or(ext.flags);
             if let Some(endpoints) = ext.endpoints {

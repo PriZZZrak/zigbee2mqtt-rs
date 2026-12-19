@@ -82,22 +82,26 @@ fn range(d: &Dynamic) -> RhaiResult<Range> {
     })
 }
 
-/// `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list, as herdsman's
-/// key order is the order of the exposes).
-fn setpoints_limit(d: Option<&Dynamic>) -> RhaiResult<Vec<(String, Range)>> {
+/// The ranges of `setpoints.values` or `setpoints_limit` by attribute: a list
+/// `[["minHeatSetpointLimit", #{ min, max, step }], ..]`, as herdsman's key order is the order of
+/// the exposes, or a map when its sorted keys have that order.
+fn ranges(option: &str, d: Option<&Dynamic>) -> RhaiResult<Vec<(String, Range)>> {
     let Some(d) = d else { return Ok(vec![]) };
-    let list = d
-        .clone()
-        .try_cast::<rhai::Array>()
-        .ok_or("thermostat: setpoints_limit is a list of [attribute, #{ min, max, step }]")?;
+    if let Some(m) = map(Some(d)) {
+        return m
+            .iter()
+            .map(|(k, v)| Ok((k.to_string(), range(v)?)))
+            .collect();
+    }
+    let expected =
+        || format!("thermostat: {option} is a list of [attribute, #{{ min, max, step }}]");
+    let list = d.clone().try_cast::<rhai::Array>().ok_or_else(expected)?;
     list.into_iter()
         .map(|pair| {
             let pair = pair.try_cast::<rhai::Array>().unwrap_or_default();
             match pair.as_slice() {
                 [name, r] => Ok((name.to_string(), range(r)?)),
-                _ => {
-                    err("thermostat: setpoints_limit is a list of [attribute, #{ min, max, step }]")
-                }
+                _ => err(expected()),
             }
         })
         .collect()
@@ -130,11 +134,7 @@ fn args(m: &Map) -> RhaiResult<ThermostatArgs> {
         })
         .transpose()?;
     let sp = map(m.get("setpoints")).ok_or("thermostat: setpoints are required")?;
-    let setpoints = map(sp.get("values"))
-        .unwrap_or_default()
-        .iter()
-        .map(|(k, v)| Ok((k.to_string(), range(v)?)))
-        .collect::<RhaiResult<Vec<_>>>()?;
+    let setpoints = ranges("setpoints.values", sp.get("values"))?;
     let pi = map(m.get("pi_heating_demand"))
         .map(|p| -> RhaiResult<_> {
             let expose_access = match p.get("values") {
@@ -157,7 +157,7 @@ fn args(m: &Map) -> RhaiResult<ThermostatArgs> {
         running_mode: named(map(m.get("running_mode")))?,
         pi_heating_demand: pi,
         ctrl_seqe_of_oper: named(map(m.get("ctrl_seqe_of_oper")))?,
-        setpoints_limit: setpoints_limit(m.get("setpoints_limit"))?,
+        setpoints_limit: ranges("setpoints_limit", m.get("setpoints_limit"))?,
         programming_operation_mode: named(map(m.get("programming_operation_mode")))?,
         weekly_schedule: named(map(m.get("weekly_schedule")))?,
         endpoint: m.get("endpoint").map(ToString::to_string),

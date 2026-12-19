@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use crate::test_support::{Sleepy, test_core_on};
+use adapter::Destination;
 use devices::{Answer, ReportingItem, ZclAction, ZclOptions};
 use protocol::types::Ieee;
 use protocol::zcl::{cmd, dt};
@@ -385,4 +386,47 @@ async fn a_read_without_response_is_only_sent() {
     assert_eq!(frames.len(), 1);
     // Read Attributes of localTemp (0x0000)
     assert_eq!(frames[0].1[2..], [cmd::READ, 0, 0]);
+}
+
+/// herdsman's `endpoint.zclCommandBroadcast(255, 0xffff, ..)`: from the device's endpoint,
+/// without a default response and not waited for.
+#[tokio::test]
+async fn a_command_broadcast() {
+    const IEEE: Ieee = Ieee(0x0015_8d00_0123_4567);
+    let record = json!({
+        "id": 2, "type": "EndDevice", "ieeeAddr": IEEE, "nwkAddr": 0x1234, "epList": [1],
+        "modelId": "RBSH-SD-ZB-EU",
+        "endpoints": {"1": {"epId": 1, "inClusterList": [0, 0x0500], "outClusterList": []}},
+        "interviewCompleted": true, "meta": {}
+    });
+    let sleepy = Sleepy::default();
+    let (c, _host) = test_core_on("command-broadcast", &[record], Some(sleepy.link()));
+    let params = json!({"alarmMode": 1, "alarmTimeout": 240});
+    let ZclAction::Command(command) = ZclAction::named_command("ssIasZone", "alarmControl", params)
+    else {
+        unreachable!()
+    };
+    let broadcast = ZclAction::Broadcast {
+        command: devices::ZclCommand {
+            manufacturer_code: Some(0x1209),
+            ..command
+        },
+        address: 0xffff,
+        endpoint: 255,
+    };
+    c.execute_zcl(IEEE, &broadcast, &ZclOptions::default())
+        .await
+        .unwrap();
+    let frames = sleepy.take_multicast();
+    let [(destination, frame)] = &frames[..] else {
+        panic!("{frames:?}");
+    };
+    let expected = Destination::Broadcast {
+        address: 0xffff,
+        endpoint: 255,
+    };
+    assert_eq!(*destination, expected);
+    // cluster specific, manufacturer specific, no default response
+    assert_eq!(frame[..3], [0x15, 0x09, 0x12]);
+    assert_eq!(frame[4..], [0x80, 1, 240]);
 }

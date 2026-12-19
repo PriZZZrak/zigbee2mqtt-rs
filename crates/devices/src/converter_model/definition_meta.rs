@@ -144,16 +144,20 @@ impl EventHook {
     }
 }
 
-/// `m.customTimeResponse(start)`
+/// herdsman `device.customReadResponse`: how a device's read requests are answered instead of with
+/// the defaults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TimeResponse {
-    /// `1970_UTC`: Unix time, and the local time
+pub enum CustomReadResponse {
+    /// `m.customTimeResponse("1970_UTC")`: Unix time, and the local time
     Unix,
-    /// `2000_LOCAL`: local seconds since 2000
+    /// `m.customTimeResponse("2000_LOCAL")`: local seconds since 2000
     Local2000,
     /// SONOFF `swvznGenTimeCompatResponse`: the coordinator's time, zone, local time and DST
     /// shift, with DST start and end 0
     ZeroDst,
+    /// Bosch `handleZclVersionReadRequest`: a genBasic read that asks for `zclVersion` gets
+    /// `zclVersion` 1 alone
+    ZclVersion,
 }
 
 /// herdsman `m.poll()`: actions executed periodically.

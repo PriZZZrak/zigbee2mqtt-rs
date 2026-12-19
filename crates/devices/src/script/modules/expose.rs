@@ -300,6 +300,7 @@ pub(in crate::script) fn expose_module() -> Module {
         "consumer_connected" => presets::consumer_connected,
         "led_disabled_night" => presets::led_disabled_night,
         "button_lock" => presets::button_lock,
+        "power_on_behavior" => || presets::power_on_behavior(&["off", "previous", "on"]),
         "battery" => presets::battery,
         "battery_low" => presets::battery_low,
         "battery_voltage" => presets::battery_voltage,

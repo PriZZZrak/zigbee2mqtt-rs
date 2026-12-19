@@ -1,7 +1,7 @@
 //! Hand ports of herdsman's converters, checked against fixtures: what herdsman-converters
 //! 26.139.0 publishes and sends for the messages and `/set`s of `fixtures/<name>.spec.json`
 //! (`legacy_c2c`: the legacy Tuya converters; `inline_c4`: Tuya value converters written in a
-//! definition; `thermostats`: the vendors' thermostats and sensors of batch D1).
+//! definition; `thermostats`: the vendors' thermostats and sensors of batch D1; `bosch`).
 //! Regenerate one with
 //! `node .claude/skills/migrate-converter/scripts/js/converter-fixture.js
 //! crates/devices/src/tests/fixtures/<name>.spec.json --out
@@ -23,6 +23,7 @@ fn message_of(m: &Json) -> ZclMessage {
                 .collect();
             json!({"seq": 1, "dpValues": dps})
         }
+        None if msg_type == "raw" => json!({"raw": m["frame"]}),
         None => m["data"].clone(),
     };
     ZclMessage {
@@ -129,6 +130,7 @@ pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json 
             options,
         ),
         Action::Optional(action) => action_json(def, action, with_seq),
+        Action::PublishState(payload) => json!({"publish": payload}),
         other => json!({"unexpected": format!("{other:?}")}),
     }
 }
@@ -239,7 +241,7 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
         Some(message) => data(message.clone()),
         None => data(json!({ key: value.clone() })),
     };
-    let dev = &Arc::new(dev.test_copy());
+    let dev = &Arc::new(device_of(dev, s));
     let meta = Meta::new(def, dev, reg.store(), &options, &state)
         .for_set(&message)
         .with_endpoint(s["endpoint_name"].as_str());
@@ -268,7 +270,7 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
     }
 }
 
-/// The device with the message's `device_meta` (herdsman's `device.meta`).
+/// The device with the `device_meta` of the message or set (herdsman's `device.meta`).
 fn device_of(dev: &DeviceRecord, m: &Json) -> DeviceRecord {
     let mut dev = dev.test_copy();
     if let Some(Json::Object(meta)) = m.get("device_meta") {
@@ -307,13 +309,19 @@ fn replay(fixture: &str) {
     let mut failures = vec![];
     for device in &fixture {
         let model = device["model"].as_str().unwrap();
-        let dev = DeviceRecord {
+        let mut dev = DeviceRecord {
             date_code: device["date_code"].as_str().map(Into::into),
             ..tuya_device(
                 device["model_id"].as_str().unwrap(),
                 device["manufacturer"].as_str().unwrap_or_default(),
             )
         };
+        // herdsman's side answers `supportsInputCluster` with true for every cluster
+        for cluster in device["input_clusters"].as_array().into_iter().flatten() {
+            let cluster = u16::try_from(cluster.as_u64().unwrap()).unwrap();
+            dev.ep_list = vec![1];
+            dev.endpoint_mut(1).in_cluster_list.push(cluster);
+        }
         let def = reg.find_device(&dev).expect(model);
         assert_eq!(def.model, model);
         for m in device["messages"].as_array().into_iter().flatten() {
@@ -345,4 +353,9 @@ fn replay(fixture: &str) {
 #[test]
 fn thermostats_match_herdsman() {
     replay(include_str!("fixtures/thermostats.json"));
+}
+
+#[test]
+fn bosch_matches_herdsman() {
+    replay(include_str!("fixtures/bosch.json"));
 }

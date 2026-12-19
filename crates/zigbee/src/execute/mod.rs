@@ -119,6 +119,11 @@ impl Zigbee {
                 Action::OnStatus { actions, on_status } => {
                     self.execute_on_status(target, actions, on_status).await
                 }
+                Action::Serialized { key, actions } => {
+                    let turn = self.queues.turn(target.entity(), key);
+                    let _turn = turn.lock().await;
+                    self.execute_all(target, actions).await
+                }
                 leaf => self
                     .execute_leaf(target, leaf)
                     .await
@@ -134,12 +139,20 @@ impl Zigbee {
             Action::Zcl(zcl) => self.zcl_for(target, zcl, &ZclOptions::default()).await,
             Action::WithOptions { options, action } => self.zcl_for(target, action, options).await,
             Action::Fail(message) => Err(anyhow::anyhow!("{message}")),
+            Action::Warn(message) => {
+                tracing::warn!("{target}: {message}");
+                Ok(())
+            }
             Action::Timer { key, ms, action } => {
                 self.start_timer(target, key, *ms, action);
                 Ok(())
             }
             Action::CancelTimers { key } => {
                 self.timers.cancel(target.entity(), key);
+                Ok(())
+            }
+            Action::CancelTimersOfAll { key } => {
+                self.timers.cancel_all(key);
                 Ok(())
             }
             Action::Delayed { ms, action } => {
@@ -236,7 +249,8 @@ impl Zigbee {
             | Action::IfDevice { .. }
             | Action::Try { .. }
             | Action::Retry { .. }
-            | Action::OnStatus { .. } => self.execute_boxed(target, action).await.map(drop),
+            | Action::OnStatus { .. }
+            | Action::Serialized { .. } => self.execute_boxed(target, action).await.map(drop),
         }
     }
 

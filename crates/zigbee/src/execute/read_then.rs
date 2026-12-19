@@ -8,6 +8,7 @@ use super::Target;
 use crate::Zigbee;
 use devices::{ContinuationCx, GroupRead, Payload, ReadFailure, ReadThen};
 use protocol::types::Ieee;
+use protocol::zcl::ZclStatusError;
 
 impl Zigbee {
     /// [`devices::Action::ReadThen`]: the continuation is called with the values read and the device's
@@ -18,10 +19,12 @@ impl Zigbee {
         target: &Target,
         r: &ReadThen,
     ) -> Result<Payload> {
+        let mut status = None;
         let (values, error) = match self.continuation_read(target, r).await {
             Ok(values) => (values, None),
             Err(e) if r.on_failure == ReadFailure::Continue => {
                 tracing::debug!("{target}: read failed, continuing without its values: {e:#}");
+                status = e.downcast_ref::<ZclStatusError>().map(|e| e.status);
                 (Payload::new(), Some(format!("{e:#}")))
             }
             Err(e) => return Err(e),
@@ -44,6 +47,7 @@ impl Zigbee {
                 clusters: def.clusters(),
                 group,
                 error: error.as_deref(),
+                status,
                 coordinator: self.network.ieee,
             })?
         };

@@ -26,6 +26,7 @@ use rhai::{Array, Dynamic, Engine, FuncRegistration, Map};
 use serde_json::Value as Json;
 
 use super::RhaiResult;
+use super::call::CACHED_ATTRIBUTES;
 use super::convert::{strict_bytes, to_dyn, to_json};
 use crate::converter_model::SetRequest;
 use crate::{
@@ -268,13 +269,23 @@ fn convert_get(store: &DeviceStore, tz: &ToZigbee, key: &str) -> RhaiResult<Arra
 }
 
 /// `cluster_attribute_value(entity, cluster, attribute)`: the attribute cached on the endpoint
-/// `entity` (an ID), else on the endpoint of the converter's message or `/set` request.
+/// `entity` (an ID, or in an exposes function `device.get_endpoint(1)`), else on the endpoint of the converter's message or `/set` request.
 fn cluster_attribute_value(
     entity: &Dynamic,
     cluster: &str,
     attribute: &str,
 ) -> RhaiResult<Dynamic> {
     const CALLER: &str = "cluster_attribute_value";
+    // an endpoint of an exposes function's `device`
+    let cached = entity
+        .read_lock::<Map>()
+        .and_then(|ep| ep.get(CACHED_ATTRIBUTES)?.clone().try_cast::<Map>());
+    if let Some(clusters) = cached {
+        let value = clusters
+            .get(cluster)
+            .and_then(|c| c.read_lock::<Map>()?.get(attribute).cloned());
+        return Ok(value.unwrap_or(Dynamic::UNIT));
+    }
     let context = current(CALLER)?;
     let endpoint = match (entity.as_int(), &context.msg, &context.set) {
         (Ok(id), ..) => u8::try_from(id).map_err(|_| format!("{CALLER}: bad endpoint {id}"))?,

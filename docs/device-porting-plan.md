@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,495 of 4,739** definitions are
-ported (94.9 %); **244** are left, in 85 of herdsman's vendor files (58 partly ported, 27 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,510 of 4,739** definitions are
+ported (95.2 %); **229** are left, in 84 of herdsman's vendor files (57 partly ported, 27 not at
 all; 2026-12-19). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -108,7 +108,7 @@ it agreed before writing them.
 | **D2a** | IKEA | 13 | 5 | M | B2, B8 | partly: 8 done |
 | **D2b** | Philips | 14 | 12 | M | A2 | partly: 2 done, among them the Hue dimmer switch v2 (929002398602) |
 | **D2c** | Lumi / Aqara | 16 | 12 | L | | partly: the curtain drivers and the cube done (2026-12-17); FP400 new |
-| **D2d** | Bosch | 17 | 15 | L | B8 | partly: BHI-US, 8750001213 done |
+| **D2d** | Bosch | 17 | 0 | L | B8 | done |
 | **D2e** | Schneider Electric | 23 | 12 | L | B5, B8, B9 | partly: 11 done |
 | **D2f** | Sunricher | 19 | 13 | M | D1 (Namron converters) | partly: 6 done |
 | **D2g** | Legrand, Develco, Ubisys, OSRAM, AduroSmart, eWeLink | 36 | 29 | L | B6, B8, B9 | partly: 7 done (Develco, AduroSmart, Legrand 600087L) |
@@ -123,7 +123,7 @@ Totals per phase (the effort is the estimate when the plan was made):
 | A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 1 |
 | C | 124 | 5 to 6 weeks | 0 |
-| D | 452 | 14 weeks | 243 |
+| D | 452 | 14 weeks | 228 |
 
 Phases A to C are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
@@ -133,7 +133,7 @@ code or hand ports; by payoff:
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
    work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
 3. **Herdsman's legacy Tuya converters** (C2c done, 2026-12-18).
-4. **Shared vendor converters:** Bosch's extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
+4. **Shared vendor converters:** Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
    `sdevicesExtend` (6).
 5. The D batches in any order; within D the hand ports go vendor by vendor.
 
@@ -489,9 +489,14 @@ batches extend it.
   RTCZCGQ11LM (FP1), PS-S04D (FP300), FP310 and the new FP400, the bathroom heater ZNYB01LM, the
   pet feeder ZNCWWSQ01LM, the toilet ACN002, the shutter switch DS-K02D/DS-K02E and the climate
   sensor TH-S04D (W100).
-* **D2d. Bosch** (17, L, needs B8): about 35 vendor extends (`handleRenamedCustomCluster`,
-  `handleZclVersionReadRequest`, `boostHeating`, `childLock`, `errorState`, `testMode`, ...) on
-  custom clusters with commands.
+* **D2d. Bosch** (17, L), done 2026-12-19. The vendor extends are Rhai, shared in
+  `crates/devices/definitions/bosch/base/`; native (`crates/devices/src/vendors/bosch/`) are
+  `handleRenamedCustomCluster`, `handleZclVersionReadRequest` and the radiator thermostat's weekly
+  schedule, which waits for answers, retries and reads back. New for every vendor: exposes that
+  depend on cached attributes or `device.meta`, command broadcasts, commands whose answer a
+  continuation gets, actions queued per device (`Action::Serialized`). The converters are checked
+  against herdsman's own run (`fixtures/bosch.json`), the exposes by device mode and the Home
+  Assistant payloads with `fixtures/bosch_devices.json`.
 * **D2e. Schneider Electric** (23, L, needs B5, B8 and B9): thermostats, dimmers and shutters with
   20 local converters, `onEvent` handlers, and mutated `m.numeric` extends.
 * **D2f. Sunricher** (19, M): `motorControl`, `configureReadModelID` / `setModel`,

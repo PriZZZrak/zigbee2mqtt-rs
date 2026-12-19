@@ -14,6 +14,7 @@ use super::super::convert::{strings, to_dyn, to_json};
 use crate::utils;
 use protocol::js;
 use protocol::types::OnOff;
+use serde_json::Value as Json;
 
 /// `utils.toNumber` / `utils.assertNumber` on a script value: `()` is a missing value, which
 /// herdsman reports as `got undefined (undefined)` (JSON null would be `object`).
@@ -74,6 +75,11 @@ fn lookup_pairs(lookup: &Dynamic) -> RhaiResult<Vec<(String, Dynamic)>> {
         .collect()
 }
 
+fn lookup_json_pairs(lookup: &Dynamic) -> RhaiResult<Vec<(String, Json)>> {
+    let pairs = lookup_pairs(lookup)?.into_iter();
+    Ok(pairs.map(|(k, v)| (k, to_json(&v))).collect())
+}
+
 /// These are deterministic, so the optimizer may evaluate calls with constant arguments at compile
 /// time; a function reading state, time or a counter needs `.with_volatility(true)` (see `device`
 /// in `script/mod.rs`).
@@ -86,6 +92,35 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
             utils::get_from_lookup(&to_json(&value), &pairs)
                 .cloned()
                 .map_err(|e| e.to_string().into())
+        },
+    );
+    // utils.getFromLookupByValue(value, lookup, defaultValue): the key of the value
+    engine.register_fn(
+        "get_from_lookup_by_value",
+        |value: Dynamic, lookup: Dynamic| -> RhaiResult<Dynamic> {
+            let pairs = lookup_json_pairs(&lookup)?;
+            let value = to_json(&value);
+            match utils::get_from_lookup_by_value(&value, &pairs) {
+                Some(key) => Ok(key.into()),
+                None => Err(utils::value_lookup_error(&value, &pairs).to_string().into()),
+            }
+        },
+    );
+    engine.register_fn(
+        "get_from_lookup_by_value",
+        |value: Dynamic, lookup: Dynamic, default: Dynamic| -> RhaiResult<Dynamic> {
+            let pairs = lookup_json_pairs(&lookup)?;
+            let key = utils::get_from_lookup_by_value(&to_json(&value), &pairs);
+            Ok(key.map_or(default, Into::into))
+        },
+    );
+    // utils.validateValue(value, allowed)
+    engine.register_fn(
+        "validate_value",
+        |value: Dynamic, allowed: Array| -> RhaiResult<()> {
+            let allowed: Vec<String> = allowed.iter().map(ToString::to_string).collect();
+            let allowed: Vec<&str> = allowed.iter().map(String::as_str).collect();
+            utils::validate_value(&to_json(&value), &allowed).map_err(|e| e.to_string().into())
         },
     );
     // `Date.now()` (milliseconds since 1970) and `new Date().getTimezoneOffset()` (minutes,

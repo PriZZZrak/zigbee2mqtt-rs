@@ -98,6 +98,13 @@ pub fn get_from_lookup_by_value<'a, K>(value: &Json, lookup: &'a [(K, Json)]) ->
         .map(|(k, _)| k)
 }
 
+/// The error of `utils.getFromLookupByValue` without a default.
+pub fn value_lookup_error<K>(value: &Json, lookup: &[(K, Json)]) -> anyhow::Error {
+    let values: Vec<String> = lookup.iter().map(|(_, v)| js::string(v)).collect();
+    let got = js::string(value);
+    anyhow!("Expected one of: {}, got: '{got}'", values.join(", "))
+}
+
 /// `utils.getKey(object, value)` of a table of names: the first key (integer keys ascending, as
 /// the table is written) whose name is `=== value` (`None` where herdsman returns the fallback).
 pub fn get_key<'a, K>(lookup: &'a [(K, &str)], value: &Json) -> Option<&'a K> {

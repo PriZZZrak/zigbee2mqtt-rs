@@ -4,7 +4,7 @@ use serde_json::{Value as Json, json};
 
 use super::*;
 use crate::CommandKey;
-use crate::TimeResponse;
+use crate::CustomReadResponse;
 
 fn meta_with<'a>(
     reg: &'a Registry,
@@ -313,7 +313,7 @@ fn zcl_thermostat_trvzb() {
         convert_with(&reg, &def, &dev, timer(2250, 3), &none, &none),
         json!({"timer_mode_target_temp": 22.5})
     );
-    assert_eq!(def.time_response, Some(TimeResponse::Unix));
+    assert_eq!(def.read_response, Some(CustomReadResponse::Unix));
 }
 
 #[test]

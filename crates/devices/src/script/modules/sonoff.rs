@@ -76,7 +76,7 @@ pub(in crate::script) fn sonoff_module() -> Module {
         .set_into_module(&mut m, vendors::sonoff::tz_on_off_fixed_on_time);
     // swvznGenTimeCompatResponse(): genTime read requests answered with DST start / end 0
     FuncRegistration::new("swvzn_gen_time_compat_response").set_into_module(&mut m, || Extend {
-        time_response: Some(crate::TimeResponse::ZeroDst),
+        read_response: Some(crate::CustomReadResponse::ZeroDst),
         ..Default::default()
     });
     FuncRegistration::new("ewelink_battery")

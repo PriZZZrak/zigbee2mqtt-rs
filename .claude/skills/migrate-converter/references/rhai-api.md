@@ -226,7 +226,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `m.electricityMeter({producedEnergy, acFrequency, configureReporting, endpointNames, power: {change}})` | `electricity_meter(#{ produced_energy: false, ac_frequency: false, configure_reporting: true, endpoint_names: [...], power: #{ change: 6 } })` (cluster `both`, AC, single phase; reporting change scaled by the device's divisor / multiplier unless forced with `#{ change }` for `power`, `voltage`, `current`, `energy`, `ac_frequency`, `produced_energy`; an object for `ac_frequency` / `produced_energy` enables it; configure covers every endpoint with the cluster). A fixed scale `current: #{ divisor: 1000, multiplier: 1 }` is saved instead of read; `fzElectricalMeasurement` → `fz_electrical_measurement: <extend>` |
 | `m.deviceEndpoints({endpoints, multiEndpointSkip})` | `device_endpoints(#{ endpoints: [["l1", 1]], multi_endpoint_skip: [...] })` (see 1.) |
 | `m.bindCluster({cluster: "genPollCtrl"})` | `bind_cluster("genPollCtrl")` |
-| `m.thermostat({localTemperature, localTemperatureCalibration, setpoints, systemMode, runningState, runningMode, piHeatingDemand, ctrlSeqeOfOper})` | `thermostat(#{ local_temperature: #{ configure: #{ reporting: #{ min, max, change } } }, local_temperature_calibration: #{ values: #{ min, max, step } }, setpoints: #{ values: #{ occupiedHeatingSetpoint: #{ min, max, step } } }, system_mode: #{ values: [..] }, running_state: #{ values: [..] }, running_mode: #{ values: [..] }, pi_heating_demand: #{ .. }, ctrl_seqe_of_oper: #{ values: [..] } })`; each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and `configure.access`; `endpoint: "3"` puts the climate expose and configure on that endpoint. `setpointsLimit: {minHeatSetpointLimit: {min, max, step}, ..}` → `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list: herdsman's key order is the exposes' order), `programming_operation_mode: #{ values: [..] }`, `weekly_schedule: #{ values: [..] }`. Fan mode, louver, setpoint hold, setpoint change source are not ported: the script fails with "thermostat: option '..' is not supported yet" |
+| `m.thermostat({localTemperature, localTemperatureCalibration, setpoints, systemMode, runningState, runningMode, piHeatingDemand, ctrlSeqeOfOper})` | `thermostat(#{ local_temperature: #{ configure: #{ reporting: #{ min, max, change } } }, local_temperature_calibration: #{ values: #{ min, max, step } }, setpoints: #{ values: #{ occupiedHeatingSetpoint: #{ min, max, step } } }, system_mode: #{ values: [..] }, running_state: #{ values: [..] }, running_mode: #{ values: [..] }, pi_heating_demand: #{ .. }, ctrl_seqe_of_oper: #{ values: [..] } })`; each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and `configure.access`; `endpoint: "3"` puts the climate expose and configure on that endpoint. `setpoints.values` is also a list `[["occupiedHeatingSetpoint", #{..}], ["occupiedCoolingSetpoint", #{..}]]` when herdsman's order isn't the alphabetical one. `setpointsLimit: {minHeatSetpointLimit: {min, max, step}, ..}` → `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list: herdsman's key order is the exposes' order), `programming_operation_mode: #{ values: [..] }`, `weekly_schedule: #{ values: [..] }`. Fan mode, louver, setpoint hold, setpoint change source are not ported: the script fails with "thermostat: option '..' is not supported yet" |
 | `m.forcePowerSource({powerSource: "Battery"})` | `force_power_source("Battery")` |
 | `m.quirkCheckinInterval("1_HOUR")` | `quirk_checkin_interval("1_HOUR")` (or seconds) |
 | `m.quirkAddEndpointCluster({endpointID, inputClusters, outputClusters})` | `quirk_add_endpoint_cluster(#{ endpoint_id: 1, input_clusters: [..], output_clusters: [..] })` |
@@ -812,6 +812,15 @@ becomes
    convert_get: |key, meta| [zcl::read("manuSpecificLumi", [0x0202], #{ manufacturer_code: lumi::MANUFACTURER_CODE })] }
 ```
 
+* `utils.getFromLookupByValue(value, {..})` → `get_from_lookup_by_value(value, [["OFF", 0], ["ON", 1]])`
+  (herdsman's `Expected one of: .., got: '..'` for another value; a third argument is the
+  default), `utils.validateValue(value, [..])` → `validate_value(value, [..])`.
+* In an exposes function `device.getEndpoint(1).getClusterAttributeValue(cluster, attribute)` →
+  `cluster_attribute_value(device.get_endpoint(1), cluster, attribute)`, and `device.meta` is the
+  device's meta. A responder that changes what they depend on returns `zcl::exposes_changed()`
+  (`crates/devices/definitions/bosch/base/bmct.rhai`). A failing exposes function is only logged and
+  exposes nothing, and `rhaiport compare` has no cached attributes: test it on a device that has
+  them (`bosch::exposes_follow_the_cached_attributes`).
 * `convert_set` may return a map `#{ actions, state }`, an action array, or a single action.
   Actions run in order after the converter returns, so a converter can't await a response; a
   check of a read result (`if ((await entity.read(...)).x !== 1) throw`) is
@@ -900,6 +909,8 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `ep.write(..)` / `ep.command(..)` with `{disableResponse}` / `{disableDefaultResponse}` | `disable_response: true` / `disable_default_response: true`. Keep herdsman's name: `disableResponse` doesn't wait for the response (a write is still a Write, never a Write No Response); `disableDefaultResponse: true` changes nothing in a read or write (herdsman's default for them) and makes a command not waited for; `false` in a read or write (`disable_default_response: false`, also of `zcl::write_local_time` and the modern extends) asks the device for a default response |
 | `ep.command("genLevelCtrl", "moveToLevel", {level, transtime}, opts)` | `zcl::command("genLevelCtrl", "moveToLevel", #{ level: 254, transtime: 0 }, #{ manufacturer_code, disable_response })`: any command of herdsman's cluster table by name, the parameters encoded like herdsman (missing parameter / out of range errors as herdsman words them). Clusters the table doesn't know: `zcl::command(cluster, 0x42, [payload bytes], opts)` |
 | `ep.commandResponse(cluster, command, payload, {}, msg.meta.zclTransactionSequenceNumber)` | `zcl::command_response(cluster, "syncResponse", #{ payload: bytes }, #{ endpoint: msg.endpoint, tsn: msg.tsn })`: a command of the cluster's `commandsResponse` (a custom cluster's `commands_response` included) by name or ID, with its parameters or encoded bytes, sent server to client with the cluster's manufacturer code, not waited for; without `tsn` a new transaction |
+| `ep.zclCommandBroadcast(255, 0xffff, cluster, "alarmControl", {..}, opts)` | `zcl::command_broadcast(255, 0xffff, cluster, "alarmControl", #{ .. }, opts)`: to every device behind the broadcast address, not waited for (`crates/devices/definitions/bosch/bsd_2.rhai`) |
+| `clearTimeout(globalStore.getValue("name", "timer"))`, a timer kept under a name for all devices | `zcl::cancel_timers_of_all(key)` (`zcl::cancel_timers(key)` only cancels the device's) |
 | `device.powerSource = "Battery"; device.save()` | `zcl::set_power_source("Battery")` |
 | `device.meta.openingMode = mode; device.save()` | `zcl::set_device_meta("openingMode", mode)`; read back as `meta.device.meta.openingMode` (also `device.meta` in an exposes function) |
 | `meta.deviceExposesChanged()` | `zcl::exposes_changed()` (zigbee2mqtt republishes `bridge/devices` and the Home Assistant discovery) |
@@ -919,6 +930,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `utils.attachOutputCluster(device, ep, "genOnOff")` | `zcl::attach_output_cluster("genOnOff", #{ endpoint: 1 })` |
 | `m.setupConfigureForReporting(cluster, attribute, {config, access, endpointNames})` / `m.setupAttributes(device, ..)` in a hand-written configure | `zcl::setup_reporting(#{ cluster, attribute, config: #{ min, max, change }, access: "GET", endpoint_names })`: bind, report, read with GET (failure ignored) on the named endpoints, else every endpoint with the input cluster |
 | `m.setupConfigureForReading(cluster, attributes, endpointNames, {manufacturerCode})` in a hand-written configure | `zcl::setup_reading(cluster, [attributes])` (on every endpoint with the input cluster), `zcl::setup_reading(cluster, [attributes], #{ endpoint_names, manufacturer_code })` |
+| `m.setupConfigureForBinding(cluster, "input", endpointNames)` in a hand-written configure | `zcl::setup_binding(cluster)` / `zcl::setup_binding(cluster, #{ endpoint_names })` |
 | `ep.configureReporting(...)` on a given endpoint | `zcl::report(cluster, attribute, min, max, change, #{ endpoint: 2 })` |
 | ZCL array attributes (`{type: 0x48, value: {elementType, elements}}`) | write with data type `"array"` and value `#{ elementType: 0x20, elements: [...] }`; reports decode to the element array |
 | `{value: Buffer / Uint8Array / [bytes], type: 0x42}` (CHAR_STR from bytes) | `"char_str"` with a byte array: written as is like herdsman, so the bytes must start with their own length |
@@ -960,11 +972,9 @@ respond: |msg, meta| [actions] }]` (definition or local extend key); they run af
 * `onEvent` handlers that use the event's data beyond its name (`event.data.device` of another
   device, `deviceOptionsChanged`, `deviceExposesChanged`), and periodic work started there
   (polling: use the native extends: Tuya time sync, `poll`, SONOFF).
-* Exposes depending on `device.meta` or on cached attributes (`sonoff::external_switch_actions`
-  is an example): the `device` of an exposes function has neither.
 * Postfixing in the native light color converter (`fz.color_colortemp`) for multi-endpoint color
   lights (brightness, state and power on behavior are postfixed).
-* Groups, scenes, `meta.overrideHaDiscoveryPayload`.
+* Groups, scenes.
 * Answering requests the device sends (weather, irrigation records).
   Responses that arrive as `raw` frames and need follow-up requests or timeouts (SONOFF
   `readRecordWithMultiConsumption`) need a native responder; see `crates/devices/src/vendors/sonoff/energy/records.rs`.

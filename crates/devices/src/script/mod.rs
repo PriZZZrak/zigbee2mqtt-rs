@@ -13,6 +13,7 @@
 //! * `lumi::parse_struct(bytes)` decodes Xiaomi/Lumi TLV structs.
 //! * herdsman's `utils.*` as globals (`precision_round`, `to_number`, `get_from_lookup`,
 //!   `on_off`, ..) and Node's `Buffer` as `buffer::*` / byte array methods (`read_uint16_be`).
+//! * `bosch::ra_weekly_schedule()`, ..: Bosch extends scripts can't express.
 //! * `ikea::battery()` / `configure_gen_poll_ctrl(..)`: IKEA extends.
 //! * `develco::gen_basic_cluster()` / `read_gen_basic_primary_versions()` / `fault_status()` /
 //!   `battery_low_aa()` Develco / frient extends.
@@ -66,10 +67,10 @@ use crate::{Action, Extend, FromZigbee, ToZigbee};
 use convert::{flag, strings};
 use extend_fns::{battery_args, register_extends};
 use modules::{
-    access_module, buffer_module, develco_module, expose_module, fz_module, ikea_module,
-    legrand_module, lumi_module, namron_module, register_expose_builders, register_utils,
-    schneider_electric_module, shelly_module, somfy_module, sonoff_module, sunricher_module,
-    tuya_module, tz_module, zcl_module, zosung_module,
+    access_module, bosch_module, buffer_module, develco_module, expose_module, fz_module,
+    ikea_module, legrand_module, lumi_module, namron_module, register_expose_builders,
+    register_utils, schneider_electric_module, shelly_module, somfy_module, sonoff_module,
+    sunricher_module, tuya_module, tz_module, zcl_module, zosung_module,
 };
 use protocol::types::Ieee;
 
@@ -176,6 +177,7 @@ pub fn engine_with_imports(store: Arc<DeviceStore>) -> (Engine, Collector, Impor
     engine.register_static_module("somfy", somfy_module().into());
     engine.register_static_module("schneider_electric", schneider_electric_module().into());
     engine.register_static_module("develco", develco_module().into());
+    engine.register_static_module("bosch", bosch_module().into());
     engine.register_static_module("ikea", ikea_module().into());
     engine.register_static_module("namron", namron_module().into());
     engine.register_static_module("legrand", legrand_module().into());

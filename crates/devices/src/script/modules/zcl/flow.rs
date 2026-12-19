@@ -105,6 +105,9 @@ pub(super) fn register(m: &mut Module) {
     );
     FuncRegistration::new("cancel_timers")
         .set_into_module(m, |key: &str| Action::CancelTimers { key: key.into() });
+    // timers kept under a name instead of an entity: cancelled for every device
+    FuncRegistration::new("cancel_timers_of_all")
+        .set_into_module(m, |key: &str| Action::CancelTimersOfAll { key: key.into() });
     FuncRegistration::new("publish_state").set_into_module(m, |p: Map| -> RhaiResult<Action> {
         payload(p, "publish_state").map(Action::PublishState)
     });

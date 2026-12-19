@@ -5,11 +5,15 @@ use serde_json::Value as Json;
 
 use super::options::{Options, REQUEST, RESPONSE};
 use crate::action::TimeEpoch;
-use crate::extends::{MEASUREMENT_REPORTING, configure_for_reading, configure_for_reporting};
+use crate::extends::{
+    MEASUREMENT_REPORTING, configure_for_binding, configure_for_reading, configure_for_reporting,
+};
 use crate::script::RhaiResult;
 use crate::script::convert::{attr_name, endpoint_names, err, strict_bytes, to_json};
 use crate::script::extend_fns::{access_value, reporting_config};
-use crate::{Action, Answer, CommandKey, CommandPayload, ReportingItem, ZclAction, ZclCommand};
+use crate::{
+    Action, Answer, ClusterSide, CommandKey, CommandPayload, ReportingItem, ZclAction, ZclCommand,
+};
 use protocol::zcl;
 
 /// `zcl::command(cluster, command, payload)`: herdsman's `endpoint.command(..)`. The command is
@@ -165,6 +169,31 @@ fn command(cluster: &str, cmd: &Dynamic, payload: &Dynamic, opts: &Map) -> RhaiR
         disable_default_response: o.flag("disable_default_response")?,
         ..ZclCommand::with(cluster, command, payload)
     }))
+}
+
+/// herdsman `endpoint.zclCommandBroadcast(endpoint, address, cluster, command, payload, opts)`:
+/// `command` to the devices behind a broadcast address (0xffff: all, sleeping ones included)
+/// with the cluster on `endpoint` (255: on any). `endpoint` in the options is the one it is sent
+/// from.
+fn command_broadcast(
+    endpoint: i64,
+    address: i64,
+    cluster: &str,
+    cmd: &Dynamic,
+    payload: &Dynamic,
+    opts: &Map,
+) -> RhaiResult<Action> {
+    let o = Options::new("command_broadcast", opts, &[REQUEST])?;
+    let (command, payload) = command_payload(cmd, payload)?;
+    o.wrap(ZclAction::Broadcast {
+        command: ZclCommand {
+            endpoint: o.endpoint()?,
+            manufacturer_code: o.manufacturer_code()?,
+            ..ZclCommand::with(cluster, command, payload)
+        },
+        address: u16::try_from(address).map_err(|_| "command_broadcast: bad address")?,
+        endpoint: u8::try_from(endpoint).map_err(|_| "command_broadcast: bad endpoint")?,
+    })
 }
 
 /// herdsman `endpoint.commandResponse(cluster, command, payload, opts, tsn)`: a command of the
@@ -342,6 +371,17 @@ fn setup_reading(cluster: &str, attributes: &Array, opts: &Map) -> RhaiResult<Ac
     ))
 }
 
+/// m.setupConfigureForBinding(cluster, "input", endpointNames): a bind on the named endpoints,
+/// else on every endpoint with the input cluster
+fn setup_binding(cluster: &str, opts: &Map) -> RhaiResult<Action> {
+    Options::new("setup_binding", opts, &[&["endpoint_names"]])?;
+    Ok(configure_for_binding(
+        cluster,
+        ClusterSide::Input,
+        endpoint_names(opts).as_deref(),
+    ))
+}
+
 pub(super) fn register(m: &mut Module) {
     let none = Map::new;
     FuncRegistration::new("read").set_into_module(m, move |c: &str, a: Array| read(c, &a, &none()));
@@ -381,6 +421,12 @@ pub(super) fn register(m: &mut Module) {
         .set_into_module(m, |c: &str, cmd: Dynamic, p: Dynamic, o: Map| {
             command(c, &cmd, &p, &o)
         });
+    FuncRegistration::new("command_broadcast").set_into_module(
+        m,
+        |ep: i64, address: i64, c: &str, cmd: Dynamic, p: Dynamic, o: Map| {
+            command_broadcast(ep, address, c, &cmd, &p, &o)
+        },
+    );
     FuncRegistration::new("command_response")
         .set_into_module(m, move |c: &str, cmd: Dynamic, p: Dynamic| {
             command_response(c, &cmd, &p, &none())
@@ -421,6 +467,10 @@ pub(super) fn register(m: &mut Module) {
     FuncRegistration::new("unbind_if_bound")
         .set_into_module(m, |c: &str, o: Map| unbind_if_bound(c, &o));
     FuncRegistration::new("setup_reporting").set_into_module(m, |args: Map| setup_reporting(&args));
+    FuncRegistration::new("setup_binding")
+        .set_into_module(m, move |c: &str| setup_binding(c, &none()));
+    FuncRegistration::new("setup_binding")
+        .set_into_module(m, |c: &str, o: Map| setup_binding(c, &o));
     FuncRegistration::new("setup_reading")
         .set_into_module(m, move |c: &str, a: Array| setup_reading(c, &a, &none()));
     FuncRegistration::new("setup_reading")

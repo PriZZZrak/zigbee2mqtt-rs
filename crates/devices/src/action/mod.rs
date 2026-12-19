@@ -163,6 +163,12 @@ pub enum Action {
     },
     /// Cancels the pending [`Action::Timer`]s of the device with this key.
     CancelTimers { key: String },
+    /// Cancels the pending [`Action::Timer`]s with this key of every device and group (herdsman
+    /// timers kept in `globalStore` under a name instead of an entity, Bosch's alarm).
+    CancelTimersOfAll { key: String },
+    /// `actions` in order, after the device's other `Serialized` actions with the same `key`
+    /// that came before (herdsman converters chaining promises kept in `globalStore`).
+    Serialized { key: String, actions: Vec<Action> },
     /// herdsman `utils.attachInputCluster` / `attachOutputCluster(device, endpoint, cluster)`:
     /// records `cluster` as an input or output cluster of the endpoint in the database.
     AttachCluster {
@@ -223,6 +229,9 @@ pub enum Action {
     },
     /// Fails with `message` (herdsman converters throwing their own error).
     Fail(String),
+    /// Logs a warning (herdsman `logger.warning(..)` in a `catch`): in a [`Action::Try`] fallback
+    /// `{error}` is replaced by the error.
+    Warn(String),
     /// The write `action` (a [`ZclAction::Write`], possibly with options) with each attribute set
     /// to the local time in seconds since the epoch when it runs: `m.writeTimeDaily`'s genTime
     /// `time`, Sinopé's `currentTimeToDisplay` (herdsman `getTime() / 1000 -
@@ -400,6 +409,10 @@ impl Action {
                     .map(|(s, a)| (s, all(a, &mut f)))
                     .collect(),
             },
+            Action::Serialized { key, actions } => Action::Serialized {
+                key,
+                actions: all(actions, &mut f),
+            },
             leaf @ (Action::Zcl(_)
             | Action::SetDeviceField { .. }
             | Action::WithOptions { .. }
@@ -416,10 +429,12 @@ impl Action {
             | Action::ReadThen(_)
             | Action::Wait { .. }
             | Action::CancelTimers { .. }
+            | Action::CancelTimersOfAll { .. }
             | Action::AttachCluster { .. }
             | Action::EnsureIasEnrollment { .. }
             | Action::Restore(_)
             | Action::Fail(_)
+            | Action::Warn(_)
             | Action::WriteLocalTime(..)
             | Action::ReadInBatches { .. }) => leaf,
         }

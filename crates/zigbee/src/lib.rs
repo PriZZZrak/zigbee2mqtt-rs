@@ -50,6 +50,7 @@ mod interview;
 mod management;
 mod network_scan;
 mod poll_control;
+mod queues;
 mod raw;
 mod read_request;
 mod request;
@@ -78,6 +79,7 @@ pub use request::{InterPanReply, Link, ZclReply};
 pub use touchlink::TouchlinkDevice;
 
 use host::Detached;
+use queues::Queues;
 use request::{PendingRequests, Requests};
 use session::Session;
 use timers::Timers;
@@ -114,6 +116,8 @@ pub struct Zigbee {
     /// Shared with the application: subscribers get both in one stream.
     /// Pending [`devices::Action::Timer`]s and polls.
     timers: Timers,
+    /// The queues of [`devices::Action::Serialized`].
+    queues: Queues,
     /// The application, see [`Host`].
     host: OnceLock<Weak<dyn Host>>,
     /// The core's tasks (event loop, timers, polls, configures, responses), cancelled by
@@ -157,6 +161,7 @@ impl Zigbee {
             }),
             requests: Requests::default(),
             timers: Timers::default(),
+            queues: Queues::default(),
             host: OnceLock::new(),
             tasks,
             data_dir: data_dir.to_path_buf(),
@@ -325,6 +330,7 @@ impl Zigbee {
     pub fn forget_group(&self, id: u16) {
         self.lock().db.remove_group(id);
         self.timers.clear(EntityId::Group(id));
+        self.queues.clear(EntityId::Group(id));
     }
 
     /// Drops what the core keeps about a device that left or was removed: its database record
@@ -341,6 +347,7 @@ impl Zigbee {
             in_groups
         };
         self.timers.clear(EntityId::Device(ieee));
+        self.queues.clear(EntityId::Device(ieee));
         self.registry().forget_generated(ieee);
         if in_groups {
             self.changed(Changed::Groups);
@@ -378,6 +385,12 @@ mod tests {
         };
         zigbee.execute(ieee, &timer).await.unwrap();
         assert_eq!(zigbee.timers.pending(EntityId::Device(ieee)), 1);
+        let queued = Action::Serialized {
+            key: "q".into(),
+            actions: vec![],
+        };
+        zigbee.execute(ieee, &queued).await.unwrap();
+        assert_eq!(zigbee.queues.len(EntityId::Device(ieee)), 1);
         // a sleeping device: the read that can't be sent (no adapter) waits for it
         zigbee.lock().pending.reset_timeout(ieee, Some(60.0));
         let read = ZclRequest::global(4660, 1, 0x0006, 0x00, vec![0, 0]);
@@ -395,6 +408,7 @@ mod tests {
         assert_eq!(zigbee.timers.pending(EntityId::Device(ieee)), 0);
         assert!(!zigbee.lock().pending.has_pending(ieee));
         assert_eq!(zigbee.lock().pending.timeout(ieee), 0);
+        assert_eq!(zigbee.queues.len(EntityId::Device(ieee)), 0);
         assert!(
             request.await.unwrap().is_err(),
             "the caller isn't left waiting"

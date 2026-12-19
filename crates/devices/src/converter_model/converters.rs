@@ -6,8 +6,8 @@ use anyhow::Result;
 use serde_json::Value as Json;
 
 use super::{
-    DefinitionFlags, EndpointNames, EventHook, MessageType, Meta, Payload, Poll, SetMeta,
-    TimeResponse, ZclMessage,
+    CustomReadResponse, DefinitionFlags, EndpointNames, EventHook, MessageType, Meta, Payload,
+    Poll, SetMeta, ZclMessage,
 };
 use crate::action::Action;
 use crate::exposes::Expose;
@@ -284,8 +284,8 @@ pub struct Extend {
     pub endpoints: Option<EndpointNames>,
     /// Executed on device events (herdsman `onEvent`).
     pub on_event: Vec<EventHook>,
-    /// `m.customTimeResponse(start)`: how genTime read requests are answered
-    pub time_response: Option<TimeResponse>,
+    /// herdsman `device.customReadResponse` (`m.customTimeResponse(start)`, ..)
+    pub read_response: Option<CustomReadResponse>,
     /// `m.skipDefaultResponse()`: incoming frames get no default response
     pub skip_default_response: bool,
     /// Definition meta set by the extend (`supportsEnhancedHue`, `coverInverted`).

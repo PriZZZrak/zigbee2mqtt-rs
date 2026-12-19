@@ -14,7 +14,7 @@ use devices::{
 };
 use model::database::{BindRecord, BindTarget, Change, DeviceRecord, ReportingRecord};
 use protocol::types::Ieee;
-use protocol::zcl::{self, Clusters, cmd};
+use protocol::zcl::{self, Clusters, Frame, cmd};
 use resolve::{RecordCommand, resolve_command, resolve_read, resolve_records, resolve_reporting};
 
 mod resolve;
@@ -67,6 +67,19 @@ impl ZclTarget<'_> {
             .as_deref()
             .map(Definition::clusters)
             .unwrap_or_default()
+    }
+
+    /// The parameters of a cluster specific command this target answered with.
+    fn decode_answer(&self, f: &Frame) -> Option<Map<String, Json>> {
+        let h = &f.header;
+        let (_, data) = self.clusters().decode_command(
+            self.cluster,
+            h.manufacturer_code,
+            h.server_to_client,
+            h.command,
+            &f.payload,
+        )?;
+        Some(data)
     }
 
     /// The unicast request of `c` to this target: it waits for the command's response command,
@@ -164,6 +177,7 @@ impl Zigbee {
             | ZclAction::ConfigureReporting { .. }
             | ZclAction::SaveAttributes { .. }
             | ZclAction::Report { .. }
+            | ZclAction::Broadcast { .. }
             | ZclAction::Response { .. } => {
                 tracing::debug!("group {id}: skipping device specific request {action:?}");
                 return Ok(());
@@ -178,8 +192,9 @@ impl Zigbee {
         .wait(false);
         self.zcl_multicast(Destination::Group(id), &req).await
     }
+
     /// Sends one request with herdsman's `options`; a read returns the values it got (by
-    /// attribute name).
+    /// attribute name), a command the parameters of the command that answered it.
     pub(crate) async fn execute_zcl(
         self: &Arc<Self>,
         ieee: Ieee,
@@ -189,7 +204,28 @@ impl Zigbee {
         let t = self.zcl_target(ieee, action.target(), options)?;
         match action {
             ZclAction::Command(c) => {
-                self.zcl_request(t.command_request(c)?).await?;
+                let answer = self.zcl_request(t.command_request(c)?).await?;
+                return Ok(answer
+                    .filter(|f| f.header.cluster_specific)
+                    .and_then(|f| t.decode_answer(&f))
+                    .unwrap_or_default());
+            }
+            ZclAction::Broadcast {
+                command,
+                address,
+                endpoint,
+            } => {
+                // herdsman `zclCommandBroadcast`: always with disable-default-response set
+                let destination = Destination::Broadcast {
+                    address: *address,
+                    endpoint: *endpoint,
+                };
+                let req = ZclRequest {
+                    src_endpoint: t.options.src_endpoint.unwrap_or(t.endpoint),
+                    disable_default_response: Some(true),
+                    ..t.command_request(command)?
+                };
+                self.zcl_multicast(destination, &req).await?;
             }
             ZclAction::SaveAttributes { data, .. } => {
                 // herdsman-converters `saveClusterAttributeKeyValue`: no `save()`

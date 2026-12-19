@@ -74,6 +74,12 @@ These already exist:
 | Reading bytes | `protocol::zcl::Reader` (`u8`, `u16`, `u32`, `uint_n`, `int_n`) |
 | The ZCL frame of a message | `ZclMessage::frame()` (also for `MessageType::Raw`) |
 | Firmware gates | `DeviceRecord::firmware_supports`, `Action::IfFirmware` |
+| A failure that is only logged as a warning (`catch (e) { logger.warning(..) }`) | `Action::Try` with the fallback `Action::Warn(text)`, `Action::CAUGHT_ERROR` in the text is the error |
+| Promises chained in `globalStore` so a device gets them one after the other | `Action::Serialized { key, actions }` (`vendors/bosch/weekly_schedule.rs`) |
+| A timer kept under a name for all devices | `Action::CancelTimersOfAll { key }` |
+| `endpoint.zclCommandBroadcast(..)` | `ZclAction::Broadcast` |
+| `const response = await endpoint.command(..)` | `ReadThen::with_cx(Some(command), ..)`: `cx.values` are the parameters of the command that answered, `cx.error` / `cx.status` the failure |
+| `device.customReadResponse = (frame, endpoint) => ..` | `Extend::read_response` with a `CustomReadResponse` variant, answered in `crates/zigbee/src/read_request.rs` |
 | State between messages | `meta.store` (section 4) |
 | Tuya datapoint tables (`meta.tuyaDatapoints`) | `vendors::tuya::datapoints`; a missing `tuya.valueConverter` becomes a `ValueConverter` variant (`vendors/tuya/value_converters.rs`, structured payloads in `decoders.rs`) |
 | Script converters that schedule work | script `responders` (`RespondImpl::Script`) with `Action::Timer` |
@@ -93,6 +99,10 @@ herdsman's behaviour.
 If what you need exists privately in another module, make it shared (move it to the closest
 common parent, or to `model::util` / `crates/devices/src/number.rs`) instead of copying it. A vendor's own
 cluster helpers belong in its `helpers.rs`, not in every file that uses them.
+
+A Rhai function whose result depends on more than its arguments (state, time, a counter), or that has
+a side effect (logging), is registered `.with_volatility(true)`: the optimizer runs any other one with
+constant arguments once, when the script loads, and keeps that result.
 
 ## 4. State and time
 
