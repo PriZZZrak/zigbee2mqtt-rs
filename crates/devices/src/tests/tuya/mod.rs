@@ -7,6 +7,7 @@ mod converters;
 mod covers;
 mod dp_extends;
 mod legacy;
+mod legacy_c2c;
 mod legacy_lights;
 mod legacy_thermostat_families;
 mod legacy_thermostats;

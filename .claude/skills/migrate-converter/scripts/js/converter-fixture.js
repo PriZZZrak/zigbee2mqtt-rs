@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+'use strict';
+// Runs herdsman-converters' own converters on messages and `/set`s, and writes what they
+// publish and send: the expected values of a hand port's test.
+//
+//   node converter-fixture.js <spec.json> [--out <fixture.json>]
+//
+// The spec is a list of devices, each with messages and sets to run:
+//
+//   [{"model": "DCR-CO", "model_id": "TS0601", "manufacturer": "_TZE200_7bztmfm1",
+//     "messages": [{"dps": [[2, 2, [0, 0, 1, 244]]]},
+//                  {"cluster": "genOnOff", "type": "attributeReport", "data": {"onOff": 1},
+//                   "state": {}, "options": {}, "endpoint": 1}],
+//     "sets": [{"key": "state", "value": "ON", "state": {}, "options": {}}]}]
+//
+// The device is the spec's `model_id` / `manufacturer`, else the definition's first fingerprint
+// (or zigbee model). A message with `dps` (`[dp, datatype, [bytes]]`) is a `commandDataReport` of
+// manuSpecificTuya unless it names another type. The output is the spec with `expected` added:
+// a message's payload (the results of every matching fromZigbee converter, merged in order,
+// then calibrated and rounded as zigbee2mqtt does; `undefined` values left out), a set's `{state, actions}` or `{error}`. Actions are
+// `{command, name, dps}` for manuSpecificTuya commands (the datapoints as `[dp, datatype,
+// [bytes]]`), `{command, name, payload}` for other commands, `{write, attributes}`,
+// `{read, attributes}`, each with `options` when given.
+// Needs zigbee-herdsman-converters resolvable from NODE_PATH (see hc-setup.sh).
+const fs = require('node:fs');
+const hc = require('zigbee-herdsman-converters');
+const { parse } = require('./lib/args');
+const { findByModel, plain, stubDevice } = require('./lib/herdsman');
+
+const USAGE =
+  'usage: node converter-fixture.js <spec.json> [--out <fixture.json>]';
+
+/** A JSON value of what a converter returned or sent (Buffers as byte lists). */
+function json(value) {
+  return JSON.parse(
+    JSON.stringify(value, (_, v) =>
+      v && v.type === 'Buffer' && Array.isArray(v.data) ? v.data : v,
+    ),
+  );
+}
+
+function definitionOf(spec) {
+  const found = findByModel(spec.model);
+  if (!found) throw new Error(`model '${spec.model}' not found`);
+  return hc.prepareDefinition(found.def);
+}
+
+/**
+ * The spec's device, else the first of the definition's fingerprints and zigbee models that is
+ * the spec's model (a white label's fingerprint is the white label).
+ */
+async function identify(spec, def) {
+  const candidates = [
+    ...(def.fingerprint ?? []).map((f) => ({
+      model_id: f.modelID,
+      manufacturer: f.manufacturerName,
+    })),
+    ...(def.zigbeeModel ?? []).map((model_id) => ({
+      model_id,
+      manufacturer: undefined,
+    })),
+  ];
+  for (const c of candidates) {
+    const device = {
+      model_id: spec.model_id ?? c.model_id,
+      manufacturer: spec.manufacturer ?? c.manufacturer,
+    };
+    if ((await hc.findByDevice(deviceOf(device)))?.model === spec.model)
+      return device;
+  }
+  return {
+    model_id: spec.model_id ?? candidates[0]?.model_id,
+    manufacturer: spec.manufacturer,
+  };
+}
+
+/** A zigbee-herdsman device: herdsman's globalStore keys it by its class name. */
+class Device {}
+
+function deviceOf(spec) {
+  const device = Object.assign(
+    new Device(),
+    stubDevice({ modelID: spec.model_id, manufacturerName: spec.manufacturer }),
+  );
+  const endpoint = new Endpoint(device, 1);
+  device.endpoints = [endpoint];
+  device.getEndpoint = (id) => (id === 1 ? endpoint : undefined);
+  return device;
+}
+
+/**
+ * An endpoint of a message: herdsman's globalStore keys it by its class name
+ * (`${deviceIeeeAddress}_${ID}`). What a fromZigbee converter sends (a Tuya time sync) is dropped.
+ */
+class Endpoint {
+  constructor(device, id) {
+    this.ID = id;
+    this.deviceIeeeAddress = device.ieeeAddr;
+  }
+  async command() {}
+  async read() {}
+  async write() {}
+}
+
+function messageOf(m, device) {
+  const dps = m.dps?.map(([dp, datatype, data]) => ({
+    dp,
+    datatype,
+    data: Buffer.from(data),
+  }));
+  return {
+    cluster: m.cluster ?? 'manuSpecificTuya',
+    type: m.type ?? 'commandDataReport',
+    data: dps ? { seq: 1, dpValues: dps } : m.data,
+    endpoint: new Endpoint(device, m.endpoint ?? 1),
+    device,
+    linkquality: 100,
+    meta: {},
+  };
+}
+
+async function fromZigbee(def, device, m) {
+  const msg = messageOf(m, device);
+  const meta = { state: m.state ?? {}, device, deviceExposesChanged: () => {} };
+  const payload = {};
+  for (const c of def.fromZigbee) {
+    const types = [c.type].flat();
+    if (String(c.cluster) !== msg.cluster || !types.includes(msg.type))
+      continue;
+    const result = await c.convert(def, msg, () => {}, m.options ?? {}, meta);
+    if (result && typeof result === 'object') Object.assign(payload, result);
+  }
+  hc.postProcessConvertedFromZigbeeMessage(
+    def,
+    payload,
+    m.options ?? {},
+    device,
+  );
+  return json(payload);
+}
+
+/** The endpoint a toZigbee converter talks to, writing down what it sends. */
+function recordingEndpoint(device, actions) {
+  return {
+    ID: 1,
+    getDevice: () => device,
+    command: async (cluster, name, payload, options) => {
+      const action =
+        cluster === 'manuSpecificTuya' && payload?.dpValues
+          ? {
+              command: cluster,
+              name,
+              dps: payload.dpValues.map((d) => [d.dp, d.datatype, [...d.data]]),
+            }
+          : { command: cluster, name, payload: json(payload) };
+      if (options && Object.keys(options).length)
+        action.options = json(options);
+      actions.push(action);
+    },
+    write: async (cluster, attributes, options) => {
+      const action = { write: cluster, attributes: json(attributes) };
+      if (options && Object.keys(options).length)
+        action.options = json(options);
+      actions.push(action);
+    },
+    read: async (cluster, attributes, options) => {
+      const action = { read: cluster, attributes: json(attributes) };
+      if (options && Object.keys(options).length)
+        action.options = json(options);
+      actions.push(action);
+    },
+  };
+}
+
+async function toZigbee(def, device, s) {
+  const converter = def.toZigbee.find((c) => c.key.includes(s.key));
+  if (!converter) return { error: `no converter for '${s.key}'` };
+  const actions = [];
+  const entity = recordingEndpoint(device, actions);
+  const meta = {
+    state: s.state ?? {},
+    message: { [s.key]: s.value },
+    device,
+    mapped: def,
+    options: s.options ?? {},
+    endpoint_name: s.endpoint_name,
+  };
+  try {
+    const result = await converter.convertSet(entity, s.key, s.value, meta);
+    return { state: json(result?.state ?? {}), actions };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+async function run(specs) {
+  const out = [];
+  for (const given of specs) {
+    const spec = { ...given, ...(await identify(given, definitionOf(given))) };
+    const device = deviceOf(spec);
+    // zigbee2mqtt's definition of the device: a white label's own model when it matches its
+    // fingerprint (what converters see as `model.model` and `meta.mapped.model`)
+    const def = await hc.findByDevice(device);
+    if (def?.model !== spec.model) {
+      throw new Error(
+        `device ${spec.model_id} / ${spec.manufacturer} is '${def?.model}', not '${spec.model}'`,
+      );
+    }
+    const messages = [];
+    for (const m of spec.messages ?? []) {
+      messages.push({ ...m, expected: await fromZigbee(def, device, m) });
+    }
+    const sets = [];
+    for (const s of spec.sets ?? []) {
+      sets.push({ ...s, expected: await toZigbee(def, device, s) });
+    }
+    out.push({ ...spec, messages, sets });
+  }
+  return plain(out);
+}
+
+async function main() {
+  const { values, positionals } = parse(
+    { out: { type: 'string' } },
+    USAGE,
+    (p) => p.positionals.length === 1,
+  );
+  const specs = JSON.parse(fs.readFileSync(positionals[0], 'utf8'));
+  // the legacy converters log at debug level; keep stdout for the fixture
+  hc.setLogger?.({
+    debug: () => {},
+    info: () => {},
+    warning: () => {},
+    error: () => {},
+  });
+  const text = `${JSON.stringify(await run(specs), null, 1)}\n`;
+  if (values.out) fs.writeFileSync(values.out, text);
+  else process.stdout.write(text);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

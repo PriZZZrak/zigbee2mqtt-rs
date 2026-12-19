@@ -16,7 +16,7 @@ New in 26.139.0 and not ported yet (counted in the batch named):
 | Intelbras IFR 7001 | B4 | the lock's encrypted session (key exchange, credential enrollment state machine) |
 | Control4 C4-SR260 | D5 | its local extend `sr260()`: `customReadResponse` and the Control4 interview quirk |
 | EDF Lab ZIGBEE_ERL | D5 | its electricity meter clusters (`edflabExtend` of `edflab.ts`) |
-| Tuya T000R_ZG | D5 | its local extend. The definition meta `timeout` is accepted where every `toZigbee` is a legacy one (07703L and HT-10 are ported; SA12IZL and R7049 wait in C2c for their legacy converters) |
+| Tuya T000R_ZG | D5 | its local extend. The definition meta `timeout` is accepted where every `toZigbee` is a legacy one (07703L, HT-10, SA12IZL and R7049 are ported) |
 
 Contents:
 
@@ -95,13 +95,13 @@ it agreed before writing them.
 | **B4** | Door locks (Yale, Kwikset, ...) | 51 | 1 | L, design first | | 51 done; the new Intelbras IFR 7001 left |
 | **B5** | Mutated modern extends | 5 | 0 | S–M | | done |
 | **B6** | Polling (`m.poll`) | 7 | 0 | M | | done |
-| **B7** | Exposes computed from options and device | 29 | 1 | M, design first | | done; Busch-Jaeger 6735/6736/6737 left (a device predicate on `endpoint10`) |
+| **B7** | Exposes computed from options and device | 29 | 0 | M, design first | | done (Busch-Jaeger 6735/6736/6737 on 2026-12-18) |
 | **B8** | Custom cluster commands | 0 (unblocks 62) | 0 | L, design first | | done |
 | **B9** | `onEvent` handlers | 4 | 0 | S | | 3 done, PSBZS A1 moved to C4 |
 | **C1** | Tuya datapoint extends and converters | 41 | 0 | M | A1 | done: 28 ported, 6 moved to C2a, C3, C4 (see its outcome) |
 | **C2a** | Legacy Tuya thermostats | 14 | 0 | L | | done |
 | **C2b** | Legacy Tuya dimmers and lights | 8 | 0 | M | | done |
-| **C2c** | Other legacy Tuya converters | 34 | 34 | L | | todo |
+| **C2c** | Other legacy Tuya converters | 34 | 0 | L | | done |
 | **C3** | Zosung IR blasters | 4 | 4 | M | B8 | todo (ZM6LT1 / ZM7LT3, moved here, done) |
 | **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 30 | M | A3 | partly: TS0601_cover_5, ZWT198/ZWT100-BH (moved here from A1) done |
 | **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 41 | L | A1 | partly: Sinope (14), Stelpro (6), Acova (2) and single devices of CTM, Lytko, Namron, Owon done |
@@ -132,7 +132,7 @@ code or hand ports; by payoff:
    definitions use them, among them the four Hue motion sensors of D2b).
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
    work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
-3. **Herdsman's legacy Tuya converters** (C2c, 34, and 1 more in C3): the only blocker of each.
+3. **Herdsman's legacy Tuya converters** (C2c done, 2026-12-18; 1 more in C3).
 4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
    `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
    extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
@@ -419,6 +419,17 @@ converters these definitions use, many of them for a single device. Split by kin
 * **C2c. The rest** (34, L): device-specific legacy converters (`ZB003X`, air quality, sirens,
   ...). Port them per device, in Rhai where the converter is self-contained and natively where
   several definitions share it.
+  Done (2026-12-18): the 34 definitions, with exposes and options identical to zigbee2mqtt's.
+  Most are Rhai (the converters of one device, `legacy: true` on `tuya::send_dp` for legacy.ts's
+  `convertDecimalValueTo4ByteHexArray`, which garbles negative and fractional values as
+  herdsman does); the converters several definitions share are native: `nous_lcd_temperature_humidity_sensor`
+  (Nous E6, SZ-T04) in `vendors/tuya/legacy/sensors.rs`, `ZB003X` (Fantem ZB003-X, Immax 07502L)
+  in `vendors/tuya/legacy/zb003x.rs`. GiEX's valve converter is a Rhai base module
+  (`crates/devices/definitions/giex/base/local.rhai`). Every converter is checked against
+  herdsman's own run on the same messages and `/set` values: `scripts/js/converter-fixture.js`
+  writes `crates/devices/src/tests/tuya/fixtures/legacy_c2c.json`, which
+  `crates/devices/src/tests/tuya/legacy_c2c.rs` replays. Found on the way: Tuya datapoint
+  commands lacked herdsman's `disableDefaultResponse`, and GX02 took QT06_2's 10 s minimum.
 
 **C3. Zosung IR blasters** (4, M, needs B8; ZM6LT1 / ZM7LT3 are done, 2026-12-15: their segmented
 transfer is a Rhai base module, `crates/devices/definitions/moes/base/meter.rhai`). The IR code transfer

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use serde_json::json;
 
-use super::{CLUSTER, tuya_command};
+use super::{CLUSTER, CommandOptions, tuya_command};
 use crate::{Action, DeviceField, Fields, RespondImpl, Responder, command_types};
 use model::database::DeviceRecord;
 use protocol::zcl::specific::manu_specific_tuya::McuVersionRequest;
@@ -41,7 +41,8 @@ pub(super) fn firmware_id() -> Action {
         }
         if dev.model_id.as_deref() == Some("TS0601") {
             return vec![
-                tuya_command(McuVersionRequest { seq: 2 }, false).with_default_endpoint(1),
+                tuya_command(McuVersionRequest { seq: 2 }, CommandOptions::default())
+                    .with_default_endpoint(1),
             ];
         }
         match dev.app_version.filter(|v| *v != 0) {

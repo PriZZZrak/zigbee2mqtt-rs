@@ -305,6 +305,7 @@ pub(in crate::script) fn expose_module() -> Module {
         "simulated_brightness" => presets::simulated_brightness,
         "no_occupancy_since_false" => presets::no_occupancy_since_false,
         "transition" => presets::transition,
+        "invert_cover" => presets::invert_cover,
         "temperature" => presets::temperature,
         "humidity" => presets::humidity,
         "effect" => presets::effect,

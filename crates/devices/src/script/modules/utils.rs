@@ -1,7 +1,7 @@
 //! herdsman's `utils.*` helpers as global functions: `to_number`, `assert_string`,
 //! `assert_number`, `assert_array`, `get_from_lookup`, `on_off`, `precision_round`, `add_action_group`,
 //! `postfix_with_endpoint_name`; JavaScript's `Number(v)` / `String(v)` / `!!v` / `Math.round(v)`
-//! / `JSON.parse(s)` / `JSON.stringify(v)` / `v.toFixed(n)` as `js_number`, `js_string`,
+//! / `JSON.parse(s)` / `JSON.stringify(v)` / `v.toFixed(n)` / `parseInt(v, radix)` / `v.toString(radix)` as `js_number`, `js_string`,
 //! `js_truthy`, `math_round`, `parse_json`, `json_stringify`, `to_fixed`; `logger.warning(text)` as
 //! `log_warning(text)`; `Date.now()` / `new Date().getTimezoneOffset()` as `date_now`,
 //! `timezone_offset`; `new Date(ms).toISOString()` as `date_iso(ms)` (`date_iso()` for now), `utils.toLocalISOString` as `date_local_iso`.
@@ -27,6 +27,29 @@ fn number(
         check(&to_json(value), property)
     };
     result.map_err(|e| e.to_string().into())
+}
+
+/// `Number(value)` of a script value; a float is read as it is (JSON has no NaN)
+fn js_number(value: &Dynamic) -> f64 {
+    value
+        .as_float()
+        .unwrap_or_else(|_| js::number(&to_json(value)))
+}
+
+/// `String(value)` of a script value; a float is formatted as it is (`NaN`, `Infinity`)
+fn js_string(value: &Dynamic) -> String {
+    value
+        .as_float()
+        .map_or_else(|_| js::string(&to_json(value)), js::number_to_string)
+}
+
+/// A radix of `toString(radix)` / `parseInt(v, radix)`: JavaScript's `RangeError` outside 2..=36
+/// (`parseInt` would give NaN, which no port relies on).
+fn radix_of(radix: i64) -> RhaiResult<u32> {
+    u32::try_from(radix)
+        .ok()
+        .filter(|r| (2..=36).contains(r))
+        .ok_or_else(|| "RangeError: toString() radix must be between 2 and 36".into())
 }
 
 /// A lookup of a script: `#{ off: 0, on: 1 }` (keys sorted) or `[["on", 1], ["off", 0]]`
@@ -101,9 +124,7 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
             .to_string()
     });
     // JavaScript's `Number(value)` (NaN when it isn't a number) and `Math.round(value)`
-    engine.register_fn("js_number", |value: Dynamic| -> f64 {
-        js::number(&to_json(&value))
-    });
+    engine.register_fn("js_number", |value: Dynamic| -> f64 { js_number(&value) });
     // `Number.parseFloat(value)` (NaN when it doesn't start with a number)
     engine.register_fn("js_parse_float", |value: Dynamic| -> f64 {
         js::parse_float(&to_json(&value))
@@ -112,12 +133,26 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("js_parse_int", |value: Dynamic| -> f64 {
         js::parse_int(&to_json(&value))
     });
+    // `Number.parseInt(value, radix)`
+    engine.register_fn(
+        "js_parse_int",
+        |value: Dynamic, radix: i64| -> RhaiResult<f64> {
+            Ok(js::parse_int_radix(&js_string(&value), radix_of(radix)?))
+        },
+    );
     // `String(value)` (`${value}` in a template literal): `50` for 50.0, "NaN", ...
     engine.register_fn("js_string", |value: Dynamic| -> String {
-        js::string(&to_json(&value))
+        js_string(&value)
     });
+    // `Number(value).toString(radix)`
+    engine.register_fn(
+        "js_string",
+        |value: Dynamic, radix: i64| -> RhaiResult<String> {
+            Ok(js::to_string_radix(js_number(&value), radix_of(radix)?))
+        },
+    );
     engine.register_fn("math_round", |value: Dynamic| -> f64 {
-        js::math_round(js::number(&to_json(&value)))
+        js::math_round(js_number(&value))
     });
     // `JSON.parse(text)`, throwing on invalid JSON
     // `!!v`
@@ -300,6 +335,36 @@ mod tests {
             err.contains("Value is not a number, got string (x)"),
             "{err}"
         );
+    }
+
+    /// `v.toString(radix)` and `parseInt(v, radix)`, NaN included (values from Node); NaN stays NaN
+    /// through `Number(v)` / `String(v)`
+    #[test]
+    fn radix_and_nan() {
+        let s = |script: &str| eval(script).map(|v| v.as_str().map(str::to_string));
+        for (script, expected) in [
+            (r#"js_string(js_number("abc"), 16)"#, "NaN"),
+            ("js_string(js_parse_int(\"x\"))", "NaN"),
+            ("js_string(255, 16)", "ff"),
+            ("js_string(-5, 16)", "-5"),
+            ("js_string(1.5, 16)", "1.8"),
+            ("js_string(70000, 16)", "11170"),
+        ] {
+            assert_eq!(s(script), Ok(Some(expected.into())), "{script}");
+        }
+        for (script, expected) in [
+            (r#"js_parse_int("aN", 16)"#, 10),
+            (r#"js_parse_int("-5", 16)"#, -5),
+            (r#"js_parse_int("0N", 16)"#, 0),
+        ] {
+            assert_eq!(eval(script), Ok(json!(expected)), "{script}");
+        }
+        // Rhai's float `==` compares with a relative epsilon that makes NaN equal to 0 (not to 1 or
+        // to itself): scripts test `is_nan()` first
+        let nan = r#"let a = js_parse_int("x"); [js_number(a).is_nan(), a == 0, a == 1, a == a]"#;
+        assert_eq!(eval(nan), Ok(json!([true, true, false, false])));
+        let err = eval("js_string(1, 37)").unwrap_err();
+        assert!(err.contains("radix must be between 2 and 36"), "{err}");
     }
 
     /// `typeof v === "number"` and `Number.isInteger(v)`

@@ -101,6 +101,10 @@ pub(in crate::script) fn tuya_module() -> Module {
         ("fz_moes_switch", vendors::tuya::fz_moes_switch),
         ("fz_water_leak", vendors::tuya::fz_water_leak),
         ("fz_ts0222", vendors::tuya::fz_ts0222),
+        ("fz_nous_lcd_sensor", vendors::tuya::fz_nous_lcd_sensor),
+        ("fz_zb003x", vendors::tuya::fz_zb003x),
+        ("fz_zb003x_attr", vendors::tuya::fz_zb003x_attr),
+        ("fz_zb003x_occupancy", vendors::tuya::fz_zb003x_occupancy),
         ("fz_air_quality", vendors::tuya::fz_air_quality),
         ("fz_dinrail_switch", vendors::tuya::fz_dinrail_switch),
         ("fz_tuya_dimmer", vendors::tuya::fz_tuya_dimmer),
@@ -153,6 +157,8 @@ pub(in crate::script) fn tuya_module() -> Module {
             vendors::tuya::tz_legacy_switch_state,
         ),
         ("tz_moes_switch", vendors::tuya::tz_moes_switch),
+        ("tz_nous_lcd_sensor", vendors::tuya::tz_nous_lcd_sensor),
+        ("tz_zb003x", vendors::tuya::tz_zb003x),
         ("tz_tuya_dimmer_state", vendors::tuya::tz_tuya_dimmer_state),
         ("tz_tuya_dimmer_level", vendors::tuya::tz_tuya_dimmer_level),
         ("tz_tuya_light_wz5", vendors::tuya::tz_tuya_light_wz5),
@@ -263,6 +269,27 @@ pub(in crate::script) fn tuya_module() -> Module {
         .set_into_module(&mut m, |dp: i64, datatype: i64, value: Dynamic| {
             send_dp(dp, datatype, &value, &Map::new())
         });
+    // legacy.ts `isCoverInverted(manufacturerName)`
+    FuncRegistration::new("legacy_cover_inverted").set_into_module(
+        &mut m,
+        |manufacturer: Dynamic| {
+            vendors::tuya::is_cover_inverted(manufacturer.into_immutable_string().ok().as_deref())
+        },
+    );
+    // legacy.ts `getCoverStateEnums(manufacturerName)`: #{ close, open, stop }
+    FuncRegistration::new("legacy_cover_state_enums").set_into_module(
+        &mut m,
+        |manufacturer: Dynamic| {
+            let [close, open, stop] = vendors::tuya::cover_state_enums(
+                manufacturer.into_immutable_string().ok().as_deref(),
+            );
+            let mut map = Map::new();
+            for (name, v) in [("close", close), ("open", open), ("stop", stop)] {
+                map.insert(name.into(), Dynamic::from(i64::from(v)));
+            }
+            map
+        },
+    );
     // `sendDataPoint*(entity, dp, value, "sendData")`: #{ send_command: "sendData" }
     FuncRegistration::new("send_dp").set_into_module(
         &mut m,
@@ -273,9 +300,9 @@ pub(in crate::script) fn tuya_module() -> Module {
     m
 }
 
-/// `tuya::send_dp(dp, datatype, value, #{ send_command, seq })`: herdsman `sendDataPoint*`, sent
-/// with `dataRequest` unless `send_command` names another command, with transaction number `seq`
-/// when given.
+/// `tuya::send_dp(dp, datatype, value, #{ send_command, seq, legacy })`: herdsman `sendDataPoint*`,
+/// sent with `dataRequest` unless `send_command` names another command, with transaction number
+/// `seq` when given; `legacy: true` encodes a value datapoint as legacy.ts does.
 fn send_dp(dp: i64, datatype: i64, value: &Dynamic, options: &Map) -> RhaiResult<Action> {
     let (dp, datatype) = (
         u8::try_from(dp).map_err(|_| "dp out of range")?,
@@ -294,8 +321,15 @@ fn send_dp(dp: i64, datatype: i64, value: &Dynamic, options: &Map) -> RhaiResult
                 .ok_or("send_dp: seq must be 0..65535")?,
         ),
     };
-    vendors::tuya::send_datapoint_with(dp, datatype, &to_json(value), cmd, seq)
-        .map_err(|e| e.to_string().into())
+    let legacy = options
+        .get("legacy")
+        .is_some_and(|l| l.as_bool() == Ok(true));
+    let send = if legacy {
+        vendors::tuya::send_legacy_datapoint
+    } else {
+        vendors::tuya::send_datapoint_with
+    };
+    send(dp, datatype, &to_json(value), cmd, seq).map_err(|e| e.to_string().into())
 }
 
 /// `tuya::datapoints([[dp, key, converter, #{ optimistic }], ...])` (herdsman

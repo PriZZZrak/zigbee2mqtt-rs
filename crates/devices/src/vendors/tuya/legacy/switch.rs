@@ -7,9 +7,8 @@ use std::sync::Arc;
 use anyhow::{Result, bail};
 use serde_json::{Value as Json, json};
 
-use super::super::datapoints::send_datapoint;
 use super::super::{CLUSTER, dp_type};
-use super::first_dp_value;
+use super::{first_dp_value, send_datapoint};
 use crate::converters::fz;
 use crate::{
     FromZigbee, Meta, Payload, PayloadExt, SetMeta, SetResult, ToZigbee, ZclMessage, command_types,

@@ -67,10 +67,12 @@ pub use dp_extends::{
 pub use led::{fz_led_controller, tz_led_control, tz_led_controller};
 pub use legacy::thermostat::*;
 pub use legacy::{
-    fz_air_quality, fz_dinrail_switch, fz_legacy_cover, fz_legacy_switch, fz_moes_switch,
-    fz_ts0222, fz_tuya_dimmer, fz_tuya_light_wz5, fz_water_leak, fz_zb006x_settings, legacy_cover,
-    tz_data_point_test, tz_legacy_cover_control, tz_legacy_cover_options, tz_legacy_switch_state,
-    tz_moes_switch, tz_tuya_dimmer_level, tz_tuya_dimmer_state, tz_tuya_light_wz5,
+    cover_state_enums, fz_air_quality, fz_dinrail_switch, fz_legacy_cover, fz_legacy_switch,
+    fz_moes_switch, fz_nous_lcd_sensor, fz_ts0222, fz_tuya_dimmer, fz_tuya_light_wz5,
+    fz_water_leak, fz_zb003x, fz_zb003x_attr, fz_zb003x_occupancy, fz_zb006x_settings,
+    is_cover_inverted, legacy_cover, send_legacy_datapoint, tz_data_point_test,
+    tz_legacy_cover_control, tz_legacy_cover_options, tz_legacy_switch_state, tz_moes_switch,
+    tz_nous_lcd_sensor, tz_tuya_dimmer_level, tz_tuya_dimmer_state, tz_tuya_light_wz5, tz_zb003x,
     tz_zb006x_settings,
 };
 pub use light::{MinBrightness, TuyaLightArgs, tuya_light, tz_do_not_disturb};
@@ -109,10 +111,26 @@ pub mod dp_type {
     pub const BITMAP: u8 = 5;
 }
 
-/// A `manuSpecificTuya` command of herdsman's table.
-fn tuya_command<C: ClusterCommand>(command: C, disable_response: bool) -> Action {
-    Action::Zcl(ZclAction::cluster_command(&command).disable_response(disable_response))
+/// A `manuSpecificTuya` command of herdsman's table, with herdsman's options.
+fn tuya_command<C: ClusterCommand>(command: C, options: CommandOptions) -> Action {
+    let action = ZclAction::cluster_command(&command)
+        .disable_response(options.disable_response)
+        .disable_default_response(options.disable_default_response);
+    Action::Zcl(action)
 }
+
+/// The options herdsman sends a Tuya command with (`{}` by default).
+#[derive(Clone, Copy, Default)]
+struct CommandOptions {
+    disable_response: bool,
+    disable_default_response: bool,
+}
+
+/// `{disableDefaultResponse: true}`: how `sendDataPoints` sends datapoints.
+const NO_DEFAULT_RESPONSE: CommandOptions = CommandOptions {
+    disable_response: false,
+    disable_default_response: true,
+};
 
 /// `mcuSyncTime`: UTC and local time (big endian u32), counted from 1970 or 2000.
 #[expect(
@@ -135,7 +153,7 @@ pub fn sync_time_command(time_start: &str, utc_now: i64, local_offset_secs: i64)
 }
 
 fn sync_time(time_start: &str) -> Action {
-    tuya_command(sync_time_now(time_start), false)
+    tuya_command(sync_time_now(time_start), CommandOptions::default())
 }
 
 /// [`sync_time_command`] with the time now.
@@ -187,7 +205,12 @@ fn respond(
             payload_size: 1,
             payload: 0x01,
         };
-        return vec![tuya_command(connected, true)];
+        // `{disableResponse: true, disableDefaultResponse: true}`
+        let options = CommandOptions {
+            disable_response: true,
+            disable_default_response: true,
+        };
+        return vec![tuya_command(connected, options)];
     }
     vec![]
 }
@@ -309,7 +332,7 @@ pub fn magic_packet() -> Extend {
 /// `configureBindBasic`. (`tuyaFirmwareId`, the MCU version as firmware, isn't ported.)
 /// `dataQuery` to the first endpoint: the device reports all its datapoints.
 fn data_query() -> Action {
-    tuya_command(manu_specific_tuya::DataQuery, false).with_default_endpoint(1)
+    tuya_command(manu_specific_tuya::DataQuery, CommandOptions::default()).with_default_endpoint(1)
 }
 
 fn base_configure(o: &BaseOptions) -> Vec<Action> {

@@ -9,7 +9,7 @@ use serde_json::{Value as Json, json};
 use std::sync::Arc;
 
 use super::value_converters::{DpValue, ToDevice, ValueConverter};
-use super::{CLUSTER, dp_type, tuya_command};
+use super::{CLUSTER, NO_DEFAULT_RESPONSE, dp_type, tuya_command};
 use crate::converters::{fz, msg_processed};
 use crate::{
     Action, Extend, Meta, Payload, PayloadExt, SetMeta, SetResult, ToZigbee, ZclMessage,
@@ -105,8 +105,8 @@ impl SendCommand {
     /// `sendDataPoints(entity, dpValues, cmd, seq)` (`disableDefaultResponse`).
     fn send_values(self, dp_values: Vec<TuyaDatapointValue>, seq: u16) -> Action {
         match self {
-            Self::DataRequest => tuya_command(DataRequest { seq, dp_values }, true),
-            Self::SendData => tuya_command(SendData { seq, dp_values }, true),
+            Self::DataRequest => tuya_command(DataRequest { seq, dp_values }, NO_DEFAULT_RESPONSE),
+            Self::SendData => tuya_command(SendData { seq, dp_values }, NO_DEFAULT_RESPONSE),
         }
     }
 
@@ -127,15 +127,6 @@ pub fn send_datapoints(dp_values: Vec<TuyaDatapointValue>, cmd: SendCommand) -> 
     cmd.send_values(dp_values, next_seq())
 }
 
-/// `dpValueFromIntValue(dp, value)`
-pub fn dp_value_int(dp: u8, value: f64) -> TuyaDatapointValue {
-    TuyaDatapointValue {
-        dp,
-        datatype: dp_type::VALUE,
-        data: value_bytes(value).to_vec(),
-    }
-}
-
 /// `dpValueFromEnum(dp, value)`
 pub fn dp_value_enum(dp: u8, value: u8) -> TuyaDatapointValue {
     TuyaDatapointValue {
@@ -148,11 +139,6 @@ pub fn dp_value_enum(dp: u8, value: u8) -> TuyaDatapointValue {
 /// `convertDecimalValueTo4ByteHexArray`: `Math.round`, negative values as two's complement.
 fn value_bytes(v: f64) -> [u8; 4] {
     js::to_uint32(js::math_round(v)).to_be_bytes()
-}
-
-/// `sendDataPointBool` / `sendDataPointValue` / `sendDataPointEnum` / string, as `dataRequest`
-pub fn send_datapoint(dp: u8, datatype: u8, value: &Json) -> Result<Action> {
-    send_datapoint_with(dp, datatype, value, SendCommand::DataRequest, None)
 }
 
 /// `sendDataPoint*(entity, dp, value, cmd)`: a datapoint sent with `cmd`.
@@ -196,7 +182,18 @@ pub fn send_datapoint_with(
             .ok_or_else(|| anyhow::anyhow!("datapoint {dp}: raw data must be an array of bytes"))?,
         other => bail!("datapoint {dp}: unknown datatype {other}"),
     };
-    Ok(cmd.send(dp, datatype, &data, seq.unwrap_or_else(next_seq)))
+    Ok(send_bytes(dp, datatype, &data, cmd, seq))
+}
+
+/// A datapoint of encoded `data`, with transaction number `seq`, else the next one.
+pub(super) fn send_bytes(
+    dp: u8,
+    datatype: u8,
+    data: &[u8],
+    cmd: SendCommand,
+    seq: Option<u16>,
+) -> Action {
+    cmd.send(dp, datatype, data, seq.unwrap_or_else(next_seq))
 }
 
 // --- the datapoint table (tuya.fz.datapoints / tuya.tz.datapoints) -----------------------
@@ -459,12 +456,24 @@ mod tests {
             command,
             payload,
             disable_response,
+            disable_default_response,
             ..
-        })) = send_datapoint(104, dp_type::VALUE, &json!(600)).unwrap()
+        })) = send_datapoint_with(
+            104,
+            dp_type::VALUE,
+            &json!(600),
+            SendCommand::DataRequest,
+            None,
+        )
+        .unwrap()
         else {
             panic!()
         };
-        assert_eq!((command, disable_response), (CommandKey::Id(0), true));
+        // herdsman's `{disableDefaultResponse: true}`
+        assert_eq!(
+            (command, disable_response, disable_default_response),
+            (CommandKey::Id(0), false, true)
+        );
         assert_eq!(
             payload.as_bytes().unwrap()[2..],
             [104, 2, 0, 4, 0, 0, 0x02, 0x58]

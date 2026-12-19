@@ -101,7 +101,10 @@ function customClustersOf(raw, fields) {
     },
   };
   device.addCustomCluster = Device.prototype.addCustomCluster.bind(device);
-  const hooks = [raw.onEvent, ...(raw.extend ?? []).flatMap((e) => e.onEvent ?? [])];
+  const hooks = [
+    raw.onEvent,
+    ...(raw.extend ?? []).flatMap((e) => e.onEvent ?? []),
+  ];
   const event = {
     type: 'start',
     data: { device, options: {}, state: {}, deviceExposesChanged: () => {} },
@@ -109,7 +112,10 @@ function customClustersOf(raw, fields) {
   // nothing a hook starts or prints may reach the batch protocol on stdout
   const timers = { setTimeout, setInterval };
   const write = process.stdout.write;
-  globalThis.setTimeout = globalThis.setInterval = () => ({ unref() {}, ref() {} });
+  globalThis.setTimeout = globalThis.setInterval = () => ({
+    unref() {},
+    ref() {},
+  });
   process.stdout.write = () => true;
   try {
     for (const hook of hooks.filter((h) => typeof h === 'function')) {

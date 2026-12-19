@@ -313,3 +313,57 @@ device(#{
     assert_eq!(reg.event_actions(&def, DeviceEvent::Joined, &meta), []);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// busch_jaeger.ts 6735/6736/6737: the relay light only with endpoint 18 (and for the dummy
+/// device); configure binds genLevelCtrl of rows 2..4 that exist, of row 1 only without the relay.
+#[test]
+fn busch_jaeger_rows_and_relay() {
+    fn bound(actions: &[Action], dev: &DeviceRecord, out: &mut Vec<u8>) {
+        for a in actions {
+            match a {
+                Action::IfDevice {
+                    condition,
+                    actions,
+                    otherwise,
+                } => {
+                    let branch = if condition.matches(dev) {
+                        actions
+                    } else {
+                        otherwise
+                    };
+                    bound(branch, dev, out);
+                }
+                Action::Zcl(ZclAction::Bind {
+                    endpoint: Some(ep),
+                    cluster,
+                    ..
+                }) if cluster == "genLevelCtrl" => out.push(*ep),
+                _ => {}
+            }
+        }
+    }
+    let reg = registry();
+    let def = model(&reg, "6735/6736/6737");
+    let rows = |ids: &[u8]| {
+        let eps: Vec<(u8, &[u16], &[u16])> = ids.iter().map(|id| (*id, &[][..], &[][..])).collect();
+        with_endpoints(device("RM01"), &eps)
+    };
+    let properties = |dev: Option<&DeviceRecord>| -> Vec<String> {
+        (def.exposes_for(dev).iter())
+            .map(|e| e.property.clone().unwrap_or_else(|| e.kind.clone()))
+            .collect()
+    };
+    let configure = |dev: &DeviceRecord| {
+        let mut out = vec![];
+        bound(&def.configure, dev, &mut out);
+        out
+    };
+
+    let switch = rows(&[10, 11, 12, 13]);
+    assert_eq!(configure(&switch), [10, 11, 12, 13]);
+    assert_eq!(properties(Some(&switch)), ["action"]);
+    let relay = rows(&[10, 11, 18]);
+    assert_eq!(configure(&relay), [11]);
+    assert_eq!(properties(Some(&relay)), ["light", "action"]);
+    assert_eq!(properties(None), ["light", "action"]);
+}

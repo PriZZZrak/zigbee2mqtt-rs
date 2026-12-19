@@ -64,13 +64,16 @@ const linkquality = () =>
     .withCategory('diagnostic');
 
 /** A converter's `convert` with an empty body (`fz.ignore_*`, `m.ignoreClusterReport`). */
-const doesNothing = (convert) => /^[^{]*=>\s*\{\s*\}$|^[^{]*\{\s*\}$/.test(String(convert));
+const doesNothing = (convert) =>
+  /^[^{]*=>\s*\{\s*\}$|^[^{]*\{\s*\}$/.test(String(convert));
 
 /** The definition of `model` for the device `opts` describes (see the usage). */
 function describe(model, opts) {
   const found = findByModel(model);
   if (!found) {
-    throw new Error(`model '${model}' not found in zigbee-herdsman-converters ${version}`);
+    throw new Error(
+      `model '${model}' not found in zigbee-herdsman-converters ${version}`,
+    );
   }
   const { def: raw, file, whiteLabel } = found;
   const def = hc.prepareDefinition(raw);
@@ -78,19 +81,19 @@ function describe(model, opts) {
   const fields = opts.dummy
     ? { isDummyDevice: true }
     : {
-          modelID:
-            opts['model-id'] ??
-            firstFingerprint?.modelID ??
-            raw.zigbeeModel?.[0] ??
-            raw.fingerprint?.[0]?.modelID,
-          manufacturerName:
-            opts.manufacturer ??
-            firstFingerprint?.manufacturerName ??
-            raw.fingerprint?.[0]?.manufacturerName,
-          applicationVersion:
-            opts['app-version'] === undefined
-              ? undefined
-              : Number(opts['app-version']),
+        modelID:
+          opts['model-id'] ??
+          firstFingerprint?.modelID ??
+          raw.zigbeeModel?.[0] ??
+          raw.fingerprint?.[0]?.modelID,
+        manufacturerName:
+          opts.manufacturer ??
+          firstFingerprint?.manufacturerName ??
+          raw.fingerprint?.[0]?.manufacturerName,
+        applicationVersion:
+          opts['app-version'] === undefined
+            ? undefined
+            : Number(opts['app-version']),
         softwareBuildID: opts['sw-build-id'],
       };
   const device = stubDevice(fields);
@@ -127,11 +130,12 @@ function describe(model, opts) {
     // converter with `to`; the others throw "No datapoint defined")
     to_zigbee_keys: [
       ...new Set(
-        def.toZigbee.flatMap((c) =>
-          c.key ??
-          (def.meta?.tuyaDatapoints ?? [])
-            .filter((dp) => dp[1] && dp[2]?.to)
-            .map((dp) => dp[1]),
+        def.toZigbee.flatMap(
+          (c) =>
+            c.key ??
+            (def.meta?.tuyaDatapoints ?? [])
+              .filter((dp) => dp[1] && dp[2]?.to)
+              .map((dp) => dp[1]),
         ),
       ),
     ].filter((k) => !GENERIC_KEYS.has(k)),
@@ -154,7 +158,9 @@ function describe(model, opts) {
 
 if (process.argv.includes('--batch')) {
   const { parseArgs } = require('node:util');
-  const lines = require('node:readline').createInterface({ input: process.stdin });
+  const lines = require('node:readline').createInterface({
+    input: process.stdin,
+  });
   lines.on('line', (line) => {
     let answer;
     try {

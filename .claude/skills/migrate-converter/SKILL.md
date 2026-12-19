@@ -236,6 +236,14 @@ the state, and run `/set` values through `set_with(...)` and assert the actions.
 values from the herdsman source (its tests in `test/` help when they exist), not from your own
 output.
 
+For converters with many branches (legacy Tuya converters especially), let herdsman produce the
+expected values: `node $S/js/converter-fixture.js <spec.json> --out <fixture.json>` runs
+herdsman's own fromZigbee converters on the spec's messages (Tuya datapoints as `dps: [[dp,
+datatype, bytes]]`, or `cluster` / `type` / `data`) and its toZigbee converters on its `/set`
+values (`key`, `value`, `state`, `options`), recording the state, the commands sent or the error.
+`crates/devices/src/tests/tuya/legacy_c2c.rs` replays such a fixture
+(`fixtures/legacy_c2c.spec.json`); add cases there, regenerate, and run it.
+
 Then run:
 
 ```bash

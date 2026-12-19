@@ -4,8 +4,8 @@
 use anyhow::{Result, bail};
 use serde_json::{Value as Json, json};
 
-use super::super::datapoints::send_datapoint;
 use super::super::dp_type;
+use super::send_datapoint;
 use crate::utils::assert_string;
 use crate::{Payload, SetResult, ToZigbee};
 use protocol::js;

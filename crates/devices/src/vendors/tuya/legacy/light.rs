@@ -7,11 +7,9 @@ use std::sync::Arc;
 use anyhow::{Result, bail};
 use serde_json::{Value as Json, json};
 
-use super::super::datapoints::{
-    SendCommand, data_value, dp_value_enum, dp_value_int, send_datapoint_with, send_datapoints,
-};
+use super::super::datapoints::{SendCommand, data_value, dp_value_enum, send_datapoints};
 use super::super::{CLUSTER, dp_type};
-use super::{dp_of, dp_values, first_dp_value};
+use super::{dp_of, dp_value_int, dp_values, first_dp_value, send_legacy_datapoint};
 use crate::converters::fz;
 use crate::light::{clamp_color_temp, map_number_range};
 use crate::number::number_json;
@@ -115,7 +113,8 @@ fn dimmer(msg: &ZclMessage, meta: &Meta) -> Option<Payload> {
 /// (zigbee2mqtt issue 6366).
 fn set_dimmer_state(value: &Json) -> Result<SetResult> {
     let on = json!(value.as_str() == Some("ON"));
-    let action = send_datapoint_with(STATE, dp_type::BOOL, &on, SendCommand::DataRequest, Some(1))?;
+    let action =
+        send_legacy_datapoint(STATE, dp_type::BOOL, &on, SendCommand::DataRequest, Some(1))?;
     Ok(SetResult {
         actions: vec![action],
         state: Payload::new(),
@@ -154,7 +153,7 @@ fn set_dimmer_level(key: &str, value: &Json, set: &SetMeta) -> Result<SetResult>
         _ if in_range(0.0, 254.0) => (level_dp, map(v, (0.0, 254.0), (0.0, 1000.0))),
         _ => bail!("Dimmer brightness is out of range 0..254"),
     };
-    let action = send_datapoint_with(
+    let action = send_legacy_datapoint(
         dp,
         dp_type::VALUE,
         &json!(level),
@@ -290,7 +289,7 @@ fn set_light_wz5(key: &str, value: &Json, set: &SetMeta) -> Result<SetResult> {
         state.set(key, value.clone());
         vec![
             dp_value_enum(CHANGE_MODE, MODE_WHITE),
-            dp_value_int(DIMMER_LEVEL, map(v, (0.0, 255.0), (0.0, 1000.0))),
+            dp_value_int(DIMMER_LEVEL, &json!(map(v, (0.0, 255.0), (0.0, 1000.0)))),
         ]
     } else if key == "color_temp" {
         let (min, max) = WZ5_COLOR_TEMP;
@@ -299,7 +298,7 @@ fn set_light_wz5(key: &str, value: &Json, set: &SetMeta) -> Result<SetResult> {
         state.set("color_temp", number_json(v));
         vec![
             dp_value_enum(CHANGE_MODE, MODE_WHITE),
-            dp_value_int(SET_COLOR_TEMP, map(v, (max, min), (0.0, 1000.0))),
+            dp_value_int(SET_COLOR_TEMP, &json!(map(v, (max, min), (0.0, 1000.0)))),
         ]
     } else if key == "color" || (separate_white && key == "brightness") {
         if key == "brightness" {
@@ -398,7 +397,7 @@ fn set_zb006x_setting(key: &str, value: &Json) -> Result<SetResult> {
         .as_str()
         .and_then(|v| names.iter().position(|n| *n == v))
         .unwrap_or_default();
-    let action = send_datapoint_with(
+    let action = send_legacy_datapoint(
         dp,
         dp_type::ENUM,
         &json!(index),

@@ -152,7 +152,7 @@ fn hoch_to_zigbee(key, value) {
     switch key {
         "state" => #{ actions: [tuya::send_dp(hoch_dp(key), tuya::DP_BOOL, value == "ON")], state: #{ state: value } },
         "child_lock" => #{ actions: [tuya::send_dp(hoch_dp(key), tuya::DP_BOOL, value == "ON")], state: #{ child_lock: value } },
-        "countdown_timer" => #{ actions: [tuya::send_dp(hoch_dp(key), tuya::DP_VALUE, value)], state: #{ countdown_timer: value } },
+        "countdown_timer" => #{ actions: [tuya::send_dp(hoch_dp(key), tuya::DP_VALUE, value, #{ legacy: true })], state: #{ countdown_timer: value } },
         "power_on_behavior" => {
             // lookup[value]: undefined is sent as enum 0 (`Buffer.from([undefined])`)
             let mode = switch value { "off" => 0, "on" => 1, "previous" => 2, _ => 0 };

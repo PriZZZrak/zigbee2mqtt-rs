@@ -362,11 +362,17 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   legacy.toZigbee.tuya_cover_options]`, with its 3 s `running` timer) is `tuya::legacy_cover()`
   in `extend`; `crates/devices/definitions/tuya/ts0601_cover_1.rhai` is an example. Its parts, for definitions listing
   only some: `tuya::fz_legacy_cover()` (in `from_zigbee`, with the timer), `tuya::tz_legacy_cover_control()`,
-  `tuya::tz_legacy_cover_options()`. Other legacy datapoint converters (lib/legacy.ts):
+  `tuya::tz_legacy_cover_options()`; for a legacy cover converter of its own,
+  `tuya::legacy_cover_inverted(manufacturer)` (`isCoverInverted`) and
+  `tuya::legacy_cover_state_enums(manufacturer)` (`getCoverStateEnums`, `#{ close, open, stop }`).
+  A value datapoint that a legacy converter sends (legacy.ts `sendDataPointValue`) is
+  `tuya::send_dp(dp, tuya::DP_VALUE, value, #{ legacy: true })`: legacy.ts cuts the hexadecimal
+  text of the number into its bytes, without rounding (-5 is sent as `[0, 0, 0, 251]`). Other
+  legacy datapoint converters (lib/legacy.ts):
   `legacy.fz.tuya_switch` / `legacy.tz.tuya_switch_state` → `tuya::fz_legacy_switch()` /
   `tuya::tz_legacy_switch_state()` (gangs `l1`..`l6` on datapoints 1..6 with `multi_endpoint`),
   `legacy.fz/tz.moes_switch` → `tuya::fz_moes_switch()` / `tuya::tz_moes_switch()`,
-  `legacy.fz.tuya_water_leak` → `tuya::fz_water_leak()`, `legacy.fz.TS0222` → `tuya::fz_ts0222()`,
+  `legacy.fz.tuya_water_leak` → `tuya::fz_water_leak()`, `legacy.fz/tz.nous_lcd_temperature_humidity_sensor` → `tuya::fz_nous_lcd_sensor()` / `tuya::tz_nous_lcd_sensor()`, `legacy.fz.TS0222` → `tuya::fz_ts0222()`,
   `legacy.fz.tuya_air_quality` → `tuya::fz_air_quality()`, `legacy.fz.tuya_dinrail_switch` →
   `tuya::fz_dinrail_switch()`, `legacy.fz.tuya_dimmer` / `legacy.tz.tuya_dimmer_state` /
   `legacy.tz.tuya_dimmer_level` → `tuya::fz_tuya_dimmer()` / `tuya::tz_tuya_dimmer_state()` /
@@ -667,7 +673,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   a report (`crates/devices/definitions/paulmann/500_67.rhai`).
 * A converter's `options` (herdsman's `options: [exposes.options.x()]`) are exposes:
   `e::simulated_brightness()`, `e::transition()`, `e::measurement_poll_interval()`,
-  `e::no_occupancy_since_false()`, or built with
+  `e::no_occupancy_since_false()`, `e::invert_cover()`, or built with
   `e::numeric(..)` etc.
 * `utils.addActionGroup(payload, msg, model)` → `add_action_group(payload, msg)` (sets `action_group`
   from `msg.group_id`, the APS group the command was sent to; 0 means none).
@@ -748,11 +754,14 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   it in the converter and capture the value; `device.dateCode` →
   `meta.device.date_code`.
 * JavaScript's `Number(v)` → `js_number(v)` (NaN when not a number; `utils.toNumber` is `to_number`,
-  which throws), `Number.parseInt(v, 10)` / `parseInt(v)` → `js_parse_int(v)`, `Number.parseFloat(v)` →
+  which throws), `Number.parseInt(v, 10)` / `parseInt(v)` → `js_parse_int(v)` (`parseInt(v, 16)` →
+  `js_parse_int(v, 16)`; `Number(v).toString(16)` → `js_string(v, 16)`), `Number.parseFloat(v)` →
   `js_parse_float(v)` (NaN when `v`
   doesn't start with an integer; Rhai's `parse_int` throws), `Math.round(v)` → `math_round(v)` (halves towards +infinity, for ints too),
   `JSON.parse(s)` → `parse_json(s)` (throws on invalid JSON), `String(v)` / `${v}` of a number →
   `js_string(v)` (`8`, not `8.0`).
+  A NaN stays NaN through these, but Rhai's float `==` holds `NaN == 0` true (it compares
+  with a relative epsilon): test `v.is_nan()` before comparing a value that may be NaN with 0.
 * Node `Buffer` on byte arrays (raw datapoints, octet strings), as methods named after Node's:
   * `data.readUInt16BE(o)` → `data.read_uint16_be(o)`; also `uint8`, `int8`, `[u]int16_be/le`,
     `[u]int32_be/le`, `read_uint_be/le(o, byte_length)`, `read_int_be/le(o, byte_length)`,

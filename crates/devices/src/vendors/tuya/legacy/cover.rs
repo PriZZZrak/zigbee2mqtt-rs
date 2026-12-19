@@ -7,9 +7,9 @@ use std::sync::Arc;
 use anyhow::{Result, bail};
 use serde_json::{Value as Json, json};
 
-use super::super::datapoints::{data_value, send_datapoint};
+use super::super::datapoints::data_value;
 use super::super::{CLUSTER, dp_type};
-use super::{dp_of, dp_values};
+use super::{dp_of, dp_values, send_datapoint};
 use crate::converters::{fz, publish_after};
 use crate::exposes::presets;
 use crate::extends::invert_cover;
@@ -42,7 +42,7 @@ const POSITION_INVERTED: [&str; 7] = [
 ];
 
 /// `getCoverStateEnums`: the `[close, open, stop]` enums (`coverStateOverride`, else 2, 0, 1).
-fn state_enums(manufacturer: Option<&str>) -> [u8; 3] {
+pub fn state_enums(manufacturer: Option<&str>) -> [u8; 3] {
     match manufacturer {
         Some("_TZE200_rddyvrci") => [1, 2, 0],
         Some("_TZE200_wmcdj3aq" | "_TZE200_cowvfni3" | "_TYST11_cowvfni3") => [0, 2, 1],
@@ -50,14 +50,14 @@ fn state_enums(manufacturer: Option<&str>) -> [u8; 3] {
     }
 }
 
+/// `isCoverInverted(manufacturerName)`: the manufacturer's covers report reversed positions.
+pub fn is_cover_inverted(manufacturer: Option<&str>) -> bool {
+    manufacturer.is_some_and(|m| POSITION_INVERTED.contains(&m))
+}
+
 /// `isCoverInverted(manufacturerName) ? !invert_cover : invert_cover`
 fn inverted(meta: &Meta) -> bool {
-    let listed = meta
-        .device
-        .manuf_name
-        .as_deref()
-        .is_some_and(|m| POSITION_INVERTED.contains(&m));
-    listed != invert_cover(meta)
+    is_cover_inverted(meta.device.manuf_name.as_deref()) != invert_cover(meta)
 }
 
 /// `legacy.fromZigbee.tuya_cover`
