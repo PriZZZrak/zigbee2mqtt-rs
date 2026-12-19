@@ -176,35 +176,44 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
         f64::from(single)
     });
     // herdsman's `getTimeClusterAttributes()`: the genTime attributes of the local time now
-    engine.register_fn("time_cluster_attributes", || -> Dynamic {
-        let t = model::time_service::time_attributes();
-        to_dyn(&serde_json::json!({
-            "time": t.time,
-            "timeStatus": t.time_status,
-            "timeZone": t.time_zone,
-            "dstStart": t.dst_start,
-            "dstEnd": t.dst_end,
-            "dstShift": t.dst_shift,
-            "standardTime": t.standard_time,
-            "lastSetTime": t.last_set_time,
-            "localTime": t.local_time,
-            "validUntilTime": t.valid_until_time,
-        }))
-    });
+    FuncRegistration::new("time_cluster_attributes")
+        .with_volatility(true)
+        .register_into_engine(engine, || -> Dynamic {
+            let t = model::time_service::time_attributes();
+            to_dyn(&serde_json::json!({
+                "time": t.time,
+                "timeStatus": t.time_status,
+                "timeZone": t.time_zone,
+                "dstStart": t.dst_start,
+                "dstEnd": t.dst_end,
+                "dstShift": t.dst_shift,
+                "standardTime": t.standard_time,
+                "lastSetTime": t.last_set_time,
+                "localTime": t.local_time,
+                "validUntilTime": t.valid_until_time,
+            }))
+        });
     // `!!v`
     engine.register_fn("js_truthy", |value: Dynamic| js::truthy(&to_json(&value)));
     // `JSON.stringify(v)`
     engine.register_fn("json_stringify", |value: Dynamic| {
         to_json(&value).to_string()
     });
-    // herdsman's `logger.debug(text, NS)`: shown with `advanced.log_level: debug`
-    engine.register_fn("log_debug", |text: &str| tracing::debug!("{text}"));
-    // herdsman's `logger.info(text, NS)`
-    engine.register_fn("log_info", |text: &str| tracing::info!("{text}"));
-    // herdsman's `logger.warning(text, NS)`
-    engine.register_fn("log_warning", |text: &str| tracing::warn!("{text}"));
-    // herdsman's `logger.error(text, NS)`
-    engine.register_fn("log_error", |text: &str| tracing::error!("{text}"));
+    // herdsman's `logger.debug(text, NS)` (shown with `advanced.log_level: debug`), `info`,
+    // `warning` and `error`: volatile, the optimizer would log a constant text once, at compile
+    // time, and drop the call
+    type Log = fn(&str);
+    let log_functions: [(&str, Log); 4] = [
+        ("log_debug", |text| tracing::debug!("{text}")),
+        ("log_info", |text| tracing::info!("{text}")),
+        ("log_warning", |text| tracing::warn!("{text}")),
+        ("log_error", |text| tracing::error!("{text}")),
+    ];
+    for (name, log) in log_functions {
+        FuncRegistration::new(name)
+            .with_volatility(true)
+            .register_into_engine(engine, move |text: &str| log(text));
+    }
     // `JSON.parse(text)`, throwing on invalid JSON
     engine.register_fn("parse_json", |text: &str| -> RhaiResult<Dynamic> {
         serde_json::from_str::<serde_json::Value>(text)

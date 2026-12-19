@@ -235,3 +235,28 @@ fn time_cluster_attributes() {
     assert_eq!(time["timeStatus"], json!(0b1101));
     assert_eq!(time.as_object().unwrap().len(), 10);
 }
+
+/// The optimizer runs a function with constant arguments at compile time and keeps its result: a
+/// call that reads the time or logs must stay in the script, to run each time the script does.
+#[test]
+fn impure_functions_are_not_run_at_compile_time() {
+    let (engine, _) = crate::script::engine(Arc::new(DeviceStore::default()));
+    let kept = |name: &str, args: &str| {
+        let script = format!("fn f() {{ let x = {name}({args}); x }}");
+        format!("{:?}", engine.compile(script).unwrap()).contains(name)
+    };
+    assert!(!kept("math_round", "1.5"), "a pure function is run");
+    for (name, args) in [
+        ("time_cluster_attributes", ""),
+        ("date_now", ""),
+        ("timezone_offset", ""),
+        ("date_iso", ""),
+        ("date_local_iso", ""),
+        ("log_debug", r#""text""#),
+        ("log_info", r#""text""#),
+        ("log_warning", r#""text""#),
+        ("log_error", r#""text""#),
+    ] {
+        assert!(kept(name, args), "{name} is run at compile time");
+    }
+}
