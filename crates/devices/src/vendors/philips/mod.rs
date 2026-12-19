@@ -3,10 +3,12 @@
 //! `hue_native_control` option), Hue power on behavior, Hue effects and gradients.
 
 mod codec;
+mod contact;
 mod light;
 mod scenes;
 mod tz;
 
+pub use contact::contact_reads;
 use serde_json::json;
 
 use crate::exposes::{Expose, access};

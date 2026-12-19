@@ -287,6 +287,8 @@ pub(in crate::script) fn expose_module() -> Module {
             $( FuncRegistration::new($name).set_into_module(&mut m, $f); )*
         };
     }
+    // exposes.switch()
+    FuncRegistration::new("bare_switch").set_into_module(&mut m, Expose::bare_switch);
     // e.switch(description)
     FuncRegistration::new("switch_").set_into_module(&mut m, |d: &str| Expose::switch(d));
     preset! {
@@ -308,6 +310,8 @@ pub(in crate::script) fn expose_module() -> Module {
         "tamper" => presets::tamper,
         "measurement_poll_interval" => presets::measurement_poll_interval,
         "simulated_brightness" => presets::simulated_brightness,
+        "occupancy_timeout" => presets::occupancy_timeout,
+        "illuminance_below_threshold_check" => presets::illuminance_below_threshold_check,
         "no_occupancy_since_false" => presets::no_occupancy_since_false,
         "transition" => presets::transition,
         "invert_cover" => presets::invert_cover,

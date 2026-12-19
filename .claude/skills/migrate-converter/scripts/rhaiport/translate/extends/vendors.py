@@ -58,12 +58,17 @@ VENDOR_EXTENDS = {
     "ikea.ikeaBattery": "ikea::battery()",
     "ikea.ikeaConfigureGenPollCtrl": "ikea::configure_gen_poll_ctrl()",
     "ikea.ikeaConfigureRemote": "ikea::configure_remote()",
+    "ikea.ikeaConfigureStyrbar": "ikea::configure_styrbar()",
+    "ikea.handleAppVersionReadRequest": "ikea::handle_app_version_read_request()",
     "ikea.smartPlugLedEnable": "ikea::smart_plug_led_enable()",
     # crates/devices/definitions/pushok_hardware/base/local.rhai
     "pushok.pushokExtend.pulseCounter": "local::pulse_counter()",
     "pushok.pushokExtend.extendedTemperature": "local::extended_temperature()",
     # crates/devices/definitions/ikea/base/local.rhai
     "ikea.addIkeaGenScenesCluster": "local::gen_scenes_cluster()",
+    "ikea.styrbarCommandOn": "local::styrbar_command_on()",
+    "ikea.tradfriCommandsOnOff": "local::tradfri_commands_on_off()",
+    "ikea.tradfriCommandsLevelCtrl": "local::tradfri_commands_level_ctrl()",
     "ikea.ikeaBilresaDouble": "local::bilresa_double()",
     "lumi.lumiPreventLeave": "lumi::prevent_leave()",
     "lumi.fp1eSpatialLearning": "lumi::fp1e_spatial_learning()",

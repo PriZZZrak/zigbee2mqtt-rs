@@ -94,6 +94,19 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
                 .map_err(|e| e.to_string().into())
         },
     );
+    // .. with a default for a string or number that isn't in the lookup
+    engine.register_fn(
+        "get_from_lookup",
+        |value: Dynamic, lookup: Dynamic, default: Dynamic| -> RhaiResult<Dynamic> {
+            let pairs = lookup_pairs(&lookup)?;
+            let value = to_json(&value);
+            match utils::get_from_lookup(&value, &pairs) {
+                Ok(found) => Ok(found.clone()),
+                Err(_) if value.is_string() || value.is_number() => Ok(default),
+                Err(e) => Err(e.to_string().into()),
+            }
+        },
+    );
     // utils.getFromLookupByValue(value, lookup, defaultValue): the key of the value
     engine.register_fn(
         "get_from_lookup_by_value",
@@ -396,6 +409,14 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("precision_round", |v: i64, n: i64| {
         crate::precision_round(v as f64, n.clamp(0, 10) as u32)
     });
+    // utils.mapNumberRange(value, fromLow, fromHigh, toLow, toHigh), without decimal places
+    engine.register_fn(
+        "map_number_range",
+        |v: Dynamic, from_low: i64, from_high: i64, to_low: i64, to_high: i64| {
+            let [a, b, c, d] = [from_low, from_high, to_low, to_high].map(|n| n as f64);
+            crate::light::map_number_range(js_number(&v), a, b, c, d, 0)
+        },
+    );
     // `v.toFixed(n)`, a string
     engine.register_fn("to_fixed", |v: f64, n: i64| {
         js::to_fixed(v, usize::try_from(n).unwrap_or(0))

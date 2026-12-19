@@ -13,6 +13,10 @@ pub(in crate::script) fn ikea_module() -> Module {
     FuncRegistration::new("smart_plug_led_enable")
         .set_into_module(&mut m, ikea::smart_plug_led_enable);
     FuncRegistration::new("configure_remote").set_into_module(&mut m, ikea::ikea_configure_remote);
+    FuncRegistration::new("configure_styrbar")
+        .set_into_module(&mut m, ikea::ikea_configure_styrbar);
+    FuncRegistration::new("handle_app_version_read_request")
+        .set_into_module(&mut m, ikea::handle_app_version_read_request);
     // ikeaConfigureGenPollCtrl({endpointId})
     FuncRegistration::new("configure_gen_poll_ctrl")
         .set_into_module(&mut m, || ikea::ikea_configure_gen_poll_ctrl(1));

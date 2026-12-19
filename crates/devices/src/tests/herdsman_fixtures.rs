@@ -1,7 +1,8 @@
 //! Hand ports of herdsman's converters, checked against fixtures: what herdsman-converters
 //! 26.139.0 publishes and sends for the messages and `/set`s of `fixtures/<name>.spec.json`
 //! (`legacy_c2c`: the legacy Tuya converters; `inline_c4`: Tuya value converters written in a
-//! definition; `thermostats`: the vendors' thermostats and sensors of batch D1; `bosch`).
+//! definition; `thermostats`: the vendors' thermostats and sensors of batch D1; `bosch`;
+//! `hue_ikea`: Philips Hue switches and sensors, IKEA remotes, motion sensor and air purifier).
 //! Regenerate one with
 //! `node .claude/skills/migrate-converter/scripts/js/converter-fixture.js
 //! crates/devices/src/tests/fixtures/<name>.spec.json --out
@@ -358,4 +359,9 @@ fn thermostats_match_herdsman() {
 #[test]
 fn bosch_matches_herdsman() {
     replay(include_str!("fixtures/bosch.json"));
+}
+
+#[test]
+fn hue_and_ikea_match_herdsman() {
+    replay(include_str!("fixtures/hue_ikea.json"));
 }

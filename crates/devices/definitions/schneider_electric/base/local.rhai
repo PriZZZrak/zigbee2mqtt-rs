@@ -81,11 +81,6 @@ fn occupancy_configuration() {
     ]
 }
 
-// utils.mapNumberRange(value, fromLow, fromHigh, toLow, toHigh) (precision 0)
-fn map_number_range(value, from_low, from_high, to_low, to_high) {
-    precision_round(to_low + ((value - from_low) * (to_high - to_low)) / (from_high - from_low), 0)
-}
-
 // schneiderElectricExtend.visaWiserCurtain(endpointNames): curtain position and transition time
 // through genLevelCtrl, open / close / stop through genOnOff and genLevelCtrl; a report without
 // one of the two attributes publishes it as NaN (null)

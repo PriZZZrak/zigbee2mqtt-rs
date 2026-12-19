@@ -158,6 +158,9 @@ pub enum CustomReadResponse {
     /// Bosch `handleZclVersionReadRequest`: a genBasic read that asks for `zclVersion` gets
     /// `zclVersion` 1 alone
     ZclVersion,
+    /// IKEA `handleAppVersionReadRequest`: a genBasic read that asks for `appVersion` gets
+    /// `appVersion` 99 alone
+    AppVersion,
 }
 
 /// herdsman `m.poll()`: actions executed periodically.

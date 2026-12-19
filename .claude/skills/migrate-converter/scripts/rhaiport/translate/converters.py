@@ -448,6 +448,7 @@ TZ = {
     "sunricher.tz.setModel": "sunricher::tz_set_model()",
     "tz.temperature": "tz::temperature()",
     "tz.humidity": "tz::humidity()",
+    "tz.occupancy_timeout": "tz::occupancy_timeout()",
     "namron.toZigbee.namron_thermostat": "namron::tz_thermostat()",
     "namron.toZigbee.namron_thermostat_child_lock": "namron::tz_thermostat_child_lock()",
     **{

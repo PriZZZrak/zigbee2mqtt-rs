@@ -143,14 +143,17 @@ impl Expose {
         self
     }
 
-    /// `new Switch().withState("state", true, description)`
-    pub fn switch(description: &str) -> Self {
+    /// `exposes.switch()`: a switch without features, for [`Expose::with_state`].
+    pub fn bare_switch() -> Self {
         Self {
             kind: "switch".into(),
             features: Some(vec![]),
             ..Default::default()
         }
-        .with_state("state", true, description, access::ALL)
+    }
+    /// `new Switch().withState("state", true, description)`
+    pub fn switch(description: &str) -> Self {
+        Self::bare_switch().with_state("state", true, description, access::ALL)
     }
 
     /// `Switch.withState(property, toggle, description, access)`: a `state` feature (ON / OFF)

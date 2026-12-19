@@ -6,12 +6,13 @@ use std::sync::Arc;
 
 use serde_json::json;
 
-use super::{fz, msg_processed, num, with_action_group};
+use super::{fz, msg_processed, num, read, with_action_group, write};
 use crate::exposes::presets;
 use crate::extends::invert_cover;
+use crate::utils::assert_number;
 use crate::{
-    FromZigbee, MessageType, Payload, PayloadExt, REPORT, command_types, number_json,
-    precision_round,
+    FromZigbee, MessageType, Payload, PayloadExt, REPORT, SetResult, ToZigbee, command_types,
+    number_json, precision_round,
 };
 use protocol::js;
 use protocol::types::OnOff;
@@ -177,6 +178,19 @@ pub fn fz_occupancy_timeout() -> FromZigbee {
             )]))
         }),
     )
+}
+
+/// `tz.occupancy_timeout`: `pirOToUDelay`.
+pub fn tz_occupancy_timeout() -> ToZigbee {
+    ToZigbee::new(["occupancy_timeout"])
+        .on_set(|key, value, _| {
+            assert_number(value, None)?;
+            Ok(SetResult {
+                actions: vec![write("msOccupancySensing", "pirOToUDelay", value.clone())],
+                state: Payload::from_iter([(key.to_string(), value.clone())]),
+            })
+        })
+        .get_actions(vec![read("msOccupancySensing", &["pirOToUDelay"])])
 }
 
 /// `fz.hw_version`: genBasic `hwVersion` as `hw_version` (an empty payload without it).

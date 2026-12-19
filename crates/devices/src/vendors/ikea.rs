@@ -11,7 +11,9 @@ use crate::converters::{cluster_command, fz, read};
 use crate::exposes::{Expose, access, presets};
 use crate::extends::{AttributeArgs, binary, set_power_source_when_unknown};
 use crate::light::{LightArgs, NoOffTransition, light, on_level, transition, tz_via_color};
-use crate::{Action, EventHook, Extend, Meta, NativeSet, Restore, ToZigbee, ZclAction};
+use crate::{
+    Action, CustomReadResponse, EventHook, Extend, Meta, NativeSet, Restore, ToZigbee, ZclAction,
+};
 use crate::{Fields, Payload, PayloadExt, REPORT, number_json, precision_round, semver};
 use model::database::BindTarget;
 use protocol::js;
@@ -286,6 +288,44 @@ fn binds_to_coordinator(sw_build_id: &str) -> bool {
     let at = |i: usize| version.get(i).copied().unwrap_or(f64::NAN);
     let (major, minor, patch) = (at(0), at(1), at(2));
     major > 2.0 || (major == 2.0 && minor > 3.0) || (major == 2.0 && minor == 3.0 && patch >= 75.0)
+}
+
+/// `ikeaConfigureStyrbar()`: from firmware 2.4.0 the remote binds to the coordinator (before,
+/// herdsman configures nothing).
+pub fn ikea_configure_styrbar() -> Extend {
+    let configure = Action::for_device(|dev, _, _| {
+        let binds = dev.sw_build_id.as_deref().is_some_and(|sw| {
+            semver::valid(sw, true)
+                && semver::compare_versions(sw, "2.4.0", true)
+                    .is_some_and(std::cmp::Ordering::is_ge)
+        });
+        let clusters: &[&str] = if binds {
+            &["genOnOff", "genLevelCtrl", "genScenes"]
+        } else {
+            &[]
+        };
+        let bind = |cluster: &&str| {
+            Action::Zcl(ZclAction::Bind {
+                endpoint: Some(1),
+                cluster: (*cluster).into(),
+                to: None,
+            })
+        };
+        clusters.iter().map(bind).collect()
+    });
+    Extend {
+        configure: vec![configure],
+        ..Default::default()
+    }
+}
+
+/// `ikeaModernExtend.handleAppVersionReadRequest()`: the E1524/E1810 sends step commands instead
+/// of moves to a coordinator whose `appVersion` is too low.
+pub fn handle_app_version_read_request() -> Extend {
+    Extend {
+        read_response: Some(CustomReadResponse::AppVersion),
+        ..Default::default()
+    }
 }
 
 /// `Zcl.ManufacturerCode.IKEA_OF_SWEDEN`

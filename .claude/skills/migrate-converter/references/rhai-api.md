@@ -96,6 +96,7 @@ With endpoint names:
 | herdsman | Rhai |
 |---|---|
 | `e.switch()` | `e::switch_()` |
+| `exposes.switch().withState("state", false, description)` | `e::bare_switch().with_state("state", false, description)` |
 | `e.battery()`, `e.battery_low()`, `e.battery_voltage()`, `e.contact()`, `e.tamper()`, `e.temperature()`, `e.humidity()`, `e.power()`, `e.energy()`, `e.voltage()`, `e.current()`, `e.device_temperature()`, `e.power_outage_memory()`, `e.consumer_connected()`, `e.led_disabled_night()`, `e.button_lock()`, `e.effect()`, `e.ac_frequency()`, `e.produced_energy()`, `e.energy_produced()`, `e.carbon_monoxide()`, `e.water()`, `e.water_leak()`, `e.gas()`, `e.smoke()`, `e.child_lock()`, `e.co2()`, `e.power_factor()`, `e.power_apparent()`, `e.power_reactive()`, `e.aqi()`, `e.hcho()`, `e.pm10()`, `e.pm25()`, `e.voc()` | same name under `e::` |
 | `e.power_outage_count(resetsWhenPairing)`, `e.trigger_count(sinceScheduledReport)` | `e::power_outage_count(bool)`, `e::trigger_count(bool)` (no argument = `true`) |
 | `e.overload_protection(min, max)`, `e.auto_off(offTime)` | `e::overload_protection(min, max)`, `e::auto_off(t)` |
@@ -506,7 +507,10 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   (`withConditionalEnumValues`), and in configure `sonoff::if_firmware(version, #{..}, [actions])`
   or `sonoff::if_firmware(version, #{..}, [actions], [otherwise])` (an unknown firmware fails both
   `higher` and `lower`, so `if (!gate(device))` needs the `otherwise` list).
-* **IKEA** (`lib/ikea.ts`): `ikea::battery()` (`ikeaBattery()`: percentage halved except firmware that reports 100 %), `ikea::configure_gen_poll_ctrl()` / `configure_gen_poll_ctrl(endpoint)` (`ikeaConfigureGenPollCtrl`: check-in interval 172800 on firmware 24+), `ikea::configure_remote()` (`ikeaConfigureRemote`: genOnOff bound to the coordinator from firmware 2.3.075, else to group 901, which the bind creates), `ikea::smart_plug_led_enable()` (`smartPlugLedEnable`: "Led disable" below firmware 2.4.25), `ikea::dots_click(#{ endpoint_names, dots_prefix })` (`ikeaDotsClick`: raw frames of cluster 64639 and `tradfriButton` commands); the base module `crates/devices/definitions/ikea/base/local.rhai` has `gen_scenes_cluster()` (`addIkeaGenScenesCluster`) and `bilresa_double()` (`ikeaBilresaDouble`). Not ported: `tradfriOccupancy`
+* **Philips** (`lib/philips.ts`): buttons, wall switch and motion sensor converters in `philips/base/local.rhai`;
+  native `philips::contact_reads()` (the gets of `philips.m.contact()`).
+* **IKEA** (`lib/ikea.ts`): `ikea::configure_styrbar()`, `ikea::handle_app_version_read_request()`, the remotes' clicks in
+  `ikea/base/local.rhai`, `ikea::battery()` (`ikeaBattery()`: percentage halved except firmware that reports 100 %), `ikea::configure_gen_poll_ctrl()` / `configure_gen_poll_ctrl(endpoint)` (`ikeaConfigureGenPollCtrl`: check-in interval 172800 on firmware 24+), `ikea::configure_remote()` (`ikeaConfigureRemote`: genOnOff bound to the coordinator from firmware 2.3.075, else to group 901, which the bind creates), `ikea::smart_plug_led_enable()` (`smartPlugLedEnable`: "Led disable" below firmware 2.4.25), `ikea::dots_click(#{ endpoint_names, dots_prefix })` (`ikeaDotsClick`: raw frames of cluster 64639 and `tradfriButton` commands); the base module `crates/devices/definitions/ikea/base/local.rhai` has `gen_scenes_cluster()` (`addIkeaGenScenesCluster`) and `bilresa_double()` (`ikeaBilresaDouble`). Not ported: `tradfriOccupancy`
 * **Legrand / BTicino** (`lib/legrand.ts`): clusters `legrand::devices_cluster()`, `devices2_cluster()`, `devices3_cluster()`, `closures_window_covering_cluster()`, `ha_electrical_measurement_cluster()` (`legrandExtend.*`); `legrand::fz_cluster_fc01()`, `fz_binary_input_on_off()`, `fz_binary_input_moving()`, `fz_scenes()`, `fz_master_switch_center()`, `fz_power_alarm()`, `fz_pilot_wire_mode()` (`fzLegrand.*`), `legrand::stop_poll_on_checkin()` (a responder, allowed in `from_zigbee`); `legrand::tz_led_mode()`, `tz_identify()`, `tz_legrand_device_mode()`, `tz_auto_mode()`, `tz_pilot_wire_mode()`, `tz_power_alarm()` (`tzLegrand.*`); `legrand::read_initial_battery_state()` (the `readInitialBatteryState` onEvent, an extend); `legrand::MANUFACTURER_CODE`; `fzLegrand.greenpower` is the base module `crates/devices/definitions/legrand/base/green_power.rhai`. Not ported: covers, `light_state_device_mode_aware`
 * **Develco / frient**: `develco::gen_basic_cluster()`, `ias_zone_cluster()`, `air_quality_cluster()`, `se_metering_cluster()` (`addCustomCluster*` / `addCustomDevelco*Cluster`), `develco::read_gen_basic_primary_versions()` (versions into the device's software build ID / hardware version), `develco::fault_status()`, `develco::battery_low_aa()`, `develco::air_quality()` (`airQuality`: the VOC level by the AQSZB-110 manual's table), `develco::custom_pulse_trigger(#{ endpoint_names })` (`customPulseTrigger`: `duration` kept in the state, `trigger: "press"` an `onWithTimedOff`; without endpoint names it exposes nothing, as herdsman's default `[]`), `develco::fz_metering()` (`develco.fz.metering`: `fz.metering` that drops messages with `currentSummDelivered === 0`; `electricity_meter(#{ fz_metering: develco::fz_metering() })`), `develco::MANUFACTURER_CODE`. `develco.temperature` / `deviceTemperature` / `currentSummation` / `pulseConfiguration` are `temperature` / `device_temperature` / `numeric` with Develco's defaults (rhaiport `DEVELCO_PRESETS`)
 * **Yale** (base module `crates/devices/definitions/yale/base/local.rhai`, `import "local";`):
@@ -597,7 +601,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
 ## 5. Converters
 
 Native legacy converters: `fz::on_off()`, `fz::electrical_measurement()`, `fz::metering()` (power, energy, produced energy and the tier sums),
-`fz::device_temperature()`, `fz::temperature()`, `fz::humidity()` (`tz::temperature()`, `tz::humidity()`: get only), `fz::battery()` /
+`fz::device_temperature()`, `fz::temperature()`, `fz::humidity()` (`tz::temperature()`, `tz::humidity()`: get only), `tz::occupancy_timeout()`, `fz::battery()` /
 `fz::battery(#{ voltage_to_percentage, dont_divide_percentage })` (`voltage_to_percentage`: `#{ min, max }`
 or `"3V_1500_2800"`), `fz::command_toggle()`, `fz::ias_occupancy_alarm_1()`, `fz::ias_contact_alarm_1()`,
 `fz::ias_water_leak_alarm_1()` (and `..._report()` for `zoneStatus` attribute reports),
@@ -757,6 +761,9 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   give the converter its context, and a call through `Fn("convert")` isn't found.
 * `libColor.Color.fromConverterArg(value)` as HSV (RGB through `gammaCorrected().toXY().toHSV()`) →
   `color_to_hsv(value)`: `#{ hue, saturation, value }`, `()` for a part the value leaves out.
+* `utils.mapNumberRange(value, 0, 254, 0, 100)` → `map_number_range(value, 0, 254, 0, 100)`.
+* `utils.getFromLookup(value, {..}, fallback)` → `get_from_lookup(value, lookup, fallback)` (a value
+  that is no string or number still throws).
 * `utils.getFromLookup(value, {..})` → `get_from_lookup(value, #{ off: 0, on: 1 })` (the key as
   given, lower or upper case; else herdsman's `Key 'x' not found in: [..]`). A Rhai map lists its
   keys sorted in that error: when herdsman's string keys aren't in alphabetical order, pass

@@ -312,6 +312,17 @@ pub fn occupancy_timeout() -> Expose {
         )
 }
 
+/// `options.illuminance_below_threshold_check()`
+pub fn illuminance_below_threshold_check() -> Expose {
+    Expose::binary(
+        "illuminance_below_threshold_check",
+        access::SET,
+        json!(true),
+        json!(false),
+    )
+    .with_description("Set to false to also send messages when illuminance is above threshold in night mode (default true).")
+}
+
 /// `presets.light_color_options()`
 pub fn light_color_options() -> Expose {
     Expose::composite("color_options", "color_options", access::ALL)

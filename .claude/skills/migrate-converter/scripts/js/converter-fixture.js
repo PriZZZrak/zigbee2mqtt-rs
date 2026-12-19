@@ -127,6 +127,9 @@ function frameMeta(frame) {
   };
 }
 
+/** Transaction numbers of the messages: converters drop a repeated one. */
+let transactions = 0;
+
 function messageOf(m, device) {
   const dps = m.dps?.map(([dp, datatype, data]) => ({
     dp,
@@ -142,7 +145,10 @@ function messageOf(m, device) {
     device,
     groupID: m.group_id ?? 0,
     linkquality: 100,
-    meta: m.frame ? frameMeta(m.frame) : {},
+    meta: {
+      ...(m.frame ? frameMeta(m.frame) : {}),
+      zclTransactionSequenceNumber: ++transactions,
+    },
   };
 }
 

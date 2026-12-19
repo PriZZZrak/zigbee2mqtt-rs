@@ -1,0 +1,6640 @@
+[
+ {
+  "model": "324131092621",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOffWithEffect",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandRecall",
+    "data": {
+     "groupid": 0,
+     "sceneid": 1
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "929002398602",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOffWithEffect",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandRecall",
+    "data": {
+     "groupid": 0,
+     "sceneid": 1
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "8718699693985",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 7,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOn",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOffWithEffect",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStep",
+    "data": {
+     "stepmode": 0,
+     "stepsize": 30,
+     "transtime": 9
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStep",
+    "data": {
+     "stepmode": 1,
+     "stepsize": 56,
+     "transtime": 9
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "8719514440937/8719514440999",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 8,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 8,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 8,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 8,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 25,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 26,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 75,
+     "unknown3": 126
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 76,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 255,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 241,
+     "unknown3": 127
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 231,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 230,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 181,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 180,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 25,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 26,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 75,
+     "unknown3": 126
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 76,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 255,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 241,
+     "unknown3": 127
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 231,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 230,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 181,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 180,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 25,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 26,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 75,
+     "unknown3": 126
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 76,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 255,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 241,
+     "unknown3": 127
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 231,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 230,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 181,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 180,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 5,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {}
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": true
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 0
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "delta": 10.5
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": {
+      "interval": 100
+     }
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 255
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 20,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 15,
+     "unknown3": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "simulated_brightness": false
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStep",
+    "data": {
+     "stepmode": 0,
+     "stepsize": 8,
+     "transtime": 4
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "929003017102",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 4,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 4,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 4,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 2
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 3
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 4
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "zclVersion": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandToggle",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStop",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "device_mode",
+    "value": "single_rocker"
+   },
+   {
+    "key": "device_mode",
+    "value": "single_push_button"
+   },
+   {
+    "key": "device_mode",
+    "value": "dual_rocker"
+   },
+   {
+    "key": "device_mode",
+    "value": "dual_push_button"
+   },
+   {
+    "key": "device_mode",
+    "value": "triple"
+   },
+   {
+    "key": "device_mode",
+    "value": 1
+   }
+  ],
+  "gets": [
+   {
+    "key": "device_mode"
+   }
+  ]
+ },
+ {
+  "model": "9290042970A",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 4,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 4,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 4,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 2
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 3
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 4
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "zclVersion": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandToggle",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStop",
+    "data": {},
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "device_mode",
+    "value": "single_rocker"
+   },
+   {
+    "key": "device_mode",
+    "value": "single_push_button"
+   },
+   {
+    "key": "device_mode",
+    "value": "dual_rocker"
+   },
+   {
+    "key": "device_mode",
+    "value": "dual_push_button"
+   },
+   {
+    "key": "device_mode",
+    "value": "triple"
+   },
+   {
+    "key": "device_mode",
+    "value": 1
+   }
+  ],
+  "gets": [
+   {
+    "key": "device_mode"
+   }
+  ]
+ },
+ {
+  "model": "9290012607",
+  "messages": [
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 2
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 3
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 4
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 5
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 120
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": true
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": false
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 2153
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msIlluminanceMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 12000
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "motion_sensitivity",
+    "value": "low"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "medium"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "very_high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "max"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "HIGH"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "ultra"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": 1
+   },
+   {
+    "key": "led_indication",
+    "value": true
+   },
+   {
+    "key": "led_indication",
+    "value": false
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 0
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 30
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 65535
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": "30"
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": null
+   }
+  ],
+  "gets": [
+   {
+    "key": "motion_sensitivity"
+   },
+   {
+    "key": "led_indication"
+   },
+   {
+    "key": "occupancy_timeout"
+   }
+  ]
+ },
+ {
+  "model": "9290019758",
+  "messages": [
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 2
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 3
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 4
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 5
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 120
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": true
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": false
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 2153
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msIlluminanceMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 12000
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "motion_sensitivity",
+    "value": "low"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "medium"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "very_high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "max"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "HIGH"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "ultra"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": 1
+   },
+   {
+    "key": "led_indication",
+    "value": true
+   },
+   {
+    "key": "led_indication",
+    "value": false
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 0
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 30
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 65535
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": "30"
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": null
+   }
+  ],
+  "gets": [
+   {
+    "key": "motion_sensitivity"
+   },
+   {
+    "key": "led_indication"
+   },
+   {
+    "key": "occupancy_timeout"
+   }
+  ]
+ },
+ {
+  "model": "9290030675",
+  "messages": [
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 2
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 3
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 4
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 5
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 120
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": true
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": false
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 2153
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msIlluminanceMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 12000
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "motion_sensitivity",
+    "value": "low"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "medium"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "very_high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "max"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "HIGH"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "ultra"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": 1
+   },
+   {
+    "key": "led_indication",
+    "value": true
+   },
+   {
+    "key": "led_indication",
+    "value": false
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 0
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 30
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 65535
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": "30"
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": null
+   }
+  ],
+  "gets": [
+   {
+    "key": "motion_sensitivity"
+   },
+   {
+    "key": "led_indication"
+   },
+   {
+    "key": "occupancy_timeout"
+   }
+  ]
+ },
+ {
+  "model": "9290030674",
+  "messages": [
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 2
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 3
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 4
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "motionSensitivity": 5
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "attributeReport",
+    "data": {
+     "occupancy": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msOccupancySensing",
+    "type": "readResponse",
+    "data": {
+     "pirOToUDelay": 120
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": true
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "ledIndication": false
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genBasic",
+    "type": "readResponse",
+    "data": {
+     "deviceMode": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 2153
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "msIlluminanceMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 12000
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "motion_sensitivity",
+    "value": "low"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "medium"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "very_high"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "max"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "HIGH"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "ultra"
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": 1
+   },
+   {
+    "key": "led_indication",
+    "value": true
+   },
+   {
+    "key": "led_indication",
+    "value": false
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 0
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 30
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": 65535
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": "30"
+   },
+   {
+    "key": "occupancy_timeout",
+    "value": null
+   }
+  ],
+  "gets": [
+   {
+    "key": "motion_sensitivity"
+   },
+   {
+    "key": "led_indication"
+   },
+   {
+    "key": "occupancy_timeout"
+   }
+  ]
+ },
+ {
+  "model": "9290035639",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "contact": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "contact": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "tamper": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "tamper": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "contactLastChange": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "contactLastChange": 14
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "contactLastChange": 15
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "tamperLastChange": 36005
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {
+     "contact": 1,
+     "contactLastChange": 5,
+     "tamper": 0,
+     "tamperLastChange": 4294967295
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "attributeReport",
+    "data": {},
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "contact": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "contact": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "tamper": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "tamper": 1
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "contactLastChange": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "contactLastChange": 14
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "contactLastChange": 15
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "tamperLastChange": 36005
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {
+     "contact": 1,
+     "contactLastChange": 5,
+     "tamper": 0,
+     "tamperLastChange": 4294967295
+    },
+    "endpoint": 2
+   },
+   {
+    "cluster": "manuSpecificPhilipsContact",
+    "type": "readResponse",
+    "data": {},
+    "endpoint": 2
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOn",
+    "data": {},
+    "endpoint": 2
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOff",
+    "data": {},
+    "endpoint": 2
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ],
+  "gets": [
+   {
+    "key": "contact"
+   },
+   {
+    "key": "tamper"
+   },
+   {
+    "key": "contact_last_changed"
+   },
+   {
+    "key": "tamper_last_changed"
+   }
+  ]
+ },
+ {
+  "model": "929003711201",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 1,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 2,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 3,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 9,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "8720169277243",
+  "messages": [
+   {
+    "cluster": "customHueChime",
+    "type": "attributeReport",
+    "data": {
+     "sirenIsMuted": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "customHueChime",
+    "type": "attributeReport",
+    "data": {
+     "sirenIsMuted": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "customHueChime",
+    "type": "attributeReport",
+    "data": {
+     "soundIDPlaying": 3
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "customHueChime",
+    "type": "readResponse",
+    "data": {
+     "sirenIsMuted": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "customHueChime",
+    "type": "readResponse",
+    "data": {
+     "sirenIsMuted": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "customHueChime",
+    "type": "readResponse",
+    "data": {
+     "soundIDPlaying": 3
+    },
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "bleep",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "bounce",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "bright",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "bright_modern",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "ding_dong_classic",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "ding_dong_modern",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "ding_dong_xylo",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "echo",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "fairy",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "galaxy",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "glow",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "hue_default",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "reveal",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "sonar",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "swing",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "triple_beep",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "welcome",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "westminster_classic",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "westminster_modern",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "nothing",
+     "volume": 50
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 0
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 1
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 33
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 99
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 100
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": "20"
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise",
+     "volume": 150
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "rise"
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "volume": 40
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": {
+     "sound": "triple_beep"
+    }
+   },
+   {
+    "key": "play_sound",
+    "value": "rise"
+   },
+   {
+    "key": "play_sound",
+    "value": 5
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": 0
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": 1
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": 10
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": 0.5
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": 65.536
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": 600
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {
+     "duration": "30"
+    }
+   },
+   {
+    "key": "trigger_siren",
+    "value": {}
+   },
+   {
+    "key": "trigger_siren",
+    "value": "10"
+   },
+   {
+    "key": "state",
+    "value": "ON"
+   },
+   {
+    "key": "state",
+    "value": "OFF"
+   },
+   {
+    "key": "state",
+    "value": "on"
+   },
+   {
+    "key": "state",
+    "value": "TOGGLE"
+   }
+  ],
+  "gets": [
+   {
+    "key": "state"
+   }
+  ]
+ },
+ {
+  "model": "E1524/E1810",
+  "messages": [
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowSingle",
+    "data": {
+     "value": 257,
+     "value2": 13
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowSingle",
+    "data": {
+     "value": 256,
+     "value2": 13
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowSingle",
+    "data": {
+     "value": 2,
+     "value2": 13
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 100
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowHold",
+    "data": {
+     "value": 3329
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 1500
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 1500
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowHold",
+    "data": {
+     "value": 3328
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 2000
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandToggle",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStepWithOnOff",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStep",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveWithOnOff",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStopWithOnOff",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStop",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevelWithOnOff",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "E2001/E2002/E2313",
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "commandOn",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowSingle",
+    "data": {
+     "value": 257,
+     "value2": 13
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowSingle",
+    "data": {
+     "value": 256,
+     "value2": 13
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowSingle",
+    "data": {
+     "value": 2,
+     "value2": 13
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 100
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowHold",
+    "data": {
+     "value": 3329
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 1500
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 1500
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowHold",
+    "data": {
+     "value": 3328
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genScenes",
+    "type": "commandTradfriArrowRelease",
+    "data": {
+     "value": 2000
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOn",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOff",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveWithOnOff",
+    "data": {
+     "movemode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveWithOnOff",
+    "data": {
+     "movemode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStop",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStopWithOnOff",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "E2123",
+  "messages": [
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveWithOnOff",
+    "data": {
+     "movemode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStep",
+    "data": {
+     "stepmode": 0,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveWithOnOff",
+    "data": {
+     "movemode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMove",
+    "data": {
+     "movemode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandStep",
+    "data": {
+     "stepmode": 1,
+     "rate": 83
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandToggle",
+    "data": {},
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "E1525/E1745",
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 0,
+     "offwaittime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 0,
+     "offwaittime": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "illuminance_below_threshold_check": false
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 0,
+     "offwaittime": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "illuminance_below_threshold_check": true
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 0,
+     "ontime": 0,
+     "offwaittime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 0,
+     "ontime": 1800,
+     "offwaittime": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "occupancy_timeout": 0
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 1800,
+     "offwaittime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 0,
+     "ontime": 1800,
+     "offwaittime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 1800,
+     "offwaittime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 1800,
+     "offwaittime": 0
+    },
+    "endpoint": 1,
+    "options": {
+     "occupancy_timeout": 0
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOnWithTimedOff",
+    "data": {
+     "ctrlbits": 1,
+     "ontime": 1800,
+     "offwaittime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevelWithOnOff",
+    "data": {
+     "level": 76,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevelWithOnOff",
+    "data": {
+     "level": 254,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevelWithOnOff",
+    "data": {
+     "level": 0,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevelWithOnOff",
+    "data": {
+     "level": 100,
+     "transtime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 170
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryPercentageRemaining": 255
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "E2007",
+  "messages": [
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 10
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 11
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 20
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 21
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 25
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 26
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 50
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 51
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 75
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 76
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 800
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 801
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 65534
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "particulateMatter25Measurement": 65535
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "filterRunTime": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "filterRunTime": 259199
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "filterRunTime": 259200
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "deviceRunTime": 77
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "controlPanelLight": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "controlPanelLight": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "childLock": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "childLock": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 9
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 10
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 12
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 15
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 30
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanSpeed": 50
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 1
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 2
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 9
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 10
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 12
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 15
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 20
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 50
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {
+     "fanMode": 1,
+     "fanSpeed": 20,
+     "childLock": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificIkeaAirPurifier",
+    "type": "attributeReport",
+    "data": {},
+    "endpoint": 1
+   }
+  ],
+  "sets": [
+   {
+    "key": "fan_mode",
+    "value": "off"
+   },
+   {
+    "key": "fan_mode",
+    "value": "auto"
+   },
+   {
+    "key": "fan_mode",
+    "value": "AUTO"
+   },
+   {
+    "key": "fan_mode",
+    "value": "1"
+   },
+   {
+    "key": "fan_mode",
+    "value": "2"
+   },
+   {
+    "key": "fan_mode",
+    "value": "3"
+   },
+   {
+    "key": "fan_mode",
+    "value": "4"
+   },
+   {
+    "key": "fan_mode",
+    "value": "5"
+   },
+   {
+    "key": "fan_mode",
+    "value": "6"
+   },
+   {
+    "key": "fan_mode",
+    "value": "7"
+   },
+   {
+    "key": "fan_mode",
+    "value": "8"
+   },
+   {
+    "key": "fan_mode",
+    "value": "9"
+   },
+   {
+    "key": "fan_mode",
+    "value": 3
+   },
+   {
+    "key": "fan_state",
+    "value": "ON"
+   },
+   {
+    "key": "fan_state",
+    "value": "on"
+   },
+   {
+    "key": "fan_state",
+    "value": "OFF"
+   },
+   {
+    "key": "fan_state",
+    "value": "off"
+   },
+   {
+    "key": "fan_state",
+    "value": "auto"
+   },
+   {
+    "key": "child_lock",
+    "value": "LOCK"
+   },
+   {
+    "key": "child_lock",
+    "value": "UNLOCK"
+   },
+   {
+    "key": "child_lock",
+    "value": "lock"
+   },
+   {
+    "key": "child_lock",
+    "value": "Unlock"
+   },
+   {
+    "key": "child_lock",
+    "value": "x"
+   },
+   {
+    "key": "child_lock",
+    "value": true
+   },
+   {
+    "key": "led_enable",
+    "value": true
+   },
+   {
+    "key": "led_enable",
+    "value": false
+   },
+   {
+    "key": "led_enable",
+    "value": 0
+   },
+   {
+    "key": "led_enable",
+    "value": 1
+   },
+   {
+    "key": "led_enable",
+    "value": "ON"
+   }
+  ],
+  "gets": [
+   {
+    "key": "fan_mode"
+   },
+   {
+    "key": "fan_state"
+   },
+   {
+    "key": "fan_speed"
+   },
+   {
+    "key": "pm25"
+   },
+   {
+    "key": "air_quality"
+   },
+   {
+    "key": "replace_filter"
+   },
+   {
+    "key": "filter_age"
+   },
+   {
+    "key": "device_age"
+   },
+   {
+    "key": "child_lock"
+   },
+   {
+    "key": "led_enable"
+   }
+  ]
+ },
+ {
+  "model": "324131092621",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "929002398602",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 7,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "8718699693985",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "8719514440937/8719514440999",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 4,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 8,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "929003017102",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "9290042970A",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ },
+ {
+  "model": "929003711201",
+  "messages": [
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 1,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 2,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   },
+   {
+    "cluster": "manuSpecificPhilips",
+    "type": "commandHueNotification",
+    "data": {
+     "button": 3,
+     "unknown1": 3145728,
+     "type": 0,
+     "unknown2": 0,
+     "time": 0,
+     "unknown3": 0
+    },
+    "endpoint": 1
+   }
+  ]
+ }
+]

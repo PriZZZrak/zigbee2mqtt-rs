@@ -254,6 +254,8 @@ pub(in crate::script) fn tz_module() -> Module {
             &["measuredValue"],
         )
     });
+    FuncRegistration::new("occupancy_timeout")
+        .set_into_module(&mut m, converters::tz_occupancy_timeout);
     FuncRegistration::new("humidity").set_into_module(&mut m, || {
         converters::tz_read("humidity", "msRelativeHumidity", &["measuredValue"])
     });

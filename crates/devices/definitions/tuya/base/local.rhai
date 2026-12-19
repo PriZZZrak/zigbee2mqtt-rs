@@ -95,11 +95,6 @@ fn js_or(v, fallback) {
     if n.is_nan() || n == 0.0 { fallback } else { n }
 }
 
-// `utils.mapNumberRange(value, fromLow, fromHigh, toLow, toHigh)` (precision 0: Math.round)
-fn map_number_range(value, from_low, from_high, to_low, to_high) {
-    math_round(to_low + (value - from_low) * (to_high - to_low) * 1.0 / (from_high - from_low))
-}
-
 fn open_or_closed(position) { if position == 0 { "CLOSE" } else { "OPEN" } }
 
 fn invert_top_rail_option() {

@@ -59,9 +59,14 @@ fn custom_response(
     cluster: u16,
     attributes: &[u16],
 ) -> Option<Answers> {
+    // `value` of a genBasic version, alone, when the request asks for it
+    let basic = |id: u16, value: u8| {
+        (cluster == GEN_BASIC && attributes.contains(&id))
+            .then(|| vec![(id, Some((dt::UINT8, json!(value))))])
+    };
     match custom {
-        CustomReadResponse::ZclVersion => (cluster == GEN_BASIC && attributes.contains(&0x0000))
-            .then(|| vec![(0x0000, Some((dt::UINT8, json!(1))))]),
+        CustomReadResponse::ZclVersion => basic(0x0000, 1),
+        CustomReadResponse::AppVersion => basic(0x0001, 99),
         _ => (cluster == GEN_TIME).then(|| custom_time(custom)),
     }
 }
@@ -94,7 +99,7 @@ fn custom_time(start: CustomReadResponse) -> Answers {
                 (0x0005, Some((dt::INT32, json!(t.dst_shift)))),
             ]
         }
-        CustomReadResponse::ZclVersion => vec![],
+        CustomReadResponse::ZclVersion | CustomReadResponse::AppVersion => vec![],
     }
 }
 
@@ -225,6 +230,16 @@ mod tests {
         let name = encode(&records(GEN_BASIC, &[0x0004], Some(&bosch)));
         assert_eq!(name, vec![0x04, 0x00, 0x00, dt::CHAR_STR, 0]);
         assert_eq!(records(GEN_TIME, &[0x0000], Some(&bosch)).len(), 1);
+        // IKEA handleAppVersionReadRequest: appVersion 99
+        let ikea = time(CustomReadResponse::AppVersion);
+        assert_eq!(
+            encode(&records(GEN_BASIC, &[0x0000, 0x0001], Some(&ikea))),
+            vec![0x01, 0x00, 0x00, dt::UINT8, 99]
+        );
+        assert_eq!(
+            encode(&records(GEN_BASIC, &[0x0000], Some(&ikea))),
+            vec![0x00, 0x00, 0x00, dt::UINT8, 8]
+        );
         // swvznGenTimeCompatResponse: time, timeZone, localTime, dstStart 0, dstEnd 0, dstShift
         let z = records(
             GEN_TIME,

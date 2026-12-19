@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,510 of 4,739** definitions are
-ported (95.2 %); **229** are left, in 84 of herdsman's vendor files (57 partly ported, 27 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,527 of 4,739** definitions are
+ported (95.5 %); **212** are left, in 82 of herdsman's vendor files (55 partly ported, 27 not at
 all; 2026-12-19). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -87,7 +87,7 @@ it agreed before writing them.
 | Batch | What | Sized | Left | Size | Needs | Status |
 |---|---|---:|---:|:---:|---|---|
 | **A1** | Translator gaps | 44 | 0 | S | | done |
-| **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done, except `tz.occupancy_timeout` (see its outcome) |
+| **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done |
 | **A3** | Inline value converters (JS → Rhai closures) | 18 | 0 | S | | 2 done, 16 moved to C4 |
 | **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
 | **B2** | Fans | 2 | 0 | S–M | | done (7 with the fans of other batches) |
@@ -105,8 +105,8 @@ it agreed before writing them.
 | **C3** | Zosung IR blasters | 4 | 0 | M | B8 | done (with ZM6LT1 / ZM7LT3, moved here) |
 | **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 0 | M | A3 | done (with TS0601_cover_5, ZWT198/ZWT100-BH, moved here from A1) |
 | **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 0 | L | A1 | done |
-| **D2a** | IKEA | 13 | 5 | M | B2, B8 | partly: 8 done |
-| **D2b** | Philips | 14 | 12 | M | A2 | partly: 2 done, among them the Hue dimmer switch v2 (929002398602) |
+| **D2a** | IKEA | 13 | 0 | M | B2, B8 | done |
+| **D2b** | Philips | 14 | 0 | M | A2 | done |
 | **D2c** | Lumi / Aqara | 16 | 12 | L | | partly: the curtain drivers and the cube done (2026-12-17); FP400 new |
 | **D2d** | Bosch | 17 | 0 | L | B8 | done |
 | **D2e** | Schneider Electric | 23 | 12 | L | B5, B8, B9 | partly: 11 done |
@@ -123,13 +123,12 @@ Totals per phase (the effort is the estimate when the plan was made):
 | A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 1 |
 | C | 124 | 5 to 6 weeks | 0 |
-| D | 452 | 14 weeks | 228 |
+| D | 452 | 14 weeks | 211 |
 
 Phases A to C are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
 
-1. **Quick wins.** A2's missing `tz.occupancy_timeout` (`tz.temperature` and `tz.humidity` came with
-   D1), used among others by the four Hue motion sensors of D2b.
+1. **Quick wins**, done 2026-12-19: A2's `tz.occupancy_timeout`, with the Hue motion sensors.
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
    work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
 3. **Herdsman's legacy Tuya converters** (C2c done, 2026-12-18).
@@ -188,9 +187,8 @@ still missing:
 Each is a few lines next to its neighbours in `crates/devices/src/converters/`, with an `FZ` / `TZ`
 line in rhaiport.
 
-**Left in A1 and A2** (2026-12-18). `tz.occupancy_timeout` (`tz.temperature` and `tz.humidity` came with D1)
-were never built (`fz.occupancy_timeout` was): they block 11 definitions (Danfoss Icon / Icon2,
-Lytko L101Z, Datek HSE2927E, the Hue motion sensors), each with other blockers too. Of A1,
+**Left in A1 and A2** (2026-12-18). Nothing: `tz.temperature` and `tz.humidity` came with D1,
+`tz.occupancy_timeout` with D2b (2026-12-19; Datek HSE2927E needs it too). Of A1,
 the rest is done (2026-12-18): HG08164, L101Z-DLN (configure reads request options such as
 `manufacturerOptions` from the constants of the device file), and the new Sensor Unit T1 Z /
 TP1 Z, with `override_ha_discovery_payload`, the definition key for herdsman's
@@ -478,11 +476,12 @@ on 2026-12-19.
 **D2. Major brands** (138 in total, 7 batches). Each brand has native vendor code already; these
 batches extend it.
 
-* **D2a. IKEA** (13, M, needs B2 and B8): `ikeaConfigureRemote`, the air purifier (a fan),
-  `tradfriOccupancy`, `smartPlugLedEnable`, `tradfriRequestedBrightness`, and the commands of the
-  remotes' custom clusters.
-* **D2b. Philips** (14, M): the Hue wall switch (with its device mode), Tap, Tap Dial, smart
-  button and dimmer switch events, and the motion sensor's sensitivity and LED indication.
+* **D2a. IKEA** (13, M), done 2026-12-19. The remotes' clicks and the motion sensor are Rhai
+  (`crates/devices/definitions/ikea/base/`), the STYRBAR's binds by firmware and the answer to the
+  E1524's read of `appVersion` native (`crates/devices/src/vendors/ikea.rs`).
+* **D2b. Philips** (14, M), done 2026-12-19. The buttons, wall switch modules and motion sensors
+  share `crates/devices/definitions/philips/base/`. Both are checked against herdsman's own run
+  (`fixtures/hue_ikea.json`).
 * **D2c. Lumi / Aqara** (16, L; 12 left): the curtain motors (ZNCLBL01LM, ZNCLDJ01LM,
   ZNJLBL01LM, C200; `aqara/base/curtain.rhai`) and the cube CTP-R01 are done (2026-12-17). Left:
   the thermostats SRTS-A01 (E1), WT-A03E (W600) and UT-A01E (W500), the presence sensors

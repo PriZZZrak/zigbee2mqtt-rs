@@ -253,6 +253,10 @@ fn write(out: &mut Vec<u8>, data_type: u16, value: &Json) -> Result<()> {
         buffalo::LIST_UINT16 => each(out, dt::UINT16)?,
         buffalo::LIST_UINT24 => each(out, dt::UINT24)?,
         buffalo::LIST_UINT32 => each(out, dt::UINT32)?,
+        // `writeBuffer`: `Buffer.from(value)`, the UTF-8 bytes of a string
+        buffalo::BUFFER if value.is_string() => {
+            out.extend(value.as_str().unwrap_or_default().bytes());
+        }
         buffalo::USE_DATA_TYPE | buffalo::BUFFER => out.extend(bytes(value)?),
         buffalo::LIST_ZONEINFO => {
             for e in list(value)? {

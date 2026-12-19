@@ -34,7 +34,7 @@ device(#{
                     let level = if v < 1 { 1 } else if v > 254 { 254 } else { v };
                     let actions = [];
                     if meta.message.state == () { actions.push(tuya::send_dp(141, tuya::DP_BOOL, true, opts)); }
-                    actions.push(tuya::send_dp(142, tuya::DP_VALUE, local::map_number_range(level, 0, 254, 0, 1000), opts));
+                    actions.push(tuya::send_dp(142, tuya::DP_VALUE, map_number_range(level, 0, 254, 0, 1000), opts));
                     actions
                 },
             }],
