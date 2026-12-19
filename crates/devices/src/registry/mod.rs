@@ -324,12 +324,9 @@ impl Registry {
         key: &str,
         endpoint_name: Option<&str>,
     ) -> Option<usize> {
-        def.to_zigbee.iter().position(|t| {
-            t.keys.iter().any(|k| k == key)
-                && t.endpoints
-                    .as_ref()
-                    .is_none_or(|eps| endpoint_name.is_some_and(|n| eps.iter().any(|e| e == n)))
-        })
+        def.to_zigbee
+            .iter()
+            .position(|t| t.handles(key, endpoint_name))
     }
 
     /// zigbee2mqtt `publish.ts`: the endpoint and converter of one key of a `/set` / `/get`

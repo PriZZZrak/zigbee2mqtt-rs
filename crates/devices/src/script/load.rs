@@ -190,6 +190,7 @@ fn parse_extend(m: &Map, script: &Compiled) -> Result<Extend> {
             set: script_fn(map.get("convert_set"), script).map(SetImpl::Script),
             get: script_fn(map.get("convert_get"), script).map(GetImpl::Script),
             endpoints: map.get("endpoints").map(strings),
+            endpoint_keys: false,
         });
     }
 

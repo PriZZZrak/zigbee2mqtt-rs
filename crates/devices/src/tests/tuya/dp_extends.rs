@@ -254,3 +254,53 @@ fn zmd_208_2_screen_names() {
         json!({"name_l1": "é"})
     );
 }
+
+/// `tuya.tz.datapoints` has no `key`, so it also takes `state_l1`, which zigbee2mqtt turns into
+/// `state` for the endpoint `l1`; `convertSet` finds the datapoint of `state_l1` again.
+#[test]
+fn datapoint_table_keys_with_an_endpoint() {
+    let reg = registry();
+    let dev = with_endpoints(tuya_device("TS0601", "_TZE204_he9apaui"), &[(1, &[], &[])]);
+    let def = def_of(&reg, &dev, "TS0601_2gang_switch");
+    for (topic_endpoint, key) in [(None, "state_l2"), (Some("l2"), "state")] {
+        let (actions, state) =
+            set_routed(&reg, &def, &dev, topic_endpoint, key, json!("ON")).unwrap();
+        assert_eq!(frames(&actions), [vec![2, 1, 0, 1, 1]]);
+        assert_eq!(state, data(json!({"state_l2": "ON"})));
+    }
+    // one call sends every key of the message
+    let message = data(json!({"state_l1": "ON", "state_l2": "OFF"}));
+    let set = |key| {
+        set_routed_with(&reg, &def, &dev, None, &Payload::new(), &message, key)
+            .unwrap()
+            .0
+    };
+    assert_eq!(
+        frames(&set("state_l1").actions),
+        [vec![2, 1, 0, 1, 0], vec![1, 1, 0, 1, 1]]
+    );
+    // `state` alone isn't a datapoint
+    assert!(set_routed(&reg, &def, &dev, None, "state", json!("ON")).is_err());
+}
+
+/// Every datapoint of a table that can be set is reached by its key, also when zigbee2mqtt takes
+/// the name of an endpoint off it.
+#[test]
+fn every_datapoint_key_has_a_converter() {
+    let reg = registry();
+    let mut missing = vec![];
+    for def in (0..reg.index().len()).filter_map(|i| reg.definition(i)) {
+        let dev = with_endpoints(device("TS0601"), &[(1, &[], &[]), (2, &[], &[])]);
+        for tz in def.to_zigbee.iter().filter(|tz| tz.endpoint_keys) {
+            for key in &tz.keys {
+                match reg.route(&def, &dev, None, key) {
+                    Ok(routed) if routed.converter.is_none() => {
+                        missing.push(format!("{}: {key}", def.model));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:#?}");
+}

@@ -148,9 +148,31 @@ pub struct ToZigbee {
     pub get: Option<GetImpl>,
     /// herdsman `endpoints`: the converter only handles keys addressed to these endpoint names.
     pub endpoints: Option<Vec<String>>,
+    /// The converter also takes a key addressed to an endpoint when `keys` has it with the
+    /// endpoint's name (`state` for `l1` with `state_l1`). herdsman's `tuya.tz.datapoints` has no
+    /// `key`, so it takes any.
+    pub endpoint_keys: bool,
 }
 
 impl ToZigbee {
+    /// Whether this is the converter for `key`, sent to the endpoint `endpoint_name` when there
+    /// is one.
+    pub(crate) fn handles(&self, key: &str, endpoint_name: Option<&str>) -> bool {
+        let listed = self.keys.iter().any(|k| k == key)
+            || self.endpoint_keys
+                && endpoint_name.is_some_and(|name| {
+                    let suffixed = |k: &String| {
+                        k.strip_prefix(key).and_then(|k| k.strip_prefix('_')) == Some(name)
+                    };
+                    self.keys.iter().any(suffixed)
+                });
+        listed
+            && self
+                .endpoints
+                .as_ref()
+                .is_none_or(|eps| endpoint_name.is_some_and(|n| eps.iter().any(|e| e == n)))
+    }
+
     /// The native `convertSet` (`None` without one, or for a script converter).
     pub fn native_set(&self) -> Option<&NativeSet> {
         match &self.set {

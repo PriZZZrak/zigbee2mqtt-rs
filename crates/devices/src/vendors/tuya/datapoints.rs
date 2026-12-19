@@ -270,16 +270,17 @@ fn build(table: Vec<Datapoint>, send_command: SendCommand, dual_rail: bool) -> E
         vec![],
         Arc::new(move |msg, meta| from_datapoints(&fz_table, msg, meta)),
     )];
-    let to_zigbee = vec![ToZigbee::new(keys).on_set(move |key, _, set| {
+    let mut to_zigbee = ToZigbee::new(keys).on_set(move |key, _, set| {
         if dual_rail {
             dual_rail_set(&table, key, set, send_command)
         } else {
             to_datapoints(&table, key, set, send_command)
         }
-    })];
+    });
+    to_zigbee.endpoint_keys = true;
     Extend {
         from_zigbee,
-        to_zigbee,
+        to_zigbee: vec![to_zigbee],
         ..Default::default()
     }
 }
