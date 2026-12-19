@@ -4,8 +4,8 @@ use serde_json::{Value as Json, json};
 
 use super::{
     ACCESS_SET, ACCESS_STATE, Config, access, drop_undefined, endpoint_name_or_null, feature,
-    feature_of, kind, label_on, name, object_id_on, opt, property, state_value_template, text,
-    values,
+    feature_of, features, kind, label_on, name, object_id_on, opt, property, state_value_template,
+    text, values,
 };
 use devices::Fields;
 use protocol::js;
@@ -18,8 +18,11 @@ pub(super) fn climate(
 ) {
     let numeric = |n: &str| feature_of(expose, n, "numeric");
     let enumf = |n: &str| feature_of(expose, n, "enum");
-    let heating =
-        numeric("occupied_heating_setpoint").or_else(|| numeric("current_heating_setpoint"));
+    // the first one of the expose, when it has both
+    let heating = features(expose).iter().find(|f| {
+        let heating = ["occupied_heating_setpoint", "current_heating_setpoint"];
+        kind(f) == "numeric" && heating.contains(&name(f))
+    });
     let cooling = numeric("occupied_cooling_setpoint");
     let Some(primary) = heating.or(cooling) else {
         return;

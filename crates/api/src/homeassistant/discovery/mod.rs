@@ -620,4 +620,25 @@ mod tests {
         assert_eq!(c[0].payload["device_class"], "power");
         assert_eq!(c[0].payload["entity_category"], "diagnostic");
     }
+
+    /// zigbee2mqtt takes the first heating setpoint of the expose: Eurotronic's CoZB_dha has both.
+    #[test]
+    fn climate_controls_its_first_heating_setpoint() {
+        let setpoint = |name: &str| {
+            json!({"type": "numeric", "name": name, "property": name, "access": 7,
+               "value_min": 5, "value_max": 30, "value_step": 0.5})
+        };
+        let first = |names: [&str; 2]| {
+            let climate = json!({"type": "climate", "features": [
+                setpoint(names[0]), setpoint(names[1]),
+                {"type": "numeric", "name": "local_temperature", "property": "local_temperature", "access": 5},
+            ]});
+            let configs = expose_to_config(&climate, std::slice::from_ref(&climate), &ctx());
+            let climate = configs.iter().find(|c| c.kind == "climate").unwrap();
+            climate.payload["temperature_command_topic"].clone()
+        };
+        let (current, occupied) = ("current_heating_setpoint", "occupied_heating_setpoint");
+        assert_eq!(first([current, occupied]), json!(current));
+        assert_eq!(first([occupied, current]), json!(occupied));
+    }
 }
