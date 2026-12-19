@@ -203,6 +203,10 @@ impl Adapter for ZnpAdapter {
         }
     }
 
+    fn has_endpoint(&self, endpoint: u8) -> bool {
+        startup::has_endpoint(endpoint)
+    }
+
     fn start_result(&self) -> StartResult {
         self.start_result
     }

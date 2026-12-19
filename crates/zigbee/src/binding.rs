@@ -39,6 +39,11 @@ impl Zigbee {
         unbind: bool,
     ) -> CoreResult<()> {
         let dev = self.device_snapshot(ieee)?;
+        // herdsman has no such endpoint to bind to (only Z-Stack coordinators have the Wiser
+        // thermostats' endpoint 11)
+        if target == self.network.ieee && !self.link()?.has_endpoint(target_endpoint) {
+            return Err(anyhow!("the coordinator has no endpoint {target_endpoint}").into());
+        }
         let zdo_cluster = if unbind {
             zdo::cluster::UNBIND_REQ
         } else {

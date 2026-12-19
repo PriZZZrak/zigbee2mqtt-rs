@@ -48,6 +48,13 @@ def m_thermostat(args):
                 raise Unsupported(f"m.thermostat configure {k}")
         return "#{ " + ", ".join(parts) + " }"
 
+    def setpoint_values(v):
+        # Rhai maps are sorted: a list keeps herdsman's order of the exposes
+        return rhai_map(v) if list(v) == sorted(v) else in_order(v)
+
+    def in_order(v):
+        return "[" + ", ".join(f"[{q(a)}, {rhai_map(r)}]" for a, r in v.items()) + "]"
+
     def part(name, v):
         if not isinstance(v, dict):
             raise Unsupported(f"m.thermostat {name} {v!r}")
@@ -57,6 +64,8 @@ def m_thermostat(args):
             "toZigbee": ("to_zigbee", skip),
             "fromZigbee": ("from_zigbee", skip),
         }
+        if name == "setpoints":
+            keys["values"] = ("values", setpoint_values)
         if name == "piHeatingDemand":
             keys["dontMapPIHeatingDemand"] = ("dont_map_pi_heating_demand", json.dumps)
         out = []
@@ -73,9 +82,7 @@ def m_thermostat(args):
             out.append(f"endpoint: {q(v)}")
             continue
         if k == "setpointsLimit" and isinstance(v, dict):
-            # a list: herdsman's key order is the order of the exposes (Rhai maps are sorted)
-            limits = ", ".join(f"[{q(a)}, {rhai_map(r)}]" for a, r in v.items())
-            out.append(f"setpoints_limit: [{limits}]")
+            out.append(f"setpoints_limit: {in_order(v)}")
             continue
         if k == "temperatureSetpointHold" and (v is True or v == {"configure": {"skip": True}}):
             hold = "true" if v is True else "#{ configure: #{ skip: true } }"

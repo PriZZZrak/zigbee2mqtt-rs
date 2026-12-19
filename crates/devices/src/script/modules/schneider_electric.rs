@@ -7,5 +7,9 @@ use crate::vendors::schneider_electric;
 pub(in crate::script) fn schneider_electric_module() -> Module {
     let mut m = Module::new();
     FuncRegistration::new("powertag").set_into_module(&mut m, schneider_electric::powertag);
+    FuncRegistration::new("answer_thermostat_reads")
+        .set_into_module(&mut m, schneider_electric::answer_thermostat_reads);
+    FuncRegistration::new("answer_wiser_reads")
+        .set_into_module(&mut m, schneider_electric::answer_wiser_reads);
     m
 }

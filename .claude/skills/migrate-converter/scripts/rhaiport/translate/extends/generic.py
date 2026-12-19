@@ -44,10 +44,11 @@ ATTRIBUTE_ARGS: ArgTable = {
     # m.binary also takes a list (one expose per endpoint)
     "endpointName": ("endpoint_name", lambda v: plain(v) if isinstance(v, list) else q(v)),
     "endpointNames": ("endpoint_names", plain),
-    "homeassistant": ("homeassistant", rhai_map),
+    # one per endpoint as a list
+    "homeassistant": ("homeassistant", lambda v: f"[{', '.join(map(rhai_map, v))}]" if isinstance(v, list) else rhai_map(v)),
 }
 # m.numeric's arguments that may be a list, one value per endpoint
-PER_ENDPOINT = {"name", "label", "homeassistant", "unit", "valueMin", "valueMax", "valueStep", "precision"}
+PER_ENDPOINT = {"name", "label", "unit", "valueMin", "valueMax", "valueStep", "precision"}
 EXTEND_ARGS: dict[str, tuple[str, ArgTable]] = {
     "m.numeric": (
         "numeric",
@@ -279,6 +280,7 @@ def generic_extend(name, args):
             raise Unsupported(f"{name} {k}")
         key, conv = table[k]
         # herdsman's m.numeric takes a list per endpoint for these; ours only for `description`
+        # and `homeassistant`
         if name == "m.numeric" and k in PER_ENDPOINT and isinstance(v, list):
             raise Unsupported(f"{name} {k} per endpoint")
         if k == "zigbeeCommandOptions" and v == {}:  # no options: the same as leaving it out

@@ -68,6 +68,10 @@ const ENDPOINTS: &[Endpoint] = &[
     (242, 0xa1e0, 0x0005, &[], &[]),
 ];
 
+pub(super) fn has_endpoint(endpoint: u8) -> bool {
+    ENDPOINTS.iter().any(|e| e.0 == endpoint)
+}
+
 /// The registered endpoint sending frames of `profile`: `requested` when it has that profile,
 /// otherwise the first endpoint registered with it (zigbee-herdsman `selectSourceEndpoint`).
 pub(super) fn source_endpoint(requested: u8, profile: u16) -> Result<u8> {
@@ -335,6 +339,15 @@ impl Manager<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// herdsman's Z-Stack endpoints, the Wiser thermostats' 11 among them.
+    #[test]
+    fn endpoints_devices_may_be_bound_to() {
+        for endpoint in [1, 11, 242] {
+            assert!(has_endpoint(endpoint), "{endpoint}");
+        }
+        assert!(!has_endpoint(7));
+    }
 
     #[test]
     fn source_endpoint_follows_the_profile() {

@@ -8,6 +8,7 @@ use rhai::{Dynamic, Map};
 use crate::script::RhaiResult;
 use crate::script::convert::opt_int;
 use crate::{Action, ZclAction, ZclOptions};
+use model::database::BindTarget;
 use protocol::zcl::SendPolicy;
 
 /// herdsman's request options, accepted by every function that sends a request: `profile:
@@ -62,6 +63,18 @@ impl<'a> Options<'a> {
         match self.map.get("manufacturer_code") {
             Some(v) if v.is_unit() => Ok(None),
             _ => self.int("manufacturer_code"),
+        }
+    }
+
+    /// What a binding goes to: the endpoint `target_endpoint` of the device with the IEEE
+    /// address `target`, the coordinator without them.
+    pub(super) fn bind_target(&self) -> RhaiResult<Option<BindTarget>> {
+        let target = self.map.get("target").map(ToString::to_string);
+        let target = target.map(|t| t.parse().map_err(|e| format!("target '{t}': {e}")));
+        match (target.transpose()?, self.int("target_endpoint")?) {
+            (Some(ieee), Some(endpoint)) => Ok(Some(BindTarget::Endpoint { ieee, endpoint })),
+            (None, None) => Ok(None),
+            _ => Err("target and target_endpoint go together".into()),
         }
     }
 

@@ -177,6 +177,31 @@ pub enum CustomReadResponse {
     /// IKEA `handleAppVersionReadRequest`: a genBasic read that asks for `appVersion` gets
     /// `appVersion` 99 alone
     AppVersion,
+    /// A cluster's attributes as they are cached for the endpoint that asks (Schneider
+    /// Electric's thermostats, which read their setpoint from the coordinator)
+    Cached(&'static CachedReads),
+}
+
+/// [`CustomReadResponse::Cached`]: answers a read of `cluster` when every attribute asked for is
+/// listed and has a number cached (or an `otherwise`); any other read gets the default answer.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CachedReads {
+    pub cluster: u16,
+    /// The name the cluster's attributes are cached under
+    pub cluster_name: &'static str,
+    pub attributes: &'static [CachedRead],
+    /// The coordinator endpoint that answers
+    pub src_endpoint: u8,
+}
+
+/// An attribute of [`CachedReads`].
+#[derive(Debug, PartialEq, Eq)]
+pub struct CachedRead {
+    pub id: u16,
+    pub name: &'static str,
+    pub data_type: u8,
+    /// The answer while nothing is cached
+    pub otherwise: Option<u8>,
 }
 
 /// herdsman `m.poll()`: actions executed periodically.

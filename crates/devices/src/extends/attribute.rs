@@ -38,7 +38,8 @@ pub struct AttributeArgs {
     /// `endpointNames` (`endpointName` of `m.binary`): one expose per endpoint, reports only
     /// from these endpoints (property `<name>_<endpoint>`), configure on each of them.
     pub endpoint_names: Option<Vec<String>>,
-    /// `homeassistant`: overrides of the Home Assistant discovery (`expose.withHomeAssistant`)
+    /// `homeassistant`: overrides of the Home Assistant discovery (`expose.withHomeAssistant`);
+    /// a list has those of each endpoint of `endpoint_names`
     pub homeassistant: Option<Json>,
 }
 
@@ -110,8 +111,12 @@ impl AttributeArgs {
             .enumerate()
             .map(|(i, n)| {
                 let e = e.clone().with_endpoint(n);
-                match self.endpoint_descriptions.as_ref().and_then(|d| d.get(i)) {
+                let e = match self.endpoint_descriptions.as_ref().and_then(|d| d.get(i)) {
                     Some(d) => e.with_description(d),
+                    None => e,
+                };
+                match self.homeassistant.as_ref().and_then(|h| h.get(i)) {
+                    Some(h) => e.with_homeassistant(h.clone()),
                     None => e,
                 }
             })
@@ -153,7 +158,7 @@ impl AttributeArgs {
         if let Some(c) = &self.entity_category {
             e = e.with_category(c);
         }
-        if let Some(h) = &self.homeassistant {
+        if let Some(h) = self.homeassistant.as_ref().filter(|h| !h.is_array()) {
             e = e.with_homeassistant(h.clone());
         }
         e

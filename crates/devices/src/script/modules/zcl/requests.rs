@@ -309,12 +309,24 @@ fn configure_reporting(cluster: &str, items: Vec<ReportingItem>, opts: &Map) -> 
 }
 
 fn bind(cluster: &str, opts: &Map) -> RhaiResult<Action> {
-    let o = Options::new("bind", opts, &[&["endpoint"]])?;
+    let o = Options::new("bind", opts, &[&["endpoint", "target", "target_endpoint"]])?;
     Ok(Action::Zcl(ZclAction::Bind {
         endpoint: o.endpoint()?,
         cluster: cluster.into(),
-        to: None,
+        to: o.bind_target()?,
     }))
+}
+
+/// `zcl::record_binding(cluster, #{ endpoint, target, target_endpoint })`: herdsman's
+/// `endpoint.addBinding(cluster, target)`.
+fn record_binding(cluster: &str, opts: &Map) -> RhaiResult<Action> {
+    let keys = ["endpoint", "target", "target_endpoint"];
+    let o = Options::new("record_binding", opts, &[&keys])?;
+    Ok(Action::RecordBinding {
+        endpoint: o.endpoint()?.ok_or("record_binding: missing endpoint")?,
+        cluster: cluster.into(),
+        target: o.bind_target()?.ok_or("record_binding: missing target")?,
+    })
 }
 
 fn unbind_if_bound(cluster: &str, opts: &Map) -> RhaiResult<Action> {
@@ -464,6 +476,8 @@ pub(super) fn register(m: &mut Module) {
         .set_into_module(m, |c: &str, a: Array, o: Map| send_report(c, a, &o));
     FuncRegistration::new("bind").set_into_module(m, move |c: &str| bind(c, &none()));
     FuncRegistration::new("bind").set_into_module(m, |c: &str, o: Map| bind(c, &o));
+    FuncRegistration::new("record_binding")
+        .set_into_module(m, |c: &str, o: Map| record_binding(c, &o));
     FuncRegistration::new("unbind_if_bound")
         .set_into_module(m, |c: &str, o: Map| unbind_if_bound(c, &o));
     FuncRegistration::new("setup_reporting").set_into_module(m, |args: Map| setup_reporting(&args));

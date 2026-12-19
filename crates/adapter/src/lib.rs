@@ -203,6 +203,14 @@ pub trait Adapter: Send + Sync {
     /// How the network was brought up.
     fn start_result(&self) -> StartResult;
 
+    /// Whether the coordinator has `endpoint`, so that a device may be bound to it.
+    fn has_endpoint(&self, endpoint: u8) -> bool {
+        matches!(
+            endpoint,
+            COORDINATOR_ENDPOINT | protocol::green_power::ENDPOINT
+        )
+    }
+
     /// Sends an APS frame to one device, with the family's retries and recovery of a failed
     /// delivery (zigbee-herdsman's `sendZclFrameToEndpoint` / `sendZdo` up to the response
     /// wait). Resolves when the coordinator accepted the frame (EmberZNet) or confirmed its

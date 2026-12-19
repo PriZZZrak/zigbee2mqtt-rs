@@ -338,7 +338,7 @@ LOCAL += [
         "tz::",
         "local::tz_wiser_dimmer_mode()",
     ),
-    ('const data = msg.data.deviceInfo.split(",");', "fz::", "local::fz_wiser_device_info()"),
+    ("const alg = data.slice(1);", "fz::", "local::fz_wiser_device_info()"),
     (
         'const keypadLockout = utils.getKey(constants.keypadLockoutMode, value, value, Number);\n            await entity.write("hvacUserInterfaceCfg", { keypadLockout });\n            entity.saveClusterAttributeKeyValue',
         "tz::",

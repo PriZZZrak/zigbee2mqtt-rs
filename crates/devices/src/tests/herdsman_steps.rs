@@ -20,6 +20,7 @@ fn device_of_steps(spec: &Json) -> DeviceRecord {
     let mut dev = DeviceRecord {
         ieee_addr: Ieee(0x54ef_4410_0065_4321),
         app_version: spec["app_version"].as_u64(),
+        manuf_name: spec["manufacturer"].as_str().map(Into::into),
         ..device(spec["model_id"].as_str().expect("model_id"))
     };
     dev.ep_list.clear();
@@ -31,6 +32,7 @@ fn device_of_steps(spec: &Json) -> DeviceRecord {
         };
         let record = dev.endpoint_mut(id);
         record.in_cluster_list = list("clusters");
+        record.out_cluster_list = list("outputs");
         for (cluster, values) in endpoint["attributes"].as_object().into_iter().flatten() {
             record.cache_attributes(cluster, &data(values.clone()));
         }
@@ -94,6 +96,7 @@ fn run_step(live: &mut Live, step: &Json) -> Json {
         })),
         "event" => {
             live.event(match step["event"].as_str().expect("event") {
+                "start" => DeviceEvent::Start,
                 "announce" => DeviceEvent::Announce,
                 "joined" => DeviceEvent::Joined,
                 "network_address" => DeviceEvent::NetworkAddressChanged,
@@ -111,6 +114,12 @@ fn run_step(live: &mut Live, step: &Json) -> Json {
             live.poll(usize::try_from(index).expect("index"));
             Ok(json!({}))
         }
+        "timer" => {
+            let index = usize::try_from(step["index"].as_u64().unwrap_or(0)).expect("index");
+            let key = live.timers()[index].0.to_string();
+            live.fire(&key);
+            Ok(json!({}))
+        }
         "exposes" => {
             out["exposes"] = json!(live.def.exposes_for_with(Some(&live.dev), &live.options));
             Ok(json!({}))
@@ -126,6 +135,10 @@ fn run_step(live: &mut Live, step: &Json) -> Json {
     let published = live.published();
     if !published.is_empty() {
         out["published"] = json!(published);
+    }
+    let saved = live.saved();
+    if !saved.is_empty() {
+        out["saved"] = json!(saved);
     }
     let changed = std::mem::take(&mut live.exposes_changed);
     if changed > 0 {
@@ -145,19 +158,37 @@ fn sent_by(live: &mut Live) -> Json {
             let endpoint = match request {
                 Action::Zcl(request) => request.target().1,
                 Action::WithOptions { action, .. } => action.target().1,
+                Action::RecordBinding { endpoint, .. } => Some(*endpoint),
                 _ => None,
             };
             let mut json = action_json(&live.def, request, false);
-            json["endpoint"] = json!(endpoint.unwrap_or(1));
+            json["endpoint"] = json!(endpoint.unwrap_or(live.dev.ep_list[0]));
             json
         })
         .collect()
 }
 
-/// What differs between two runs: the random bytes of a W100's frame, and the local time it
-/// publishes.
+/// A `report` of several attributes as one of each, other actions as they are.
+fn one_record_each(action: &Json) -> Vec<Json> {
+    let Some(items) = action["items"].as_array() else {
+        return vec![action.clone()];
+    };
+    let one = |item: &Json| {
+        let mut action = action.clone();
+        action["items"] = json!([item]);
+        action
+    };
+    items.iter().map(one).collect()
+}
+
+/// What differs between two runs: the random bytes of a W100's frame, the local time it
+/// publishes, and the milliseconds of the time a CCTFR6400's boost ends. Reportings configured in
+/// one frame are as one frame each (the meters' are sent like that).
 fn settled(step: &Json) -> Json {
     let mut step = step.clone();
+    if let Some(end) = step.pointer_mut("/meta/cctfr6400BoostEndTime") {
+        *end = json!(end.as_u64().map(|ms| ms / 1000));
+    }
     for action in step["actions"].as_array_mut().into_iter().flatten() {
         let frame = action.pointer_mut("/attributes/65522/value");
         if let Some(frame) = frame.and_then(Json::as_array_mut)
@@ -165,6 +196,9 @@ fn settled(step: &Json) -> Json {
         {
             frame[11..13].fill(json!(0));
         }
+    }
+    if let Some(actions) = step["actions"].as_array_mut() {
+        *actions = (actions.iter()).flat_map(one_record_each).collect();
     }
     if let Some(Json::String(text)) = step.pointer_mut("/state/PMTSD_from_W100_Data") {
         text.replace_range(..19, "");
@@ -194,4 +228,9 @@ fn replay_steps(fixture: &str) {
 #[test]
 fn aqara_goes_on_as_with_herdsman() {
     replay_steps(include_str!("fixtures/aqara_steps.json"));
+}
+
+#[test]
+fn schneider_goes_on_as_with_herdsman() {
+    replay_steps(include_str!("fixtures/schneider_steps.json"));
 }

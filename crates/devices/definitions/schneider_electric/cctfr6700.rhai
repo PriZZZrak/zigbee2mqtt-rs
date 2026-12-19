@@ -1,0 +1,51 @@
+// Schneider Electric CCTFR6700 — Heating thermostat
+// Port of the zigbee-herdsman-converters definition (src/devices/schneider_electric.ts, "CCTFR6700").
+
+device(#{
+    fingerprint: [
+        #{ model_id: "CCTFR6700", manufacturer_name: "Schneider Electric" },
+        #{ model_id: "CCTFR6710", manufacturer_name: "Schneider Electric" },
+    ],
+    model: "CCTFR6700",
+    vendor: "Schneider Electric",
+    description: "Heating thermostat",
+    white_label: [
+        #{ vendor: "Schneider Electric", model: "CCTFR6710", fingerprint: [#{ model_id: "CCTFR6710" }] },
+    ],
+    ota: true,
+
+    exposes: [
+        e::power(),
+        e::energy(),
+        e::climate().with_setpoint("occupied_heating_setpoint", 4, 30, 0.5, access::ALL).with_local_temperature(access::STATE_GET, "Current temperature measured on the device").with_system_mode(["off", "auto", "heat"], access::ALL, "Mode of this device").with_pi_heating_demand(access::STATE),
+    ],
+
+    from_zigbee: [fz::thermostat(), fz::metering()],
+    to_zigbee: [
+        // tzLocal.cctfr6700_temperature_measured_value: the room temperature of another sensor
+        #{ key: ["temperature_measured_value"],
+           convert_set: |key, value, meta| {
+               assert_number(value);
+               [zcl::send_report("msTemperatureMeasurement", [["measuredValue", math_round(value * 100)]])]
+           } },
+        tz::thermostat_system_mode(),
+        tz::thermostat_running_state(),
+        tz::thermostat_local_temperature(),
+        tz::thermostat_occupied_heating_setpoint(),
+        tz::thermostat_control_sequence_of_operation(),
+    ],
+
+    extend: [
+        custom_cluster("heatingCoolingOutputClusterServer", 65315, #{ "measuredTemperature": #{ id: 0, type: 41, max: 32767 }, "absMinHeatTemperatureLimit": #{ id: 3, type: 41, max: 32767 }, "absMaxHeatTemperatureLimit": #{ id: 4, type: 41, max: 32767 }, "absMinCoolTemperatureLimit": #{ id: 5, type: 41, max: 32767 }, "absMaxCoolTemperatureLimit": #{ id: 6, type: 41, max: 32767 }, "minHeatTemperatureLimit": #{ id: 21, type: 41, write: true, max: 32767 }, "maxHeatTemperatureLimit": #{ id: 22, type: 41, write: true, max: 32767 }, "minCoolTemperatureLimit": #{ id: 23, type: 41, write: true, max: 32767 }, "maxCoolTemperatureLimit": #{ id: 24, type: 41, write: true, max: 32767 }, "heatTemperatureHighLimit": #{ id: 32, type: 41, write: true, max: 32767 }, "heatTemperatureLowLimit": #{ id: 33, type: 41, write: true, max: 32767 }, "coolTemperatureHighLimit": #{ id: 34, type: 41, write: true, max: 32767 }, "coolTemperatureLowLimit": #{ id: 35, type: 41, write: true, max: 32767 }, "coolingOutputMode": #{ id: 48, type: 48, write: true }, "heatingOutputMode": #{ id: 49, type: 48, write: true }, "maximumIdleTime": #{ id: 65, type: 33, write: true, max: 8784 }, "antiIdleExerciseTime": #{ id: 66, type: 33, write: true, max: 3600 }, "preferredExerciseTime": #{ id: 67, type: 33, write: true, max: 1439 }, "minOffTime": #{ id: 68, type: 33, write: true }, "minOnTime": #{ id: 69, type: 33, write: true }, "maxOverallDutyCycle": #{ id: 57863, type: 33, write: true, min: 900, max: 3600 }, "overallDutyCyclePeriod": #{ id: 57864, type: 33, write: true, max: 1440 }, "clusterRevision": #{ id: 65533, type: 33, max: 65534 } }, #{ manufacturer_code: 4190 }),
+        enum_lookup(#{ name: "schneider_pilot_mode", cluster: "heatingCoolingOutputClusterServer", attribute: "heatingOutputMode", description: "Controls piloting mode (from 'old description'). According to SE the attribute is called 'Heating output mode', and the corresponding custom cluster is heatingCoolingOutputClusterServer.", entity_category: "config", access: "ALL", lookup: [["contactor", 1], ["pilot", 3]], manufacturer_code: 4190 }),
+    ],
+
+    configure: [
+        zcl::bind("hvacThermostat", #{ endpoint: 1 }),
+        zcl::report("hvacThermostat", "occupiedHeatingSetpoint", 0, 3600, 10, #{ endpoint: 1 }),
+        zcl::report("hvacThermostat", "pIHeatingDemand", 0, 3600, 10, #{ endpoint: 1 }),
+        zcl::bind("seMetering", #{ endpoint: 2 }),
+        zcl::report("seMetering", "instantaneousDemand", 0, 60, 1, #{ endpoint: 2 }),
+        zcl::report("seMetering", "currentSummDelivered", 0, 60, 1, #{ endpoint: 2 }),
+    ],
+});

@@ -65,7 +65,7 @@ These already exist:
 | `if (Array.isArray(meta.mapped)) throw new Error("Not supported for groups")` | `set.not_for_groups()?` |
 | `device.powerSource = ..`, `device.meta.x = ..`, `device.softwareBuildID = ..; device.save()` | `Action::set_device_field(DeviceField::PowerSource, value)` (`SwBuildId`, `HwVersion`, `Meta(key)`, `CheckinInterval`) |
 | Lumi `manuSpecificLumi` reads / writes with `manufacturerOptions.lumi` | `vendors::lumi::helpers::{lumi, lumi_write, lumi_write_to, lumi_read}` |
-| herdsman `utils.toCamelCase` | `devices::utils::to_camel_case` |
+| herdsman `utils.toCamelCase`, `utils.toSnakeCase` | `devices::utils::{to_camel_case, to_snake_case}` |
 | `/set` / `/get` converter context (`meta.message`, `meta.endpoint_name`, `entity`, `meta.mapped.meta.*` flags) | `SetMeta` (`set.message`, `set.endpoint_name`, `set.target`, `set.definition_flag(..)`: herdsman `getMetaValue(.., "allEqual")`, so groups need every member to agree) |
 | herdsman-converters `libColor.syncColorState` / color mode state (`color`, `color_mode`, `color_temp`) | `light::ColorState` (`of`, `xy`, `hs`, `color_temp`, `.synced(state, range, options)`) |
 | A converter wrapping another one (`fz.x` / `tz.x` plus a quirk) | call the inner converter's named function (fromZigbee: `converters::{electrical_measurement, on_off}`, `extends::cover_position_tilt`; `/set`: `extends::cover_position_set`, `light::{color_set, effect_set, onoff_brightness_set}`; make it `pub(crate)` if needed). Keep the metadata with `fz_x().with_convert(|msg, meta| ..)`, or build `tz_x()` and replace its `set`. Don't take the `FzImpl::Native` / `SetImpl::Native` closure out of a built converter with `let .. else { unreachable!() }` |
@@ -79,7 +79,7 @@ These already exist:
 | A timer kept under a name for all devices | `Action::CancelTimersOfAll { key }` |
 | `endpoint.zclCommandBroadcast(..)` | `ZclAction::Broadcast` |
 | `const response = await endpoint.command(..)` | `ReadThen::with_cx(Some(command), ..)`: `cx.values` are the parameters of the command that answered, `cx.error` / `cx.status` the failure |
-| `device.customReadResponse = (frame, endpoint) => ..` | `Extend::read_response` with a `CustomReadResponse` variant, answered in `crates/zigbee/src/read_request.rs` |
+| `device.customReadResponse = (frame, endpoint) => ..` | `Extend::read_response` with a `CustomReadResponse` variant, answered in `crates/zigbee/src/read_request.rs`; answers from the endpoint's attribute cache are `CustomReadResponse::Cached` with a `CachedReads` table (`vendors/schneider_electric.rs`) |
 | State between messages | `meta.store` (section 4) |
 | `meta.state.x = ..` in an event, which herdsman doesn't publish | `Action::CacheState(payload)` |
 | `{writeUndiv: true}` of a write | `ZclOptions { write_undivided: true, .. }` in `Action::WithOptions` (its response isn't waited for) |

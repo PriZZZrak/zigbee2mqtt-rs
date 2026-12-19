@@ -250,6 +250,14 @@ impl Registry {
                         );
                         vec![]
                     }),
+            })
+            .map(|action| match action {
+                // zigbee2mqtt's `publish` post-processes what a converter publishes
+                Action::PublishBefore(mut payload) => {
+                    post_process(def, &mut payload, meta);
+                    Action::PublishBefore(payload)
+                }
+                other => other,
             });
         actions.extend(responders);
         actions

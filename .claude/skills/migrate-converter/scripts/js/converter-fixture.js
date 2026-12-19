@@ -34,11 +34,12 @@
 // What goes on over several messages is a device's `steps` (lib/steps.js), which run one after
 // another on the same device: `{"do": "configure"}`, `{"do": "set", "key", "value"}`,
 // `{"do": "receive", "cluster", "type", "data", "endpoint"}`, `{"do": "event", "event":
-// "announce" | "joined" | "network_address" | "interviewed"}`, `{"do": "options", "options"}`
-// (the user changes them), `{"do": "poll", "index"}` and `{"do": "exposes"}`, each with the time
+// "start" | "announce" | "joined" | "network_address" | "interviewed"}`, `{"do": "options", "options"}`
+// (the user changes them), `{"do": "poll", "index"}`, `{"do": "timer",
+// "index"}` (a pending timer, when its time comes) and `{"do": "exposes"}`, each with the time
 // it comes `after` the step before (ms) and the `answers` to its requests (values read,
 // `{"error": "..", "status": 134}` for one that fails; without one a request succeeds). Such a
-// device gives its `endpoints` by ID: `{"clusters": [0], "binds": [64704], "reportings":
+// device gives its `endpoints` by ID: `{"clusters": [0], "outputs": [6], "binds": [64704], "reportings":
 // [{"cluster", "attribute", "type", "min", "max", "change", "code"}], "attributes":
 // {"<cluster>": {"<attribute>": value}}}` (the last are the values herdsman has cached).
 // A 64-bit value is `{"bigint": "123"}`, in the spec and in what is recorded.

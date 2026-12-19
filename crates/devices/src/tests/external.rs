@@ -248,3 +248,28 @@ fn external_scripts_are_saved_and_removed() {
     let r = bundled.save_external("x.rhai", GOOD);
     assert!(matches!(r, Err(ExternalError::Disabled)), "{:?}", r.err());
 }
+
+/// zigbee2mqtt calibrates and rounds what a converter gives to `publish`, like what it returns.
+#[test]
+fn published_by_a_responder_is_calibrated() {
+    let script = r#"
+        device(#{ zigbee_model: ["MINE4"], model: "MINE4", vendor: "Me", description: "Test",
+                  exposes: [e::temperature()], to_zigbee: [],
+                  from_zigbee: [extend(#{
+                      from_zigbee: [#{ cluster: "genBasic", types: ["attributeReport"], convert: |msg, meta| () }],
+                      responders: [#{ cluster: "genBasic", types: ["attributeReport"],
+                          respond: |msg, meta| [zcl::publish_before(#{ temperature: 20.34 })] }],
+                  })] });
+    "#;
+    let dir = scripts_dir("external-publish", &[("me/mine.rhai", script)]);
+    let reg = Registry::load_dirs(&[(Location::Dir(&dir), Source::External)]).unwrap();
+    let dev = Arc::new(device("MINE4"));
+    let def = reg.find_device(&dev).unwrap();
+    let options = data(json!({"temperature_calibration": 1.5, "temperature_precision": 1}));
+    let state = Payload::new();
+    let meta = Meta::new(&def, &dev, reg.store(), &options, &state);
+    let published = reg.respond(&def, &msg("genBasic", "attributeReport", json!({})), &meta);
+    let expected = data(json!({"temperature": 21.8}));
+    assert_eq!(published, [Action::PublishBefore(expected)]);
+    let _ = std::fs::remove_dir_all(dir);
+}

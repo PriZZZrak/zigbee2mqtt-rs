@@ -223,3 +223,38 @@ fn schneider_fan_on_keypad_lockout_and_heating_demand() {
         json!({"pi_heating_demand": 1, "running_state": "idle"})
     );
 }
+
+/// The LK FUGA double relay binds the endpoints that send on / off (or are its relays), and only
+/// the relays report.
+#[test]
+fn lk_relay_configures_its_relays_and_switches() {
+    let mut dev = device("LK Switch");
+    dev.ep_list.clear();
+    for (id, outputs) in [(1, vec![]), (2, vec![]), (21, vec![6]), (22, vec![8])] {
+        dev.ep_list.push(id);
+        dev.endpoint_mut(id).out_cluster_list = outputs;
+        // indicatorMode() and switchActions() read theirs
+        dev.endpoint_mut(id).in_cluster_list = vec![0xff17];
+    }
+    let mut live = live::Live::new(dev);
+    live.configure().expect("configure");
+    let steps: Vec<(u8, &str)> = (live.requests().iter())
+        .filter_map(|request| match request {
+            Action::Zcl(ZclAction::Bind { endpoint, .. }) => Some((endpoint.unwrap_or(1), "bind")),
+            Action::Zcl(ZclAction::ConfigureReporting { endpoint, .. }) => {
+                Some((endpoint.unwrap_or(1), "report"))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        steps,
+        [
+            (1, "bind"),
+            (1, "report"),
+            (2, "bind"),
+            (2, "report"),
+            (21, "bind")
+        ]
+    );
+}

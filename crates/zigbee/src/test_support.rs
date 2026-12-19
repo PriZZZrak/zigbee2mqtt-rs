@@ -71,8 +71,8 @@ pub(crate) struct Sleepy {
 /// The frames a [`Sleepy`] coordinator sent.
 #[derive(Default)]
 struct Frames {
-    /// (destination endpoint, ZCL frame)
-    delivered: Vec<(u8, Vec<u8>)>,
+    /// (source endpoint, destination endpoint, ZCL frame)
+    delivered: Vec<(u8, u8, Vec<u8>)>,
     /// (destination, ZCL frame)
     multicast: Vec<(Destination, Vec<u8>)>,
 }
@@ -94,6 +94,12 @@ impl Sleepy {
 
     /// The ZCL frames delivered so far, with their destination endpoints.
     pub(crate) fn take_delivered_to(&self) -> Vec<(u8, Vec<u8>)> {
+        let delivered = self.take_delivered_from().into_iter();
+        delivered.map(|(_, to, frame)| (to, frame)).collect()
+    }
+
+    /// The ZCL frames delivered so far, with their source and destination endpoints.
+    pub(crate) fn take_delivered_from(&self) -> Vec<(u8, u8, Vec<u8>)> {
         std::mem::take(&mut self.frames.lock().delivered)
     }
 
@@ -114,7 +120,11 @@ impl Adapter for Sleepy {
     fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, adapter::AdapterResult<()>> {
         let awake = *self.awake.lock();
         if awake {
-            let delivered = (frame.dst_endpoint, frame.payload.to_vec());
+            let delivered = (
+                frame.src_endpoint,
+                frame.dst_endpoint,
+                frame.payload.to_vec(),
+            );
             self.frames.lock().delivered.push(delivered);
         }
         Box::pin(async move {

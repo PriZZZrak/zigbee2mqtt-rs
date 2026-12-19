@@ -185,6 +185,14 @@ impl Zigbee {
                 Some(ieee) => self.attach_cluster(ieee, *endpoint, cluster, *side),
                 None => Ok(()),
             },
+            Action::RecordBinding {
+                endpoint,
+                cluster,
+                target: to,
+            } => match device_only(target, action) {
+                Some(ieee) => self.record_binding(ieee, *endpoint, cluster, to),
+                None => Ok(()),
+            },
             Action::ExpectStatus {
                 command,
                 response,

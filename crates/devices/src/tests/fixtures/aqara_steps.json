@@ -10946,6 +10946,16 @@
        ]
       }
      ],
+     "saved": [
+      {
+       "endpoint": 1,
+       "cluster": "seMetering",
+       "attributes": {
+        "divisor": 1000,
+        "multiplier": 1
+       }
+      }
+     ],
      "meta": {}
     }
    }

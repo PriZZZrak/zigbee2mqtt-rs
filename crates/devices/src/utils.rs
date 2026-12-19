@@ -355,6 +355,25 @@ pub fn to_camel_case(key: &str) -> String {
     out
 }
 
+/// herdsman `utils.toSnakeCase` of a string: `ScreenWake` → `screen_wake`.
+pub fn to_snake_case(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 4);
+    for c in text.chars() {
+        if c.is_ascii_uppercase() {
+            // a dot before the capital goes
+            if out.ends_with('.') {
+                out.pop();
+            }
+            out.push('_');
+            out.push(c.to_ascii_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    let out = out.strip_prefix('_').unwrap_or(&out);
+    out.replacen("_i_d", "_id", 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -501,5 +520,18 @@ mod tests {
             "lampBurnHoursTripPoint"
         );
         assert_eq!(to_camel_case("minLevel"), "minLevel");
+    }
+
+    /// Results of herdsman-converters' `utils.toSnakeCase`.
+    #[test]
+    fn snake_case_like_herdsman() {
+        for (text, snake) in [
+            ("ScreenWake", "screen_wake"),
+            ("zoneID", "zone_id"),
+            ("a.B", "a_b"),
+            ("plain", "plain"),
+        ] {
+            assert_eq!(to_snake_case(text), snake);
+        }
     }
 }

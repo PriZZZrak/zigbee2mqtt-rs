@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,539 of 4,739** definitions are
-ported (95.8 %); **200** are left, in 81 of herdsman's vendor files (54 partly ported, 27 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,551 of 4,739** definitions are
+ported (96.0 %); **188** are left, in 80 of herdsman's vendor files (53 partly ported, 27 not at
 all; 2026-12-19). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -108,7 +108,7 @@ it agreed before writing them.
 | **D2b** | Philips | 14 | 0 | M | A2 | done |
 | **D2c** | Lumi / Aqara | 16 | 0 | L | | done |
 | **D2d** | Bosch | 17 | 0 | L | B8 | done |
-| **D2e** | Schneider Electric | 23 | 12 | L | B5, B8, B9 | partly: 11 done |
+| **D2e** | Schneider Electric | 23 | 0 | L | B5, B8, B9 | done |
 | **D2f** | Sunricher | 19 | 13 | M | D1 (Namron converters) | partly: 6 done |
 | **D2g** | Legrand, Develco, Ubisys, OSRAM, AduroSmart, eWeLink | 36 | 29 | L | B6, B8, B9 | partly: 7 done (Develco, AduroSmart, Legrand 600087L) |
 | **D3** | Remotes and switches with own protocols (Terncy, Candeo, Heiman, Livolo, ...) | 61 | 34 | L | B8 | partly: Terncy (13), Heiman (12), Candeo (2) done |
@@ -122,7 +122,7 @@ Totals per phase (the effort is the estimate when the plan was made):
 | A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 1 |
 | C | 124 | 5 to 6 weeks | 0 |
-| D | 452 | 14 weeks | 199 |
+| D | 452 | 14 weeks | 187 |
 
 Phases A to C are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
@@ -498,8 +498,14 @@ batches extend it.
   continuation gets, actions queued per device (`Action::Serialized`). The converters are checked
   against herdsman's own run (`fixtures/bosch.json`), the exposes by device mode and the Home
   Assistant payloads with `fixtures/bosch_devices.json`.
-* **D2e. Schneider Electric** (23, L, needs B5, B8 and B9): thermostats, dimmers and shutters with
-  20 local converters, `onEvent` handlers, and mutated `m.numeric` extends.
+* **D2e. Schneider Electric** (23, L), done 2026-12-19. All Rhai, the Wiser thermostats' shared
+  parts in `crates/devices/definitions/schneider_electric/base/thermostat.rhai`: the CCTFR6400's
+  boost (applied, restored when it ends, kept over a restart), the radiator valve's queue (a `/set`
+  waits until the valve reports). New for every vendor: a device's reads answered from its cached
+  attributes, from the coordinator endpoint it expects (`CachedReads`), binds to another
+  coordinator endpoint (Z-Stack only, the others don't register endpoint 11), factory bindings
+  recorded in the database. What goes on over several messages is checked against herdsman's own
+  run (`fixtures/schneider_steps.json`).
 * **D2f. Sunricher** (19, M): `motorControl`, `configureReadModelID` / `setModel`,
   `indicatorLight`, the SR…Pro panels, and the Namron converters from D1.
 * **D2g. Legrand, Develco, Ubisys, OSRAM, AduroSmart, eWeLink** (36, L, needs B6, B8 and B9):

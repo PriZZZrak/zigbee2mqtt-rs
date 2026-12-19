@@ -4,9 +4,8 @@ use anyhow::{Result, anyhow};
 use serde_json::Value as Json;
 
 use crate::{Changed, Zigbee};
-use devices::Definition;
 use devices::{ClusterSide, DeviceField};
-use model::database::Change;
+use model::database::{BindRecord, BindTarget, Change};
 use protocol::js;
 use protocol::types::Ieee;
 
@@ -107,12 +106,7 @@ impl Zigbee {
         cluster: &str,
         side: ClusterSide,
     ) -> Result<()> {
-        let dev = self.device_snapshot(ieee)?;
-        let def = self.definition_for(&dev);
-        let clusters = def.as_deref().map(Definition::clusters).unwrap_or_default();
-        let id = clusters
-            .resolve_cluster(cluster)
-            .ok_or_else(|| anyhow!("unknown cluster '{cluster}'"))?;
+        let id = self.cluster_id(ieee, cluster)?;
         self.update_device(ieee, Change::Structural, |d| {
             if d.ep_list.contains(&endpoint) {
                 let ep = d.endpoint_mut(endpoint);
@@ -126,5 +120,104 @@ impl Zigbee {
             }
         });
         Ok(())
+    }
+
+    /// [`devices::Action::RecordBinding`]: a binding of an endpoint the device has, unless it is
+    /// recorded already.
+    pub(super) fn record_binding(
+        &self,
+        ieee: Ieee,
+        endpoint: u8,
+        cluster: &str,
+        target: &BindTarget,
+    ) -> Result<()> {
+        let record = BindRecord {
+            cluster: self.cluster_id(ieee, cluster)?,
+            target: target.clone(),
+        };
+        let known = (self.device(ieee)).is_none_or(|d| {
+            !d.ep_list.contains(&endpoint)
+                || (d.endpoint(endpoint)).is_some_and(|e| e.binds.contains(&record))
+        });
+        if !known {
+            self.update_device(ieee, Change::Structural, |d| {
+                d.endpoint_mut(endpoint).record_bind(record, false);
+            });
+        }
+        Ok(())
+    }
+
+    fn cluster_id(&self, ieee: Ieee, cluster: &str) -> Result<u16> {
+        let dev = self.device_snapshot(ieee)?;
+        self.resolve_cluster_of(&dev, cluster)
+            .ok_or_else(|| anyhow!("unknown cluster '{cluster}'"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Target;
+    use super::*;
+    use crate::test_support::{Sleepy, test_core_on};
+    use devices::{Action, ZclAction};
+    use serde_json::json;
+
+    const IEEE: Ieee = Ieee(0x0015_8d00_0123_4567);
+
+    /// A LK FUGA dimmer (545D6102) with its switches' endpoint 21.
+    fn core() -> (std::sync::Arc<Zigbee>, std::sync::Arc<impl Sized>) {
+        let sleepy = Sleepy::default();
+        sleepy.wake(true);
+        let record = json!({
+            "id": 2, "type": "Router", "ieeeAddr": IEEE, "nwkAddr": 0x1234,
+            "modelId": "LK Dimmer", "epList": [3, 21],
+            "endpoints": {}, "interviewCompleted": true, "meta": {}
+        });
+        test_core_on("device-steps", &[record], Some(sleepy.link()))
+    }
+
+    /// herdsman `endpoint.addBinding(cluster, target)`: once, for an endpoint the device has.
+    #[tokio::test]
+    async fn a_factory_binding_is_recorded_once() {
+        let (core, _host) = core();
+        let target = BindTarget::Endpoint {
+            ieee: IEEE,
+            endpoint: 3,
+        };
+        for endpoint in [21, 21, 22] {
+            let action = Action::RecordBinding {
+                endpoint,
+                cluster: "genOnOff".into(),
+                target: target.clone(),
+            };
+            core.execute_on(&Target::Device(IEEE), &action)
+                .await
+                .expect("recorded");
+        }
+        let dev = core.device(IEEE).expect("the device");
+        let binds = &dev.endpoint(21).expect("endpoint 21").binds;
+        assert_eq!(binds, &[BindRecord { cluster: 6, target }]);
+        assert!(dev.endpoint(22).is_none(), "the device has no endpoint 22");
+    }
+
+    /// Only a Z-Stack coordinator has the endpoint 11 the Wiser thermostats are bound to.
+    #[tokio::test]
+    async fn a_bind_to_an_endpoint_the_coordinator_lacks_fails() {
+        let (core, _host) = core();
+        let bind = ZclAction::Bind {
+            endpoint: Some(21),
+            cluster: "genOnOff".into(),
+            to: Some(BindTarget::Endpoint {
+                ieee: core.network.ieee,
+                endpoint: 11,
+            }),
+        };
+        let action = Action::Zcl(bind);
+        let result = core.execute_on(&Target::Device(IEEE), &action);
+        let error = format!("{:#}", result.await.expect_err("no endpoint 11"));
+        assert!(
+            error.contains("the coordinator has no endpoint 11"),
+            "{error}"
+        );
     }
 }

@@ -8,7 +8,9 @@ use std::sync::Arc;
 use serde_json::{Value as Json, json};
 
 use super::Zigbee;
-use devices::{CustomCluster, CustomReadResponse, Definition, DefinitionBody};
+use adapter::COORDINATOR_ENDPOINT;
+use devices::{CachedReads, CustomCluster, CustomReadResponse, Definition, DefinitionBody};
+use model::database::DeviceRecord;
 use model::time_service::time_attributes;
 use protocol::zcl::{self, Frame, cmd, dt};
 
@@ -99,8 +101,40 @@ fn custom_time(start: CustomReadResponse) -> Answers {
                 (0x0005, Some((dt::INT32, json!(t.dst_shift)))),
             ]
         }
-        CustomReadResponse::ZclVersion | CustomReadResponse::AppVersion => vec![],
+        CustomReadResponse::ZclVersion
+        | CustomReadResponse::AppVersion
+        | CustomReadResponse::Cached(_) => vec![],
     }
+}
+
+/// [`CustomReadResponse::Cached`]: what `device` has cached for its `endpoint`. An attribute
+/// with an `otherwise` is answered first: herdsman gives it by ID, and JavaScript lists an
+/// object's number keys before the others.
+fn cached(
+    reads: &CachedReads,
+    attributes: &[u16],
+    device: &DeviceRecord,
+    endpoint: u8,
+) -> Option<Answers> {
+    let values = (device.endpoint(endpoint)).and_then(|e| e.clusters.get(reads.cluster_name));
+    let (mut by_id, mut by_name) = (vec![], vec![]);
+    for id in attributes {
+        let read = reads.attributes.iter().find(|a| a.id == *id)?;
+        let value = (values.and_then(|c| c["attributes"].get(read.name)))
+            .filter(|v| v.is_number())
+            .cloned()
+            .or(read.otherwise.map(Json::from))?;
+        let answers = if read.otherwise.is_some() {
+            &mut by_id
+        } else {
+            &mut by_name
+        };
+        if !answers.iter().any(|(known, _)| known == id) {
+            answers.push((*id, Some((read.data_type, value))));
+        }
+    }
+    by_id.append(&mut by_name);
+    Some(by_id)
 }
 
 /// The genBasic attribute `id` as a definition's custom genBasic declares it (herdsman's
@@ -175,20 +209,39 @@ impl Zigbee {
             .iter()
             .map(|c| u16::from_le_bytes(*c))
             .collect();
+        let reads = match def.and_then(|d| d.read_response) {
+            Some(CustomReadResponse::Cached(reads)) if reads.cluster == cluster => Some(reads),
+            _ => None,
+        };
+        let from_cache = reads.zip(self.device_by_nwk(nwk)).and_then(|(reads, dev)| {
+            cached(reads, &attributes, &dev, endpoint).map(|a| (reads, a))
+        });
+        // Schneider Electric's answers repeat the manufacturer code of the request
+        let (src_endpoint, manufacturer_code, records) = match from_cache {
+            Some((reads, answers)) => {
+                let code = request.header.manufacturer_code;
+                (reads.src_endpoint, code, answers)
+            }
+            None => {
+                let answers = records(cluster, &attributes, def.map(|d| &*d.body));
+                (COORDINATOR_ENDPOINT, None, answers)
+            }
+        };
         let response = Frame {
             header: zcl::Header {
                 cluster_specific: false,
-                manufacturer_code: None,
+                manufacturer_code,
                 server_to_client: true,
                 disable_default_response: true,
                 seq: request.header.seq,
                 command: cmd::READ_RSP,
             },
-            payload: encode(&records(cluster, &attributes, def.map(|d| &*d.body))),
+            payload: encode(&records),
         };
         let this = self.clone();
         self.tasks.spawn(async move {
-            if let Err(e) = this.send_frame(nwk, endpoint, cluster, &response).await {
+            let answer = this.send_frame_from(src_endpoint, nwk, endpoint, cluster, &response);
+            if let Err(e) = answer.await {
                 tracing::error!("Read response to {nwk:#06x} failed ({e})");
             }
         });
@@ -198,7 +251,118 @@ impl Zigbee {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{Sleepy, test_core_on};
     use devices::CustomAttribute;
+    use model::database::Change;
+    use protocol::types::Ieee;
+
+    const THERMOSTAT: Ieee = Ieee(0x0015_8d00_0123_4567);
+    const NWK: u16 = 0x1234;
+
+    /// A thermostat that reads from the coordinator's cache, and the answer to its read of
+    /// `attributes` of `cluster`: the coordinator endpoint it comes from, its manufacturer code
+    /// and payload.
+    async fn answer(
+        (model, manufacturer, endpoint): (&str, &str, u8),
+        cached: Json,
+        (cluster, attributes): (u16, &[u16]),
+        manufacturer_code: Option<u16>,
+    ) -> (u8, Option<u16>, Vec<u8>) {
+        let sleepy = Sleepy::default();
+        sleepy.wake(true);
+        let record = json!({
+            "id": 2, "type": "EndDevice", "ieeeAddr": THERMOSTAT, "nwkAddr": NWK,
+            "manufName": manufacturer, "modelId": model, "epList": [endpoint],
+            "endpoints": {}, "interviewCompleted": true, "meta": {}
+        });
+        let (core, _host) = test_core_on("read-request", &[record], Some(sleepy.link()));
+        core.update_device(THERMOSTAT, Change::Volatile, |d| {
+            let values = cached.as_object().expect("attributes");
+            (d.endpoint_mut(endpoint)).cache_attributes("hvacThermostat", values);
+        });
+        let dev = core.device(THERMOSTAT).expect("the device");
+        let request = Frame {
+            header: zcl::Header {
+                cluster_specific: false,
+                manufacturer_code,
+                server_to_client: false,
+                disable_default_response: false,
+                seq: 7,
+                command: cmd::READ,
+            },
+            payload: attributes.iter().flat_map(|a| a.to_le_bytes()).collect(),
+        };
+        let def = core.definition_for(&dev);
+        core.answer_read_request(NWK, endpoint, cluster, &request, def.as_deref());
+        let sent = loop {
+            tokio::task::yield_now().await;
+            if let Some(sent) = sleepy.take_delivered_from().pop() {
+                break sent;
+            }
+        };
+        let frame = Frame::parse(&sent.2).expect("a frame");
+        assert_eq!((sent.1, frame.header.seq), (endpoint, 7));
+        (sent.0, frame.header.manufacturer_code, frame.payload)
+    }
+
+    /// herdsman `cctfr6400InstallCustomReadResponse`: from endpoint 3, the whole frame
+    /// unsupported when an attribute isn't one it knows or has no number cached.
+    #[tokio::test]
+    async fn cctfr6400_reads_are_answered_from_the_cache() {
+        const DEVICE: (&str, &str, u8) = ("Thermostat", "Schneider Electric", 1);
+        let cached = || json!({"occupiedHeatingSetpoint": 2150, "systemMode": 4});
+        let setpoint = [0x12, 0x00, 0x00, dt::INT16, 0x66, 0x08];
+        let mode = [0x1c, 0x00, 0x00, dt::ENUM8, 4];
+        let read = |attributes| answer(DEVICE, cached(), (0x0201, attributes), None);
+        assert_eq!(
+            read(&[0x0012, 0x001c]).await,
+            (3, None, [&setpoint[..], &mode].concat())
+        );
+        // not cached; not one of the attributes
+        assert_eq!(
+            read(&[0x0012, 0x0008]).await,
+            (1, None, vec![0x12, 0x00, 0x86, 0x08, 0x00, 0x86])
+        );
+        assert_eq!(read(&[0x0000]).await, (1, None, vec![0x00, 0x00, 0x86]));
+        // the manufacturer code of the request is repeated
+        let coded = answer(DEVICE, cached(), (0x0201, &[0x0012]), Some(0x105e)).await;
+        assert_eq!(coded, (3, Some(0x105e), setpoint.to_vec()));
+        // other clusters as usual
+        let basic = answer(DEVICE, cached(), (GEN_BASIC, &[0x0000]), None).await;
+        assert_eq!(basic, (1, None, vec![0x00, 0x00, 0x00, dt::UINT8, 8]));
+    }
+
+    /// herdsman `wiserRtsInstallCustomReadResponse`: from endpoint 11; the zone mode, 1 when
+    /// none is cached, comes first (JavaScript's order of an object's number keys).
+    #[tokio::test]
+    async fn wiser_reads_are_answered_from_the_cache() {
+        for model in ["EH-ZB-RTS", "EH-ZB-VACT"] {
+            let read = |cached, attributes| {
+                let code = Some(0x105e);
+                answer(
+                    (model, "Schneider Electric", 11),
+                    cached,
+                    (0x0201, attributes),
+                    code,
+                )
+            };
+            let cached = json!({"occupiedHeatingSetpoint": 2150});
+            let setpoint = [0x12, 0x00, 0x00, dt::INT16, 0x66, 0x08];
+            let zone = |mode| [0x10, 0xe0, 0x00, dt::ENUM8, mode];
+            assert_eq!(
+                read(cached, &[0x0012, 0xe010]).await,
+                (11, Some(0x105e), [&zone(1)[..], &setpoint].concat())
+            );
+            assert_eq!(
+                read(json!({"wiserSmartZoneMode": 3}), &[0xe010]).await,
+                (11, Some(0x105e), zone(3).to_vec())
+            );
+            assert_eq!(
+                read(json!({}), &[0x0012]).await,
+                (1, None, vec![0x12, 0x00, 0x86])
+            );
+        }
+    }
 
     #[test]
     fn unsupported_and_basic_defaults() {

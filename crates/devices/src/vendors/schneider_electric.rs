@@ -1,5 +1,5 @@
 //! Schneider Electric (herdsman-converters `devices/schneider_electric.ts`): the PowerTag power
-//! sensors (Green Power).
+//! sensors (Green Power), and the answers to the thermostats that read from the coordinator.
 
 use std::sync::Arc;
 
@@ -8,11 +8,12 @@ use serde_json::{Map, Value as Json};
 use crate::converters::fz;
 use crate::extends::new_green_power_command;
 use crate::{
-    Action, Extend, Fields, MessageType, Meta, Payload, PayloadExt, RespondImpl, Responder,
-    ZclMessage, command_types, number_json,
+    Action, CachedRead, CachedReads, CustomReadResponse, Extend, Fields, MessageType, Meta,
+    Payload, PayloadExt, RespondImpl, Responder, ZclMessage, command_types, number_json,
 };
 use protocol::green_power::gpd_command;
 use protocol::js;
+use protocol::zcl::dt;
 use protocol::zcl::specific::GpdFrame;
 
 /// The store key of an acknowledgement the converter leaves to the responder.
@@ -182,4 +183,64 @@ fn acknowledge(msg: &ZclMessage, meta: &Meta) -> Vec<Action> {
             buffer: vec![0],
         },
     }]
+}
+
+const HVAC_THERMOSTAT: u16 = 0x0201;
+
+const fn read(id: u16, name: &'static str, data_type: u8) -> CachedRead {
+    CachedRead {
+        id,
+        name,
+        data_type,
+        otherwise: None,
+    }
+}
+
+/// `cctfr6400InstallCustomReadResponse`: the CCTFR6400 is a thermostat client that polls these
+/// every ~5 seconds while its screen is awake. It reads from the coordinator's endpoint 3 and
+/// expects the answer from there.
+static CCTFR6400_READS: CachedReads = CachedReads {
+    cluster: HVAC_THERMOSTAT,
+    cluster_name: "hvacThermostat",
+    attributes: &[
+        read(0x0012, "occupiedHeatingSetpoint", dt::INT16),
+        read(0x001c, "systemMode", dt::ENUM8),
+        read(0x001b, "ctrlSeqeOfOper", dt::ENUM8),
+        read(0x0008, "pIHeatingDemand", dt::UINT8),
+        read(0xe110, "schneiderWiserSpecific", dt::ENUM8),
+    ],
+    src_endpoint: 3,
+};
+
+/// `wiserRtsInstallCustomReadResponse`: the EER51000 and EER53000 read these when the
+/// temperature is changed on them, and fail without an answer.
+static WISER_READS: CachedReads = CachedReads {
+    cluster: HVAC_THERMOSTAT,
+    cluster_name: "hvacThermostat",
+    attributes: &[
+        read(0x0012, "occupiedHeatingSetpoint", dt::INT16),
+        read(0x0015, "minHeatSetpointLimit", dt::INT16),
+        read(0x0016, "maxHeatSetpointLimit", dt::INT16),
+        read(0x001c, "systemMode", dt::ENUM8),
+        CachedRead {
+            otherwise: Some(1),
+            ..read(0xe010, "wiserSmartZoneMode", dt::ENUM8)
+        },
+    ],
+    src_endpoint: 11,
+};
+
+pub fn answer_thermostat_reads() -> Extend {
+    answer_from(&CCTFR6400_READS)
+}
+
+pub fn answer_wiser_reads() -> Extend {
+    answer_from(&WISER_READS)
+}
+
+fn answer_from(reads: &'static CachedReads) -> Extend {
+    Extend {
+        read_response: Some(CustomReadResponse::Cached(reads)),
+        ..Extend::default()
+    }
 }

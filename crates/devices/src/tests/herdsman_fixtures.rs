@@ -9,6 +9,7 @@
 //! crates/devices/src/tests/fixtures/<name>.spec.json --out
 //! crates/devices/src/tests/fixtures/<name>.json`.
 
+use model::database::BindTarget;
 use protocol::types::Ieee;
 use serde_json::{Map, Value as Json, json};
 
@@ -135,7 +136,33 @@ pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json 
             },
             ..
         }) => json!({"response": cluster, "name": command, "payload": payload}),
-        Action::Zcl(ZclAction::Bind { cluster, .. }) => json!({"bind": cluster}),
+        Action::Zcl(ZclAction::Bind { cluster, to, .. }) => {
+            let mut out = json!({"bind": cluster});
+            if let Some(BindTarget::Endpoint { endpoint, .. }) = to
+                && *endpoint != 1
+            {
+                out["target"] = json!(endpoint);
+            }
+            out
+        }
+        Action::Zcl(ZclAction::Report {
+            cluster,
+            attributes,
+            ..
+        }) => {
+            let values: Map<String, Json> = (attributes.iter())
+                .map(|(name, _, value)| (name.clone(), value.clone()))
+                .collect();
+            json!({"send_report": cluster, "attributes": values})
+        }
+        Action::RecordBinding {
+            cluster, target, ..
+        } => match target {
+            BindTarget::Endpoint { endpoint, .. } => {
+                json!({"record_binding": cluster, "target": endpoint})
+            }
+            BindTarget::Group { id } => json!({"record_binding": cluster, "group": id}),
+        },
         Action::Zcl(ZclAction::ConfigureReporting {
             cluster,
             items,
@@ -164,6 +191,9 @@ pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json 
 fn with_options(mut action: Json, options: &ZclOptions) -> Json {
     if let Some(policy) = options.send_policy {
         action["options"]["sendPolicy"] = json!(policy.as_str());
+    }
+    if let Some(endpoint) = options.src_endpoint {
+        action["options"]["srcEndpoint"] = json!(endpoint);
     }
     if options.default_response {
         action["options"]["disableDefaultResponse"] = json!(false);
@@ -212,8 +242,10 @@ fn comparable_action(def: &Definition, action: &Json) -> Json {
         CommandPayload::Params(data(payload.clone())),
     );
     let mut out = json!({"command": cluster, "frame": wire_in(def.clusters(), &command)});
-    if let Some(options) = action.get("options") {
-        out["options"] = options.clone();
+    for key in ["options", "endpoint"] {
+        if let Some(value) = action.get(key) {
+            out[key] = value.clone();
+        }
     }
     out
 }

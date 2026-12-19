@@ -9,10 +9,14 @@ use crate::tests::live::{Failed, Live};
 use crate::utils::{advance_clock, date_now};
 
 fn w600() -> Live {
-    Live::new(DeviceRecord {
+    let mut dev = DeviceRecord {
         ieee_addr: Ieee(0x54ef_4410_0012_3456),
         ..device("lumi.airrtc.aeu005")
-    })
+    };
+    dev.ep_list = vec![1];
+    // hvacThermostat and manuSpecificLumi
+    dev.endpoint_mut(1).in_cluster_list = vec![0x0201, 0xfcc0];
+    Live::new(dev)
 }
 
 fn report(values: Json) -> ZclMessage {

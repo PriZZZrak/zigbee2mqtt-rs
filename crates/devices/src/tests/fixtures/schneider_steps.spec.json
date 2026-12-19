@@ -1,0 +1,1997 @@
+[
+ {
+  "model": "CCTFR6400",
+  "model_id": "Thermostat",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     0,
+     1,
+     513,
+     516,
+     1026,
+     1029
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ScreenWake"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressMinusDown"
+    }
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 20.3
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ScreenSleep"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressMinusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "OTHER,x"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI"
+    }
+   },
+   {
+    "do": "set",
+    "key": "keypad_lockout",
+    "value": "lock1"
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ScreenWake"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressCenterDown"
+    }
+   },
+   {
+    "do": "set",
+    "key": "keypad_lockout",
+    "value": "unlock"
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "set",
+    "key": "system_mode",
+    "value": "off"
+   },
+   {
+    "do": "set",
+    "key": "system_mode",
+    "value": "heat"
+   },
+   {
+    "do": "set",
+    "key": "control_sequence_of_operation",
+    "value": "heating_only"
+   },
+   {
+    "do": "set",
+    "key": "pi_heating_demand",
+    "value": 40
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": "warm"
+   },
+   {
+    "do": "receive",
+    "cluster": "msTemperatureMeasurement",
+    "data": {
+     "measuredValue": 2134
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "msRelativeHumidity",
+    "data": {
+     "measuredValue": 4512
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "genPowerCfg",
+    "data": {
+     "batteryPercentageRemaining": 88,
+     "batteryVoltage": 29
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "amount": -5,
+     "mode": 0
+    },
+    "type": "commandSetpointRaiseLower"
+   }
+  ]
+ },
+ {
+  "model": "CCTFR6400",
+  "model_id": "Thermostat",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     0,
+     1,
+     513,
+     516,
+     1026,
+     1029
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 19
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ScreenWake"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressCenterDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "timer"
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressPlusDown"
+    }
+   }
+  ]
+ },
+ {
+  "model": "CCTFR6400",
+  "model_id": "Thermostat",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     0,
+     1,
+     513,
+     516,
+     1026,
+     1029
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 19
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2200,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2500,
+     "duration": 60
+    },
+    "type": "commandSchneiderWiserThermostatBoost",
+    "after": 60000
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost",
+    "after": 60000
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   }
+  ]
+ },
+ {
+  "model": "CCTFR6400",
+  "model_id": "Thermostat",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     0,
+     1,
+     513,
+     516,
+     1026,
+     1029
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 19
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 21
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ScreenWake"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "wiserDeviceInfo",
+    "data": {
+     "deviceInfo": "UI,ButtonPressMinusDown"
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "event",
+    "event": "start"
+   },
+   {
+    "do": "timer"
+   }
+  ]
+ },
+ {
+  "model": "CCTFR6400",
+  "model_id": "Thermostat",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     0,
+     1,
+     513,
+     516,
+     1026,
+     1029
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 19
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "options",
+    "options": {
+     "boost_auto_honor": false
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "options",
+    "options": {
+     "boost_auto_honor": true
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2400,
+     "duration": 15
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   }
+  ]
+ },
+ {
+  "model": "CCTFR6400",
+  "model_id": "Thermostat",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     0,
+     1,
+     513,
+     516,
+     1026,
+     1029
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 1,
+     "temperature": 2300,
+     "duration": 30
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "command": 1,
+     "enable": 0,
+     "temperature": 4095,
+     "duration": 0
+    },
+    "type": "commandSchneiderWiserThermostatBoost"
+   }
+  ]
+ },
+ {
+  "model": "EER53000",
+  "model_id": "EH-ZB-VACT",
+  "endpoints": {
+   "11": {
+    "clusters": [
+     0,
+     1,
+     3,
+     9,
+     25,
+     513,
+     516,
+     1026
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 21.3
+   },
+   {
+    "do": "set",
+    "key": "zone_mode",
+    "value": "schedule"
+   },
+   {
+    "do": "set",
+    "key": "keypad_lockout",
+    "value": "lock1"
+   },
+   {
+    "do": "set",
+    "key": "local_temperature_calibration",
+    "value": -1.2
+   },
+   {
+    "do": "set",
+    "key": "open_window_detection",
+    "value": true
+   },
+   {
+    "do": "set",
+    "key": "calibrate_valve",
+    "value": "calibrate"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "localTemp": 2010
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "localTemp": 2020
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 22
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 23
+   },
+   {
+    "do": "set",
+    "key": "keypad_lockout",
+    "value": "unlock"
+   },
+   {
+    "do": "set",
+    "key": "calibrate_valve",
+    "value": "idle"
+   },
+   {
+    "do": "set",
+    "key": "open_window_detection",
+    "value": false
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "57392": 35,
+     "57393": 1,
+     "57360": 3,
+     "57362": 1
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "57392": 120,
+     "57393": 4
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "57393": 0,
+     "57362": 0
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "57360": 9
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "occupiedHeatingSetpoint": 1900
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 20
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "occupiedHeatingSetpoint": 1850
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "set",
+    "key": "zone_mode",
+    "value": "nope"
+   },
+   {
+    "do": "set",
+    "key": "local_temperature_calibration",
+    "value": "x"
+   },
+   {
+    "do": "set",
+    "key": "keypad_lockout",
+    "value": "lock1"
+   },
+   {
+    "do": "set",
+    "key": "local_temperature_calibration",
+    "value": 1
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "localTemp": 2000
+    },
+    "endpoint": 11,
+    "answers": [
+     {
+      "error": "no answer"
+     }
+    ]
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "localTemp": 2000
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "operatingmode": 0,
+     "zonemode": 1,
+     "setpoint": 2150,
+     "reserved": 255
+    },
+    "type": "commandWiserSmartSetSetpoint",
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "genPowerCfg",
+    "data": {
+     "batteryVoltage": 28
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacUserInterfaceCfg",
+    "data": {
+     "keypadLockout": 1
+    },
+    "endpoint": 11
+   }
+  ]
+ },
+ {
+  "model": "EER51000",
+  "model_id": "EH-ZB-RTS",
+  "endpoints": {
+   "11": {
+    "clusters": [
+     0,
+     1,
+     3,
+     9,
+     25,
+     513,
+     516,
+     1026
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 21.2
+   },
+   {
+    "do": "set",
+    "key": "zone_mode",
+    "value": "holiday"
+   },
+   {
+    "do": "set",
+    "key": "zone_mode",
+    "value": "HOLIDAY"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "operatingmode": 0,
+     "zonemode": 1,
+     "setpoint": 1950,
+     "reserved": 255
+    },
+    "type": "commandWiserSmartSetSetpoint",
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "msTemperatureMeasurement",
+    "data": {
+     "measuredValue": 2222
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "genPowerCfg",
+    "data": {
+     "batteryVoltage": 36
+    },
+    "endpoint": 11
+   }
+  ]
+ },
+ {
+  "model": "EER50000",
+  "model_id": "EH-ZB-HACT",
+  "endpoints": {
+   "11": {
+    "clusters": [
+     0,
+     1,
+     513,
+     1026,
+     1794
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "set",
+    "key": "fip_setting",
+    "value": "off"
+   },
+   {
+    "do": "set",
+    "key": "zone_mode",
+    "value": "manual"
+   },
+   {
+    "do": "set",
+    "key": "fip_setting",
+    "value": "Comfort_-1"
+   },
+   {
+    "do": "set",
+    "key": "fip_setting",
+    "value": "warm"
+   },
+   {
+    "do": "set",
+    "key": "fip_setting",
+    "value": 3
+   },
+   {
+    "do": "set",
+    "key": "hact_config",
+    "value": "FIP_FIP"
+   },
+   {
+    "do": "set",
+    "key": "hact_config",
+    "value": "x"
+   },
+   {
+    "do": "set",
+    "key": "zone_mode",
+    "value": "x"
+   },
+   {
+    "do": "set",
+    "key": "occupied_heating_setpoint",
+    "value": 20.4
+   },
+   {
+    "do": "set",
+    "key": "identify",
+    "value": 30
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "wiserSmartHactConfig": 128,
+     "wiserSmartZoneMode": 6
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "wiserSmartCurrentFilPiloteMode": 2
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "wiserSmartHactConfig": 1
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "localTemp": 1990,
+     "occupiedHeatingSetpoint": 2000
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "9999": 1
+    },
+    "endpoint": 11
+   },
+   {
+    "do": "receive",
+    "cluster": "seMetering",
+    "data": {
+     "multiplier": 1,
+     "divisor": 1000
+    },
+    "endpoint": 11,
+    "type": "readResponse"
+   },
+   {
+    "do": "receive",
+    "cluster": "seMetering",
+    "data": {
+     "instantaneousDemand": 1500
+    },
+    "endpoint": 11
+   }
+  ]
+ },
+ {
+  "model": "S520567",
+  "model_id": "NHPB/SHUTTER/1",
+  "endpoints": {
+   "5": {
+    "clusters": [
+     0,
+     3,
+     258
+    ]
+   },
+   "21": {
+    "clusters": [
+     0,
+     3,
+     65303
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "event",
+    "event": "start"
+   },
+   {
+    "do": "configure"
+   },
+   {
+    "do": "exposes"
+   },
+   {
+    "do": "options",
+    "options": {
+     "no_tilt": false
+    }
+   },
+   {
+    "do": "options",
+    "options": {
+     "no_tilt": true
+    }
+   },
+   {
+    "do": "exposes"
+   },
+   {
+    "do": "options",
+    "options": {
+     "no_tilt": true
+    }
+   },
+   {
+    "do": "set",
+    "key": "child_lock",
+    "value": "LOCK"
+   },
+   {
+    "do": "options",
+    "options": {
+     "no_tilt": false
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "manuSpecificSchneiderLightSwitchConfiguration",
+    "data": {
+     "switchActions": 2
+    },
+    "endpoint": 21
+   },
+   {
+    "do": "options",
+    "options": {
+     "no_tilt": true
+    }
+   },
+   {
+    "do": "options",
+    "options": {
+     "no_tilt": false
+    },
+    "answers": [
+     {},
+     {
+      "error": "no answer"
+     }
+    ]
+   },
+   {
+    "do": "set",
+    "key": "tilt_lock",
+    "value": "LOCK"
+   },
+   {
+    "do": "set",
+    "key": "child_lock",
+    "value": "UNLOCK"
+   },
+   {
+    "do": "set",
+    "key": "tilt_lock",
+    "value": "UNLOCK"
+   },
+   {
+    "do": "set",
+    "key": "reversed",
+    "value": true,
+    "answers": [
+     {
+      "windowCoveringMode": 4
+     }
+    ]
+   },
+   {
+    "do": "set",
+    "key": "reversed",
+    "value": false,
+    "answers": [
+     {
+      "windowCoveringMode": 7
+     }
+    ]
+   },
+   {
+    "do": "set",
+    "key": "reversed",
+    "value": true
+   },
+   {
+    "do": "set",
+    "key": "reversed",
+    "value": "true"
+   },
+   {
+    "do": "set",
+    "key": "reversed",
+    "value": true,
+    "answers": [
+     {
+      "error": "no answer"
+     }
+    ]
+   },
+   {
+    "do": "receive",
+    "cluster": "closuresWindowCovering",
+    "data": {
+     "windowCoveringMode": 5
+    },
+    "endpoint": 5
+   },
+   {
+    "do": "receive",
+    "cluster": "closuresWindowCovering",
+    "data": {
+     "windowCoveringMode": 4,
+     "currentPositionLiftPercentage": 30
+    },
+    "endpoint": 5
+   },
+   {
+    "do": "receive",
+    "cluster": "closuresWindowCovering",
+    "data": {
+     "currentPositionTiltPercentage": 80
+    },
+    "endpoint": 5
+   },
+   {
+    "do": "receive",
+    "cluster": "manuSpecificSchneiderLightSwitchConfiguration",
+    "data": {
+     "switchActions": 0
+    },
+    "endpoint": 21
+   },
+   {
+    "do": "receive",
+    "cluster": "manuSpecificSchneiderLightSwitchConfiguration",
+    "data": {
+     "switchActions": 1
+    },
+    "endpoint": 21
+   },
+   {
+    "do": "receive",
+    "cluster": "manuSpecificSchneiderLightSwitchConfiguration",
+    "data": {
+     "switchActions": 3
+    },
+    "endpoint": 21
+   },
+   {
+    "do": "set",
+    "key": "position",
+    "value": 30
+   },
+   {
+    "do": "set",
+    "key": "state",
+    "value": "close"
+   }
+  ]
+ },
+ {
+  "model": "545D6102",
+  "model_id": "LK Dimmer",
+  "endpoints": {
+   "3": {
+    "clusters": [
+     6,
+     8,
+     769
+    ]
+   },
+   "21": {
+    "outputs": [
+     6,
+     8
+    ]
+   },
+   "22": {
+    "outputs": [
+     6,
+     8
+    ]
+   },
+   "23": {
+    "outputs": [
+     5
+    ]
+   },
+   "24": {
+    "outputs": [
+     5
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "event",
+    "event": "interviewed"
+   }
+  ]
+ },
+ {
+  "model": "MEG5113-0300/MEG5165-0000",
+  "model_id": "1GANG/SHUTTER/1",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     258
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   }
+  ]
+ },
+ {
+  "model": "MEG5113-0300/MEG5165-0000",
+  "model_id": "1GANG/SHUTTER/1",
+  "endpoints": {
+   "5": {
+    "clusters": [
+     258
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   }
+  ]
+ },
+ {
+  "model": "CCTFR6700",
+  "model_id": "CCTFR6700",
+  "manufacturer": "Schneider Electric",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     513,
+     65315
+    ]
+   },
+   "2": {
+    "clusters": [
+     1794
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "set",
+    "key": "temperature_measured_value",
+    "value": 21.337
+   },
+   {
+    "do": "set",
+    "key": "temperature_measured_value",
+    "value": "x"
+   }
+  ]
+ },
+ {
+  "model": "EKO07259",
+  "model_id": "EKO07259",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     513,
+     516
+    ]
+   },
+   "2": {
+    "clusters": [
+     1026,
+     1794
+    ],
+    "attributes": {
+     "seMetering": {
+      "divisor": 1000,
+      "multiplier": 1
+     }
+    }
+   },
+   "3": {
+    "clusters": [
+     1026
+    ]
+   },
+   "4": {
+    "clusters": [
+     513,
+     516,
+     1026,
+     1794,
+     65302,
+     65315
+    ],
+    "attributes": {
+     "seMetering": {
+      "divisor": 1000,
+      "multiplier": 1
+     }
+    }
+   }
+  },
+  "steps": [
+   {
+    "do": "receive",
+    "cluster": "seMetering",
+    "data": {
+     "instantaneousDemand": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "do": "receive",
+    "cluster": "seMetering",
+    "data": {
+     "instantaneousDemand": 300
+    },
+    "endpoint": 2
+   },
+   {
+    "do": "configure"
+   },
+   {
+    "do": "configure",
+    "answers": [
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "WDE002497",
+  "model_id": "WDE002497",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     513,
+     516
+    ]
+   },
+   "2": {
+    "clusters": [
+     1026,
+     1794
+    ],
+    "attributes": {
+     "seMetering": {
+      "divisor": 1000,
+      "multiplier": 1
+     }
+    }
+   },
+   "3": {
+    "clusters": [
+     1026
+    ]
+   },
+   "4": {
+    "clusters": [
+     513,
+     516,
+     1026,
+     1794,
+     65302,
+     65315
+    ],
+    "attributes": {
+     "seMetering": {
+      "divisor": 1000,
+      "multiplier": 1
+     }
+    }
+   }
+  },
+  "steps": [
+   {
+    "do": "receive",
+    "cluster": "seMetering",
+    "data": {
+     "instantaneousDemand": 0
+    },
+    "endpoint": 2
+   },
+   {
+    "do": "receive",
+    "cluster": "seMetering",
+    "data": {
+     "instantaneousDemand": 300
+    },
+    "endpoint": 2
+   },
+   {
+    "do": "configure"
+   },
+   {
+    "do": "configure",
+    "answers": [
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     },
+     {
+      "fixedLoadDemand": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "MEG5779",
+  "model_id": "MEG5779",
+  "endpoints": {
+   "1": {
+    "clusters": [
+     513,
+     516
+    ]
+   }
+  },
+  "steps": [
+   {
+    "do": "configure"
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "pIHeatingDemand": 30
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "pIHeatingDemand": 0
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "pICoolingDemand": 5
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "pICoolingDemand": 0
+    }
+   },
+   {
+    "do": "receive",
+    "cluster": "hvacThermostat",
+    "data": {
+     "occupiedHeatingSetpoint": 2050,
+     "minHeatSetpointLimit": 400
+    }
+   },
+   {
+    "do": "set",
+    "key": "system_mode",
+    "value": "cool"
+   },
+   {
+    "do": "set",
+    "key": "unoccupied_cooling_setpoint",
+    "value": 24
+   },
+   {
+    "do": "set",
+    "key": "min_cool_setpoint_limit",
+    "value": 5
+   }
+  ]
+ }
+]

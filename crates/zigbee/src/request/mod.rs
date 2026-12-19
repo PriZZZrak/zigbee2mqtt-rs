@@ -630,13 +630,26 @@ impl Zigbee {
         cluster: u16,
         frame: &Frame,
     ) -> Result<()> {
+        self.send_frame_from(COORDINATOR_ENDPOINT, nwk, endpoint, cluster, frame)
+            .await
+    }
+
+    /// [`Self::send_frame`] from the coordinator's `src_endpoint`.
+    pub(super) async fn send_frame_from(
+        &self,
+        src_endpoint: u8,
+        nwk: u16,
+        endpoint: u8,
+        cluster: u16,
+        frame: &Frame,
+    ) -> Result<()> {
         let payload = frame.encode();
         self.link()?
             .send(Unicast {
                 nwk,
                 profile: HA_PROFILE,
                 cluster,
-                src_endpoint: COORDINATOR_ENDPOINT,
+                src_endpoint,
                 dst_endpoint: endpoint,
                 payload: &payload,
                 expects_response: !frame.header.disable_default_response,

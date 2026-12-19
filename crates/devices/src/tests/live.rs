@@ -34,6 +34,7 @@ pub(super) struct Live {
     published: Vec<Json>,
     timers: Vec<(String, u64, Action)>,
     warnings: Vec<String>,
+    saved: Vec<Json>,
     /// How often the device's exposes were announced as changed
     pub exposes_changed: usize,
 }
@@ -54,6 +55,7 @@ impl Live {
             published: vec![],
             timers: vec![],
             warnings: vec![],
+            saved: vec![],
             exposes_changed: 0,
         }
     }
@@ -77,6 +79,11 @@ impl Live {
 
     pub fn warnings(&mut self) -> Vec<String> {
         std::mem::take(&mut self.warnings)
+    }
+
+    /// The attributes converters saved to the cache since the last call.
+    pub fn saved(&mut self) -> Vec<Json> {
+        std::mem::take(&mut self.saved)
     }
 
     /// The pending timers: their key and delay.
@@ -127,6 +134,13 @@ impl Live {
 
     /// A message of the device: the state it gives, which the device then has.
     pub fn receive(&mut self, msg: &ZclMessage) -> Json {
+        // the core keeps what a device reports before its converters run
+        if matches!(
+            msg.msg_type,
+            MessageType::AttributeReport | MessageType::ReadResponse
+        ) {
+            self.cache(Some(msg.endpoint), &msg.cluster, &msg.data);
+        }
         let (payload, actions) = self.with_meta(|reg, def, meta| {
             let payload = reg.convert_from_zigbee(def, msg, meta);
             (payload, reg.respond(def, msg, meta))
@@ -197,22 +211,39 @@ impl Live {
                 self.state.extend(payload.clone());
                 self.published.push(Json::Object(payload.clone()));
             }
+            Action::Fail(error) => bail!("{error}"),
             Action::ExposesChanged => self.exposes_changed += 1,
             Action::Warn(warning) => self.warnings.push(warning.clone()),
             Action::Timer { key, ms, action } => {
                 self.timers.push((key.clone(), *ms, (**action).clone()));
             }
             Action::CancelTimers { key } => self.timers.retain(|(k, ..)| k != key),
+            Action::Zcl(ZclAction::SaveAttributes {
+                endpoint,
+                cluster,
+                data,
+            }) => {
+                let endpoint = self.cache(*endpoint, cluster, data);
+                (self.saved)
+                    .push(json!({"endpoint": endpoint, "cluster": cluster, "attributes": data}));
+            }
             // a change of the record, no request
-            Action::AttachCluster { .. }
-            | Action::Wait { .. }
-            | Action::Zcl(ZclAction::SaveAttributes { .. }) => {}
+            Action::AttachCluster { .. } | Action::Wait { .. } => {}
             other => match other.lower() {
                 Some(lowered) => return self.run_one(&lowered),
                 None => drop(self.request(other)?),
             },
         }
         Ok(Payload::new())
+    }
+
+    /// Keeps attribute values in the device's cache; the endpoint, its first without one.
+    fn cache(&mut self, endpoint: Option<u8>, cluster: &str, data: &Payload) -> u8 {
+        let endpoint = endpoint.unwrap_or_else(|| self.dev.ep_list.first().copied().unwrap_or(1));
+        self.dev
+            .endpoint_mut(endpoint)
+            .cache_attributes(cluster, data);
+        endpoint
     }
 
     fn caught(&mut self, error: &str, fallback: &[Action]) -> Result<()> {

@@ -298,6 +298,8 @@ pub fn thermostat(args: &ThermostatArgs) -> anyhow::Result<Extend> {
             &mut out,
         );
     }
+    setpoint_hold(args, &mut out);
+    setpoints_limit(args, &mut out)?;
     climate = ClimateEnum {
         reading: access::ALL,
         ..enums(
@@ -308,8 +310,6 @@ pub fn thermostat(args: &ThermostatArgs) -> anyhow::Result<Extend> {
         )
     }
     .apply(args, climate, &mut out);
-    setpoint_hold(args, &mut out);
-    setpoints_limit(args, &mut out)?;
     programming_operation_mode(args, &mut out);
     if let Some((p, modes)) = &args.weekly_schedule {
         climate = climate.with_weekly_schedule(modes, access::ALL);

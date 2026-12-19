@@ -39,6 +39,11 @@ impl Link {
         }
     }
 
+    /// Whether the coordinator has `endpoint` ([`Adapter::has_endpoint`]).
+    pub(crate) fn has_endpoint(&self, endpoint: u8) -> bool {
+        self.adapter.has_endpoint(endpoint)
+    }
+
     /// Sends a frame to a device, after the requests to it that came before.
     pub(crate) async fn send(&self, frame: Unicast<'_>) -> Result<()> {
         let key = Some(frame.nwk);

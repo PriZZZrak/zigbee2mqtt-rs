@@ -3,6 +3,7 @@
 use serde_json::Value as Json;
 
 use crate::Payload;
+use model::database::BindTarget;
 use protocol::types::Ieee;
 
 mod command;
@@ -178,6 +179,13 @@ pub enum Action {
         endpoint: u8,
         cluster: String,
         side: ClusterSide,
+    },
+    /// herdsman `endpoint.addBinding(cluster, target)`: records a binding the device has by
+    /// itself (a factory default) in the database, without asking for it.
+    RecordBinding {
+        endpoint: u8,
+        cluster: String,
+        target: BindTarget,
     },
     /// `actions` only when the device firmware (`softwareBuildID`) is at least (`higher`) or
     /// below `version` (and the model matches): herdsman configure steps behind
@@ -435,6 +443,7 @@ impl Action {
             | Action::CancelTimers { .. }
             | Action::CancelTimersOfAll { .. }
             | Action::AttachCluster { .. }
+            | Action::RecordBinding { .. }
             | Action::EnsureIasEnrollment { .. }
             | Action::Restore(_)
             | Action::Fail(_)

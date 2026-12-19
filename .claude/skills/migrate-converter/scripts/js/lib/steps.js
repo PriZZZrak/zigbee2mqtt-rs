@@ -6,6 +6,7 @@ const { Zcl } = require('zigbee-herdsman');
 const { requireDist } = require('./herdsman');
 
 const EVENTS = {
+  start: { type: 'start' },
   announce: { type: 'deviceAnnounce' },
   joined: { type: 'deviceJoined' },
   network_address: { type: 'deviceNetworkAddressChanged' },
@@ -19,7 +20,7 @@ const START = 2_000_000_000_000;
 class Device {}
 
 class Endpoint {
-  constructor(device, id, spec, send) {
+  constructor(device, id, spec, { send, saved }) {
     this.ID = id;
     this.deviceIeeeAddress = device.ieeeAddr;
     this.getDevice = () => device;
@@ -30,8 +31,9 @@ class Endpoint {
         ...(options && Object.keys(options).length ? { options } : {}),
       });
     this.inputClusters = spec.clusters ?? [];
-    this.outputClusters = [];
+    this.outputClusters = spec.outputs ?? [];
     this.attributes = spec.attributes ?? {};
+    this.saved = saved;
     this.cluster = (ID) => ({ ID, name: clusterName(device, ID) });
     this.binds = (spec.binds ?? []).map((ID) => ({
       cluster: this.cluster(ID),
@@ -52,7 +54,19 @@ class Endpoint {
     return this.inputClusters.map(this.cluster);
   }
   save() {}
-  saveClusterAttributeKeyValue() {}
+  saveClusterAttributeKeyValue(cluster, values) {
+    this.cache(cluster, values);
+    // several calls in a row are as one
+    const last = this.saved.at(-1);
+    if (last?.endpoint === this.ID && last.cluster === cluster) Object.assign(last.attributes, values);
+    else this.saved.push({ endpoint: this.ID, cluster, attributes: { ...values } });
+  }
+  cache(cluster, values) {
+    this.attributes = {
+      ...this.attributes,
+      [cluster]: { ...this.attributes[cluster], ...values },
+    };
+  }
   getClusterAttributeValue(cluster, attribute) {
     return this.attributes[cluster]?.[attribute];
   }
@@ -65,8 +79,14 @@ class Endpoint {
   command(cluster, name, payload, options) {
     return this.send({ command: cluster, name, payload: payload ?? {} }, options);
   }
-  bind(cluster) {
-    return this.send({ bind: cluster });
+  report(cluster, attributes, options) {
+    return this.send({ send_report: cluster, attributes }, options);
+  }
+  bind(cluster, target) {
+    return this.send({ bind: cluster, ...(target.ID === 1 ? {} : { target: target.ID }) });
+  }
+  addBinding(cluster, target) {
+    this.send({ record_binding: cluster, target: target.ID });
   }
   configureReporting(cluster, items, options) {
     const name = typeof cluster === 'number' ? this.cluster(cluster).name : cluster;
@@ -96,8 +116,8 @@ function clusterName(device, id) {
 
 /**
  * Runs the spec's `steps`; each gets `expected`: the `state` it gives or its `error`, the
- * `actions` sent, what is `published` besides, and what the device then has (`meta`,
- * `sw_build_id`), each left out when empty.
+ * `actions` sent, what is `published` besides, the attributes `saved` to the cache, and what the
+ * device then has (`meta`, `sw_build_id`), each left out when empty.
  */
 async function runSteps(spec, { json, values }) {
   if (!spec.steps) return undefined;
@@ -113,8 +133,8 @@ async function runSteps(spec, { json, values }) {
     }
   };
   Math.random = () => 0;
-  global.setTimeout = (run) => {
-    const timer = { run, unref: () => timer };
+  global.setTimeout = (run, ms) => {
+    const timer = { run, ms, unref: () => timer };
     timers.push(timer);
     return timer;
   };
@@ -137,6 +157,7 @@ async function run(spec, { json, values, clock, polls, reset }) {
   let answers = [];
   let changed = 0;
   let published = [];
+  const saved = [];
   const send = async (action) => {
     actions.push(json(action));
     const answer = answers.shift() ?? {};
@@ -160,19 +181,24 @@ async function run(spec, { json, values, clock, polls, reset }) {
   const onStart = (await hc.findByDevice({ ...device, endpoints: [] })).onEvent;
   onStart?.({ type: 'start', data: { device, options: {}, state: {} } });
   device.endpoints = Object.entries(spec.endpoints ?? { 1: {} }).map(
-    ([id, e]) => new Endpoint(device, Number(id), e, send),
+    ([id, e]) => new Endpoint(device, Number(id), e, { send, saved }),
   );
   device.getEndpoint = (id) => device.endpoints.find((e) => e.ID === id);
   const def = await hc.findByDevice(device);
+  const coordinator = { type: 'Coordinator', getEndpoint: (ID) => ({ ID }) };
   let state = {};
   let options = {};
   const deviceExposesChanged = () => { changed += 1; };
-  const event = (type, data) =>
-    def.onEvent?.({ type, data: { device, options, state, deviceExposesChanged, ...data } });
+  // zigbee2mqtt logs the error of a hook
+  const event = async (type, data) => {
+    try {
+      await def.onEvent?.({ type, data: { device, options, state, deviceExposesChanged, ...data } });
+    } catch {}
+  };
 
   const steps = {
     async configure() {
-      await def.configure?.(device, { ID: 1, getDevice: () => ({ type: 'Coordinator' }) }, def);
+      await def.configure?.(device, { ID: 1, getDevice: () => coordinator }, def);
     },
     async set({ key, value }) {
       const converter = def.toZigbee.find((c) => c.key?.includes(key));
@@ -191,6 +217,8 @@ async function run(spec, { json, values, clock, polls, reset }) {
         linkquality: 100,
         meta: {},
       };
+      // herdsman keeps what a device reports before its converters run
+      if (['attributeReport', 'readResponse'].includes(msg.type)) msg.endpoint.cache(cluster, msg.data);
       const meta = { state: { ...state }, device, deviceExposesChanged };
       const payload = {};
       for (const c of def.fromZigbee) {
@@ -219,6 +247,12 @@ async function run(spec, { json, values, clock, polls, reset }) {
       actions = [];
       await polls()[index ?? 0].run();
     },
+    async timer({ index }) {
+      const timer = polls()[index ?? 0];
+      global.clearTimeout(timer);
+      clock.now += timer.ms;
+      await timer.run();
+    },
     async exposes() {
       const exposes = typeof def.exposes === 'function' ? def.exposes(device, options) : def.exposes;
       return { exposes };
@@ -230,6 +264,7 @@ async function run(spec, { json, values, clock, polls, reset }) {
     clock.now += step.after ?? 0;
     answers = [...(step.answers ?? [])];
     [actions, published, changed] = [[], [], 0];
+    saved.length = 0;
     const expected = {};
     try {
       const result = json((await steps[step.do](step)) ?? {});
@@ -249,6 +284,7 @@ async function run(spec, { json, values, clock, polls, reset }) {
         ...expected,
         actions,
         ...(published.length ? { published } : {}),
+        ...(saved.length ? { saved: json(saved) } : {}),
         ...(changed ? { exposes_changed: changed } : {}),
         meta,
         ...(device.softwareBuildID === undefined ? {} : { sw_build_id: device.softwareBuildID }),
