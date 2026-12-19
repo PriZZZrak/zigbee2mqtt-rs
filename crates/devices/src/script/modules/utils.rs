@@ -4,7 +4,8 @@
 //! / `JSON.parse(s)` / `JSON.stringify(v)` / `v.toFixed(n)` / `parseInt(v, radix)` / `v.toString(radix)` as `js_number`, `js_string`,
 //! `js_truthy`, `math_round`, `parse_json`, `json_stringify`, `to_fixed`; `logger.warning(text)` as
 //! `log_warning(text)`; `Date.now()` / `new Date().getTimezoneOffset()` as `date_now`,
-//! `timezone_offset`; `new Date(ms).toISOString()` as `date_iso(ms)` (`date_iso()` for now), `utils.toLocalISOString` as `date_local_iso`.
+//! `timezone_offset`; `new Date(ms).toISOString()` as `date_iso(ms)` (`date_iso()` for now), `utils.toLocalISOString` as `date_local_iso`;
+//! a color as HSV as `color_to_hsv`.
 
 use rhai::{Array, Dynamic, Engine, FuncRegistration, Map};
 
@@ -261,6 +262,23 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
         number(&value, None, utils::assert_number).map(|_| ())
     });
     // utils.addActionGroup(payload, msg, model)
+    // `libColor.Color.fromConverterArg(value)` as HSV, an RGB color through
+    // `rgb.gammaCorrected().toXY().toHSV()`; a missing part is herdsman's `null`
+    engine.register_fn("color_to_hsv", |value: Dynamic| -> RhaiResult<Map> {
+        use crate::light::Color;
+        let hsv = match Color::from_converter_arg(&to_json(&value)).map_err(|e| e.to_string())? {
+            Color::Hsv(hsv) => hsv,
+            Color::Rgb(rgb) => rgb.gamma_corrected().to_xy().to_hsv(),
+            // herdsman's `color.hsv` is null for a color given as x and y
+            Color::Xy(_) => return Err("Cannot read properties of null (reading 'hue')".into()),
+        };
+        let part = |v: Option<f64>| v.map_or(Dynamic::UNIT, Dynamic::from_float);
+        Ok(Map::from_iter([
+            ("hue".into(), part(hsv.hue)),
+            ("saturation".into(), part(hsv.saturation)),
+            ("value".into(), part(hsv.value)),
+        ]))
+    });
     engine.register_fn("add_action_group", |payload: &mut Map, msg: Map| {
         if let Some(g) = msg
             .get("group_id")

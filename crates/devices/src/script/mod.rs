@@ -45,7 +45,8 @@ mod native;
 mod store_fns;
 
 pub use call::{
-    ScriptTo, call_fz, call_get, call_ha_discovery, call_on_event, call_respond, call_set,
+    ScriptTo, WithState, call_fz, call_get, call_ha_discovery, call_on_event, call_respond,
+    call_set,
 };
 pub use imports::{ImportCache, Imports};
 pub use load::{Loaded, load_file, load_source};

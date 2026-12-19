@@ -222,6 +222,19 @@ pub fn iso_string(t: chrono::DateTime<chrono::Utc>) -> String {
     }
 }
 
+/// JavaScript's resolution of a local wall-clock time (`new Date(y, m, d, ...)`, `setDate` &
+/// co): a time in a DST gap moves forward, an ambiguous one takes the earlier instant.
+pub(crate) fn local_to_utc(naive: chrono::NaiveDateTime) -> chrono::DateTime<chrono::Utc> {
+    use chrono::{Local, LocalResult, TimeZone, Utc};
+    match Local.from_local_datetime(&naive) {
+        LocalResult::Single(t) | LocalResult::Ambiguous(t, _) => t.with_timezone(&Utc),
+        LocalResult::None => Local
+            .from_local_datetime(&(naive + chrono::Duration::hours(1)))
+            .earliest()
+            .map_or_else(|| Utc.from_utc_datetime(&naive), |t| t.with_timezone(&Utc)),
+    }
+}
+
 /// herdsman `utils.toLocalISOString(date)`: the local time with its offset,
 /// `2026-12-15T09:30:00+01:00`.
 pub fn local_iso_string(t: chrono::DateTime<chrono::Local>) -> String {

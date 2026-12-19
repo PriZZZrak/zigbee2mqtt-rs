@@ -82,7 +82,13 @@ impl DpConvert {
                     off[0].clone()
                 }
             }
-            Self::Script { from, .. } => return from.call_value_from(v, meta, Some(msg)),
+            Self::Script { from, .. } => {
+                let out = from.call_value_from(v, meta, Some(msg))?;
+                if !out.state.is_empty() {
+                    bail!("tuya::with_state is only for tuya::datapoints");
+                }
+                return Ok(out.value);
+            }
         }))
     }
 

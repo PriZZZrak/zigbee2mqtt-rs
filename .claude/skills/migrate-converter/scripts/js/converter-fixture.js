@@ -17,10 +17,14 @@
 // (or zigbee model). A message with `dps` (`[dp, datatype, [bytes]]`) is a `commandDataReport` of
 // manuSpecificTuya unless it names another type. The output is the spec with `expected` added:
 // a message's payload (the results of every matching fromZigbee converter, merged in order,
+// over what they `publish` and what they change in `meta.state`, as zigbee2mqtt's state gets it;
 // then calibrated and rounded as zigbee2mqtt does; `undefined` values left out), a set's `{state, actions}` or `{error}`. Actions are
 // `{command, name, dps}` for manuSpecificTuya commands (the datapoints as `[dp, datatype,
 // [bytes]]`), `{command, name, payload}` for other commands, `{write, attributes}`,
 // `{read, attributes}`, each with `options` when given.
+// Optional: a message's `group_id` and `device_meta` (`device.meta`), a set's `message` (the whole
+// `/set` payload) and `seq: true` (records the sequence number of the datapoint commands; only
+// for converters that give it themselves, the others count).
 // Needs zigbee-herdsman-converters resolvable from NODE_PATH (see hc-setup.sh).
 const fs = require('node:fs');
 const hc = require('zigbee-herdsman-converters');
@@ -114,6 +118,7 @@ function messageOf(m, device) {
     data: dps ? { seq: 1, dpValues: dps } : m.data,
     endpoint: new Endpoint(device, m.endpoint ?? 1),
     device,
+    groupID: m.group_id ?? 0,
     linkquality: 100,
     meta: {},
   };
@@ -121,15 +126,25 @@ function messageOf(m, device) {
 
 async function fromZigbee(def, device, m) {
   const msg = messageOf(m, device);
-  const meta = { state: m.state ?? {}, device, deviceExposesChanged: () => {} };
+  const before = m.state ?? {};
+  const state = structuredClone(before);
+  const meta = { state, device, deviceExposesChanged: () => {} };
+  if (m.device_meta) device.meta = structuredClone(m.device_meta);
   const payload = {};
+  const published = {};
+  const publish = (p) => Object.assign(published, p);
   for (const c of def.fromZigbee) {
     const types = [c.type].flat();
     if (String(c.cluster) !== msg.cluster || !types.includes(msg.type))
       continue;
-    const result = await c.convert(def, msg, () => {}, m.options ?? {}, meta);
+    const result = await c.convert(def, msg, publish, m.options ?? {}, meta);
     if (result && typeof result === 'object') Object.assign(payload, result);
   }
+  const changed = Object.entries(state).filter(
+    ([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k]),
+  );
+  const own = { ...payload };
+  Object.assign(payload, Object.fromEntries(changed), published, own);
   hc.postProcessConvertedFromZigbeeMessage(
     def,
     payload,
@@ -140,9 +155,8 @@ async function fromZigbee(def, device, m) {
 }
 
 /** The endpoint a toZigbee converter talks to, writing down what it sends. */
-function recordingEndpoint(device, actions) {
-  return {
-    ID: 1,
+function recordingEndpoint(device, actions, withSeq) {
+  return Object.assign(new Endpoint(device, 1), {
     getDevice: () => device,
     command: async (cluster, name, payload, options) => {
       const action =
@@ -150,7 +164,13 @@ function recordingEndpoint(device, actions) {
           ? {
               command: cluster,
               name,
-              dps: payload.dpValues.map((d) => [d.dp, d.datatype, [...d.data]]),
+              ...(withSeq ? { seq: payload.seq } : {}),
+              // a table entry's datapoint `null` is written as 0
+              dps: payload.dpValues.map((d) => [
+                d.dp ?? 0,
+                d.datatype,
+                [...d.data],
+              ]),
             }
           : { command: cluster, name, payload: json(payload) };
       if (options && Object.keys(options).length)
@@ -169,18 +189,22 @@ function recordingEndpoint(device, actions) {
         action.options = json(options);
       actions.push(action);
     },
-  };
+  });
 }
 
 async function toZigbee(def, device, s) {
-  const converter = def.toZigbee.find((c) => c.key.includes(s.key));
+  const converter = def.toZigbee.find(
+    (c) => !c.key || c.key.includes(s.key),
+  );
   if (!converter) return { error: `no converter for '${s.key}'` };
   const actions = [];
-  const entity = recordingEndpoint(device, actions);
+  const entity = recordingEndpoint(device, actions, s.seq);
+  // converters that send on `meta.device.endpoints[0]` or `getEndpoint(1)`
+  const target = { ...device, endpoints: [entity], getEndpoint: () => entity };
   const meta = {
     state: s.state ?? {},
-    message: { [s.key]: s.value },
-    device,
+    message: s.message ?? { [s.key]: s.value },
+    device: target,
     mapped: def,
     options: s.options ?? {},
     endpoint_name: s.endpoint_name,
@@ -233,7 +257,10 @@ async function main() {
     warning: () => {},
     error: () => {},
   });
+  // herdsman's `utils.sleep` doesn't keep the process alive
+  const alive = setInterval(() => {}, 1000);
   const text = `${JSON.stringify(await run(specs), null, 1)}\n`;
+  clearInterval(alive);
   if (values.out) fs.writeFileSync(values.out, text);
   else process.stdout.write(text);
 }

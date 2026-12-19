@@ -241,8 +241,8 @@ expected values: `node $S/js/converter-fixture.js <spec.json> --out <fixture.jso
 herdsman's own fromZigbee converters on the spec's messages (Tuya datapoints as `dps: [[dp,
 datatype, bytes]]`, or `cluster` / `type` / `data`) and its toZigbee converters on its `/set`
 values (`key`, `value`, `state`, `options`), recording the state, the commands sent or the error.
-`crates/devices/src/tests/tuya/legacy_c2c.rs` replays such a fixture
-(`fixtures/legacy_c2c.spec.json`); add cases there, regenerate, and run it.
+`crates/devices/src/tests/tuya/herdsman_fixtures.rs` replays such fixtures
+(`fixtures/legacy_c2c.spec.json`, `fixtures/inline_c4.spec.json`); add cases there, regenerate, and run it.
 
 Then run:
 

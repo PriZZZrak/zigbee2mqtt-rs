@@ -1,10 +1,12 @@
 //! herdsman's Tuya schedule value converters (lib/tuya.ts) of single devices:
 //! `thermostatScheduleDaySingleDP` (TV02), `thermostatScheduleDayMultiDP_TRV602Z(_WithDayNumber)`,
-//! `thermostatScheduleDayMultiDP_TRV603WZ` and `thermostatSchedule` (base64 schedules).
+//! `thermostatScheduleDayMultiDP_TRV603WZ`, `thermostatSchedule` (base64 schedules),
+//! `PO_BOCO_ELEC_schedule` and the fan coil thermostats' `schedule` / `schedule_text`.
 
 use anyhow::{Result, bail};
 use serde_json::{Value as Json, json};
 
+use super::holiday_values::{pilot_wire_mode, pilot_wire_mode_name};
 use crate::number::number_json;
 use crate::utils::assert_string;
 use crate::{Payload, PayloadExt};
@@ -343,86 +345,112 @@ pub(super) fn schedules_to(v: &Json) -> Result<String> {
     Ok(base64(&out))
 }
 
-/// `(v[0] << 24) | (v[1] << 16) | (v[2] << 8) | v[3]`: a signed 32 bit number.
-fn int32_be(v: &[u8]) -> i64 {
-    i64::from(i32::from_be_bytes([v[0], v[1], v[2], v[3]]))
+/// The schedule of the fan coil thermostats (BAC-002-ALZB, ST001), `from`: `[hour, minute,
+/// temperature * 2]` segments, four each for the weekdays, Saturday and Sunday.
+pub(super) fn week_segments_from(v: &[u8]) -> String {
+    let day = |from: usize| {
+        let segments = v.get(from..).unwrap_or_default();
+        let mut text = String::new();
+        for (i, b) in segments.iter().take(12).enumerate() {
+            text += &match i % 3 {
+                0 => format!("{}{b:02}", if i > 0 { " " } else { "" }),
+                1 => format!(":{b:02}"),
+                _ => format!("/{}", js::number_to_string(f64::from(*b) / 2.0)),
+            };
+        }
+        text
+    };
+    format!("{} {} {}", day(0), day(12), day(24)).trim().into()
 }
 
-/// `YYYY/MM/DD HH:MM` of a Unix time in UTC.
-fn utc_text(seconds: i64) -> String {
-    chrono::DateTime::from_timestamp(seconds, 0).map_or_else(
-        || "NaN/NaN/NaN NaN:NaN".to_string(),
-        |d| d.format("%Y/%m/%d %H:%M").to_string(),
-    )
-}
-
-/// `thermostatHolidayStartStopUnixTS.from`: two big endian Unix times, as
-/// `"YYYY/MM/DD HH:MM | YYYY/MM/DD HH:MM"`; "" unless 8 bytes.
-pub(super) fn holiday_unix_from(v: &[u8]) -> String {
-    if v.len() != 8 {
-        return String::new();
-    }
-    format!(
-        "{} | {}",
-        utc_text(int32_be(&v[..4])),
-        utc_text(int32_be(&v[4..]))
-    )
-}
-
-/// `Math.floor(Date.UTC(y, m - 1, d, h, min) / 1000)`: months, days, hours and minutes past
-/// their range carry over; NaN when a part isn't a number.
-fn date_utc(y: f64, m: f64, d: f64, h: f64, min: f64) -> Option<i64> {
-    let parts = [y, m, d, h, min];
-    if parts.iter().any(|p| !p.is_finite()) {
+/// A segment at the start of `b`, its bytes and its length:
+/// `(?<h>[01][0-9]|2[0-3]):(?<m>[0-5][0-9])\/(?<t>[0-3]?[0-9](\.[0,5])?)`.
+fn week_segment(b: &[u8]) -> Option<([u8; 3], usize)> {
+    let digit = |i: usize| b.get(i).filter(|c| c.is_ascii_digit()).map(|c| c - b'0');
+    let is = |i: usize, c: u8| b.get(i) == Some(&c);
+    let (hour, minute) = (digit(0)? * 10 + digit(1)?, digit(3)? * 10 + digit(4)?);
+    if hour > 23 || !is(2, b':') || minute > 59 || !is(5, b'/') {
         return None;
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "ToIntegerOrInfinity of finite parts"
-    )]
-    let [y, m, d, h, min] = parts.map(|p| p.trunc() as i64);
-    // years 0..99 are 1900..1999
-    let y = if (0..=99).contains(&y) { 1900 + y } else { y };
-    let month = m - 1;
-    let year = i32::try_from(y + month.div_euclid(12)).ok()?;
-    let first =
-        chrono::NaiveDate::from_ymd_opt(year, u32::try_from(month.rem_euclid(12) + 1).ok()?, 1)?;
-    let base = first.and_hms_opt(0, 0, 0)?.and_utc().timestamp();
-    Some(base + (d - 1) * 86_400 + h * 3_600 + min * 60)
+    let first = digit(6)?;
+    let (mut temperature, mut end) = match digit(7) {
+        Some(second) if first <= 3 => (first * 10 + second, 8),
+        _ => (first, 7),
+    };
+    temperature *= 2;
+    if is(end, b'.') {
+        match b.get(end + 1) {
+            Some(b'0') => end += 2,
+            Some(b'5') => (temperature, end) = (temperature + 1, end + 2),
+            // `Number("20.,")` is NaN, the byte 0
+            Some(b',') => (temperature, end) = (0, end + 2),
+            _ => {}
+        }
+    }
+    Some(([hour, minute, temperature], end))
 }
 
-/// `thermostatHolidayStartStopUnixTS.to`: `"YYYY/MM/DD HH:MM | YYYY/MM/DD HH:MM"` to two big
-/// endian Unix times.
-pub(super) fn holiday_unix_to(v: &Json) -> Result<Vec<u8>> {
+/// `schedule_text.to`: the bytes of its 12 segments, `None` (nothing is sent) for any other
+/// number of them.
+pub(super) fn week_segments_to(v: &Json) -> Result<Option<Vec<u8>>> {
+    let Some(text) = v.as_str() else {
+        bail!("v.matchAll is not a function");
+    };
+    let (b, mut at, mut payload) = (text.as_bytes(), 0, vec![]);
+    while at < b.len() {
+        match week_segment(&b[at..]) {
+            Some((segment, len)) => {
+                payload.extend(segment);
+                at += len;
+            }
+            None => at += 1,
+        }
+    }
+    Ok((payload.len() == 36).then_some(payload))
+}
+
+/// `PO_BOCO_ELEC_schedule(day).from`: modes and the times (5 minute steps) they end at; bit 6 of
+/// a mode is bit 8 of its time.
+pub(super) fn pilot_wire_schedule_from(v: &[u8]) -> String {
+    let mut parts = vec![];
+    for pair in v.get(1..).unwrap_or_default().chunks(2) {
+        let Some(mode) = pilot_wire_mode_name(pair[0] & 0x3f) else {
+            break;
+        };
+        parts.push(mode.to_string());
+        let Some(low) = pair.get(1) else { break };
+        let time = (u32::from(pair[0] & 0x40) << 2) | u32::from(*low);
+        // 24:00 ends the schedule, the remaining bytes are padding
+        if time >= 288 {
+            break;
+        }
+        parts.push(format!("{:02}:{:02}", time / 12, time % 12 * 5));
+    }
+    parts.join(" / ")
+}
+
+/// `PO_BOCO_ELEC_schedule(day).to`
+pub(super) fn pilot_wire_schedule_to(v: &Json, day: u8) -> Result<Vec<u8>> {
     let Some(text) = v.as_str() else {
         bail!("v.split is not a function");
     };
-    let mut payload = Vec::with_capacity(8);
-    let mut halves = text.split('|').map(str::trim);
-    for _ in 0..2 {
-        let Some(s) = halves.next() else {
-            bail!("Cannot read properties of undefined (reading 'split')");
-        };
-        let mut parts = s.split(' ');
-        let date = parts.next().unwrap_or_default();
-        let Some(time) = parts.next() else {
-            bail!("Cannot read properties of undefined (reading 'split')");
-        };
-        let numbers = |text: &str, sep: char| -> Vec<f64> {
-            text.split(sep).map(|p| js::number(&json!(p))).collect()
-        };
-        let at = |list: &[f64], i: usize| list.get(i).copied().unwrap_or(f64::NAN);
-        let (ymd, hm) = (numbers(date, '/'), numbers(time, ':'));
-        // NaN shifts to 0
-        let unix = date_utc(
-            at(&ymd, 0),
-            at(&ymd, 1),
-            at(&ymd, 2),
-            at(&hm, 0),
-            at(&hm, 1),
-        )
-        .map_or(0, |s| js::to_int32(s as f64));
-        payload.extend(unix.to_be_bytes());
+    let mut payload = vec![80 + day];
+    for item in text.split(" / ") {
+        if let Some(mode) = pilot_wire_mode(item) {
+            payload.push(mode);
+            continue;
+        }
+        let mut time = item.split(':').map(|t| js::parse_int(&json!(t)));
+        let (hours, minutes) = (time.next(), time.next());
+        let total = hours.unwrap_or(f64::NAN) * 12.0 + (minutes.unwrap_or(f64::NAN) / 5.0).floor();
+        if total > 0.0 {
+            if total > 255.0
+                && let Some(mode) = payload.last_mut()
+            {
+                *mode |= 0x40;
+            }
+            payload.push(js::to_uint8(total));
+        }
     }
     Ok(payload)
 }

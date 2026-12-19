@@ -1,0 +1,10760 @@
+[
+ {
+  "model": "BAC-002-ALZB",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "fan_only"
+    },
+    "expected": {
+     "system_mode": "fan_only"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "ON",
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "OFF",
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "system_mode": "heat",
+     "state": "OFF",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       6,
+       0,
+       40,
+       11,
+       30,
+       42,
+       13,
+       30,
+       44,
+       17,
+       30,
+       46,
+       6,
+       0,
+       48,
+       12,
+       0,
+       46,
+       14,
+       30,
+       44,
+       17,
+       30,
+       42,
+       6,
+       0,
+       38,
+       12,
+       30,
+       40,
+       14,
+       30,
+       42,
+       18,
+       30,
+       41
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5",
+     "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       6,
+       0,
+       40,
+       11,
+       30,
+       42,
+       13,
+       30,
+       44,
+       17,
+       30,
+       46
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule": "06:00/20 11:30/21 13:30/22 17:30/23",
+     "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       6,
+       0,
+       40,
+       11,
+       30,
+       42,
+       13,
+       30,
+       44,
+       17,
+       30,
+       46,
+       6,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule": "06:00/20 11:30/21 13:30/22 17:30/23 06:00",
+     "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00"
+    }
+   },
+   {
+    "dps": [
+     [
+      4,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "preset": "manual"
+    }
+   },
+   {
+    "dps": [
+     [
+      4,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "preset": "auto"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "ON",
+    "seq": true,
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "off",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "state",
+    "value": "x",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "error": "Key 'x' not found in: [on, off]"
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "fan_only",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "fan_only"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "dry",
+    "expected": {
+     "state": {
+      "system_mode": "dry"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "options": {
+     "wake_before_power_transition": true
+    },
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "options": {
+     "wake_before_power_transition": true
+    },
+    "seq": true,
+    "state": {
+     "system_mode": "off"
+    },
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "options": {
+     "wake_before_power_transition": true
+    },
+    "seq": true,
+    "state": {
+     "system_mode": "heat"
+    },
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_text",
+    "value": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5",
+    "expected": {
+     "state": {
+      "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         101,
+         0,
+         [
+          6,
+          0,
+          40,
+          11,
+          30,
+          42,
+          13,
+          30,
+          44,
+          17,
+          30,
+          46,
+          6,
+          0,
+          48,
+          12,
+          0,
+          46,
+          14,
+          30,
+          44,
+          17,
+          30,
+          42,
+          6,
+          0,
+          38,
+          12,
+          30,
+          40,
+          14,
+          30,
+          42,
+          18,
+          30,
+          41
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_text",
+    "value": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21",
+    "expected": {
+     "state": {
+      "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "schedule_text",
+    "value": "x 06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5",
+    "expected": {
+     "state": {
+      "schedule_text": "x 06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         101,
+         0,
+         [
+          6,
+          0,
+          40,
+          11,
+          30,
+          42,
+          13,
+          30,
+          44,
+          17,
+          30,
+          46,
+          6,
+          0,
+          48,
+          12,
+          0,
+          46,
+          14,
+          30,
+          44,
+          17,
+          30,
+          42,
+          6,
+          0,
+          38,
+          12,
+          30,
+          40,
+          14,
+          30,
+          42,
+          18,
+          30,
+          41
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "preset",
+    "value": "manual",
+    "expected": {
+     "state": {
+      "preset": "manual"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "preset",
+    "value": "auto",
+    "expected": {
+     "state": {
+      "preset": "auto"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE200_dzuqwsyg"
+ },
+ {
+  "model": "ST001",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "fan_only"
+    },
+    "expected": {
+     "system_mode": "fan_only"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "ON",
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "OFF",
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "system_mode": "heat",
+     "state": "OFF",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       6,
+       0,
+       40,
+       11,
+       30,
+       42,
+       13,
+       30,
+       44,
+       17,
+       30,
+       46,
+       6,
+       0,
+       48,
+       12,
+       0,
+       46,
+       14,
+       30,
+       44,
+       17,
+       30,
+       42,
+       6,
+       0,
+       38,
+       12,
+       30,
+       40,
+       14,
+       30,
+       42,
+       18,
+       30,
+       41
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5",
+     "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       6,
+       0,
+       40,
+       11,
+       30,
+       42,
+       13,
+       30,
+       44,
+       17,
+       30,
+       46
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule": "06:00/20 11:30/21 13:30/22 17:30/23",
+     "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       6,
+       0,
+       40,
+       11,
+       30,
+       42,
+       13,
+       30,
+       44,
+       17,
+       30,
+       46,
+       6,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule": "06:00/20 11:30/21 13:30/22 17:30/23 06:00",
+     "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00"
+    }
+   },
+   {
+    "dps": [
+     [
+      103,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "preset": "manual"
+    }
+   },
+   {
+    "dps": [
+     [
+      103,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "preset": "auto"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "ON",
+    "seq": true,
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "off",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "state",
+    "value": "x",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "error": "Key 'x' not found in: [on, off]"
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "fan_only",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "fan_only"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "dry",
+    "expected": {
+     "state": {
+      "system_mode": "dry"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "options": {
+     "wake_before_power_transition": true
+    },
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "options": {
+     "wake_before_power_transition": true
+    },
+    "seq": true,
+    "state": {
+     "system_mode": "off"
+    },
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "options": {
+     "wake_before_power_transition": true
+    },
+    "seq": true,
+    "state": {
+     "system_mode": "heat"
+    },
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_text",
+    "value": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5",
+    "expected": {
+     "state": {
+      "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         101,
+         0,
+         [
+          6,
+          0,
+          40,
+          11,
+          30,
+          42,
+          13,
+          30,
+          44,
+          17,
+          30,
+          46,
+          6,
+          0,
+          48,
+          12,
+          0,
+          46,
+          14,
+          30,
+          44,
+          17,
+          30,
+          42,
+          6,
+          0,
+          38,
+          12,
+          30,
+          40,
+          14,
+          30,
+          42,
+          18,
+          30,
+          41
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_text",
+    "value": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21",
+    "expected": {
+     "state": {
+      "schedule_text": "06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "schedule_text",
+    "value": "x 06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5",
+    "expected": {
+     "state": {
+      "schedule_text": "x 06:00/20 11:30/21 13:30/22 17:30/23 06:00/24 12:00/23 14:30/22 17:30/21 06:00/19 12:30/20 14:30/21 18:30/20.5"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         101,
+         0,
+         [
+          6,
+          0,
+          40,
+          11,
+          30,
+          42,
+          13,
+          30,
+          44,
+          17,
+          30,
+          46,
+          6,
+          0,
+          48,
+          12,
+          0,
+          46,
+          14,
+          30,
+          44,
+          17,
+          30,
+          42,
+          6,
+          0,
+          38,
+          12,
+          30,
+          40,
+          14,
+          30,
+          42,
+          18,
+          30,
+          41
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "preset",
+    "value": "manual",
+    "expected": {
+     "state": {
+      "preset": "manual"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         103,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "preset",
+    "value": "auto",
+    "expected": {
+     "state": {
+      "preset": "auto"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         103,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE200_d2nady2a"
+ },
+ {
+  "model": "TYBAC-006",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "fan_only"
+    },
+    "expected": {
+     "system_mode": "fan_only"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "ON",
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "OFF",
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "system_mode": "heat",
+     "state": "OFF",
+     "system_mode_device": "heat"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "ON",
+    "seq": true,
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "off",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "state",
+    "value": "x",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "error": "Key 'x' not found in: [on, off]"
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "fan_only",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "fan_only"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "dry",
+    "expected": {
+     "state": {
+      "system_mode": "dry"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_mpbki2zm"
+ },
+ {
+  "model": "EONE",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "heat"
+    },
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "ON",
+     "system_mode": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "OFF",
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "system_mode": "cool",
+     "state": "OFF",
+     "system_mode_device": "cool"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "ON",
+    "seq": true,
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "off",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "state",
+    "value": "x",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "error": "Key 'x' not found in: [on, off]"
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "dry",
+    "expected": {
+     "state": {
+      "system_mode": "dry"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_djurk6p5"
+ },
+ {
+  "model": "E40",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "heat"
+    },
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "ON",
+     "system_mode": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": "OFF",
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "system_mode": "cool",
+     "state": "OFF",
+     "system_mode_device": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      27,
+      2,
+      [
+       255,
+       255,
+       255,
+       221
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature_calibration": -3.5
+    }
+   },
+   {
+    "dps": [
+     [
+      27,
+      2,
+      [
+       0,
+       0,
+       0,
+       20
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature_calibration": 2
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "ON",
+    "seq": true,
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "off",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "state": {
+      "state": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "state",
+    "value": "x",
+    "options": {
+     "expose_device_state": true
+    },
+    "expected": {
+     "error": "Key 'x' not found in: [on, off]"
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "dry",
+    "expected": {
+     "state": {
+      "system_mode": "dry"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "local_temperature_calibration",
+    "value": -3.5,
+    "expected": {
+     "state": {
+      "local_temperature_calibration": -3.5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         27,
+         2,
+         [
+          255,
+          255,
+          255,
+          221
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "local_temperature_calibration",
+    "value": 2,
+    "expected": {
+     "state": {
+      "local_temperature_calibration": 2
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         27,
+         2,
+         [
+          0,
+          0,
+          0,
+          20
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "local_temperature_calibration",
+    "value": 0,
+    "expected": {
+     "state": {
+      "local_temperature_calibration": 0
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         27,
+         2,
+         [
+          0,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "local_temperature_calibration",
+    "value": -0.04,
+    "expected": {
+     "state": {
+      "local_temperature_calibration": -0.04
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         27,
+         2,
+         [
+          0,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_lnxdk2ch"
+ },
+ {
+  "model": "L2-T-F-MF",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "state": null,
+     "system_mode": "fan_only"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "state": null,
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "state": null,
+     "system_mode": "cool"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       2
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "fan_only",
+     "system_mode_device": "fan_only"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "fan_only",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "fan_only"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_4vbj3fxh"
+ },
+ {
+  "model": "AE-720K",
+  "messages": [
+   {
+    "dps": [
+     [
+      24,
+      2,
+      [
+       0,
+       0,
+       0,
+       235
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature": 23.5
+    }
+   },
+   {
+    "dps": [
+     [
+      24,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature": 60
+    }
+   },
+   {
+    "dps": [
+     [
+      24,
+      2,
+      [
+       0,
+       0,
+       0,
+       61
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature": 6.1
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "state": "ON"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "on",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "OFF",
+    "expected": {
+     "state": {
+      "state": "OFF"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": true,
+    "expected": {
+     "state": {
+      "state": "OFF"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_mul9abs3"
+ },
+ {
+  "model": "BAC-001",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "cool",
+     "power_state_device": true
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "off",
+     "power_state_device": false
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "system_mode_device": "heat"
+    },
+    "expected": {
+     "system_mode": "heat",
+     "power_state_device": true
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       2
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "fan_only",
+     "system_mode_device": "fan_only"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "power_state_device": false
+    },
+    "expected": {
+     "system_mode": "off",
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "power_state_device": false,
+     "system_mode_device": "cool"
+    },
+    "expected": {
+     "system_mode": "heat",
+     "power_state_device": true,
+     "system_mode_device": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat",
+     "system_mode_device": "heat",
+     "power_state_device": true
+    }
+   },
+   {
+    "dps": [
+     [
+      27,
+      2,
+      [
+       255,
+       255,
+       255,
+       253
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature_calibration": -3
+    }
+   },
+   {
+    "dps": [
+     [
+      27,
+      2,
+      [
+       0,
+       0,
+       0,
+       4
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature_calibration": 4
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "dry",
+    "expected": {
+     "error": "Key 'dry' not found in: [cool, heat, fan_only]"
+    }
+   },
+   {
+    "key": "local_temperature_calibration",
+    "value": -3,
+    "expected": {
+     "state": {
+      "local_temperature_calibration": -3
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         27,
+         2,
+         [
+          255,
+          255,
+          255,
+          253
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "local_temperature_calibration",
+    "value": 2,
+    "expected": {
+     "state": {
+      "local_temperature_calibration": 2
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         27,
+         2,
+         [
+          0,
+          0,
+          0,
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_hpkusvom"
+ },
+ {
+  "model": "BLE-YL01",
+  "messages": [
+   {
+    "dps": [
+     [
+      10,
+      2,
+      [
+       0,
+       0,
+       0,
+       72
+      ]
+     ]
+    ],
+    "expected": {
+     "ph": 7.2
+    }
+   },
+   {
+    "dps": [
+     [
+      10,
+      2,
+      [
+       0,
+       0,
+       0,
+       99
+      ]
+     ]
+    ],
+    "expected": {
+     "ph": 9.9
+    }
+   },
+   {
+    "dps": [
+     [
+      10,
+      2,
+      [
+       0,
+       0,
+       0,
+       100
+      ]
+     ]
+    ],
+    "expected": {
+     "ph": 1
+    }
+   },
+   {
+    "dps": [
+     [
+      10,
+      2,
+      [
+       0,
+       0,
+       2,
+       219
+      ]
+     ]
+    ],
+    "expected": {
+     "ph": 7.31
+    }
+   }
+  ],
+  "sets": [],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE200_v1jqz5cy"
+ },
+ {
+  "model": "TS0601_futurehome_thermostat",
+  "messages": [
+   {
+    "dps": [
+     [
+      123,
+      2,
+      [
+       0,
+       0,
+       4,
+       210
+      ]
+     ]
+    ],
+    "expected": {
+     "energy": 12.34
+    }
+   },
+   {
+    "dps": [
+     [
+      123,
+      2,
+      [
+       0,
+       0,
+       4,
+       176
+      ]
+     ]
+    ],
+    "device_meta": {
+     "energy": 12.34
+    },
+    "expected": {
+     "energy": 12.34
+    }
+   },
+   {
+    "dps": [
+     [
+      123,
+      2,
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    ],
+    "device_meta": {
+     "energy": 12.34
+    },
+    "expected": {
+     "energy": 0
+    }
+   },
+   {
+    "dps": [
+     [
+      123,
+      2,
+      [
+       0,
+       0,
+       5,
+       20
+      ]
+     ]
+    ],
+    "device_meta": {
+     "energy": 12.34
+    },
+    "expected": {
+     "energy": 13
+    }
+   }
+  ],
+  "sets": [],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_e5hpkc6d"
+ },
+ {
+  "model": "GX03",
+  "messages": [
+   {
+    "dps": [
+     [
+      104,
+      4,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "state_1": "Manual",
+     "timer_1": 5,
+     "timer_2": 5
+    }
+   },
+   {
+    "dps": [
+     [
+      104,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "timer_1": 7
+    },
+    "expected": {
+     "state_1": "Auto"
+    }
+   },
+   {
+    "dps": [
+     [
+      105,
+      4,
+      [
+       2
+      ]
+     ]
+    ],
+    "state": {
+     "timer_1": 7
+    },
+    "expected": {
+     "state_2": "Closed",
+     "countdown_2": 0
+    }
+   },
+   {
+    "dps": [
+     [
+      104,
+      4,
+      [
+       2
+      ]
+     ],
+     [
+      13,
+      2,
+      [
+       0,
+       0,
+       0,
+       5
+      ]
+     ]
+    ],
+    "state": {
+     "timer_1": 7
+    },
+    "expected": {
+     "state_1": "Closed",
+     "countdown_1": 5
+    }
+   },
+   {
+    "dps": [
+     [
+      105,
+      4,
+      [
+       7
+      ]
+     ]
+    ],
+    "state": {
+     "timer_1": 7
+    },
+    "expected": {
+     "state_2": "Unknown (7)"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "timer_1",
+    "value": 10,
+    "expected": {
+     "state": {
+      "timer_1": 10
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         13,
+         2,
+         [
+          0,
+          0,
+          0,
+          10
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_8zizsafo"
+ },
+ {
+  "model": "ZIS-03",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "presence": true
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      4,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "presence": false
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "presence": false
+    }
+   }
+  ],
+  "sets": [],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_izy1g1mb"
+ },
+ {
+  "model": "SAS936RHB-7-Z03",
+  "messages": [
+   {
+    "dps": [
+     [
+      101,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      3,
+      0,
+      [
+       0,
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "heating_demand": "OFF"
+    }
+   },
+   {
+    "dps": [
+     [
+      3,
+      0,
+      [
+       1,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "heating_demand": "OFF"
+    }
+   },
+   {
+    "dps": [
+     [
+      3,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "heating_demand": "ON"
+    }
+   },
+   {
+    "dps": [
+     [
+      3,
+      2,
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "heating_demand": "OFF"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         101,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         101,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_madl8ejv"
+ },
+ {
+  "model": "MG-DIM02Z",
+  "messages": [
+   {
+    "dps": [
+     [
+      142,
+      2,
+      [
+       0,
+       0,
+       3,
+       232
+      ]
+     ]
+    ],
+    "expected": {
+     "brightness": 254
+    }
+   },
+   {
+    "dps": [
+     [
+      142,
+      2,
+      [
+       0,
+       0,
+       1,
+       244
+      ]
+     ]
+    ],
+    "expected": {
+     "brightness": 127
+    }
+   },
+   {
+    "dps": [
+     [
+      142,
+      2,
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "brightness": 0
+    }
+   },
+   {
+    "dps": [
+     [
+      141,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "state": "ON"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "brightness",
+    "value": 0,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": 0
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": -4,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": -4
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 0.5,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": 0.5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         142,
+         2,
+         [
+          0,
+          0,
+          0,
+          4
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 1,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": 1
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         142,
+         2,
+         [
+          0,
+          0,
+          0,
+          4
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 127,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": 127
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         142,
+         2,
+         [
+          0,
+          0,
+          1,
+          244
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 254,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": 254
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         142,
+         2,
+         [
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 300,
+    "seq": true,
+    "expected": {
+     "state": {
+      "brightness": 300
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         141,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         142,
+         2,
+         [
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": "9",
+    "seq": true,
+    "expected": {
+     "error": "'brightness' is not a number, got string (9)"
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 127,
+    "message": {
+     "state": "ON",
+     "brightness": 127
+    },
+    "expected": {
+     "state": {
+      "state": "ON",
+      "brightness": 127
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         141,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         142,
+         2,
+         [
+          0,
+          0,
+          1,
+          244
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_da26abzz"
+ },
+ {
+  "model": "ZBS16",
+  "messages": [
+   {
+    "dps": [
+     [
+      102,
+      4,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "switch_on_time": "off",
+     "state": "OFF"
+    }
+   },
+   {
+    "dps": [
+     [
+      102,
+      4,
+      [
+       3
+      ]
+     ]
+    ],
+    "expected": {
+     "switch_on_time": "90 minutes",
+     "state": "ON"
+    }
+   },
+   {
+    "dps": [
+     [
+      102,
+      4,
+      [
+       5
+      ]
+     ]
+    ],
+    "expected": {
+     "switch_on_time": "on",
+     "state": "ON"
+    }
+   },
+   {
+    "dps": [
+     [
+      102,
+      4,
+      [
+       0
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "switch_on_time": "off",
+     "state": "ON"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "switch_on_time",
+    "value": "off",
+    "expected": {
+     "state": {
+      "switch_on_time": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "switch_on_time",
+    "value": "30 minutes",
+    "expected": {
+     "state": {
+      "switch_on_time": "30 minutes"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "switch_on_time",
+    "value": "120 minutes",
+    "expected": {
+     "state": {
+      "switch_on_time": "120 minutes"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         4,
+         [
+          4
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "switch_on_time",
+    "value": "on",
+    "expected": {
+     "state": {
+      "switch_on_time": "on"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         4,
+         [
+          5
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "switch_on_time",
+    "value": "45 minutes",
+    "expected": {
+     "error": "Key '45 minutes' not found in: [off, 30 minutes, 60 minutes, 90 minutes, 120 minutes, on]"
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_udaucpdi"
+ },
+ {
+  "model": "EST-D100Z",
+  "messages": [
+   {
+    "dps": [
+     [
+      24,
+      2,
+      [
+       0,
+       0,
+       0,
+       215
+      ]
+     ]
+    ],
+    "expected": {
+     "internal_temperature": 21.5,
+     "local_temperature": 21.5
+    }
+   },
+   {
+    "dps": [
+     [
+      24,
+      2,
+      [
+       0,
+       0,
+       0,
+       215
+      ]
+     ]
+    ],
+    "state": {
+     "sensor": "OU"
+    },
+    "expected": {
+     "internal_temperature": 21.5
+    }
+   },
+   {
+    "dps": [
+     [
+      102,
+      2,
+      [
+       0,
+       0,
+       0,
+       181
+      ]
+     ]
+    ],
+    "expected": {
+     "external_temperature_input": 18.1
+    }
+   },
+   {
+    "dps": [
+     [
+      102,
+      2,
+      [
+       0,
+       0,
+       0,
+       181
+      ]
+     ]
+    ],
+    "state": {
+     "sensor": "OU"
+    },
+    "expected": {
+     "external_temperature_input": 18.1,
+     "local_temperature": 18.1
+    }
+   },
+   {
+    "dps": [
+     [
+      43,
+      4,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "internal_temperature": 20.5
+    },
+    "expected": {
+     "sensor": "IN",
+     "local_temperature": 20.5
+    }
+   },
+   {
+    "dps": [
+     [
+      43,
+      4,
+      [
+       2
+      ]
+     ]
+    ],
+    "state": {
+     "external_temperature_input": 18
+    },
+    "expected": {
+     "sensor": "OU",
+     "local_temperature": 18
+    }
+   },
+   {
+    "dps": [
+     [
+      43,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "sensor": "AL"
+    }
+   },
+   {
+    "dps": [
+     [
+      43,
+      4,
+      [
+       7
+      ]
+     ]
+    ],
+    "expected": {
+     "sensor": null
+    }
+   },
+   {
+    "dps": [
+     [
+      43,
+      4,
+      [
+       2
+      ]
+     ],
+     [
+      102,
+      2,
+      [
+       0,
+       0,
+       0,
+       170
+      ]
+     ],
+     [
+      24,
+      2,
+      [
+       0,
+       0,
+       0,
+       220
+      ]
+     ]
+    ],
+    "expected": {
+     "sensor": "OU",
+     "external_temperature_input": 17,
+     "local_temperature": 17,
+     "internal_temperature": 22
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "sensor",
+    "value": "OU",
+    "expected": {
+     "state": {
+      "sensor": "OU"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         43,
+         4,
+         [
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensor",
+    "value": "in",
+    "expected": {
+     "state": {
+      "sensor": "in"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         43,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensor",
+    "value": "AL",
+    "expected": {
+     "state": {
+      "sensor": "AL"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         43,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensor",
+    "value": "XX",
+    "expected": {
+     "error": "Key 'XX' not found in: [IN, AL, OU]"
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_0hhou4yj"
+ },
+ {
+  "model": "TS0601_wsek35um",
+  "messages": [
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "current_heating_setpoint": 5,
+     "mode": "Off"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       3
+      ]
+     ]
+    ],
+    "expected": {
+     "mode": "Day"
+    }
+   },
+   {
+    "dps": [
+     [
+      7,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "children_lock": true
+    }
+   },
+   {
+    "dps": [
+     [
+      7,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "children_lock": false
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       0
+      ]
+     ],
+     [
+      4,
+      2,
+      [
+       0,
+       0,
+       0,
+       215
+      ]
+     ]
+    ],
+    "expected": {
+     "current_heating_setpoint": 21.5,
+     "mode": "Off"
+    }
+   }
+  ],
+  "sets": [],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_wsek35um"
+ },
+ {
+  "model": "ME201WZ",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      4,
+      [
+       0
+      ]
+     ],
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       120
+      ]
+     ],
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ]
+    ],
+    "expected": {
+     "liquid_state": "normal",
+     "liquid_depth": 1.2,
+     "liquid_level_percent": 60
+    }
+   },
+   {
+    "dps": [
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ],
+     [
+      1,
+      4,
+      [
+       1
+      ]
+     ],
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       120
+      ]
+     ]
+    ],
+    "state": {
+     "min_set": 10,
+     "max_set": 90
+    },
+    "expected": {
+     "liquid_depth": 1.2,
+     "liquid_level_percent": 60
+    }
+   },
+   {
+    "dps": [
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ]
+    ],
+    "state": {
+     "min_set": 10,
+     "max_set": 90
+    },
+    "expected": {
+     "liquid_level_percent": 60
+    }
+   },
+   {
+    "dps": [
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       8
+      ]
+     ]
+    ],
+    "state": {
+     "min_set": 10,
+     "max_set": 90
+    },
+    "expected": {
+     "liquid_level_percent": 8,
+     "liquid_state": "low"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       1,
+       44
+      ]
+     ],
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       50
+      ]
+     ]
+    ],
+    "state": {
+     "installation_height": 2.5
+    },
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      114,
+      2,
+      [
+       0,
+       0,
+       0,
+       130
+      ]
+     ]
+    ],
+    "expected": {
+     "liquid_depth": 1.3
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       120
+      ]
+     ],
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth": 1
+    },
+    "options": {
+     "filter_level_jumps": true
+    },
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       121
+      ]
+     ],
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth": 1
+    },
+    "options": {
+     "filter_level_jumps": true
+    },
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       103
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth": 1
+    },
+    "options": {
+     "filter_level_jumps": true
+    },
+    "expected": {
+     "liquid_depth": 1.03
+    }
+   },
+   {
+    "dps": [
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       60
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth": 1,
+     "liquid_depth_max": 2
+    },
+    "options": {
+     "filter_level_jumps": true
+    },
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       51
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth": 1,
+     "liquid_depth_max": 2
+    },
+    "options": {
+     "filter_level_jumps": true
+    },
+    "expected": {
+     "liquid_level_percent": 51
+    }
+   },
+   {
+    "dps": [
+     [
+      19,
+      2,
+      [
+       0,
+       0,
+       0,
+       250
+      ]
+     ]
+    ],
+    "expected": {
+     "installation_height": 2.5
+    }
+   },
+   {
+    "dps": [
+     [
+      21,
+      2,
+      [
+       0,
+       0,
+       0,
+       200
+      ]
+     ]
+    ],
+    "expected": {
+     "liquid_depth_max": 2
+    }
+   },
+   {
+    "dps": [
+     [
+      115,
+      2,
+      [
+       0,
+       0,
+       0,
+       250
+      ]
+     ]
+    ],
+    "expected": {
+     "installation_height": 2.5
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "installation_height",
+    "value": 2.345,
+    "seq": true,
+    "expected": {
+     "state": {
+      "installation_height": 2.345
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         115,
+         2,
+         [
+          0,
+          0,
+          0,
+          235
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         19,
+         2,
+         [
+          0,
+          0,
+          0,
+          235
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "liquid_depth_max",
+    "value": 2,
+    "seq": true,
+    "expected": {
+     "state": {
+      "liquid_depth_max": 2
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         116,
+         2,
+         [
+          0,
+          0,
+          0,
+          200
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         21,
+         2,
+         [
+          0,
+          0,
+          0,
+          200
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_kyyu8rbj"
+ },
+ {
+  "model": "ME202WZ",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      4,
+      [
+       2
+      ]
+     ],
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       50
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth_max": 2
+    },
+    "expected": {
+     "liquid_state": "high",
+     "liquid_depth": 0.5,
+     "liquid_level_percent": 25
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       1,
+       44
+      ]
+     ]
+    ],
+    "state": {
+     "liquid_depth_max": 2
+    },
+    "expected": {
+     "liquid_depth": 3,
+     "liquid_level_percent": 100
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       50
+      ]
+     ]
+    ],
+    "expected": {
+     "liquid_depth": 0.5
+    }
+   },
+   {
+    "dps": [
+     [
+      22,
+      2,
+      [
+       0,
+       0,
+       0,
+       9
+      ]
+     ]
+    ],
+    "expected": {}
+   }
+  ],
+  "sets": [],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_mxujdmxo"
+ },
+ {
+  "model": "AR331Pro",
+  "messages": [
+   {
+    "dps": [
+     [
+      4,
+      2,
+      [
+       0,
+       0,
+       0,
+       215
+      ]
+     ]
+    ],
+    "expected": {
+     "current_heating_setpoint": 21.5
+    }
+   },
+   {
+    "dps": [
+     [
+      5,
+      2,
+      [
+       0,
+       0,
+       255,
+       221
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature": -3.5
+    }
+   },
+   {
+    "dps": [
+     [
+      5,
+      2,
+      [
+       0,
+       0,
+       0,
+       215
+      ]
+     ]
+    ],
+    "expected": {
+     "local_temperature": 21.5
+    }
+   },
+   {
+    "dps": [
+     [
+      102,
+      2,
+      [
+       0,
+       0,
+       0,
+       90
+      ]
+     ]
+    ],
+    "expected": {
+     "boost_time": 2
+    }
+   },
+   {
+    "dps": [
+     [
+      105,
+      2,
+      [
+       0,
+       0,
+       0,
+       89
+      ]
+     ]
+    ],
+    "expected": {
+     "window_delay": 1
+    }
+   },
+   {
+    "dps": [
+     [
+      108,
+      2,
+      [
+       0,
+       0,
+       2,
+       88
+      ]
+     ]
+    ],
+    "expected": {
+     "window_close_delay": 10
+    }
+   },
+   {
+    "dps": [
+     [
+      114,
+      0,
+      [
+       215,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "override_temperature": 21.5
+    }
+   },
+   {
+    "dps": [
+     [
+      114,
+      0,
+      [
+       5
+      ]
+     ]
+    ],
+    "expected": {
+     "override_temperature": null
+    }
+   },
+   {
+    "dps": [
+     [
+      114,
+      0,
+      [
+       206,
+       255
+      ]
+     ]
+    ],
+    "expected": {
+     "override_temperature": 5
+    }
+   },
+   {
+    "dps": [
+     [
+      114,
+      2,
+      [
+       0,
+       0,
+       0,
+       215
+      ]
+     ]
+    ],
+    "expected": {
+     "override_temperature": 21.5
+    }
+   },
+   {
+    "dps": [
+     [
+      114,
+      2,
+      [
+       0,
+       0,
+       1,
+       244
+      ]
+     ]
+    ],
+    "expected": {
+     "override_temperature": 40
+    }
+   },
+   {
+    "dps": [
+     [
+      106,
+      0,
+      [
+       0,
+       128,
+       133,
+       116,
+       103,
+       196,
+       184,
+       85,
+       105
+      ]
+     ]
+    ],
+    "expected": {
+     "holiday_time": "2025/01/01 00:00 | 2025/12/31 23:59"
+    }
+   },
+   {
+    "dps": [
+     [
+      106,
+      0,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "holiday_time": ""
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "current_heating_setpoint",
+    "value": 3,
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 3
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          0,
+          50
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "current_heating_setpoint",
+    "value": 21.25,
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 21.25
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          0,
+          213
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "current_heating_setpoint",
+    "value": 45,
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 45
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          1,
+          144
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "current_heating_setpoint",
+    "value": 21,
+    "state": {
+     "preset": "holiday"
+    },
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 21
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          0,
+          150
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "current_heating_setpoint",
+    "value": 21,
+    "state": {
+     "preset": "eco"
+    },
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 21
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          0,
+          180
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "current_heating_setpoint",
+    "value": 21,
+    "state": {
+     "preset": "comfort"
+    },
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 21
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          0,
+          210
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "current_heating_setpoint",
+    "value": 17,
+    "state": {
+     "preset": "comfort"
+    },
+    "expected": {
+     "state": {
+      "current_heating_setpoint": 17
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         4,
+         2,
+         [
+          0,
+          0,
+          0,
+          185
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "boost_time",
+    "value": 5,
+    "expected": {
+     "state": {
+      "boost_time": 5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         2,
+         [
+          0,
+          0,
+          1,
+          44
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "window_delay",
+    "value": 2.5,
+    "expected": {
+     "state": {
+      "window_delay": 2.5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         105,
+         2,
+         [
+          0,
+          0,
+          0,
+          180
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "window_close_delay",
+    "value": 1,
+    "expected": {
+     "state": {
+      "window_close_delay": 1
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         108,
+         2,
+         [
+          0,
+          0,
+          0,
+          60
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "override_temperature",
+    "value": 21.55,
+    "expected": {
+     "state": {
+      "override_temperature": 21.55
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         114,
+         2,
+         [
+          0,
+          0,
+          0,
+          216
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "holiday_time",
+    "value": "2025/01/01 00:00 | 2025/12/31 23:59",
+    "expected": {
+     "state": {
+      "holiday_time": "2025/01/01 00:00 | 2025/12/31 23:59"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         106,
+         0,
+         [
+          0,
+          128,
+          133,
+          116,
+          103,
+          196,
+          184,
+          85,
+          105
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_nbv4tdaz"
+ },
+ {
+  "model": "PO-BOCO-ELEC",
+  "messages": [
+   {
+    "dps": [
+     [
+      144,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "mode_switching": "six_modes"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "preset": "manual"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 0,
+    "seq": true,
+    "state": {},
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 0
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 3,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          5
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 10,
+    "seq": true,
+    "state": {},
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 10
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 3,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          4
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          10
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 17,
+    "seq": true,
+    "state": {},
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 17
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          17
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 18.5,
+    "seq": true,
+    "state": {},
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 18.5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          19
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 19,
+    "seq": true,
+    "state": {},
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 19
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          19
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 66,
+    "seq": true,
+    "state": {
+     "temperature_unit": "fahrenheit"
+    },
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 66
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          66
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 32,
+    "seq": true,
+    "state": {
+     "temperature_unit": "fahrenheit"
+    },
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 32
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 3,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          5
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          32
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 17,
+    "seq": true,
+    "state": {
+     "mode_switching": "six_modes"
+    },
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 17
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          17
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 17,
+    "seq": true,
+    "state": {
+     "mode_switching": 1
+    },
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 17
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          2
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          17
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 18,
+    "seq": true,
+    "state": {
+     "mode_switching": 1
+    },
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 18
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          18
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "occupied_heating_setpoint",
+    "value": 16.5,
+    "seq": true,
+    "state": {
+     "mode_switching": 1
+    },
+    "expected": {
+     "state": {
+      "occupied_heating_setpoint": 16.5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         0,
+         2,
+         [
+          0,
+          0,
+          0,
+          17
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "off",
+    "seq": true,
+    "state": {
+     "occupied_heating_setpoint": 20
+    },
+    "expected": {
+     "state": {
+      "system_mode": "off"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          5
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "state": {
+     "occupied_heating_setpoint": 20
+    },
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "auto",
+    "seq": true,
+    "state": {
+     "occupied_heating_setpoint": 20
+    },
+    "expected": {
+     "state": {
+      "system_mode": "auto"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "cool",
+    "seq": true,
+    "state": {
+     "occupied_heating_setpoint": 20
+    },
+    "expected": {
+     "state": {
+      "system_mode": "cool"
+     },
+     "actions": []
+    }
+   },
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "seq": true,
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         2,
+         4,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "seq": 1,
+       "dps": [
+        [
+         127,
+         4,
+         [
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE204_d6i25bwg"
+ },
+ {
+  "model": "PSBZS A1",
+  "messages": [
+   {
+    "dps": [
+     [
+      107,
+      0,
+      [
+       0,
+       69
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule_mode": "WEEKDAY",
+     "schedule_periodic": 0,
+     "schedule_weekday": {
+      "monday": "ON",
+      "tuesday": "OFF",
+      "wednesday": "ON",
+      "thursday": "OFF",
+      "friday": "OFF",
+      "saturday": "OFF",
+      "sunday": "ON"
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      107,
+      0,
+      [
+       0,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule_mode": "OFF",
+     "schedule_periodic": 0,
+     "schedule_weekday": {
+      "monday": "OFF",
+      "tuesday": "OFF",
+      "wednesday": "OFF",
+      "thursday": "OFF",
+      "friday": "OFF",
+      "saturday": "OFF",
+      "sunday": "OFF"
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      107,
+      0,
+      [
+       1,
+       3
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule_mode": "PERIODIC",
+     "schedule_periodic": 3,
+     "schedule_weekday": {
+      "monday": "OFF",
+      "tuesday": "OFF",
+      "wednesday": "OFF",
+      "thursday": "OFF",
+      "friday": "OFF",
+      "saturday": "OFF",
+      "sunday": "OFF"
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      107,
+      0,
+      [
+       1,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule_mode": "OFF",
+     "schedule_periodic": 0,
+     "schedule_weekday": {
+      "monday": "OFF",
+      "tuesday": "OFF",
+      "wednesday": "OFF",
+      "thursday": "OFF",
+      "friday": "OFF",
+      "saturday": "OFF",
+      "sunday": "OFF"
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      101,
+      0,
+      [
+       1,
+       6,
+       30,
+       0,
+       45,
+       0,
+       1,
+       5,
+       0,
+       3
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule_slot_1": {
+      "state": "ON",
+      "start_hour": 6,
+      "start_minute": 30,
+      "timer": 45,
+      "pause": 65,
+      "iterations": 3
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      106,
+      0,
+      [
+       0,
+       255,
+       255,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "schedule_slot_6": {
+      "state": "OFF",
+      "start_hour": 23,
+      "start_minute": 59,
+      "timer": 1,
+      "pause": 0,
+      "iterations": 1
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "state": {
+     "state": "ON"
+    },
+    "expected": {
+     "state": "OFF",
+     "time_left": 0
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "state": {
+     "state": "OFF",
+     "time_left": 0,
+     "schedule_mode": "OFF"
+    },
+    "expected": {
+     "state": "ON"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "state": "ON"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "schedule_periodic",
+    "value": 0,
+    "expected": {
+     "state": {
+      "schedule_periodic": 0
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_periodic",
+    "value": 3,
+    "expected": {
+     "state": {
+      "schedule_periodic": 3
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_periodic",
+    "value": 7,
+    "expected": {
+     "state": {
+      "schedule_periodic": 7
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          7
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_periodic",
+    "value": 8,
+    "expected": {
+     "error": "Invalid value: 8 (expected 0 to 7)"
+    }
+   },
+   {
+    "key": "schedule_weekday",
+    "value": {
+     "monday": "ON"
+    },
+    "expected": {
+     "state": {
+      "schedule_weekday": {
+       "monday": "ON"
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          0,
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_weekday",
+    "value": {
+     "monday": "OFF",
+     "sunday": "ON"
+    },
+    "state": {
+     "schedule_weekday": {
+      "monday": "ON",
+      "friday": "ON"
+     }
+    },
+    "expected": {
+     "state": {
+      "schedule_weekday": {
+       "monday": "OFF",
+       "sunday": "ON"
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          0,
+          80
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {},
+    "expected": {
+     "state": {
+      "schedule_slot_2": {}
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         0,
+         [
+          0,
+          23,
+          59,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "state": "ON",
+     "timer": 125
+    },
+    "state": {
+     "schedule_slot_2": {
+      "state": "ON",
+      "start_hour": 6,
+      "start_minute": 30,
+      "timer": 45,
+      "pause": 65,
+      "iterations": 3
+     }
+    },
+    "expected": {
+     "state": {
+      "schedule_slot_2": {
+       "state": "ON",
+       "timer": 125
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         102,
+         0,
+         [
+          1,
+          6,
+          30,
+          2,
+          5,
+          0,
+          1,
+          5,
+          0,
+          3
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "iterations": 2
+    },
+    "expected": {
+     "error": "Pause value must be at least 1 minute when using multiple iterations"
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "iterations": 10
+    },
+    "expected": {
+     "error": "Invalid iterations value: 10 (expected 1 to 9)"
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "start_hour": 24
+    },
+    "expected": {
+     "error": "Invalid start hour value 24 (expected 0 to 23)"
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "start_minute": -1
+    },
+    "expected": {
+     "error": "Invalid start minute value: -1 (expected 0 to 59)"
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "timer": 600
+    },
+    "expected": {
+     "error": "Invalid timer value: 600 (expected 1 to 599)"
+    }
+   },
+   {
+    "key": "schedule_slot_2",
+    "value": {
+     "pause": 600
+    },
+    "expected": {
+     "error": "Invalid pause value: 600 (expected 0 to 599)"
+    }
+   },
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE200_htnnfasr"
+ },
+ {
+  "model": "ZC301",
+  "messages": [
+   {
+    "dps": [
+     [
+      3,
+      2,
+      [
+       0,
+       0,
+       0,
+       30
+      ]
+     ]
+    ],
+    "expected": {
+     "position": 70
+    }
+   },
+   {
+    "dps": [
+     [
+      3,
+      2,
+      [
+       0,
+       0,
+       0,
+       30
+      ]
+     ]
+    ],
+    "options": {
+     "invert_cover": true
+    },
+    "expected": {
+     "position": 30
+    }
+   },
+   {
+    "dps": [
+     [
+      3,
+      2,
+      [
+       0,
+       0,
+       0,
+       101
+      ]
+     ]
+    ],
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      5,
+      4,
+      [
+       3
+      ]
+     ]
+    ],
+    "expected": {
+     "calibration_completed": true
+    }
+   },
+   {
+    "dps": [
+     [
+      5,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "calibration_completed": false
+    }
+   },
+   {
+    "dps": [
+     [
+      5,
+      4,
+      [
+       4
+      ]
+     ]
+    ],
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      7,
+      4,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "work_state": "standby",
+     "state": "STOP"
+    }
+   },
+   {
+    "dps": [
+     [
+      7,
+      4,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "work_state": "opening",
+     "state": "OPEN"
+    }
+   },
+   {
+    "dps": [
+     [
+      7,
+      4,
+      [
+       2
+      ]
+     ]
+    ],
+    "expected": {
+     "work_state": "closing",
+     "state": "CLOSE"
+    }
+   },
+   {
+    "dps": [
+     [
+      7,
+      4,
+      [
+       3
+      ]
+     ]
+    ],
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      10,
+      2,
+      [
+       0,
+       0,
+       48,
+       57
+      ]
+     ]
+    ],
+    "expected": {
+     "time_total": 12.345
+    }
+   },
+   {
+    "cluster": "closuresWindowCovering",
+    "type": "attributeReport",
+    "data": {
+     "tuyaMotorReversal": 3
+    },
+    "expected": {
+     "calibration_completed": true
+    }
+   },
+   {
+    "cluster": "closuresWindowCovering",
+    "type": "readResponse",
+    "data": {
+     "tuyaMotorReversal": 0
+    },
+    "expected": {
+     "calibration_completed": false
+    }
+   },
+   {
+    "cluster": "closuresWindowCovering",
+    "type": "attributeReport",
+    "data": {
+     "tuyaMovingState": 1
+    },
+    "expected": {}
+   }
+  ],
+  "sets": [
+   {
+    "key": "curtain_close_direction",
+    "value": "DOWN",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "sendData",
+       "dps": [
+        [
+         107,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "curtain_close_direction",
+    "value": "x",
+    "expected": {
+     "error": "Invalid curtain_close_direction"
+    }
+   },
+   {
+    "key": "charge_led_switch",
+    "value": "ON",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "sendData",
+       "dps": [
+        [
+         155,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "charge_led_switch",
+    "value": "OFF",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "sendData",
+       "dps": [
+        [
+         155,
+         1,
+         [
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "charge_led_switch",
+    "value": true,
+    "expected": {
+     "error": "Invalid charge_led_switch"
+    }
+   },
+   {
+    "key": "calibration",
+    "value": "enter_mode",
+    "expected": {
+     "state": {
+      "calibration_completed": false
+     },
+     "actions": [
+      {
+       "write": "closuresWindowCovering",
+       "attributes": {
+        "tuyaMotorReversal": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "calibration",
+    "value": "down_start",
+    "expected": {
+     "state": {
+      "calibration_completed": false
+     },
+     "actions": [
+      {
+       "write": "closuresWindowCovering",
+       "attributes": {
+        "tuyaMotorReversal": 2
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "calibration",
+    "value": "x",
+    "expected": {
+     "error": "Invalid ZC301 calibration action: x"
+    }
+   },
+   {
+    "key": "state",
+    "value": 1,
+    "expected": {
+     "error": "Invalid cover state"
+    }
+   }
+  ],
+  "model_id": "TS030F",
+  "manufacturer": "_TZ3210_hs01bacp"
+ },
+ {
+  "model": "M9Pro",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "type": "commandDataRequest",
+    "expected": {
+     "thermostat": "ON"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "type": "commandDataRequest",
+    "expected": {
+     "thermostat": "OFF"
+    }
+   },
+   {
+    "dps": [
+     [
+      2,
+      2,
+      [
+       0,
+       0,
+       0,
+       24
+      ]
+     ]
+    ],
+    "type": "commandDataRequest",
+    "expected": {
+     "current_heating_setpoint": 24
+    }
+   },
+   {
+    "dps": [
+     [
+      5,
+      4,
+      [
+       2
+      ]
+     ],
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "type": "commandDataRequest",
+    "expected": {
+     "fan_mode": 2
+    }
+   },
+   {
+    "dps": [
+     [
+      9,
+      2,
+      [
+       0,
+       0,
+       0,
+       1
+      ]
+     ]
+    ],
+    "type": "commandDataRequest",
+    "expected": {}
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevel",
+    "data": {
+     "level": 120,
+     "transtime": 0
+    },
+    "group_id": 30,
+    "state": {
+     "group_id_l1": 10,
+     "group_id_l3": 30
+    },
+    "expected": {
+     "brightness_l3": 120
+    }
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevelWithOnOff",
+    "data": {
+     "level": 7,
+     "transtime": 0
+    },
+    "group_id": 10,
+    "state": {
+     "group_id_l1": 10,
+     "group_id_l3": 30
+    },
+    "expected": {
+     "brightness_l1": 7
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "commandMoveToColorTemp",
+    "data": {
+     "colortemp": 300,
+     "transtime": 0
+    },
+    "group_id": 10,
+    "state": {
+     "group_id_l1": 10,
+     "group_id_l3": 30
+    },
+    "expected": {
+     "color_temp_l1": 300
+    }
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "commandMoveToLevel",
+    "data": {
+     "level": 120,
+     "transtime": 0
+    },
+    "group_id": 31,
+    "state": {
+     "group_id_l1": 10,
+     "group_id_l3": 30
+    },
+    "expected": {}
+   }
+  ],
+  "sets": [],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_iwyqtclw"
+ },
+ {
+  "model": "SPM01V2.5",
+  "messages": [
+   {
+    "dps": [
+     [
+      18,
+      0,
+      [
+       1,
+       1,
+       0,
+       40,
+       3,
+       0,
+       0,
+       250,
+       4,
+       1,
+       0,
+       190,
+       7,
+       1,
+       0,
+       0,
+       8,
+       1,
+       0,
+       60,
+       9,
+       0,
+       0,
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "over_current_alarm": "ON",
+     "over_current_threshold": 40,
+     "over_voltage_alarm": "OFF",
+     "over_voltage_threshold": 250,
+     "under_voltage_alarm": "ON",
+     "under_voltage_threshold": 190,
+     "reverse_energy_alarm": "ON",
+     "data_report_duration": 60,
+     "device_locating": "OFF"
+    }
+   },
+   {
+    "dps": [
+     [
+      18,
+      0,
+      [
+       8,
+       1,
+       0,
+       50
+      ]
+     ]
+    ],
+    "state": {
+     "data_report_duration": 20
+    },
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      18,
+      0,
+      [
+       8,
+       1,
+       0,
+       50
+      ]
+     ]
+    ],
+    "state": {
+     "data_report_duration": 60
+    },
+    "expected": {}
+   },
+   {
+    "dps": [
+     [
+      18,
+      0,
+      [
+       8,
+       1,
+       0,
+       50
+      ]
+     ]
+    ],
+    "state": {
+     "data_report_duration": 50
+    },
+    "expected": {
+     "data_report_duration": 50
+    }
+   },
+   {
+    "dps": [
+     [
+      18,
+      0,
+      [
+       8,
+       1,
+       0,
+       60
+      ]
+     ]
+    ],
+    "state": {
+     "data_report_duration": 40
+    },
+    "expected": {
+     "data_report_duration": 60
+    }
+   },
+   {
+    "dps": [
+     [
+      18,
+      3,
+      [
+       65,
+       81,
+       69,
+       65,
+       80,
+       65,
+       61,
+       61
+      ]
+     ]
+    ],
+    "expected": {
+     "over_current_alarm": "ON",
+     "over_current_threshold": 60
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "over_current_threshold",
+    "value": 40,
+    "expected": {
+     "state": {
+      "over_current_threshold": 40
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          1,
+          0,
+          40,
+          3,
+          1,
+          0,
+          253,
+          4,
+          0,
+          0,
+          180,
+          7,
+          1,
+          0,
+          0,
+          8,
+          1,
+          0,
+          30,
+          9,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "over_voltage_alarm",
+    "value": "OFF",
+    "state": {
+     "over_current_alarm": "OFF",
+     "over_current_threshold": 32,
+     "over_voltage_threshold": 260,
+     "under_voltage_alarm": "ON",
+     "data_report_duration": 45,
+     "reverse_energy_alarm": "OFF"
+    },
+    "expected": {
+     "state": {
+      "over_voltage_alarm": "OFF"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          0,
+          0,
+          32,
+          3,
+          0,
+          1,
+          4,
+          4,
+          1,
+          0,
+          180,
+          7,
+          0,
+          0,
+          0,
+          8,
+          1,
+          0,
+          45,
+          9,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "device_locating",
+    "value": "ON",
+    "state": {
+     "over_current_alarm": "OFF",
+     "over_current_threshold": 32,
+     "over_voltage_threshold": 260,
+     "under_voltage_alarm": "ON",
+     "data_report_duration": 45,
+     "reverse_energy_alarm": "OFF"
+    },
+    "expected": {
+     "state": {
+      "device_locating": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          0,
+          0,
+          32,
+          3,
+          1,
+          1,
+          4,
+          4,
+          1,
+          0,
+          180,
+          7,
+          0,
+          0,
+          0,
+          8,
+          1,
+          0,
+          45,
+          9,
+          1,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "data_report_duration",
+    "value": 5,
+    "state": {
+     "over_current_alarm": "OFF",
+     "over_current_threshold": 32,
+     "over_voltage_threshold": 260,
+     "under_voltage_alarm": "ON",
+     "data_report_duration": 45,
+     "reverse_energy_alarm": "OFF"
+    },
+    "expected": {
+     "state": {
+      "data_report_duration": 5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          0,
+          0,
+          32,
+          3,
+          1,
+          1,
+          4,
+          4,
+          1,
+          0,
+          180,
+          7,
+          0,
+          0,
+          0,
+          8,
+          1,
+          0,
+          30,
+          9,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "data_report_duration",
+    "value": 9999,
+    "expected": {
+     "state": {
+      "data_report_duration": 9999
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          1,
+          0,
+          60,
+          3,
+          1,
+          0,
+          253,
+          4,
+          0,
+          0,
+          180,
+          7,
+          1,
+          0,
+          0,
+          8,
+          1,
+          14,
+          16,
+          9,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "under_voltage_threshold",
+    "value": 185,
+    "message": {
+     "under_voltage_threshold": 185,
+     "under_voltage_alarm": "OFF"
+    },
+    "state": {
+     "over_current_alarm": "OFF",
+     "over_current_threshold": 32,
+     "over_voltage_threshold": 260,
+     "under_voltage_alarm": "ON",
+     "data_report_duration": 45,
+     "reverse_energy_alarm": "OFF"
+    },
+    "expected": {
+     "state": {
+      "under_voltage_threshold": 185,
+      "under_voltage_alarm": "OFF"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          0,
+          0,
+          32,
+          3,
+          1,
+          1,
+          4,
+          4,
+          0,
+          0,
+          185,
+          7,
+          0,
+          0,
+          0,
+          8,
+          1,
+          0,
+          45,
+          9,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         18,
+         0,
+         [
+          1,
+          0,
+          0,
+          32,
+          3,
+          1,
+          1,
+          4,
+          4,
+          0,
+          0,
+          185,
+          7,
+          0,
+          0,
+          0,
+          8,
+          1,
+          0,
+          45,
+          9,
+          0,
+          0,
+          0
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE200_iwn0gpzz"
+ },
+ {
+  "model": "TS0601_6gang_switch_2",
+  "messages": [
+   {
+    "dps": [
+     [
+      107,
+      0,
+      [
+       1,
+       50,
+       0,
+       120,
+       3,
+       232,
+       10,
+       1,
+       44,
+       0,
+       0,
+       51,
+       0,
+       121,
+       3,
+       232,
+       11,
+       1,
+       44,
+       0,
+       10,
+       52,
+       0,
+       122,
+       3,
+       232,
+       12,
+       1,
+       44,
+       0,
+       20,
+       53,
+       0,
+       123,
+       3,
+       232,
+       13,
+       1,
+       44,
+       0,
+       30,
+       54,
+       0,
+       124,
+       3,
+       232,
+       14,
+       1,
+       44,
+       0,
+       40,
+       55,
+       0,
+       125,
+       3,
+       232,
+       15,
+       1,
+       44,
+       0,
+       50
+      ]
+     ]
+    ],
+    "expected": {
+     "indicator_color_mode": "multi",
+     "brightness_on_button_1": 50,
+     "brightness_off_button_1": 10,
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 100
+     },
+     "color_off_button_1": {
+      "hue": 300,
+      "saturation": 0
+     },
+     "brightness_on_button_2": 51,
+     "brightness_off_button_2": 11,
+     "color_button_2": {
+      "hue": 121,
+      "saturation": 100
+     },
+     "color_off_button_2": {
+      "hue": 300,
+      "saturation": 1
+     },
+     "brightness_on_button_3": 52,
+     "brightness_off_button_3": 12,
+     "color_button_3": {
+      "hue": 122,
+      "saturation": 100
+     },
+     "color_off_button_3": {
+      "hue": 300,
+      "saturation": 2
+     },
+     "brightness_on_button_4": 53,
+     "brightness_off_button_4": 13,
+     "color_button_4": {
+      "hue": 123,
+      "saturation": 100
+     },
+     "color_off_button_4": {
+      "hue": 300,
+      "saturation": 3
+     },
+     "brightness_on_button_5": 54,
+     "brightness_off_button_5": 14,
+     "color_button_5": {
+      "hue": 124,
+      "saturation": 100
+     },
+     "color_off_button_5": {
+      "hue": 300,
+      "saturation": 4
+     },
+     "brightness_on_button_6": 55,
+     "brightness_off_button_6": 15,
+     "color_button_6": {
+      "hue": 125,
+      "saturation": 100
+     },
+     "color_off_button_6": {
+      "hue": 300,
+      "saturation": 5
+     }
+    }
+   },
+   {
+    "dps": [
+     [
+      107,
+      0,
+      [
+       1,
+       50,
+       0,
+       120,
+       3,
+       232,
+       10,
+       1,
+       44,
+       0,
+       0,
+       51,
+       0,
+       121,
+       3,
+       232,
+       11,
+       1,
+       44,
+       0,
+       10,
+       52,
+       0,
+       122,
+       3,
+       232,
+       12,
+       1,
+       44,
+       0,
+       20,
+       53,
+       0,
+       123,
+       3,
+       232,
+       13,
+       1,
+       44,
+       0,
+       30,
+       54,
+       0,
+       124,
+       3,
+       232,
+       14,
+       1,
+       44,
+       0,
+       40,
+       55,
+       0,
+       125,
+       3,
+       232,
+       15,
+       1,
+       44,
+       0
+      ]
+     ]
+    ],
+    "expected": {}
+   }
+  ],
+  "sets": [
+   {
+    "key": "color",
+    "value": {
+     "hue": 200,
+     "saturation": 33.3
+    },
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "color": {
+       "hue": 200,
+       "saturation": 33.3
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          200,
+          1,
+          77,
+          10,
+          0,
+          200,
+          1,
+          77,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "r": 255,
+     "g": 100,
+     "b": 0
+    },
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "color": {
+       "r": 255,
+       "g": 100,
+       "b": 0
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          8,
+          3,
+          232,
+          10,
+          0,
+          8,
+          3,
+          232,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "hex": "#00FF80"
+    },
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "color": {
+       "hex": "#00FF80"
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          133,
+          3,
+          232,
+          10,
+          0,
+          133,
+          3,
+          232,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_off",
+    "value": {
+     "hue": 0,
+     "saturation": 0
+    },
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "color_off": {
+       "hue": 0,
+       "saturation": 0
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          0,
+          0,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness_on",
+    "value": 55.5,
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "brightness_on": 55.5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          55,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness_off",
+    "value": 150,
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "brightness_off": 150
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness_on",
+    "value": "x",
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "error": "'brightness_on' is not a number, got string (x)"
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "hue": 200
+    },
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "color": {
+       "hue": 200
+      }
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          200,
+          0,
+          0,
+          10,
+          0,
+          200,
+          0,
+          0,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": "red",
+    "endpoint_name": "button_2",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "error": "Value does not contain valid color definition"
+    }
+   },
+   {
+    "key": "brightness_on",
+    "value": 5,
+    "endpoint_name": "button_2",
+    "state": {},
+    "expected": {
+     "state": {
+      "brightness_on": 5
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          0,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          5,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "indicator_color_mode",
+    "value": "single",
+    "state": {
+     "indicator_color_mode": "multi",
+     "color_button_1": {
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_off_button_1": {
+      "hue": 10,
+      "saturation": 7.5
+     },
+     "brightness_on_button_2": 80,
+     "color_button_3": {
+      "hue": 300,
+      "saturation": 100
+     }
+    },
+    "expected": {
+     "state": {
+      "indicator_color_mode": "single"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          0,
+          100,
+          0,
+          120,
+          1,
+          244,
+          10,
+          0,
+          10,
+          0,
+          75,
+          80,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          1,
+          44,
+          3,
+          232,
+          10,
+          1,
+          44,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "indicator_color_mode",
+    "value": "multi",
+    "state": {},
+    "expected": {
+     "state": {
+      "indicator_color_mode": "multi"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         107,
+         0,
+         [
+          1,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232,
+          100,
+          0,
+          0,
+          3,
+          232,
+          10,
+          0,
+          0,
+          3,
+          232
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_hbxadcl0"
+ },
+ {
+  "model": "ZHT-S01",
+  "messages": [
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "heat"
+    }
+   },
+   {
+    "dps": [
+     [
+      1,
+      1,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "system_mode": "off"
+    }
+   },
+   {
+    "dps": [
+     [
+      20,
+      5,
+      [
+       0
+      ]
+     ]
+    ],
+    "expected": {
+     "fault_alarm": "none"
+    }
+   },
+   {
+    "dps": [
+     [
+      20,
+      5,
+      [
+       5
+      ]
+     ]
+    ],
+    "expected": {
+     "fault_alarm": "e1_e3"
+    }
+   },
+   {
+    "dps": [
+     [
+      20,
+      5,
+      [
+       8
+      ]
+     ]
+    ],
+    "expected": {
+     "fault_alarm": "none"
+    }
+   },
+   {
+    "dps": [
+     [
+      103,
+      1,
+      [
+       1
+      ]
+     ]
+    ],
+    "expected": {
+     "antifreeze": "ON"
+    }
+   },
+   {
+    "dps": [
+     [
+      108,
+      0,
+      [
+       7,
+       15,
+       21,
+       8,
+       0,
+       16,
+       11,
+       30,
+       0,
+       12,
+       30,
+       16,
+       17,
+       0,
+       20,
+       22,
+       0,
+       16,
+       9,
+       10,
+       19,
+       23,
+       5,
+       15
+      ]
+     ]
+    ],
+    "expected": {
+     "weekday_1_hour": 7,
+     "weekday_1_minute": 15,
+     "weekday_1_temp": 21,
+     "weekday_2_hour": 8,
+     "weekday_2_minute": 0,
+     "weekday_2_temp": 16,
+     "weekday_3_hour": 11,
+     "weekday_3_minute": 30,
+     "weekday_3_temp": 0,
+     "weekday_4_hour": 12,
+     "weekday_4_minute": 30,
+     "weekday_4_temp": 16,
+     "weekday_5_hour": 17,
+     "weekday_5_minute": 0,
+     "weekday_5_temp": 20,
+     "weekday_6_hour": 22,
+     "weekday_6_minute": 0,
+     "weekday_6_temp": 16,
+     "weekend_1_hour": 9,
+     "weekend_1_minute": 10,
+     "weekend_1_temp": 19,
+     "weekend_2_hour": 23,
+     "weekend_2_minute": 5,
+     "weekend_2_temp": 15
+    }
+   },
+   {
+    "dps": [
+     [
+      108,
+      0,
+      [
+       7,
+       15,
+       21,
+       8,
+       0,
+       16,
+       11,
+       30,
+       0,
+       12,
+       30,
+       16,
+       17,
+       0,
+       20,
+       22,
+       0,
+       16,
+       9,
+       10
+      ]
+     ]
+    ],
+    "expected": {}
+   }
+  ],
+  "sets": [
+   {
+    "key": "system_mode",
+    "value": "heat",
+    "expected": {
+     "state": {
+      "system_mode": "heat"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         1,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "antifreeze",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "antifreeze": "ON"
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         103,
+         1,
+         [
+          1
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "weekday_2_temp",
+    "value": 17,
+    "expected": {
+     "state": {
+      "weekday_2_temp": 17
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         108,
+         0,
+         [
+          7,
+          15,
+          21,
+          8,
+          0,
+          17,
+          11,
+          30,
+          20,
+          12,
+          30,
+          16,
+          17,
+          0,
+          20,
+          22,
+          0,
+          16,
+          9,
+          10,
+          19,
+          23,
+          5,
+          15
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "weekend_2_hour",
+    "value": 0,
+    "expected": {
+     "state": {
+      "weekend_2_hour": 0
+     },
+     "actions": [
+      {
+       "command": "manuSpecificTuya",
+       "name": "dataRequest",
+       "dps": [
+        [
+         108,
+         0,
+         [
+          7,
+          15,
+          21,
+          8,
+          0,
+          17,
+          11,
+          30,
+          20,
+          12,
+          30,
+          16,
+          17,
+          0,
+          20,
+          22,
+          0,
+          16,
+          9,
+          10,
+          19,
+          0,
+          5,
+          15
+         ]
+        ]
+       ],
+       "options": {
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0601",
+  "manufacturer": "_TZE284_rlytpmij"
+ }
+]

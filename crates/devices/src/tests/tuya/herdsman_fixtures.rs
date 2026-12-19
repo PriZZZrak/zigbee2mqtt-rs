@@ -1,16 +1,15 @@
-//! The hand ports of herdsman's legacy Tuya converters (batch C2c), checked against
-//! `fixtures/legacy_c2c.json`: what herdsman-converters 26.139.0 publishes and sends for the
-//! messages and `/set`s of `fixtures/legacy_c2c.spec.json`. Regenerate it with
+//! Hand ports of herdsman's Tuya converters, checked against fixtures: what herdsman-converters
+//! 26.139.0 publishes and sends for the messages and `/set`s of `fixtures/<name>.spec.json`
+//! (`legacy_c2c`: the legacy converters; `inline_c4`: value converters written in a definition).
+//! Regenerate one with
 //! `node .claude/skills/migrate-converter/scripts/js/converter-fixture.js
-//! crates/devices/src/tests/tuya/fixtures/legacy_c2c.spec.json --out
-//! crates/devices/src/tests/tuya/fixtures/legacy_c2c.json`.
+//! crates/devices/src/tests/tuya/fixtures/<name>.spec.json --out
+//! crates/devices/src/tests/tuya/fixtures/<name>.json`.
 
 use serde_json::{Map, Value as Json, json};
 
 use super::*;
 use crate::CommandPayload;
-
-const FIXTURE: &str = include_str!("fixtures/legacy_c2c.json");
 
 /// A message of the fixture: a manuSpecificTuya report of `dps`, or `data` of a cluster.
 fn message_of(m: &Json) -> ZclMessage {
@@ -29,6 +28,9 @@ fn message_of(m: &Json) -> ZclMessage {
         endpoint: m["endpoint"]
             .as_u64()
             .map_or(1, |e| u8::try_from(e).unwrap()),
+        group_id: m["group_id"]
+            .as_u64()
+            .map_or(0, |g| u16::try_from(g).unwrap()),
         ..msg(cluster, msg_type, data)
     }
 }
@@ -45,7 +47,7 @@ fn datapoints(mut frame: &[u8]) -> Vec<Json> {
 }
 
 /// An action as the fixture writes what herdsman sent.
-fn action_json(def: &Definition, a: &Action) -> Json {
+pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json {
     match a {
         Action::Zcl(ZclAction::Command(c)) if c.cluster == "manuSpecificTuya" => {
             let (_, id, payload) = command_in(def, a);
@@ -59,8 +61,12 @@ fn action_json(def: &Definition, a: &Action) -> Json {
             if matches!(
                 c.payload,
                 CommandPayload::Bytes(_) | CommandPayload::Params(_)
-            ) {
+            ) && !payload.is_empty()
+            {
                 out["dps"] = Json::Array(datapoints(&payload[2..]));
+                if with_seq {
+                    out["seq"] = json!(u16::from_le_bytes([payload[0], payload[1]]));
+                }
             }
             if c.disable_default_response {
                 out["options"] = json!({"disableDefaultResponse": true});
@@ -108,28 +114,72 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
     let value = s["value"].clone();
     let state = data(s.get("state").cloned().unwrap_or_else(|| json!({})));
     let options = data(s.get("options").cloned().unwrap_or_else(|| json!({})));
-    let message = data(json!({ key: value.clone() }));
+    let message = match s.get("message") {
+        Some(message) => data(message.clone()),
+        None => data(json!({ key: value.clone() })),
+    };
     let dev = &Arc::new(dev.test_copy());
     let meta = Meta::new(def, dev, reg.store(), &options, &state)
         .for_set(&message)
         .with_endpoint(s["endpoint_name"].as_str());
-    let Some(index) = reg.find_converter(def, key) else {
+    let Some(index) = reg.find_converter_on(def, key, s["endpoint_name"].as_str()) else {
         return json!({"error": format!("no converter for '{key}'")});
     };
     match reg.run_set(def, index, key, &value, &meta) {
         Ok(r) => {
-            let actions: Vec<Json> = r.actions.iter().map(|a| action_json(def, a)).collect();
+            let with_seq = s["seq"] == json!(true);
+            let actions: Vec<Json> = (r.actions.iter())
+                // pauses and timers aren't in the fixture
+                .filter(|a| {
+                    !matches!(
+                        a,
+                        Action::Wait { .. } | Action::Timer { .. } | Action::CancelTimers { .. }
+                    )
+                })
+                .map(|a| action_json(def, a, with_seq))
+                .collect();
             json!({"state": Json::Object(r.state), "actions": actions})
         }
         Err(e) => json!({"error": format!("{e:#}")}),
     }
 }
 
-/// Every message and set of the fixture gives what herdsman gave.
+/// The device with the message's `device_meta` (herdsman's `device.meta`).
+fn device_of(dev: &DeviceRecord, m: &Json) -> DeviceRecord {
+    let mut dev = dev.test_copy();
+    if let Some(Json::Object(meta)) = m.get("device_meta") {
+        dev.meta.extend(meta.clone());
+    }
+    dev
+}
+
+/// What the message publishes: the converters' payload over the responders' `publish_before`.
+fn received(reg: &Registry, def: &Definition, msg: &ZclMessage, meta: &Meta) -> Payload {
+    let payload = reg.convert_from_zigbee(def, msg, meta);
+    let mut all = Payload::new();
+    for a in reg.respond(def, msg, meta) {
+        if let Action::PublishBefore(p) = a {
+            all.extend(p);
+        }
+    }
+    all.extend(payload);
+    all
+}
+
 #[test]
 fn legacy_converters_match_herdsman() {
+    replay(include_str!("fixtures/legacy_c2c.json"));
+}
+
+#[test]
+fn inline_value_converters_match_herdsman() {
+    replay(include_str!("fixtures/inline_c4.json"));
+}
+
+/// Every message and set of the fixture gives what herdsman gave.
+fn replay(fixture: &str) {
     let reg = registry();
-    let fixture: Vec<Json> = serde_json::from_str(FIXTURE).expect("fixture");
+    let fixture: Vec<Json> = serde_json::from_str(fixture).expect("fixture");
     let mut failures = vec![];
     for device in &fixture {
         let model = device["model"].as_str().unwrap();
@@ -142,9 +192,9 @@ fn legacy_converters_match_herdsman() {
         for m in device["messages"].as_array().into_iter().flatten() {
             let state = data(m.get("state").cloned().unwrap_or_else(|| json!({})));
             let options = data(m.get("options").cloned().unwrap_or_else(|| json!({})));
-            let dev = Arc::new(dev.test_copy());
+            let dev = Arc::new(device_of(&dev, m));
             let meta = Meta::new(&def, &dev, reg.store(), &options, &state);
-            let got = Json::Object(reg.convert_from_zigbee(&def, &message_of(m), &meta));
+            let got = Json::Object(received(&reg, &def, &message_of(m), &meta));
             if got != m["expected"] {
                 failures.push(format!("{model} {m}\n  got {got}"));
             }

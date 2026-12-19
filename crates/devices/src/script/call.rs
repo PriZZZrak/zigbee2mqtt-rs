@@ -11,8 +11,8 @@ use super::convert::{cast_all, endpoint_map, to_dyn, to_json};
 use super::native::{self, Context};
 use crate::exposes::Expose;
 use crate::{
-    Action, DeviceEvent, MessageType, Meta, Payload, PayloadExt, ScriptClosure, ScriptEnv,
-    ScriptFn, SetMeta, SetResult, ZclMessage,
+    Action, ConvertTarget, DeviceEvent, MessageType, Meta, Payload, PayloadExt, ScriptClosure,
+    ScriptEnv, ScriptFn, SetMeta, SetResult, ZclMessage,
 };
 use model::database::DeviceRecord;
 
@@ -51,6 +51,22 @@ fn device_json(device: Option<&DeviceRecord>) -> Json {
     })
 }
 
+/// What a Tuya value converter's script `from` returned: the value of its datapoint, and the
+/// other state it changed (`tuya::with_state`).
+#[derive(Default)]
+pub struct ScriptFrom {
+    /// `None` for `()`, herdsman's `undefined`
+    pub value: Option<Json>,
+    pub state: Payload,
+}
+
+/// `tuya::with_state(value, #{ .. })` in a script.
+#[derive(Clone)]
+pub struct WithState {
+    pub value: Dynamic,
+    pub state: Map,
+}
+
 /// What a Tuya value converter's script `to` returned.
 pub enum ScriptTo {
     /// `()`: nothing to send (herdsman `undefined`)
@@ -66,11 +82,13 @@ fn meta_dyn(meta: &Meta) -> Dynamic {
     to_dyn(&Json::Object(meta_map(meta)))
 }
 
-/// The `meta` map of a `/set` / `/get` converter: also `message` and `endpoint_name`.
+/// The `meta` map of a `/set` / `/get` converter: also `message`, `endpoint_name` and `is_group`
+/// (a request of a group, herdsman's `Array.isArray(meta.mapped)`).
 fn set_meta_dyn(set: &SetMeta) -> Dynamic {
     let mut map = meta_map(&set.meta);
     map.set("message", Json::Object(set.message.clone()));
     map.set("endpoint_name", set.endpoint_name);
+    map.set("is_group", matches!(set.target, ConvertTarget::Group(_)));
     to_dyn(&Json::Object(map))
 }
 
@@ -334,19 +352,33 @@ impl ScriptClosure {
     }
 
     /// Calls the `from` side of a Tuya value converter, `|value, meta|`, with the message it came
-    /// in as `meta.msg` (herdsman's `msg` argument); `()` is `None`.
+    /// in as `meta.msg` (herdsman's `msg` argument). It returns the value, or
+    /// `tuya::with_state(value, #{ .. })` when it changes other state too.
     pub fn call_value_from(
         &self,
         value: &Json,
         meta: &Meta,
         msg: Option<&ZclMessage>,
-    ) -> Result<Option<Json>> {
+    ) -> Result<ScriptFrom> {
         let mut map = meta_map(meta);
         if let Some(msg) = msg {
             map.insert("msg".into(), to_json(&msg_dyn(msg, meta)));
         }
         let out = self.call(vec![to_dyn(value), to_dyn(&Json::Object(map))])?;
-        Ok((!out.is_unit()).then(|| to_json(&out)))
+        let (value, state) = match out.clone().try_cast::<WithState>() {
+            Some(with) => (
+                with.value,
+                with.state
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), to_json(v)))
+                    .collect(),
+            ),
+            None => (out, Payload::new()),
+        };
+        Ok(ScriptFrom {
+            value: (!value.is_unit()).then(|| to_json(&value)),
+            state,
+        })
     }
 
     /// Calls the `to` side of a Tuya value converter, `|value, meta|`, with the `/set` meta

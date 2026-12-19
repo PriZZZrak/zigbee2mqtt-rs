@@ -10,6 +10,7 @@ pub mod dt {
     pub const NO_DATA: u8 = 0x00;
     pub const DATA8: u8 = 0x08;
     pub const DATA16: u8 = 0x09;
+    pub const DATA24: u8 = 0x0a;
     pub const BOOL: u8 = 0x10;
     pub const BITMAP8: u8 = 0x18;
     pub const BITMAP16: u8 = 0x19;
@@ -45,6 +46,7 @@ pub fn data_type_from_name(name: &str) -> Option<u8> {
         "bool" | "boolean" => dt::BOOL,
         "data8" => dt::DATA8,
         "data16" => dt::DATA16,
+        "data24" => dt::DATA24,
         "bitmap8" => dt::BITMAP8,
         "bitmap16" => dt::BITMAP16,
         "bitmap32" => dt::BITMAP32,
@@ -340,6 +342,18 @@ mod tests {
         let mut out = vec![];
         write_value(&mut out, dt::CHAR_STR, &json!("ab")).unwrap();
         assert_eq!(out, [2, b'a', b'b']);
+    }
+
+    #[test]
+    fn data24_is_three_bytes() {
+        let data24 = data_type_from_name("data24").unwrap();
+        let mut out = vec![];
+        write_value(&mut out, data24, &json!(0x01_0203)).unwrap();
+        assert_eq!(out, [3, 2, 1]);
+        assert_eq!(
+            read_value(&mut Reader::new(&out), data24),
+            Some(json!(0x01_0203))
+        );
     }
 
     #[test]

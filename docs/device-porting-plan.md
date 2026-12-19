@@ -1,8 +1,8 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,385 of 4,739** definitions are
-ported (92.5 %); **354** are left, in 110 of herdsman's vendor files (79 partly ported, 31 not at
-all; 2026-12-18). The batches were sized when 788 were left; the "Left" column of the
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,454 of 4,739** definitions are
+ported (94.0 %); **285** are left, in 92 of herdsman's vendor files (64 partly ported, 28 not at
+all; 2026-12-19). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
 [migrate-converter](../.claude/skills/migrate-converter/SKILL.md) skill; this document only says
@@ -103,7 +103,7 @@ it agreed before writing them.
 | **C2b** | Legacy Tuya dimmers and lights | 8 | 0 | M | | done |
 | **C2c** | Other legacy Tuya converters | 34 | 0 | L | | done |
 | **C3** | Zosung IR blasters | 4 | 0 | M | B8 | done (with ZM6LT1 / ZM7LT3, moved here) |
-| **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 30 | M | A3 | partly: TS0601_cover_5, ZWT198/ZWT100-BH (moved here from A1) done |
+| **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 0 | M | A3 | done (with TS0601_cover_5, ZWT198/ZWT100-BH, moved here from A1) |
 | **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 41 | L | A1 | partly: Sinope (14), Stelpro (6), Acova (2) and single devices of CTM, Lytko, Namron, Owon done |
 | **D2a** | IKEA | 13 | 5 | M | B2, B8 | partly: 8 done |
 | **D2b** | Philips | 14 | 12 | M | A2 | partly: 2 done, among them the Hue dimmer switch v2 (929002398602) |
@@ -122,10 +122,10 @@ Totals per phase (the effort is the estimate when the plan was made):
 |---|---:|---|---:|
 | A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 1 |
-| C | 124 | 5 to 6 weeks | 30 |
+| C | 124 | 5 to 6 weeks | 0 |
 | D | 452 | 14 weeks | 284 |
 
-Phases A and B are done except for the leftovers their outcomes name. What is left needs vendor
+Phases A to C are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
 
 1. **Quick wins.** A2's missing `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11
@@ -137,9 +137,9 @@ code or hand ports; by payoff:
    `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
    extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
    `sdevicesExtend` (6).
-5. C4, then the D batches in any order; within D the hand ports go vendor by vendor.
+5. The D batches in any order; within D the hand ports go vendor by vendor.
 
-Phase C and D batches are independent of each other once their "Needs" have landed.
+The batches are independent of each other once their "Needs" have landed.
 
 ## 4. Phase A: translator gaps and small converters
 
@@ -428,7 +428,7 @@ converters these definitions use, many of them for a single device. Split by kin
   (`crates/devices/definitions/giex/base/local.rhai`). Every converter is checked against
   herdsman's own run on the same messages and `/set` values: `scripts/js/converter-fixture.js`
   writes `crates/devices/src/tests/tuya/fixtures/legacy_c2c.json`, which
-  `crates/devices/src/tests/tuya/legacy_c2c.rs` replays. Found on the way: Tuya datapoint
+  `crates/devices/src/tests/tuya/herdsman_fixtures.rs` replays. Found on the way: Tuya datapoint
   commands lacked herdsman's `disableDefaultResponse`, and GX02 took QT06_2's 10 s minimum.
 
 **C3. Zosung IR blasters** (4, M, needs B8; ZM6LT1 / ZM7LT3 are done, 2026-12-15: their segmented
@@ -445,7 +445,15 @@ core needed no new action. The Moes meters use its cluster. rhaiport now transla
 **C4. Local converters of Tuya, Moes and Hobeian** (23, M). Hand ports to Rhai. Nine of them also
 have inline value converters (the A3 technique). PSBZS A1 (Lidl, from B9) joins them: its watering
 timer and schedule slot value converters, and GX03 (from C1): its valve state converter publishes
-the timers and sends two datapoints when it first reports.
+the timers and sends two datapoints when it first reports. Done (2026-12-19): 30 definitions, with
+exposes and options identical to zigbee2mqtt's. Their inline `from` / `to` functions are Rhai
+closures, which can now change other state (`tuya::with_state`); what they send or time is a
+responder. Shared by several definitions, so native: the power and mode pair of five thermostats
+(`vendors/tuya/power_mode.rs`), their weekly schedule text, and the AR331Pro / PO-BOCO-ELEC holiday
+and schedule formats. The closures are checked against herdsman's own results
+(`tests/tuya/fixtures/inline_c4.spec.json`), the rest in `tests/tuya/inline_ports.rs`. The fixture
+also showed that `/set` of a key with an endpoint (`state_l1`) found no converter on any device
+whose datapoints come from a table; fixed for the 89 definitions ported before.
 
 ## 7. Phase D: vendors
 

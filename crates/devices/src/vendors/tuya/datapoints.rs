@@ -1,6 +1,7 @@
 //! Tuya datapoints (`dataResponse` / `dataReport` / `dataRequest`) and herdsman's datapoint
 //! table converters (`tuya.fz.datapoints` / `tuya.tz.datapoints` with `meta.tuyaDatapoints`).
 
+use std::borrow::Cow;
 use std::sync::atomic::{AtomicU16, Ordering};
 
 use anyhow::{Result, bail};
@@ -293,6 +294,8 @@ fn from_datapoints(table: &[Datapoint], msg: &ZclMessage, meta: &Meta) -> Option
     let mut result = Payload::new();
     // what herdsman's converters `publish` before the result
     let mut published = Payload::new();
+    // `meta.state` with what earlier datapoints of the message changed in it
+    let mut state = Cow::Borrowed(meta.state);
     for dp_value in msg.data.get("dpValues")?.as_array()? {
         let dp = dp_value["dp"].as_u64().unwrap_or_default();
         let value = data_value(dp_value);
@@ -309,14 +312,21 @@ fn from_datapoints(table: &[Datapoint], msg: &ZclMessage, meta: &Meta) -> Option
             );
             continue;
         };
-        let converted = match converter.decode_in(&value, meta, Some(msg)) {
+        let meta = Meta {
+            state: &state,
+            ..*meta
+        };
+        let converted = match converter.decode_in(&value, &meta, Some(msg)) {
             Ok(c) => c,
             Err(e) => {
                 tracing::error!("{}: datapoint {dp}: {e:#}", meta.device.ieee_addr);
                 return None;
             }
         };
-        published.extend(converted.extra);
+        if !converted.extra.is_empty() {
+            state.to_mut().extend(converted.extra.clone());
+            published.extend(converted.extra);
+        }
         match (&entry.key, converted.value) {
             (Some(key), Some(v)) => {
                 result.insert(key.clone(), v);

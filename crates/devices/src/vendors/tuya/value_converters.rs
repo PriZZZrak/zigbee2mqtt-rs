@@ -8,7 +8,9 @@ use super::decoders::{
     circuit_breaker_faults, cycle_schedule, inching_from, inching_to, on_off_with_zeros,
     phase_variant2, phase_variant4, phase_variant5,
 };
+use super::holiday_values;
 use super::lookups::ConditionalLookup;
+use super::power_mode;
 use super::schedule_values;
 use super::text;
 use super::thermostat_values::{
@@ -270,8 +272,27 @@ pub enum ValueConverter {
     Schedules,
     /// `thermostatHolidayStartStopUnixTS`: "YYYY/MM/DD HH:MM | YYYY/MM/DD HH:MM" as two Unix times
     HolidayUnixTs,
+    /// AR331Pro's `ar331ProHolidayTimeConverter`: the same, little endian after a prefix byte
+    HolidayUnixLe,
+    /// `PO_BOCO_ELEC_schedule(day)`: "mode / HH:MM / mode .." of a pilot wire heater
+    PilotWireSchedule {
+        day: u8,
+    },
+    /// `PO_BOCO_ELEC_holiday`: "YYYY/MM/DD HH:MM | YYYY/MM/DD HH:MM | mode"
+    PilotWireHoliday,
+    /// `schedule` of the fan coil thermostats (BAC-002-ALZB, ST001), "HH:MM/T" x 12, published
+    /// as `schedule_text` too; written to datapoint 101 ([`ValueConverter::datapoint`])
+    WeekSegments,
     /// `ZWT198_schedule`: `schedule_weekday` and `schedule_holiday` in one raw datapoint
     Zwt198Schedule,
+    /// The power of a thermostat that reports it apart from its mode ([`power_mode`]), with the
+    /// mode assumed until it reports one
+    PowerState(String),
+    /// The mode of such a thermostat, by number
+    PoweredMode {
+        modes: Vec<String>,
+        fallback: Option<String>,
+    },
     /// `thermostatSystemModeAndPreset(toKey)`: one datapoint for `preset` and `system_mode`
     SystemModeAndPreset {
         to_preset: bool,
@@ -421,6 +442,9 @@ impl ValueConverter {
             "thermostatScheduleDayMultiDP_TRV603WZ" => Self::Trv603wzSchedule,
             "thermostatSchedule" => Self::Schedules,
             "thermostatHolidayStartStopUnixTS" => Self::HolidayUnixTs,
+            "ar331ProHolidayTime" => Self::HolidayUnixLe,
+            "PO_BOCO_ELEC_holiday" => Self::PilotWireHoliday,
+            "weekSegments" => Self::WeekSegments,
             "thermostatScheduleDayMultiDP" => Self::ScheduleDay {
                 day: 0,
                 transitions: 4,
@@ -441,6 +465,8 @@ impl ValueConverter {
         match self {
             Self::Tv02SystemMode => Some(tv02_datapoint(false, v)),
             Self::Tv02FrostProtection => Some(tv02_datapoint(true, v)),
+            Self::WeekSegments => Some(101),
+            Self::Split { to: Some(to), .. } => to.datapoint(v),
             _ => None,
         }
     }
@@ -572,10 +598,13 @@ impl ValueConverter {
                     extra: inner.extra,
                 }
             }
-            Self::Script(f) => Converted {
-                value: f.call_value_from(v, meta, msg)?,
-                extra: Map::new(),
-            },
+            Self::Script(f) => {
+                let out = f.call_value_from(v, meta, msg)?;
+                Converted {
+                    value: out.value,
+                    extra: out.state,
+                }
+            }
             Self::CoverPosition { inverted } => {
                 let n = js::number(v);
                 let position = if invert_cover(meta) != *inverted {
@@ -613,12 +642,31 @@ impl ValueConverter {
             Self::ScheduleDaySingleDp => json!(schedule_values::single_dp_from(&bytes(v))).into(),
             Self::Trv602zSchedule { .. } => json!(schedule_values::trv602z_from(&bytes(v))).into(),
             Self::Trv603wzSchedule => json!(schedule_values::trv603wz_from(&bytes(v))).into(),
-            Self::HolidayUnixTs => json!(schedule_values::holiday_unix_from(&bytes(v))).into(),
+            Self::HolidayUnixTs => json!(holiday_values::holiday_unix_from(&bytes(v))).into(),
+            Self::HolidayUnixLe => json!(holiday_values::holiday_unix_le_from(&bytes(v))).into(),
+            Self::PilotWireSchedule { .. } => {
+                json!(schedule_values::pilot_wire_schedule_from(&bytes(v))).into()
+            }
+            Self::PilotWireHoliday => {
+                json!(holiday_values::pilot_wire_holiday_from(&bytes(v))?).into()
+            }
+            Self::WeekSegments => {
+                let text = json!(schedule_values::week_segments_from(&bytes(v)));
+                Converted {
+                    value: Some(text.clone()),
+                    // `meta.state.schedule_text = full`
+                    extra: Map::from_iter([("schedule_text".to_string(), text)]),
+                }
+            }
             // `Buffer.from(value, "base64")`: text is decoded, a buffer copied
             Self::Schedules => match v.as_str() {
                 Some(text) => schedule_values::schedules_from(&base64_decode(text))?.into(),
                 None => schedule_values::schedules_from(&bytes(v))?.into(),
             },
+            Self::PowerState(default_mode) => power_mode::power_from(v, default_mode, meta),
+            Self::PoweredMode { modes, fallback } => {
+                power_mode::mode_from(v, modes, fallback.as_deref())
+            }
             Self::SystemModeAndPreset { .. } => system_mode_and_preset_from(v)?.into(),
             Self::SystemModeAndPresetMap(map) => map.from(v)?.into(),
             Self::ErrorOrBatteryLow => Converted {
@@ -728,7 +776,22 @@ impl ValueConverter {
             Self::Trv602zSchedule { day } => DpValue::Raw(schedule_values::trv602z_to(v, *day)?),
             Self::Trv603wzSchedule => DpValue::Raw(schedule_values::trv603wz_to(v)?),
             Self::Schedules => DpValue::Str(schedule_values::schedules_to(v)?),
-            Self::HolidayUnixTs => DpValue::Raw(schedule_values::holiday_unix_to(v)?),
+            Self::HolidayUnixTs => DpValue::Raw(holiday_values::holiday_unix_to(v)?),
+            Self::PowerState(_) => {
+                return Ok(Some(ToDevice::Sent(power_mode::power_to(v, set)?)));
+            }
+            Self::PoweredMode { modes, .. } => {
+                return Ok(Some(ToDevice::Sent(power_mode::mode_to(v, modes, set)?)));
+            }
+            Self::HolidayUnixLe => DpValue::Raw(holiday_values::holiday_unix_le_to(v)?),
+            Self::PilotWireSchedule { day } => {
+                DpValue::Raw(schedule_values::pilot_wire_schedule_to(v, *day)?)
+            }
+            Self::PilotWireHoliday => DpValue::Raw(holiday_values::pilot_wire_holiday_to(v)?),
+            Self::WeekSegments => match schedule_values::week_segments_to(v)? {
+                Some(raw) => DpValue::Raw(raw),
+                None => return Ok(None),
+            },
             Self::SystemModeAndPreset { to_preset } => {
                 let table: &[(&str, u8)] = if *to_preset {
                     &[("auto", 0), ("manual", 1), ("off", 2), ("on", 3)]

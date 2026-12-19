@@ -3,14 +3,14 @@
 use std::sync::Arc;
 
 use anyhow::{Result, bail};
-use chrono::{DateTime, Days, Local, LocalResult, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Days, Local, NaiveDate, Utc};
 use serde_json::{Value as Json, json};
 
 use crate::converters::fz;
 use crate::exposes::{Expose, access};
 use crate::{Extend, Fields, MessageType, Meta, Payload, SetResult, ToZigbee};
 
-use crate::utils::{assert_object, assert_string, iso_string};
+use crate::utils::{assert_object, assert_string, iso_string, local_to_utc};
 use crate::vendors::sonoff::CLUSTER;
 use crate::vendors::sonoff::helpers::{command, parse_raw_command, state, u32_le};
 use crate::vendors::sonoff::time::month_start;
@@ -43,18 +43,6 @@ pub fn clear_consumption_history() -> Extend {
         ],
         to_zigbee,
         ..Default::default()
-    }
-}
-
-/// JavaScript's resolution of a local wall-clock time (`new Date(y, m, d, ...)`, `setDate` &
-/// co): a time in a DST gap moves forward, an ambiguous one takes the earlier instant.
-fn local_to_utc(naive: NaiveDateTime) -> DateTime<Utc> {
-    match Local.from_local_datetime(&naive) {
-        LocalResult::Single(t) | LocalResult::Ambiguous(t, _) => t.with_timezone(&Utc),
-        LocalResult::None => Local
-            .from_local_datetime(&(naive + chrono::Duration::hours(1)))
-            .earliest()
-            .map_or_else(|| Utc.from_utc_datetime(&naive), |t| t.with_timezone(&Utc)),
     }
 }
 

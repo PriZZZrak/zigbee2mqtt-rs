@@ -284,12 +284,22 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
   (`meta.msg.data.dpValues`, entries `#{ dp, datatype, data }`, `tuya::dp_value(entry)` for the
   value), for a datapoint that depends on another one of the same message. A `to` closure may
   return a list of actions (`[tuya::send_dp(..), ..]`) instead of a value, for a `to` that sends
-  its datapoints itself. A closure can't call native converters (`fz::x().convert`), nor
-  `publish`: such a datapoint stays a script `from_zigbee` / `to_zigbee` as below. A keyless `from` returning another converter's value under a
+  its datapoints itself. A `from` that also changes other state (`meta.state.x = ..`, `publish({x})`)
+  returns `tuya::with_state(value, #{ x: .. })`: it publishes both, and later datapoints of the same
+  message see `x` in `meta.state`. A closure can't call native converters (`fz::x().convert`), send
+  or start timers: that part goes to a `responders` entry on the same datapoint (it runs after the
+  converters, with the state before the message; see `giex/gx03.rhai`, `lidl/psbzs_a1.rhai`). A keyless `from` returning another converter's value under a
   key, `(v, meta, options, publish) => ({position: tuya.valueConverter.coverPosition.from(v, ..)})`,
   is `#{ from: "coverPosition", result_key: "position" }` (it publishes what the converter does, and
   can't be set). The Tuya translator takes the closures from its hand translations,
-  `scripts/rhaiport/translations/`. The named lookups
+  `scripts/rhaiport/translations/`. Thermostats reporting power and mode apart (BAC-002-ALZB, E40, ..:
+  the inline pair that joins datapoints 1 and 2 into `system_mode`, with the `expose_device_state`
+  option) are `[1, "state", #{ power_state: "cool" }]` (the mode assumed until one is reported) and
+  `[2, "system_mode", #{ powered_mode: ["cool", "heat", "fan_only"], fallback: "heat" }]` (the modes by
+  number). Their weekly schedule is `[101, "schedule", #{ from: "weekSegments" }]` and
+  `[202, "schedule_text", #{ to: "weekSegments" }]` (sent to 101); `ar331ProHolidayTimeConverter` is
+  `"ar331ProHolidayTime"`, `PO_BOCO_ELEC_schedule(n)` `#{ pilot_wire_schedule_day: n }`,
+  `PO_BOCO_ELEC_holiday` `"PO_BOCO_ELEC_holiday"`. The named lookups
   (`switchMode`, `lightType`, `coverAction`, ...) are generated into `value_lookups.rs`; `phaseVariant2WithPhase("a")` →
   `#{ phase_variant2_with_phase: "a" }`, a `null` key / converter → `()`. A converter that isn't
   available natively: leave its datapoint out of the table and handle it in a script
@@ -674,7 +684,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   a report (`crates/devices/definitions/paulmann/500_67.rhai`).
 * A converter's `options` (herdsman's `options: [exposes.options.x()]`) are exposes:
   `e::simulated_brightness()`, `e::transition()`, `e::measurement_poll_interval()`,
-  `e::no_occupancy_since_false()`, `e::invert_cover()`, or built with
+  `e::no_occupancy_since_false()`, `e::invert_cover()`, `e::cover_position_tilt_disable_report()`, or built with
   `e::numeric(..)` etc.
 * `utils.addActionGroup(payload, msg, model)` → `add_action_group(payload, msg)` (sets `action_group`
   from `msg.group_id`, the APS group the command was sent to; 0 means none).
@@ -685,7 +695,7 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   converters: `already_processed(msg, meta, msg.data.frameCounter, `${meta.device.ieee_address}_${id}`)`,
   then `if id >= 0xe0 { return (); }`; `crates/devices/definitions/enocean/ptm_215z.rhai`). `logger.error(text, NS)` → `log_error(text)`. `data` keys are herdsman's
   attribute names, or the numeric id as a string for unknown attributes (`"65281"`).
-* `meta`: `#{ model, options (device options incl. calibration / precision), state (cached state), message, endpoint_name, endpoints (name -> id), multi_endpoint, multi_endpoint_skip, device: #{ ieee_address, network_address, model_id, manufacturer_name, sw_build_id, .. } }` (the fields of an exposes function's `device`).
+* `meta`: `#{ model, options (device options incl. calibration / precision), state (cached state), message, endpoint_name, is_group (a group's `/set`, herdsman's `Array.isArray(meta.mapped)`), endpoints (name -> id), multi_endpoint, multi_endpoint_skip, device: #{ ieee_address, network_address, model_id, manufacturer_name, sw_build_id, .. } }` (the fields of an exposes function's `device`).
 * `globalStore.getValue(entity, key, fallback)` / `putValue(entity, key, value)` /
   `clearValue(entity, key)` → `store_get(entity, key)` (`()` when missing) or
   `store_get(entity, key, fallback)`, `store_put(entity, key, value)`, `store_clear(entity, key)`.
@@ -737,6 +747,8 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   converter of the same direction, and only on native converters. Write the call out by name
   (`.convert(`, `convert_set(`): the loader looks for it in the script's and base modules' text to
   give the converter its context, and a call through `Fn("convert")` isn't found.
+* `libColor.Color.fromConverterArg(value)` as HSV (RGB through `gammaCorrected().toXY().toHSV()`) →
+  `color_to_hsv(value)`: `#{ hue, saturation, value }`, `()` for a part the value leaves out.
 * `utils.getFromLookup(value, {..})` → `get_from_lookup(value, #{ off: 0, on: 1 })` (the key as
   given, lower or upper case; else herdsman's `Key 'x' not found in: [..]`). A Rhai map lists its
   keys sorted in that error: when herdsman's string keys aren't in alphabetical order, pass

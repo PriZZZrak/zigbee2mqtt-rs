@@ -306,6 +306,7 @@ pub(in crate::script) fn expose_module() -> Module {
         "no_occupancy_since_false" => presets::no_occupancy_since_false,
         "transition" => presets::transition,
         "invert_cover" => presets::invert_cover,
+        "cover_position_tilt_disable_report" => presets::cover_position_tilt_disable_report,
         "temperature" => presets::temperature,
         "humidity" => presets::humidity,
         "effect" => presets::effect,

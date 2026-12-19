@@ -333,12 +333,17 @@ fn send_dp(dp: i64, datatype: i64, value: &Dynamic, options: &Map) -> RhaiResult
 }
 
 /// `tuya::datapoints([[dp, key, converter, #{ optimistic }], ...])` (herdsman
-/// `meta.tuyaDatapoints` with `tuyaBase({dp: true})`) and `tuya::enum_(n)` (`tuya.enum(n)`).
+/// `meta.tuyaDatapoints` with `tuyaBase({dp: true})`), `tuya::enum_(n)` (`tuya.enum(n)`) and
+/// `tuya::with_state(value, #{ .. })`.
 fn register_datapoints(m: &mut Module) {
     FuncRegistration::new("enum_").set_into_module(m, |n: i64| {
         let mut map = Map::new();
         map.insert(vendors::tuya::ENUM_KEY.into(), Dynamic::from(n));
         map
+    });
+    // herdsman's `meta.state.x = ..` and `publish({..})` in a converter's `from`
+    FuncRegistration::new("with_state").set_into_module(m, |value: Dynamic, state: Map| {
+        crate::script::WithState { value, state }
     });
     fn entries(table: rhai::Array) -> RhaiResult<Vec<vendors::tuya::Datapoint>> {
         table
@@ -603,13 +608,34 @@ fn value_converter(c: &Dynamic) -> RhaiResult<vendors::tuya::ValueConverter> {
             range,
         });
     }
-    if let Some(day) = map.get("trv602z_schedule_day") {
-        let day = day
-            .as_int()
-            .ok()
-            .and_then(|d| u8::try_from(d).ok())
-            .ok_or("trv602z_schedule_day must be 0..255")?;
-        return Ok(ValueConverter::Trv602zSchedule { day: Some(day) });
+    if let Some(mode) = map.get("power_state") {
+        return Ok(ValueConverter::PowerState(mode.to_string()));
+    }
+    if let Some(modes) = map.get("powered_mode") {
+        let modes = modes
+            .read_lock::<rhai::Array>()
+            .ok_or("powered_mode must be a list of modes")?;
+        return Ok(ValueConverter::PoweredMode {
+            modes: modes.iter().map(ToString::to_string).collect(),
+            fallback: map.get("fallback").map(ToString::to_string),
+        });
+    }
+    type DayConverter = fn(u8) -> ValueConverter;
+    let day_converters: [(&str, DayConverter); 2] = [
+        ("trv602z_schedule_day", |day| {
+            ValueConverter::Trv602zSchedule { day: Some(day) }
+        }),
+        ("pilot_wire_schedule_day", |day| {
+            ValueConverter::PilotWireSchedule { day }
+        }),
+    ];
+    for (key, converter) in day_converters {
+        if let Some(day) = map.get(key) {
+            let day = day.as_int().ok().and_then(|d| u8::try_from(d).ok());
+            return Ok(converter(
+                day.ok_or_else(|| format!("{key} must be 0..255"))?,
+            ));
+        }
     }
     if let Some(k) = map.get("system_mode_and_preset") {
         return Ok(ValueConverter::SystemModeAndPreset {
