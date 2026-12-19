@@ -86,6 +86,57 @@ fn a_fixed_directory_and_file_name() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
+/// The lines `log` writes to the log file, without the first one (the outputs).
+fn file_lines(name: &str, log: impl FnOnce()) -> Vec<String> {
+    let dir = temp_dir(name);
+    let advanced = format!(
+        "  log_output: [file]\n  log_directory: {}\n  log_file: z2m.log\n",
+        dir.join("logs").display()
+    );
+    log_through(&config_in(&dir, &advanced), log);
+    let text = fs::read_to_string(dir.join("logs/z2m.log")).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
+    text.lines().skip(1).map(str::to_string).collect()
+}
+
+/// A device's name can't clear the screen or forge the terminal's title (tracing's escapes).
+#[test]
+fn escape_sequences_are_escaped() {
+    let name = "\x1b[2J\x1b]0;title\x07\u{9b}31m žluť";
+    let lines = file_lines("escape", || {
+        tracing::warn!(device = %name, "Device '{name}' left");
+    });
+    let escaped = r"\x1b[2J\x1b]0;title\x07\u{9b}31m žluť";
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].ends_with(&format!(": Device '{escaped}' left device={escaped}")),
+        "{lines:?}"
+    );
+}
+
+/// A record of the `log` crate, as `tracing-log` turns it into an event, keeps its target and
+/// doesn't show the fields that carry it.
+#[test]
+fn records_of_the_log_crate_keep_their_target() {
+    let lines = file_lines("log-crate", || {
+        tracing::warn!(
+            target: "log",
+            {
+                log.target = "rumqttc::eventloop",
+                log.module_path = "rumqttc::eventloop",
+                log.file = "src/eventloop.rs",
+                log.line = 42,
+            },
+            "Connection refused"
+        );
+    });
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].ends_with(" WARN rumqttc::eventloop: Connection refused"),
+        "{lines:?}"
+    );
+}
+
 #[test]
 fn console_only_by_default() {
     let (config, dir) = config("default", "  log_level: info\n");

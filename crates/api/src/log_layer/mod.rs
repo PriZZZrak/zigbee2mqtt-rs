@@ -140,11 +140,17 @@ impl BusLogLayer {
     }
 }
 
+/// The fields `tracing-log` adds to the event of a record of the `log` crate (rumqttc, rustls):
+/// `log.target`, `log.module_path`, `log.file` and `log.line`.
+const LOG_FIELDS: &str = "log.";
+
 /// The message, the namespace (`ns`) and the other fields of a log record.
 #[derive(Default)]
 pub(crate) struct MessageVisitor {
     pub(crate) message: String,
     namespace: Option<String>,
+    /// the target of a record of the `log` crate, whose event has the target `log`
+    log_target: Option<String>,
     /// the other fields, as tracing's formatter writes them (` name=value`)
     pub(crate) fields: String,
 }
@@ -154,6 +160,7 @@ impl tracing::field::Visit for MessageVisitor {
         match field.name() {
             "message" => self.message = format!("{value:?}"),
             "ns" => self.namespace = Some(format!("{value:?}").trim_matches('"').to_string()),
+            name if name.starts_with(LOG_FIELDS) => {}
             name => self.fields += &format!(" {name}={value:?}"),
         }
     }
@@ -161,6 +168,8 @@ impl tracing::field::Visit for MessageVisitor {
         match field.name() {
             "message" => self.message = value.to_string(),
             "ns" => self.namespace = Some(value.to_string()),
+            "log.target" => self.log_target = Some(value.to_string()),
+            name if name.starts_with(LOG_FIELDS) => {}
             name => self.fields += &format!(" {name}={value:?}"),
         }
     }
@@ -174,11 +183,15 @@ impl MessageVisitor {
         v
     }
 
-    /// The record's namespace: its `ns` field, else [`namespace_of`] its target.
+    /// The record's namespace: its `ns` field, else [`namespace_of`] its target (the one of the
+    /// `log` crate's record when it comes from there).
     pub(crate) fn namespace<'a>(&'a self, event: &tracing::Event<'a>) -> Cow<'a, str> {
         match &self.namespace {
             Some(ns) => Cow::Borrowed(ns),
-            None => namespace_of(event.metadata().target()),
+            None => {
+                let target = self.log_target.as_deref();
+                namespace_of(target.unwrap_or(event.metadata().target()))
+            }
         }
     }
 

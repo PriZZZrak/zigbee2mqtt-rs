@@ -45,6 +45,23 @@ where
         let record = MessageVisitor::record(event);
         let namespace = record.namespace(event);
         write!(writer, "{}{namespace}:{reset} ", paint("\x1b[2m"))?;
-        writeln!(writer, "{}{}", record.message, record.fields)
+        write_escaped(&mut writer, &record.message)?;
+        write_escaped(&mut writer, &record.fields)?;
+        writeln!(writer)
     }
+}
+
+/// Writes `text` with the characters that start or end a terminal's escape sequences escaped, as
+/// tracing's formatter does: names and payloads come from devices and MQTT clients.
+fn write_escaped(writer: &mut Writer<'_>, text: &str) -> fmt::Result {
+    for c in text.chars() {
+        match c {
+            '\x07' | '\x08' | '\x0c' | '\x1b' | '\x7f' => {
+                write!(writer, "\\x{:02x}", u32::from(c))?;
+            }
+            '\u{80}'..='\u{9f}' => write!(writer, "\\u{{{:x}}}", u32::from(c))?,
+            _ => writer.write_char(c)?,
+        }
+    }
+    Ok(())
 }
