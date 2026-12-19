@@ -58,6 +58,8 @@ FZ = {
     },
     "fz.temperature": "fz::temperature()",
     "fz.humidity": "fz::humidity()",
+    "namron.fromZigbee.namron_thermostat": "namron::fz_thermostat()",
+    "namron.fromZigbee.namron_hvac_user_interface": "namron::fz_hvac_user_interface()",
     "fz.pressure": "fz::pressure()",
     "fz.battery": "fz::battery({BATTERY_META})",
     "fz.power_source": "fz::power_source()",
@@ -444,6 +446,10 @@ TZ = {
     "lumi.toZigbee.lumi_curtain_limits_calibration_ZNCLDJ14LM": "lumi::tz_curtain_limits_calibration_zncldj14lm()",
     "tz.ballast_config": "tz::ballast_config()",
     "sunricher.tz.setModel": "sunricher::tz_set_model()",
+    "tz.temperature": "tz::temperature()",
+    "tz.humidity": "tz::humidity()",
+    "namron.toZigbee.namron_thermostat": "namron::tz_thermostat()",
+    "namron.toZigbee.namron_thermostat_child_lock": "namron::tz_thermostat_child_lock()",
     **{
         f"legrand.tzLegrand.{k}": f"legrand::tz_{k}()"
         for k in ("led_mode", "identify", "legrand_device_mode", "auto_mode", "pilot_wire_mode", "power_alarm")

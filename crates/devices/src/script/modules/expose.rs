@@ -3,7 +3,7 @@
 use rhai::{Array, Dynamic, Engine, FuncRegistration, Map, Module};
 
 use crate::exposes::{Expose, access, presets};
-use crate::script::convert::{flag, to_json};
+use crate::script::convert::{flag, strings, to_json};
 use crate::script::{DeviceExpose, DeviceField, Listed, RhaiResult};
 
 pub(in crate::script) fn register_expose_builders(engine: &mut Engine) {
@@ -138,6 +138,10 @@ pub(in crate::script) fn register_expose_builders(engine: &mut Engine) {
         })
         .register_fn("with_setpoint_change_source", |e: &mut Expose| {
             e.clone().with_setpoint_change_source(access::STATE)
+        })
+        .register_fn("with_weekly_schedule", |e: &mut Expose, modes: Array| {
+            e.clone()
+                .with_weekly_schedule(&strings(&Dynamic::from_array(modes)), access::ALL)
         })
         // Cover (e::cover())
         .register_fn("with_position", |e: &mut Expose| {

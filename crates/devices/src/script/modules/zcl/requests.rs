@@ -41,9 +41,7 @@ fn data_type(name: &str) -> RhaiResult<u8> {
 }
 
 fn read(cluster: &str, attrs: &Array, opts: &Map) -> RhaiResult<Action> {
-    // `disableDefaultResponse` changes nothing in a read (herdsman's default for it)
     let o = Options::new("read", opts, &[REQUEST, RESPONSE])?;
-    o.flag("disable_default_response")?;
     o.wrap(
         ZclAction::read(cluster, attrs.iter().map(attr_name))
             .endpoint(o.endpoint()?)
@@ -66,8 +64,7 @@ fn write_attributes(
         ZclAction::write(cluster, attributes)
             .endpoint(o.endpoint()?)
             .manufacturer(o.manufacturer_code()?)
-            .disable_response(o.flag("disable_response")?)
-            .disable_default_response(o.flag("disable_default_response")?),
+            .disable_response(o.flag("disable_response")?),
     )
 }
 

@@ -1,5 +1,6 @@
 // Lytko thermostats (lytko.ts fzLocal / tzLocal thermostat): sensor type, target first and the
-// setpoint dead band (manufacturer specific attributes 30464 / 30465)
+// setpoint dead band (manufacturer specific attributes 30464 / 30465), and thermostat_ui: the
+// display's brightness (the same attribute IDs of hvacUserInterfaceCfg)
 
 const MANUFACTURER_CODE = 30583;
 const SENSOR_TYPES = ["3.3", "5", "6.8", "10", "12", "14.8", "15", "20", "33", "47"];
@@ -45,4 +46,29 @@ fn tz_thermostat() {
            "min_setpoint_deadband" => [zcl::read("hvacThermostat", ["minSetpointDeadBand"])],
            _ => [],
        } }
+}
+
+fn fz_thermostat_ui() {
+    #{ cluster: "hvacUserInterfaceCfg", types: ["attributeReport", "readResponse"],
+       convert: |msg, meta| {
+           let result = #{};
+           if msg.data["30464"] != () { result[postfix_with_endpoint_name("brightness", msg, meta)] = msg.data["30464"]; }
+           if msg.data["30465"] != () { result[postfix_with_endpoint_name("brightness_standby", msg, meta)] = msg.data["30465"]; }
+           if msg.data.keypadLockout != () {
+               result[postfix_with_endpoint_name("keypad_lockout", msg, meta)] = get_from_lookup(msg.data.keypadLockout,
+                   #{ "0": "unlock", "1": "lock1", "2": "lock2", "3": "lock3", "4": "lock4", "5": "lock5" });
+           }
+           result
+       } }
+}
+
+fn tz_thermostat_ui() {
+    #{ key: ["brightness", "brightness_standby"],
+       convert_set: |key, value, meta| {
+           let attribute = if key == "brightness" { 30464 } else { 30465 };
+           let state = #{};
+           state[key] = value;
+           #{ actions: [zcl::write("hvacUserInterfaceCfg", attribute, "enum8", value, #{ manufacturer_code: global::MANUFACTURER_CODE })], state: state }
+       },
+       convert_get: |key, meta| [zcl::read("hvacUserInterfaceCfg", [if key == "brightness" { 30464 } else { 30465 }], #{ manufacturer_code: global::MANUFACTURER_CODE })] }
 }

@@ -109,7 +109,7 @@ With endpoint names:
 | `.withPreset(name, value, description)` | `.with_preset(name, value, description)` |
 | `e.light().withBrightness().withMinBrightness().withMaxBrightness().withColorTemp([150, 500]).withColorTempStartup([150, 500]).withColor(["xy"])` | `e::light().with_brightness().with_min_brightness().with_max_brightness().with_color_temp([150, 500]).with_color_temp_startup([150, 500]).with_color(["xy"])` (feature access: `.set_access("state", access::STATE_SET)`) |
 | `e.cover_position()`, `e.cover_position_tilt()`, `e.cover_tilt()`, `e.cover().withPosition().withTilt()`, `e.cover_mode()` | same names under `e::` (`e::cover().with_position().with_tilt()`) |
-| `e.climate().withSetpoint(p, min, max, step, access).withLocalTemperature(access, description).withLocalTemperatureCalibration(min, max, step, access).withSystemMode(modes, access, description).withRunningState(modes, access).withRunningMode(..).withFanMode(..).withSwingMode(..).withPreset(modes, description).withPiHeatingDemand(access).withPiCoolingDemand(access).withControlSequenceOfOperation(modes, access).withSetpointChangeSource().withAcLouverPosition(..)` | `e::climate()` with the same builders in snake case (`with_setpoint`, `with_local_temperature`, ...; trailing arguments optional as in herdsman). `withWeeklySchedule` isn't available |
+| `e.climate().withSetpoint(p, min, max, step, access).withLocalTemperature(access, description).withLocalTemperatureCalibration(min, max, step, access).withSystemMode(modes, access, description).withRunningState(modes, access).withRunningMode(..).withFanMode(..).withSwingMode(..).withPreset(modes, description).withPiHeatingDemand(access).withPiCoolingDemand(access).withControlSequenceOfOperation(modes, access).withSetpointChangeSource().withAcLouverPosition(..)` | `e::climate()` with the same builders in snake case (`with_setpoint`, `with_local_temperature`, ...; trailing arguments optional as in herdsman). The deprecated `withWeeklySchedule(modes, access)` is `with_weekly_schedule(["heat"])` (access ALL) |
 | `e.away_mode()`, `e.window_detection()` | `e::away_mode()`, `e::window_detection()` |
 | `e.valve_detection()`, `e.auto_lock()` (switches; `auto_lock` is `AUTO` / `MANUAL`) | `e::valve_detection()`, `e::auto_lock()` |
 | `e.fan().withState(property, access).withModes(modes, access).withSpeed(min, max, access)` | `e::fan().with_state().with_modes([..]).with_speed(1, 5)` (trailing arguments optional; `withModes` and `withSpeed` exclude each other with herdsman's error) |
@@ -522,6 +522,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
 * **Somfy**: `somfy::glydea_window_covering()` (`glydeaWindowCovering`: `m.windowCovering({controls:
   ["lift"]})` whose converters drop the Glydea motor's spurious position 0 after a stop)
 * **Sunricher**: `sunricher::external_switch_type()`, `sunricher::minimum_pwm()`, `sunricher::motor_control()` (`sunricher.extend.*`; `motorControl`: `calibrate` reads `windowCoveringMode` and writes bit 1), `sunricher::tz_set_model()` (`sunricher.tz.setModel`: writes `genBasic.modelId`), `sunricher::MANUFACTURER_CODE`; the Green Power switches' converter is the base module `crates/devices/definitions/sunricher/base/green_power.rhai`
+* **Namron** (`namron.fromZigbee.*`, `namron.toZigbee.*`, also used by Slacky-DIY and Sunricher): `namron::fz_hvac_user_interface()`, `namron::fz_thermostat()`, `namron::tz_thermostat()`, `namron::tz_thermostat_child_lock()`.
 * **Schneider Electric**: `schneider_electric::powertag()` (`fzLocal.schneider_powertag`, an extend: the PowerTag's 0xa1 reports and, when the frame sets `rxAfterTx`, its greenPower `response` acknowledgement through `Action::GreenPowerResponse`, sent after the state is published)
 * **Shelly**: `shelly::custom_clusters()` (RPC 0xFC01 + Wi-Fi setup 0xFC02), `shelly::wifi_setup()`
   (`wifi_status` / `ip_address` / `dhcp_enabled` / `wifi_config`), `shelly::rpc(method, params)` →
@@ -596,7 +597,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
 ## 5. Converters
 
 Native legacy converters: `fz::on_off()`, `fz::electrical_measurement()`, `fz::metering()` (power, energy, produced energy and the tier sums),
-`fz::device_temperature()`, `fz::temperature()`, `fz::humidity()`, `fz::battery()` /
+`fz::device_temperature()`, `fz::temperature()`, `fz::humidity()` (`tz::temperature()`, `tz::humidity()`: get only), `fz::battery()` /
 `fz::battery(#{ voltage_to_percentage, dont_divide_percentage })` (`voltage_to_percentage`: `#{ min, max }`
 or `"3V_1500_2800"`), `fz::command_toggle()`, `fz::ias_occupancy_alarm_1()`, `fz::ias_contact_alarm_1()`,
 `fz::ias_water_leak_alarm_1()` (and `..._report()` for `zoneStatus` attribute reports),
@@ -688,6 +689,9 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
   `e::numeric(..)` etc.
 * `utils.addActionGroup(payload, msg, model)` → `add_action_group(payload, msg)` (sets `action_group`
   from `msg.group_id`, the APS group the command was sent to; 0 means none).
+* `msg.meta.rawData` (and `msg.meta.frameControl`, `manufacturerCode`) → `msg.frame`: the whole ZCL frame
+  as a blob, header included; `()` for a message that isn't one received frame
+  (`crates/devices/definitions/owon/ac221.rhai`). The frame of a `raw` message is `msg.data.raw`.
 * `utils.hasAlreadyProcessedMessage(msg, model)` → `if already_processed(msg, meta) { return (); }`;
   `hasAlreadyProcessedMessage(msg, model, id)` → `already_processed(msg, meta, id)` (a sequence
   number of the payload instead of the frame's);
@@ -709,6 +713,10 @@ Script fromZigbee: herdsman `convert: (model, msg, publish, options, meta) => {.
 * `utils.assertString(value, property)` / `utils.assertNumber(value, property)` →
   `assert_string(value, property)` / `assert_number(value, property)` (herdsman's error);
   `utils.assertArray(value, property)` → `assert_array(value, property)`.
+* `list.join(separator)` → `join(list, separator)`; `Math.fround(v)` → `math_fround(v)`.
+* `getTimeClusterAttributes()` (`lib/utils.ts`) → `time_cluster_attributes()`: the map of the genTime
+  attributes (`time`, `timeStatus`, `timeZone`, `dstStart`, ...) of the moment it is called, so call it
+  inside `zcl::computed` (`crates/devices/definitions/danfoss/base/local.rhai`).
 * `Date.now()` → `date_now()` (milliseconds since 1970), `new Date().getTimezoneOffset()` →
   `timezone_offset()` (minutes, UTC minus local time), read when the closure runs: herdsman's
   local seconds since 2000 are `math_round((date_now() - 946684800000) / 1000.0 -
@@ -889,7 +897,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `ep.write("manuSpecificLumi", {0x0201: {value: 1, type: 0x10}}, {manufacturerCode, disableResponse})` | `zcl::write("manuSpecificLumi", 0x0201, "bool", 1, #{ manufacturer_code: lumi::MANUFACTURER_CODE, disable_response: true })`. The data type is required: look it up in herdsman's cluster definition (zigbee-herdsman `src/zspec/zcl/definition/cluster.ts`) |
 | `ep.report(cluster, {measuredValue: 2150}, {direction: Zcl.Direction.SERVER_TO_CLIENT, srcEndpoint: 1, disableResponse: true})` (the coordinator acting as a bound sensor) | `zcl::send_report("msTemperatureMeasurement", [["measuredValue", 2150]], #{ direction: "server_to_client", src_endpoint: 1, disable_response: true })`: a Report Attributes command, the attributes as `zcl::write`'s list (`[name, type, value]` for another type); `zcl::report` is `configureReporting` (`crates/devices/definitions/shelly/sbtr_001aeu.rhai`) |
 | `ep.write(cluster, {a: 1, b: {value: 2, type: 0x21}})` (several attributes in one write) | `zcl::write(cluster, [["a", 1], ["b", "uint16", 2]], opts)`: in herdsman's order, an entry without a type takes the cluster's |
-| `ep.write(..)` / `ep.command(..)` with `{disableResponse}` / `{disableDefaultResponse}` | `disable_response: true` / `disable_default_response: true`. Keep herdsman's name: `disableResponse` doesn't wait for the response (a write is still a Write, never a Write No Response); `disableDefaultResponse` changes nothing in a read or write (herdsman's default for them) and makes a command not waited for |
+| `ep.write(..)` / `ep.command(..)` with `{disableResponse}` / `{disableDefaultResponse}` | `disable_response: true` / `disable_default_response: true`. Keep herdsman's name: `disableResponse` doesn't wait for the response (a write is still a Write, never a Write No Response); `disableDefaultResponse: true` changes nothing in a read or write (herdsman's default for them) and makes a command not waited for; `false` in a read or write (`disable_default_response: false`, also of `zcl::write_local_time` and the modern extends) asks the device for a default response |
 | `ep.command("genLevelCtrl", "moveToLevel", {level, transtime}, opts)` | `zcl::command("genLevelCtrl", "moveToLevel", #{ level: 254, transtime: 0 }, #{ manufacturer_code, disable_response })`: any command of herdsman's cluster table by name, the parameters encoded like herdsman (missing parameter / out of range errors as herdsman words them). Clusters the table doesn't know: `zcl::command(cluster, 0x42, [payload bytes], opts)` |
 | `ep.commandResponse(cluster, command, payload, {}, msg.meta.zclTransactionSequenceNumber)` | `zcl::command_response(cluster, "syncResponse", #{ payload: bytes }, #{ endpoint: msg.endpoint, tsn: msg.tsn })`: a command of the cluster's `commandsResponse` (a custom cluster's `commands_response` included) by name or ID, with its parameters or encoded bytes, sent server to client with the cluster's manufacturer code, not waited for; without `tsn` a new transaction |
 | `device.powerSource = "Battery"; device.save()` | `zcl::set_power_source("Battery")` |
@@ -903,7 +911,7 @@ options counts from 1970. The data type `"utc"` is herdsman's `UTC`.
 | `try { ...several steps } catch {}` (the first failure skips the rest) | `zcl::attempt([...])` |
 | `try { ...steps } catch { ...fallback }` | `zcl::attempt([...], [fallback])`: the first failure skips the remaining steps and runs the fallback (a catch that only logs is empty) |
 | `await utils.sleep(ms)` in configure | `zcl::wait(ms)` |
-| A configure step whose values are taken when it runs (`ep.write("genTime", {time: Date.now() ..})`) | `zcl::computed(\|meta\| [actions])`: the closure runs when the step is reached, with the device's `meta` (`crates/devices/definitions/heiman/base/air_quality.rhai`) |
+| A configure step whose values are taken when it runs (`ep.write("genTime", {time: Date.now() ..})`) | `zcl::computed(\|meta\| [actions])`: the closure runs when the step is reached, with the device's `meta` and the coordinator's IEEE address as `meta.coordinator` (`coordinatorEndpoint.deviceIeeeAddress`, `crates/devices/definitions/owon/slc631.rhai`) (`crates/devices/definitions/heiman/base/air_quality.rhai`) |
 | `if ([..].includes(device.manufacturerName) \|\| [..].includes(device.applicationVersion)) {..} else {..}` | `zcl::if_device(#{ manufacturer_name: [..], app_version: [..], sw_build_id: [..] }, [actions], [otherwise])` (any listed value matches; nest for "and") |
 | `setTimeout(() => publish({...}), ms)` / timers in `globalStore` | `zcl::timer(key, ms, zcl::publish_state(#{...}))`, `zcl::cancel_timers(key)` (in responders) |
 | `publish({...})` in a converter (several payloads from one message) | `zcl::publish_before(#{...})` from a responder: published right away, in order, before the converters' payload of the message (`crates/devices/definitions/candeo/c_zb_sr5br.rhai`) |
@@ -956,10 +964,8 @@ respond: |msg, meta| [actions] }]` (definition or local extend key); they run af
   is an example): the `device` of an exposes function has neither.
 * Postfixing in the native light color converter (`fz.color_colortemp`) for multi-endpoint color
   lights (brightness, state and power on behavior are postfixed).
-* The deprecated `withWeeklySchedule` composite, groups,
-  scenes, `meta.overrideHaDiscoveryPayload`.
-* `msg.meta.rawData` of attribute reports in script converters (native converters get it as
-  `ZclMessage::frame()`; script converters see the frame of `raw` messages as `msg.data.raw`), and answering requests the device sends (weather, irrigation records).
+* Groups, scenes, `meta.overrideHaDiscoveryPayload`.
+* Answering requests the device sends (weather, irrigation records).
   Responses that arrive as `raw` frames and need follow-up requests or timeouts (SONOFF
   `readRecordWithMultiConsumption`) need a native responder; see `crates/devices/src/vendors/sonoff/energy/records.rs`.
 * Modern extends not in section 3 (e.g. `m.windowCovering`, `m.co2`,
@@ -980,6 +986,14 @@ respond: |msg, meta| [actions] }]` (definition or local extend key); they run af
   `precision_round(v, n)` is herdsman's `precisionRound`.
 * Maps: `#{ a: 1 }`, dynamic keys `m[key] = v`. A missing property is `()`; test it with
   `type_of(x) == "()"`. `p += other` merges maps.
+* `&`, `|` and `<<` don't bind as in JavaScript: `flags & 0x80 != 0` is `flags & (0x80 != 0)` and
+  throws. Write `(flags & 0x80) != 0`.
+* A closure captures the variables it names itself, not what only a closure nested in it names, and a
+  variable named like a function (`cluster`) is the function inside a closure: name it differently.
+* A call to a function that doesn't exist fails only when the line runs, so `validate` and
+  `rhaiport compare` pass. Run every converter once in a test or a fixture.
+* At most 8 nested calls in a debug build (closures of `map` / `some` count): prefer a `for` loop to a
+  closure that calls functions with closures of their own.
 * `switch` arms with no match yield `()`; a converter returning `()` publishes nothing.
 * Strings: `"a,b".split(",")[0]`, `x.to_string()`, `parse_int("12")`. Arrays: `for x in arr`,
   `arr.len()`.

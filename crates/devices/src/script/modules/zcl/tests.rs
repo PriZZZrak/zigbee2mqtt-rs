@@ -187,10 +187,31 @@ fn request_options_wrap_the_action() {
                 src_endpoint: Some(110),
                 no_manufacturer_code: false,
                 timeout_ms: Some(3000),
+                default_response: false,
             },
             action: Box::new(read.clone()),
         }
     );
+    // herdsman's default for a read or write, unless it is `false`
+    for (value, default_response) in [(true, false), (false, true)] {
+        let script = format!(
+            r#"zcl::read("genPowerCfg", ["batteryVoltage"], #{{ disable_default_response: {value} }})"#
+        );
+        let read = read.clone();
+        let expected = if default_response {
+            let options = ZclOptions {
+                default_response,
+                ..ZclOptions::default()
+            };
+            Action::WithOptions {
+                options,
+                action: Box::new(read),
+            }
+        } else {
+            Action::Zcl(read)
+        };
+        assert_eq!(eval(&script).unwrap(), expected);
+    }
     let write = r#"zcl::write("genTime", "time", "UINT32", 1, #{ send_policy: "keep-command" })"#;
     assert!(matches!(
         eval(write).unwrap(),

@@ -57,7 +57,6 @@ mod scenes;
 mod session;
 #[cfg(test)]
 pub(crate) mod test_support;
-mod time_service;
 mod timers;
 mod touchlink;
 

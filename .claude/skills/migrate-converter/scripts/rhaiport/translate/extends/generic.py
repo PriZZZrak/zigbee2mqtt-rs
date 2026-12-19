@@ -287,9 +287,9 @@ def generic_extend(name, args):
             conv(v)
             continue
         # {manufacturerCode, disableDefaultResponse} (lib/lumi.ts manufacturerOptions.lumi)
-        if k == "zigbeeCommandOptions" and isinstance(v, dict) and v.get("disableDefaultResponse") is True:
+        if k == "zigbeeCommandOptions" and isinstance(v, dict) and isinstance(v.get("disableDefaultResponse"), bool):
+            parts.append(f"disable_default_response: {json.dumps(v['disableDefaultResponse'])}")
             v = {x: y for x, y in v.items() if x != "disableDefaultResponse"}
-            parts.append("disable_default_response: true")
             if not v:
                 continue
         value = conv(v)

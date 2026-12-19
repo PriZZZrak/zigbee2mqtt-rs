@@ -11,10 +11,11 @@
 //     "messages": [{"dps": [[2, 2, [0, 0, 1, 244]]]},
 //                  {"cluster": "genOnOff", "type": "attributeReport", "data": {"onOff": 1},
 //                   "state": {}, "options": {}, "endpoint": 1}],
-//     "sets": [{"key": "state", "value": "ON", "state": {}, "options": {}}]}]
+//     "sets": [{"key": "state", "value": "ON", "state": {}, "options": {}}],
+//     "gets": [{"key": "state"}]}]
 //
 // The device is the spec's `model_id` / `manufacturer`, else the definition's first fingerprint
-// (or zigbee model). A message with `dps` (`[dp, datatype, [bytes]]`) is a `commandDataReport` of
+// (or zigbee model), with the spec's `date_code` if given. A message with `dps` (`[dp, datatype, [bytes]]`) is a `commandDataReport` of
 // manuSpecificTuya unless it names another type. The output is the spec with `expected` added:
 // a message's payload (the results of every matching fromZigbee converter, merged in order,
 // over what they `publish` and what they change in `meta.state`, as zigbee2mqtt's state gets it;
@@ -22,7 +23,9 @@
 // `{command, name, dps}` for manuSpecificTuya commands (the datapoints as `[dp, datatype,
 // [bytes]]`), `{command, name, payload}` for other commands, `{write, attributes}`,
 // `{read, attributes}`, each with `options` when given.
-// Optional: a message's `group_id` and `device_meta` (`device.meta`), a set's `message` (the whole
+// A get's `expected` is `{actions}` or `{error}`.
+// Optional: a message's `group_id`, `device_meta` (`device.meta`) and `frame` (the bytes of the
+// ZCL frame: `msg.meta.rawData` and its manufacturer code), a set's `message` (the whole
 // `/set` payload) and `seq: true` (records the sequence number of the datapoint commands; only
 // for converters that give it themselves, the others count).
 // Needs zigbee-herdsman-converters resolvable from NODE_PATH (see hc-setup.sh).
@@ -68,6 +71,7 @@ async function identify(spec, def) {
     const device = {
       model_id: spec.model_id ?? c.model_id,
       manufacturer: spec.manufacturer ?? c.manufacturer,
+      date_code: spec.date_code,
     };
     if ((await hc.findByDevice(deviceOf(device)))?.model === spec.model)
       return device;
@@ -84,7 +88,11 @@ class Device {}
 function deviceOf(spec) {
   const device = Object.assign(
     new Device(),
-    stubDevice({ modelID: spec.model_id, manufacturerName: spec.manufacturer }),
+    stubDevice({
+      modelID: spec.model_id,
+      manufacturerName: spec.manufacturer,
+      dateCode: spec.date_code,
+    }),
   );
   const endpoint = new Endpoint(device, 1);
   device.endpoints = [endpoint];
@@ -101,9 +109,22 @@ class Endpoint {
     this.ID = id;
     this.deviceIeeeAddress = device.ieeeAddr;
   }
+  supportsInputCluster() {
+    return true;
+  }
   async command() {}
   async read() {}
   async write() {}
+}
+
+/** `msg.meta` of a ZCL frame: its bytes, and the manufacturer code if the header has one. */
+function frameMeta(frame) {
+  const rawData = Buffer.from(frame);
+  const coded = (rawData[0] & 0x04) !== 0;
+  return {
+    rawData,
+    manufacturerCode: coded ? rawData.readUInt16LE(1) : undefined,
+  };
 }
 
 function messageOf(m, device) {
@@ -120,7 +141,7 @@ function messageOf(m, device) {
     device,
     groupID: m.group_id ?? 0,
     linkquality: 100,
-    meta: {},
+    meta: m.frame ? frameMeta(m.frame) : {},
   };
 }
 
@@ -192,9 +213,12 @@ function recordingEndpoint(device, actions, withSeq) {
   });
 }
 
-async function toZigbee(def, device, s) {
+/** A `/set`, or a `/get` (`get`). */
+async function toZigbee(def, device, s, get = false) {
   const converter = def.toZigbee.find(
-    (c) => !c.key || c.key.includes(s.key),
+    (c) =>
+      (!c.key || c.key.includes(s.key)) &&
+      (!c.endpoints || (s.endpoint_name && c.endpoints.includes(s.endpoint_name))),
   );
   if (!converter) return { error: `no converter for '${s.key}'` };
   const actions = [];
@@ -210,8 +234,13 @@ async function toZigbee(def, device, s) {
     endpoint_name: s.endpoint_name,
   };
   try {
+    if (get) {
+      await converter.convertGet(entity, s.key, meta);
+      return { actions: [...actions] };
+    }
     const result = await converter.convertSet(entity, s.key, s.value, meta);
-    return { state: json(result?.state ?? {}), actions };
+    // without what is sent later (`meta.readAfterWriteTime`, timeouts)
+    return { state: json(result?.state ?? {}), actions: [...actions] };
   } catch (e) {
     return { error: e.message };
   }
@@ -238,7 +267,11 @@ async function run(specs) {
     for (const s of spec.sets ?? []) {
       sets.push({ ...s, expected: await toZigbee(def, device, s) });
     }
-    out.push({ ...spec, messages, sets });
+    const gets = [];
+    for (const g of spec.gets ?? []) {
+      gets.push({ ...g, expected: await toZigbee(def, device, g, true) });
+    }
+    out.push({ ...spec, messages, sets, ...(spec.gets ? { gets } : {}) });
   }
   return plain(out);
 }

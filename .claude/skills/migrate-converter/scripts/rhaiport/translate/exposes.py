@@ -193,6 +193,11 @@ def climate(e):
             out += f".with_{n}({a})"
         elif n == "setpoint_change_source" and f["access"] == 1:
             out += ".with_setpoint_change_source()"
+        elif n == "schedule" and f["access"] == 7:
+            # withWeeklySchedule(modes, ALL): the modes are the setpoints of a transition
+            transition = f["features"][1]["item_type"]["features"]
+            modes = [m for m in ("heat", "cool") if any(t["name"] == f"{m}Setpoint" for t in transition)]
+            out += f".with_weekly_schedule([{', '.join(q(m) for m in modes)}])"
         else:
             raise ValueError(f"climate feature {n}")
     if "description" in e:

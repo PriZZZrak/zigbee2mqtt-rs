@@ -349,7 +349,7 @@ impl ZclRequest {
     /// herdsman's options of the request: profile (else Home Automation), send policy,
     /// `disableRecovery`, source endpoint (else the coordinator's endpoint 1), timeout (else
     /// 10 s), `manufacturerCode: null` (after the manufacturer code is set: it drops the
-    /// cluster's).
+    /// cluster's), `disableDefaultResponse: false` of a read or write.
     pub fn options(self, options: &ZclOptions) -> Self {
         Self {
             manufacturer_code: self
@@ -362,6 +362,11 @@ impl ZclRequest {
             timeout: options
                 .timeout_ms
                 .map(|ms| Duration::from_millis(ms.into())),
+            disable_default_response: if options.default_response {
+                Some(false)
+            } else {
+                self.disable_default_response
+            },
             ..self
         }
     }

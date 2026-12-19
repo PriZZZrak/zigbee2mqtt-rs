@@ -46,12 +46,14 @@ fn read_then(read: Action, then: FnPtr, opts: &Map) -> RhaiResult<Action> {
 }
 
 /// `zcl::computed(|meta| [..])`: the closure runs when the step does (a configure step that
-/// writes `Date.now()`, a value of the state at that moment) and returns the steps to run.
+/// writes `Date.now()`, a value of the state at that moment) and returns the steps to run. Its
+/// `meta.coordinator` is the coordinator's IEEE address (herdsman
+/// `coordinatorEndpoint.deviceIeeeAddress`).
 fn computed(f: FnPtr) -> RhaiResult<Action> {
     let closure = closure_of(f)?;
     Ok(ReadThen::with_cx(None, move |cx| {
         Ok(SetResult {
-            actions: closure.call_computed(cx.meta)?,
+            actions: closure.call_computed(cx.meta, cx.coordinator)?,
             state: Payload::new(),
         })
     })

@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,454 of 4,739** definitions are
-ported (94.0 %); **285** are left, in 92 of herdsman's vendor files (64 partly ported, 28 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,495 of 4,739** definitions are
+ported (94.9 %); **244** are left, in 85 of herdsman's vendor files (58 partly ported, 27 not at
 all; 2026-12-19). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -87,7 +87,7 @@ it agreed before writing them.
 | Batch | What | Sized | Left | Size | Needs | Status |
 |---|---|---:|---:|:---:|---|---|
 | **A1** | Translator gaps | 44 | 0 | S | | done |
-| **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done, except `tz.temperature`, `tz.humidity`, `tz.occupancy_timeout` (see its outcome) |
+| **A2** | Generic legacy `fz.*` / `tz.*` converters | 22 | 0 | S | | done, except `tz.occupancy_timeout` (see its outcome) |
 | **A3** | Inline value converters (JS → Rhai closures) | 18 | 0 | S | | 2 done, 16 moved to C4 |
 | **B1** | Covers driven by level or on/off | 12 | 0 | S | | done |
 | **B2** | Fans | 2 | 0 | S–M | | done (7 with the fans of other batches) |
@@ -104,7 +104,7 @@ it agreed before writing them.
 | **C2c** | Other legacy Tuya converters | 34 | 0 | L | | done |
 | **C3** | Zosung IR blasters | 4 | 0 | M | B8 | done (with ZM6LT1 / ZM7LT3, moved here) |
 | **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 0 | M | A3 | done (with TS0601_cover_5, ZWT198/ZWT100-BH, moved here from A1) |
-| **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 41 | L | A1 | partly: Sinope (14), Stelpro (6), Acova (2) and single devices of CTM, Lytko, Namron, Owon done |
+| **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 0 | L | A1 | done |
 | **D2a** | IKEA | 13 | 5 | M | B2, B8 | partly: 8 done |
 | **D2b** | Philips | 14 | 12 | M | A2 | partly: 2 done, among them the Hue dimmer switch v2 (929002398602) |
 | **D2c** | Lumi / Aqara | 16 | 12 | L | | partly: the curtain drivers and the cube done (2026-12-17); FP400 new |
@@ -123,19 +123,17 @@ Totals per phase (the effort is the estimate when the plan was made):
 | A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 1 |
 | C | 124 | 5 to 6 weeks | 0 |
-| D | 452 | 14 weeks | 284 |
+| D | 452 | 14 weeks | 243 |
 
 Phases A to C are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
 
-1. **Quick wins.** A2's missing `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout` (11
-   definitions use them, among them the four Hue motion sensors of D2b).
+1. **Quick wins.** A2's missing `tz.occupancy_timeout` (`tz.temperature` and `tz.humidity` came with
+   D1), used among others by the four Hue motion sensors of D2b.
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
    work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
 3. **Herdsman's legacy Tuya converters** (C2c done, 2026-12-18).
-4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
-   `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
-   extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
+4. **Shared vendor converters:** Bosch's extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
    `sdevicesExtend` (6).
 5. The D batches in any order; within D the hand ports go vendor by vendor.
 
@@ -190,7 +188,7 @@ still missing:
 Each is a few lines next to its neighbours in `crates/devices/src/converters/`, with an `FZ` / `TZ`
 line in rhaiport.
 
-**Left in A1 and A2** (2026-12-18). `tz.temperature`, `tz.humidity` and `tz.occupancy_timeout`
+**Left in A1 and A2** (2026-12-18). `tz.occupancy_timeout` (`tz.temperature` and `tz.humidity` came with D1)
 were never built (`fz.occupancy_timeout` was): they block 11 definitions (Danfoss Icon / Icon2,
 Lytko L101Z, Datek HSE2927E, the Hue motion sensors), each with other blockers too. Of A1,
 the rest is done (2026-12-18): HG08164, L101Z-DLN (configure reads request options such as
@@ -461,14 +459,21 @@ Each batch is one vendor or a group of similar vendors. They need native vendor 
 `crates/devices/src/vendors/<brand>/` and hand ports of local converters. Shared Rhai goes in
 `crates/devices/definitions/<brand>/base/`.
 
-**D1. Thermostat vendors** (72, L; 41 left). Done: Sinope (14), Stelpro (6), Acova (2). Left:
-Slacky DIY (14), Namron (7), CTM (5), Owon (5), Lytko (4), Danfoss (3), Eurotronic (3).
+**D1. Thermostat vendors** (72, L). Done: Sinope (14), Stelpro (6), Acova (2) and single devices
+before; Slacky DIY (14), Namron (7), CTM (5), Owon (5), Lytko (4), Danfoss (3) and Eurotronic (3)
+on 2026-12-19.
 
-* Start with the Namron converters (`namron_hvac_user_interface`, `namron_thermostat_child_lock`,
-  `namron_thermostat`). Slacky DIY (13), Namron (4) and Sunricher (2) share them, so they are
-  native.
-* The rest are thermostat local converters on top of the existing `m.thermostat` and
-  `converters/thermostat`: setpoint limits, display and keypad settings, floor sensors, schedules.
+* The Namron converters (`namron_hvac_user_interface`, `namron_thermostat`,
+  `namron_thermostat_child_lock`) are native (`crates/devices/src/vendors/namron.rs`), for Slacky
+  DIY and Sunricher too. The other vendors' local converters are Rhai, shared in the brand's
+  `base/`.
+* Every converter is checked against herdsman's own run
+  (`crates/devices/src/tests/fixtures/thermostats.json`). `rhaiport compare` was identical while
+  several `/set`s and messages still failed (a missing function, the precedence of `&`, a name
+  clash in a closure): write the fixture before calling a hand port done.
+* Found on the way, fixed for the devices ported before: `fz.temperature` and `fz.humidity` publish
+  the endpoint's name on multi-endpoint devices, the `schedule_with_eco` programming mode, and a
+  fraction in a signed integer is dropped as Node does instead of failing the `/set`.
 
 **D2. Major brands** (138 in total, 7 batches). Each brand has native vendor code already; these
 batches extend it.

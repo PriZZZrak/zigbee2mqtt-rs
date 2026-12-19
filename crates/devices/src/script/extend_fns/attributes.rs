@@ -62,7 +62,7 @@ pub(super) fn attribute_args(m: &Map, default_access: i64) -> RhaiResult<extends
         entity_category: m.get("entity_category").map(ToString::to_string),
         label: m.get("label").map(ToString::to_string),
         manufacturer_code: opt_u16(m, "manufacturer_code"),
-        disable_default_response: flag(m, "disable_default_response", false),
+        default_response: !flag(m, "disable_default_response", true),
         // m.numeric / m.enumLookup `endpointNames`, m.binary `endpointName` (one or several)
         endpoint_names: m
             .get("endpoint_names")

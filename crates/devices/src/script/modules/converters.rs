@@ -247,6 +247,16 @@ pub(in crate::script) fn tz_module() -> Module {
     FuncRegistration::new("battery_percentage_remaining").set_into_module(&mut m, || {
         converters::tz_read("battery", "genPowerCfg", &["batteryPercentageRemaining"])
     });
+    FuncRegistration::new("temperature").set_into_module(&mut m, || {
+        converters::tz_read(
+            "temperature",
+            "msTemperatureMeasurement",
+            &["measuredValue"],
+        )
+    });
+    FuncRegistration::new("humidity").set_into_module(&mut m, || {
+        converters::tz_read("humidity", "msRelativeHumidity", &["measuredValue"])
+    });
     // tz.power_source: `charging` too (ZNCLBL01LM's, from the power source)
     FuncRegistration::new("power_source").set_into_module(&mut m, || {
         crate::ToZigbee::new(["power_source", "charging"])

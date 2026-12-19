@@ -89,7 +89,12 @@ impl<'a> Options<'a> {
                     .parse::<SendPolicy>()?,
             ),
         };
+        // of a command `false` is herdsman's default already
+        let default_response = matches!(self.function, "read" | "write" | "write_local_time")
+            && self.map.contains_key("disable_default_response")
+            && !self.flag("disable_default_response")?;
         Ok(ZclOptions {
+            default_response,
             profile: self.int("profile")?,
             send_policy,
             disable_recovery: self.flag("disable_recovery")?,

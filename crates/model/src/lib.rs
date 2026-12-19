@@ -24,10 +24,13 @@
 //! * [`util`]: writing a file atomically (through `<path>.tmp`), time.
 //! * [`tasks`]: tracked tasks. Each component spawns through its own, so the shutdown can cancel
 //!   them and wait for them in zigbee2mqtt's order.
+//! * [`time_service`]: herdsman's `getTimeClusterAttributes()`, the genTime attributes of the
+//!   local time.
 //! * [`VERSION`]: the version of zigbee2mqtt-rs.
 
 pub mod database;
 pub mod tasks;
+pub mod time_service;
 pub mod util;
 
 /// The version of zigbee2mqtt-rs: the root package's (the workspace's crates have their own).

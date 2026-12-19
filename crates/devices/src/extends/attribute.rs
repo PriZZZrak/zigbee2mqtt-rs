@@ -11,7 +11,8 @@ use crate::exposes::{Expose, access};
 use crate::extends::ReportingConfig;
 use crate::utils::get_from_lookup;
 use crate::{
-    Action, Extend, FromZigbee, Meta, Payload, SetMeta, SetResult, ToZigbee, ZclAction, number_json,
+    Action, Extend, FromZigbee, Meta, Payload, SetMeta, SetResult, ToZigbee, ZclAction, ZclOptions,
+    number_json,
 };
 use protocol::js;
 
@@ -31,8 +32,9 @@ pub struct AttributeArgs {
     pub entity_category: Option<String>,
     pub label: Option<String>,
     pub manufacturer_code: Option<u16>,
-    /// `zigbeeCommandOptions.disableDefaultResponse` of writes
-    pub disable_default_response: bool,
+    /// `zigbeeCommandOptions: {disableDefaultResponse: false}`: the read of `/get` and the
+    /// write ask for a default response (`true` is herdsman's default for them)
+    pub default_response: bool,
     /// `endpointNames` (`endpointName` of `m.binary`): one expose per endpoint, reports only
     /// from these endpoints (property `<name>_<endpoint>`), configure on each of them.
     pub endpoint_names: Option<Vec<String>>,
@@ -86,7 +88,7 @@ impl AttributeArgs {
             entity_category: None,
             label: None,
             manufacturer_code: None,
-            disable_default_response: false,
+            default_response: false,
             endpoint_names: None,
             homeassistant: None,
         }
@@ -158,20 +160,33 @@ impl AttributeArgs {
     }
 
     fn read(&self) -> Action {
-        Action::Zcl(
+        self.request(
             ZclAction::read(self.cluster.clone(), vec![self.attribute.clone()])
                 .manufacturer(self.manufacturer_code),
         )
     }
 
+    /// `request` with the `zigbeeCommandOptions` besides the manufacturer code.
+    fn request(&self, request: ZclAction) -> Action {
+        if !self.default_response {
+            return Action::Zcl(request);
+        }
+        Action::WithOptions {
+            options: ZclOptions {
+                default_response: true,
+                ..ZclOptions::default()
+            },
+            action: Box::new(request),
+        }
+    }
+
     fn write(&self, value: Json) -> Action {
-        Action::Zcl(
+        self.request(
             ZclAction::write(
                 self.cluster.clone(),
                 vec![(self.attribute.clone(), self.data_type, value)],
             )
-            .manufacturer(self.manufacturer_code)
-            .disable_default_response(self.disable_default_response),
+            .manufacturer(self.manufacturer_code),
         )
     }
 

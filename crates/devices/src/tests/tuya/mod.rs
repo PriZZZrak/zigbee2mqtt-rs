@@ -6,7 +6,6 @@ mod buttons;
 mod converters;
 mod covers;
 mod dp_extends;
-mod herdsman_fixtures;
 mod inline_ports;
 mod legacy;
 mod legacy_lights;

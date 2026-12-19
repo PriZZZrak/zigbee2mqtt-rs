@@ -10,7 +10,7 @@
 use rhai::{Array, Dynamic, Engine, FuncRegistration, Map};
 
 use super::super::RhaiResult;
-use super::super::convert::{strings, to_json};
+use super::super::convert::{strings, to_dyn, to_json};
 use crate::utils;
 use protocol::js;
 use protocol::types::OnOff;
@@ -145,6 +145,17 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("js_string", |value: Dynamic| -> String {
         js_string(&value)
     });
+    // `list.join(separator)`
+    engine.register_fn("join", |list: Array, separator: &str| -> String {
+        let text = |v: &Dynamic| {
+            if v.is_unit() {
+                String::new()
+            } else {
+                js_string(v)
+            }
+        };
+        (list.iter().map(text).collect::<Vec<_>>()).join(separator)
+    });
     // `Number(value).toString(radix)`
     engine.register_fn(
         "js_string",
@@ -155,7 +166,31 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("math_round", |value: Dynamic| -> f64 {
         js::math_round(js_number(&value))
     });
-    // `JSON.parse(text)`, throwing on invalid JSON
+    // `Math.fround(value)`: 0.7 is 0.699999988079071
+    engine.register_fn("math_fround", |value: Dynamic| -> f64 {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "rounding to single precision is what Math.fround does"
+        )]
+        let single = js_number(&value) as f32;
+        f64::from(single)
+    });
+    // herdsman's `getTimeClusterAttributes()`: the genTime attributes of the local time now
+    engine.register_fn("time_cluster_attributes", || -> Dynamic {
+        let t = model::time_service::time_attributes();
+        to_dyn(&serde_json::json!({
+            "time": t.time,
+            "timeStatus": t.time_status,
+            "timeZone": t.time_zone,
+            "dstStart": t.dst_start,
+            "dstEnd": t.dst_end,
+            "dstShift": t.dst_shift,
+            "standardTime": t.standard_time,
+            "lastSetTime": t.last_set_time,
+            "localTime": t.local_time,
+            "validUntilTime": t.valid_until_time,
+        }))
+    });
     // `!!v`
     engine.register_fn("js_truthy", |value: Dynamic| js::truthy(&to_json(&value)));
     // `JSON.stringify(v)`
@@ -170,9 +205,10 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("log_warning", |text: &str| tracing::warn!("{text}"));
     // herdsman's `logger.error(text, NS)`
     engine.register_fn("log_error", |text: &str| tracing::error!("{text}"));
+    // `JSON.parse(text)`, throwing on invalid JSON
     engine.register_fn("parse_json", |text: &str| -> RhaiResult<Dynamic> {
         serde_json::from_str::<serde_json::Value>(text)
-            .map(|v| super::super::convert::to_dyn(&v))
+            .map(|v| to_dyn(&v))
             .map_err(|e| e.to_string().into())
     });
     // utils.toNumber(value, property): parseFloat, herdsman's error when it isn't a number
@@ -326,215 +362,4 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::sync::Arc;
-
-    use serde_json::{Value as Json, json};
-
-    use crate::DeviceStore;
-    use crate::script::convert::to_json;
-
-    fn eval(script: &str) -> Result<Json, String> {
-        let (engine, _) = crate::script::engine(Arc::new(DeviceStore::default()));
-        engine
-            .eval::<rhai::Dynamic>(script)
-            .map(|d| to_json(&d))
-            .map_err(|e| e.to_string())
-    }
-
-    /// `utils.getFromLookup`: the key as given, lower or upper case; herdsman's error lists the
-    /// keys (integers ascending, then the others in order).
-    /// `utils.toNumber(value)` without a property: herdsman's message says "Value".
-    #[test]
-    fn to_number_without_property() {
-        assert_eq!(eval(r#"to_number("21.5")"#), Ok(json!(21.5)));
-        let err = eval(r#"to_number("x")"#).unwrap_err();
-        assert!(
-            err.contains("Value is not a number, got string (x)"),
-            "{err}"
-        );
-    }
-
-    /// `v.toString(radix)` and `parseInt(v, radix)`, NaN included (values from Node); NaN stays NaN
-    /// through `Number(v)` / `String(v)`
-    #[test]
-    fn radix_and_nan() {
-        let s = |script: &str| eval(script).map(|v| v.as_str().map(str::to_string));
-        for (script, expected) in [
-            (r#"js_string(js_number("abc"), 16)"#, "NaN"),
-            ("js_string(js_parse_int(\"x\"))", "NaN"),
-            ("js_string(255, 16)", "ff"),
-            ("js_string(-5, 16)", "-5"),
-            ("js_string(1.5, 16)", "1.8"),
-            ("js_string(70000, 16)", "11170"),
-        ] {
-            assert_eq!(s(script), Ok(Some(expected.into())), "{script}");
-        }
-        for (script, expected) in [
-            (r#"js_parse_int("aN", 16)"#, 10),
-            (r#"js_parse_int("-5", 16)"#, -5),
-            (r#"js_parse_int("0N", 16)"#, 0),
-        ] {
-            assert_eq!(eval(script), Ok(json!(expected)), "{script}");
-        }
-        // Rhai's float `==` compares with a relative epsilon that makes NaN equal to 0 (not to 1 or
-        // to itself): scripts test `is_nan()` first
-        let nan = r#"let a = js_parse_int("x"); [js_number(a).is_nan(), a == 0, a == 1, a == a]"#;
-        assert_eq!(eval(nan), Ok(json!([true, true, false, false])));
-        let err = eval("js_string(1, 37)").unwrap_err();
-        assert!(err.contains("radix must be between 2 and 36"), "{err}");
-    }
-
-    /// `typeof v === "number"` and `Number.isInteger(v)`
-    #[test]
-    fn number_checks() {
-        let check = |f: &str, v: &str| eval(&format!("{f}({v})"));
-        for v in ["1", "1.5", "js_number(\"x\")"] {
-            assert_eq!(check("is_number", v), Ok(json!(true)), "{v}");
-        }
-        for v in ["\"1\"", "()", "true"] {
-            assert_eq!(check("is_number", v), Ok(json!(false)), "{v}");
-        }
-        for v in ["1", "-3", "2.0"] {
-            assert_eq!(check("is_integer", v), Ok(json!(true)), "{v}");
-        }
-        for v in ["1.5", "js_number(\"x\")", "1.0 / 0.0", "\"1\"", "()"] {
-            assert_eq!(check("is_integer", v), Ok(json!(false)), "{v}");
-        }
-    }
-
-    /// `Date.now()` and `getTimezoneOffset()` are read when the script runs, not when it is
-    /// compiled.
-    #[test]
-    fn clock() {
-        let (engine, _) = crate::script::engine(Arc::new(DeviceStore::default()));
-        let ast = engine.compile("[date_now(), timezone_offset()]").unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        let before = chrono::Utc::now().timestamp_millis();
-        let values = engine.eval_ast::<rhai::Array>(&ast).unwrap();
-        let now = values[0].as_int().unwrap();
-        assert!((before..=chrono::Utc::now().timestamp_millis()).contains(&now));
-        let offset = -i64::from(chrono::Local::now().offset().local_minus_utc()) / 60;
-        assert_eq!(values[1].as_int().unwrap(), offset);
-    }
-
-    /// `new Date(ms).toISOString()`, as Node prints it.
-    #[test]
-    fn date_iso() {
-        assert_eq!(eval("date_iso(0)"), Ok(json!("1970-01-01T00:00:00.000Z")));
-        assert_eq!(
-            eval("date_iso(1765787400123.9)"),
-            Ok(json!("2025-12-15T08:30:00.123Z"))
-        );
-        assert_eq!(
-            eval("date_iso(253402300800000)"),
-            Ok(json!("+010000-01-01T00:00:00.000Z"))
-        );
-        assert_eq!(eval("date_iso(-1)"), Ok(json!("1969-12-31T23:59:59.999Z")));
-        assert!(eval("date_iso(9e15)").is_err());
-        assert!(eval(r#"date_iso("x")"#).is_err());
-        assert!(eval("date_iso()").unwrap().as_str().unwrap().ends_with('Z'));
-    }
-
-    /// `utils.toLocalISOString(new Date(ms))`: the local time and its offset.
-    #[test]
-    fn date_local_iso() {
-        let t = chrono::DateTime::from_timestamp_millis(1_765_787_400_123).unwrap();
-        let local = t.with_timezone(&chrono::Local);
-        let expected = local.format("%Y-%m-%dT%H:%M:%S%:z").to_string();
-        assert_eq!(eval("date_local_iso(1765787400123)"), Ok(json!(expected)));
-        assert!(eval("date_local_iso(9e15)").is_err());
-        let now = eval("date_local_iso()").unwrap();
-        assert_eq!(
-            now.as_str().unwrap().len(),
-            "2026-12-15T09:30:00+01:00".len()
-        );
-    }
-
-    #[test]
-    fn get_from_lookup() {
-        assert_eq!(
-            eval(r#"get_from_lookup("ON", #{ off: 0, on: 1 })"#),
-            Ok(json!(1))
-        );
-        assert_eq!(
-            eval(r#"get_from_lookup(2, #{ "2": "b", "10": "a" })"#),
-            Ok(json!("b"))
-        );
-        let err = eval(r#"get_from_lookup("x", #{ "10": 1, "2": 2, b: 3 })"#).unwrap_err();
-        assert!(err.contains("Key 'x' not found in: [2, 10, b]"), "{err}");
-        let err = eval(r#"get_from_lookup("x", [["on", 1], ["off", 0]])"#).unwrap_err();
-        assert!(err.contains("Key 'x' not found in: [on, off]"), "{err}");
-    }
-
-    #[test]
-    fn on_off() {
-        assert_eq!(
-            eval("[on_off(1), on_off(0), on_off(()), on_off(\"x\"), on_off(false)]"),
-            Ok(json!(["ON", "OFF", "OFF", "ON", "OFF"]))
-        );
-    }
-
-    /// `v.toFixed(n)` is a string; `JSON.stringify` writes a Rhai map's keys sorted (its order);
-    /// `!!v`.
-    #[test]
-    fn to_fixed_stringify_truthy() {
-        assert_eq!(
-            eval("[to_fixed((75 - 70) * 1.7, 1), to_fixed(51, 1), to_fixed(1.25, 1)]"),
-            Ok(json!(["8.5", "51.0", "1.3"]))
-        );
-        assert_eq!(
-            eval(r#"json_stringify(#{ b: [1, 2.5], a: "x" })"#),
-            Ok(json!(r#"{"a":"x","b":[1,2.5]}"#))
-        );
-        assert_eq!(
-            eval(
-                r#"[js_truthy(()), js_truthy(0), js_truthy(""), js_truthy(1), js_truthy("0"), js_truthy(false)]"#
-            ),
-            Ok(json!([false, false, false, true, true, false]))
-        );
-    }
-
-    /// herdsman's `utils.assertString` / `assertNumber` wording.
-    #[test]
-    fn asserts() {
-        assert_eq!(
-            eval(r#"assert_string("celsius", "temperature_unit")"#),
-            Ok(json!(null))
-        );
-        let err = eval(r#"assert_string(1, "temperature_unit")"#).unwrap_err();
-        assert!(
-            err.contains("'temperature_unit' is not a string, got number (1)"),
-            "{err}"
-        );
-        let err = eval(r#"assert_number("1", "x")"#).unwrap_err();
-        assert!(err.contains("'x' is not a number, got string (1)"), "{err}");
-        // a missing value (herdsman's undefined), with and without the property
-        let err = eval(r#"assert_number(#{}.missing)"#).unwrap_err();
-        assert!(
-            err.contains("Value is not a number, got undefined (undefined)"),
-            "{err}"
-        );
-        assert_eq!(eval(r#"assert_array([1], "zones")"#), Ok(json!(null)));
-        let err = eval(r#"assert_array(3, "zones")"#).unwrap_err();
-        assert!(
-            err.contains("'zones' is not an array, got number (3)"),
-            "{err}"
-        );
-        let err = eval(r#"assert_object("1", "x must be an object")"#).unwrap_err();
-        assert!(
-            err.contains(r#"x must be an object is not a object, got string ("1")"#),
-            "{err}"
-        );
-        let err = eval("assert_object(3)").unwrap_err();
-        assert!(
-            err.contains("undefined is not a object, got number (3)"),
-            "{err}"
-        );
-        let err = eval(r#"to_number((), "power_breaker")"#).unwrap_err();
-        assert!(
-            err.contains("'power_breaker' is not a number, got undefined (undefined)"),
-            "{err}"
-        );
-    }
-}
+mod tests;

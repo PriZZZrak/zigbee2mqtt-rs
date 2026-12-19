@@ -1,10 +1,10 @@
 //! What the herdsman fixture of the scripts with inline datapoint functions
-//! (`fixtures/inline_c4.json`) can't show: responders, timers, events, polls, pauses and the
+//! (`../fixtures/inline_c4.json`) can't show: responders, timers, events, polls, pauses and the
 //! exposes that depend on options. Expected values are read from herdsman-converters 26.139.0.
 
 use serde_json::{Value as Json, json};
 
-use super::herdsman_fixtures::action_json;
+use super::super::herdsman_fixtures::action_json;
 use super::*;
 
 /// The actions as JSON: what the device is sent as the fixture has it (without

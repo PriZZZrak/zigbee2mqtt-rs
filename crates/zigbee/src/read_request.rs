@@ -7,8 +7,8 @@ use std::sync::Arc;
 use serde_json::{Value as Json, json};
 
 use super::Zigbee;
-use super::time_service::time_attributes;
 use devices::{CustomCluster, Definition, DefinitionBody, TimeResponse};
+use model::time_service::time_attributes;
 use protocol::zcl::{self, Frame, cmd, dt};
 
 const GEN_BASIC: u16 = 0x0000;

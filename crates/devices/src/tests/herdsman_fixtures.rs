@@ -1,15 +1,16 @@
-//! Hand ports of herdsman's Tuya converters, checked against fixtures: what herdsman-converters
+//! Hand ports of herdsman's converters, checked against fixtures: what herdsman-converters
 //! 26.139.0 publishes and sends for the messages and `/set`s of `fixtures/<name>.spec.json`
-//! (`legacy_c2c`: the legacy converters; `inline_c4`: value converters written in a definition).
+//! (`legacy_c2c`: the legacy Tuya converters; `inline_c4`: Tuya value converters written in a
+//! definition; `thermostats`: the vendors' thermostats and sensors of batch D1).
 //! Regenerate one with
 //! `node .claude/skills/migrate-converter/scripts/js/converter-fixture.js
-//! crates/devices/src/tests/tuya/fixtures/<name>.spec.json --out
-//! crates/devices/src/tests/tuya/fixtures/<name>.json`.
+//! crates/devices/src/tests/fixtures/<name>.spec.json --out
+//! crates/devices/src/tests/fixtures/<name>.json`.
 
 use serde_json::{Map, Value as Json, json};
 
 use super::*;
-use crate::CommandPayload;
+use crate::{CommandKey, CommandPayload, ZclCommand, ZclOptions};
 
 /// A message of the fixture: a manuSpecificTuya report of `dps`, or `data` of a cluster.
 fn message_of(m: &Json) -> ZclMessage {
@@ -31,6 +32,7 @@ fn message_of(m: &Json) -> ZclMessage {
         group_id: m["group_id"]
             .as_u64()
             .map_or(0, |g| u16::try_from(g).unwrap()),
+        raw: serde_json::from_value(m["frame"].clone()).unwrap_or_default(),
         ..msg(cluster, msg_type, data)
     }
 }
@@ -105,7 +107,126 @@ pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json 
             }
             out
         }
+        Action::Zcl(ZclAction::Command(c)) => {
+            let mut out = json!({"command": c.cluster, "frame": wire_in(def.clusters(), c)});
+            let mut options = Map::new();
+            if let Some(code) = c.manufacturer_code {
+                options.insert("manufacturerCode".into(), json!(code));
+            }
+            if c.disable_response {
+                options.insert("disableResponse".into(), json!(true));
+            }
+            if c.disable_default_response {
+                options.insert("disableDefaultResponse".into(), json!(true));
+            }
+            if !options.is_empty() {
+                out["options"] = Json::Object(options);
+            }
+            out
+        }
+        Action::WithOptions { options, action } => with_options(
+            action_json(def, &Action::Zcl((**action).clone()), with_seq),
+            options,
+        ),
+        Action::Optional(action) => action_json(def, action, with_seq),
         other => json!({"unexpected": format!("{other:?}")}),
+    }
+}
+
+fn with_options(mut action: Json, options: &ZclOptions) -> Json {
+    if let Some(policy) = options.send_policy {
+        action["options"]["sendPolicy"] = json!(policy.as_str());
+    }
+    if options.default_response {
+        action["options"]["disableDefaultResponse"] = json!(false);
+    }
+    action
+}
+
+/// What herdsman sent, as [`action_json`] gives it: a command's payload encoded, and the
+/// options that don't change the frame (they are herdsman's default, or the definition's
+/// `meta.disableDefaultResponse`, which the core adds) left out.
+fn comparable_action(def: &Definition, action: &Json) -> Json {
+    let mut action = action.clone();
+    // attributes read by their ID
+    if action.get("read").is_some() {
+        for attribute in action["attributes"].as_array_mut().into_iter().flatten() {
+            if attribute.is_number() {
+                *attribute = json!(attribute.to_string());
+            }
+        }
+    }
+    let write = action.get("command").is_none();
+    if let Some(Json::Object(options)) = action.get_mut("options") {
+        if write || def.flags.disable_default_response {
+            options.retain(|k, v| k != "disableDefaultResponse" || *v != json!(true));
+        }
+        options.retain(|k, v| k != "disableResponse" || *v != json!(false));
+        if options.is_empty() {
+            action.as_object_mut().unwrap().remove("options");
+        }
+    }
+    let (Some(cluster), Some(payload)) = (action["command"].as_str(), action.get("payload")) else {
+        return action;
+    };
+    let name = action["name"].as_str().expect("a command name");
+    let command = ZclCommand::with(
+        cluster,
+        CommandKey::Name(name.into()),
+        CommandPayload::Params(data(payload.clone())),
+    );
+    let mut out = json!({"command": cluster, "frame": wire_in(def.clusters(), &command)});
+    if let Some(options) = action.get("options") {
+        out["options"] = options.clone();
+    }
+    out
+}
+
+/// A result with its actions as [`comparable_action`].
+fn comparable(def: &Definition, result: &Json) -> Json {
+    let mut result = result.clone();
+    let actions = result.get_mut("actions").and_then(Json::as_array_mut);
+    for action in actions.into_iter().flatten() {
+        *action = comparable_action(def, action);
+    }
+    result
+}
+
+/// Every number as JavaScript has it (`2050.0` is `2050`).
+fn js_numbers(v: &Json) -> Json {
+    match v {
+        Json::Number(n) => n.as_f64().map_or(v.clone(), number_json),
+        Json::Array(a) => a.iter().map(js_numbers).collect(),
+        Json::Object(o) => o.iter().map(|(k, v)| (k.clone(), js_numbers(v))).collect(),
+        _ => v.clone(),
+    }
+}
+
+fn run_get(reg: &Registry, def: &Definition, dev: &DeviceRecord, g: &Json) -> Json {
+    let key = g["key"].as_str().expect("key");
+    let message = data(json!({ key: "" }));
+    let state = data(g.get("state").cloned().unwrap_or_else(|| json!({})));
+    let dev = &Arc::new(dev.test_copy());
+    let meta = Meta::new(def, dev, reg.store(), &EMPTY, &state)
+        .for_set(&message)
+        .with_endpoint(g["endpoint_name"].as_str());
+    match reg.convert_get(def, key, &meta) {
+        Ok(actions) => {
+            let actions: Vec<Json> = (actions.iter())
+                .map(|a| action_json(def, a, false))
+                .collect();
+            json!({ "actions": actions })
+        }
+        Err(e) => json!({"error": format!("{e:#}")}),
+    }
+}
+
+/// Whether `got` is what herdsman gave (a script's error keeps Rhai's wrapper around herdsman's
+/// message).
+fn same(def: &Definition, got: &Json, expected: &Json) -> bool {
+    match (got["error"].as_str(), expected["error"].as_str()) {
+        (Some(got), Some(expected)) => got.contains(expected),
+        _ => js_numbers(&comparable(def, got)) == js_numbers(&comparable(def, expected)),
     }
 }
 
@@ -129,11 +250,14 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
         Ok(r) => {
             let with_seq = s["seq"] == json!(true);
             let actions: Vec<Json> = (r.actions.iter())
-                // pauses and timers aren't in the fixture
+                // pauses, timers and what is sent later aren't in the fixture
                 .filter(|a| {
                     !matches!(
                         a,
-                        Action::Wait { .. } | Action::Timer { .. } | Action::CancelTimers { .. }
+                        Action::Wait { .. }
+                            | Action::Timer { .. }
+                            | Action::CancelTimers { .. }
+                            | Action::Delayed { .. }
                     )
                 })
                 .map(|a| action_json(def, a, with_seq))
@@ -183,10 +307,13 @@ fn replay(fixture: &str) {
     let mut failures = vec![];
     for device in &fixture {
         let model = device["model"].as_str().unwrap();
-        let dev = tuya_device(
-            device["model_id"].as_str().unwrap(),
-            device["manufacturer"].as_str().unwrap_or_default(),
-        );
+        let dev = DeviceRecord {
+            date_code: device["date_code"].as_str().map(Into::into),
+            ..tuya_device(
+                device["model_id"].as_str().unwrap(),
+                device["manufacturer"].as_str().unwrap_or_default(),
+            )
+        };
         let def = reg.find_device(&dev).expect(model);
         assert_eq!(def.model, model);
         for m in device["messages"].as_array().into_iter().flatten() {
@@ -195,22 +322,27 @@ fn replay(fixture: &str) {
             let dev = Arc::new(device_of(&dev, m));
             let meta = Meta::new(&def, &dev, reg.store(), &options, &state);
             let got = Json::Object(received(&reg, &def, &message_of(m), &meta));
-            if got != m["expected"] {
+            if js_numbers(&got) != js_numbers(&m["expected"]) {
                 failures.push(format!("{model} {m}\n  got {got}"));
             }
         }
         for s in device["sets"].as_array().into_iter().flatten() {
             let got = run_set(&reg, &def, &dev, s);
-            let expected = &s["expected"];
-            // a script's error keeps Rhai's wrapper around herdsman's message
-            let same = match (got["error"].as_str(), expected["error"].as_str()) {
-                (Some(got), Some(expected)) => got.contains(expected),
-                _ => got == *expected,
-            };
-            if !same {
+            if !same(&def, &got, &s["expected"]) {
                 failures.push(format!("{model} {s}\n  got {got}"));
+            }
+        }
+        for g in device["gets"].as_array().into_iter().flatten() {
+            let got = run_get(&reg, &def, &dev, g);
+            if !same(&def, &got, &g["expected"]) {
+                failures.push(format!("{model} get {g}\n  got {got}"));
             }
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn thermostats_match_herdsman() {
+    replay(include_str!("fixtures/thermostats.json"));
 }

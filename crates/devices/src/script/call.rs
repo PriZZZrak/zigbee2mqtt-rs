@@ -15,6 +15,7 @@ use crate::{
     ScriptEnv, ScriptFn, SetMeta, SetResult, ZclMessage,
 };
 use model::database::DeviceRecord;
+use protocol::types::Ieee;
 
 /// The `device` map of scripts (`meta.device`, the `device` of an exposes function): herdsman's
 /// device fields; `None` is herdsman's dummy device (`{isDummyDevice: true}`, every other field
@@ -144,6 +145,9 @@ fn msg_dyn(msg: &ZclMessage, meta: &Meta) -> Dynamic {
     .try_cast::<Map>()
     .unwrap_or_default();
     map.insert("data".into(), data);
+    if let Some(frame) = msg.frame() {
+        map.insert("frame".into(), Dynamic::from_blob(frame.to_vec()));
+    }
     map.into()
 }
 
@@ -432,10 +436,12 @@ impl ScriptClosure {
         set_result(self.call(vec![values, meta_dyn(meta)])?)
     }
 
-    /// Calls the closure of a `zcl::computed`, `|meta|`, which returns the steps to run then
-    /// (an action, actions or `()`).
-    pub fn call_computed(&self, meta: &Meta) -> Result<Vec<Action>> {
-        actions(self.call(vec![meta_dyn(meta)])?)
+    /// Calls the closure of a `zcl::computed`, `|meta|` (with the coordinator's address), which
+    /// returns the steps to run then (an action, actions or `()`).
+    pub fn call_computed(&self, meta: &Meta, coordinator: Ieee) -> Result<Vec<Action>> {
+        let mut map = meta_map(meta);
+        map.set("coordinator", serde_json::json!(coordinator));
+        actions(self.call(vec![to_dyn(&Json::Object(map))])?)
     }
 
     /// Calls a `convertSet` closure, `|key, value, meta|`, which returns like a `/set` converter

@@ -120,6 +120,7 @@ fn request_options_go_into_the_request() {
         src_endpoint: Some(110),
         no_manufacturer_code: false,
         timeout_ms: Some(3000),
+        default_response: true,
     };
     let req = read().options(&options);
     assert_eq!(
@@ -131,6 +132,10 @@ fn request_options_go_into_the_request() {
         (None, Some(Duration::from_secs(3)))
     );
     assert_eq!((plain.src_endpoint, req.src_endpoint), (1, 110));
+    assert_eq!(
+        (plain.disable_default_response, req.disable_default_response),
+        (None, Some(false))
+    );
     // herdsman's `{manufacturerCode: null}` drops even the cluster's code
     let coded = || read().manufacturer(Some(0x120b));
     assert_eq!(

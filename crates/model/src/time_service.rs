@@ -1,6 +1,6 @@
 //! zigbee-herdsman's `timeService.getTimeClusterAttributes()`: the genTime attributes the
 //! coordinator answers read requests with (time since 2000-01-01 UTC, time zone and DST of the
-//! local time zone).
+//! local time zone); converters writing a device's clock (Danfoss) use them too.
 
 use chrono::{DateTime, Datelike, Local, Offset, TimeZone, Utc};
 
@@ -10,7 +10,7 @@ const NO_DST: i64 = 0xffff_ffff;
 
 /// The genTime attribute values, by attribute name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct TimeAttributes {
+pub struct TimeAttributes {
     pub time: i64,
     pub time_status: i64,
     pub time_zone: i64,
@@ -150,7 +150,7 @@ fn attributes_at<Tz: TimeZone>(tz: &Tz, now: i64) -> TimeAttributes {
 }
 
 /// `getTimeClusterAttributes()` now, in the local time zone.
-pub(super) fn time_attributes() -> TimeAttributes {
+pub fn time_attributes() -> TimeAttributes {
     attributes_at(&Local, Utc::now().timestamp())
 }
 

@@ -266,6 +266,17 @@ LOCAL += [
     # lixee.ts ZiPulses: the metering settings (unitOfMeasure by name)
     ("payload.unitOfMeasure = unitsZiPulses[val];", "fz::", "local::fz_zipulses()"),
     ("const val = unitsZiPulses.indexOf(value);", "tz::", "local::tz_zipulses()"),
+    # lytko.ts: the display of a thermostat (before the thermostat: both write 30464)
+    (
+        'result[(0, utils_1.postfixWithEndpointName)("brightness_standby", msg, model, meta)] = msg.data["30465"];',
+        "fz::",
+        "local::fz_thermostat_ui()",
+    ),
+    (
+        'await entity.write("hvacUserInterfaceCfg", payload, manufacturerOptions);',
+        "tz::",
+        "local::tz_thermostat_ui()",
+    ),
     # lytko.ts: the sensor type and target first of a thermostat (manufacturer 0x7777)
     (
         'result[`sensor_type_${ep}`] = sensorTypes[(0, utils_1.toNumber)(msg.data["30464"])];',
@@ -780,6 +791,9 @@ LOCAL += [
         "local::tz_low_water_temp_protection()",
     ),
     ('await entity.write("manuSpecificSinope", { ecoMode: defaultedValue * 10 });', "tz::", "local::tz_eco_mode()"),
+    # eurotronic.ts eurotronic_thermostat (before S520619, whose line it contains); its definitions
+    # set dontMapPIHeatingDemand
+    ("result.mirror_display = ", "fz::", "local::fz_thermostat(true)"),
     # last: stelpro's HT402 converter contains the same line (first match wins)
     # schneider_electric.ts S520619: running when the heating demand is 10 % or more
     (

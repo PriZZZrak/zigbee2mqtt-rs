@@ -26,6 +26,9 @@ pub struct ZclOptions {
     /// `{timeout}` in milliseconds: how long the response is waited for (`None`: herdsman's
     /// 10 s)
     pub timeout_ms: Option<u32>,
+    /// `{disableDefaultResponse: false}` of a read or write: the frame asks for a default
+    /// response (herdsman's default for them asks for none)
+    pub default_response: bool,
 }
 
 impl ZclOptions {
@@ -312,7 +315,7 @@ impl ZclAction {
     /// herdsman's `{disableDefaultResponse: true}` of a command (see
     /// [`ZclCommand::disable_default_response`]). Reads, writes and the other global commands
     /// are sent with the flag set anyway (herdsman's default for them), so it changes nothing
-    /// there.
+    /// there; their `{disableDefaultResponse: false}` is [`ZclOptions::default_response`].
     #[must_use]
     pub fn disable_default_response(mut self, disable: bool) -> Self {
         if let Self::Command(c) = &mut self {

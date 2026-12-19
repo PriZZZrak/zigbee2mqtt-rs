@@ -97,13 +97,6 @@ fn ir_command(command, byte2, byte3, byte4) {
     data
 }
 
-// `list.join(", ")`
-fn join(list) {
-    let s = "";
-    for (x, i) in list { if i > 0 { s += ", "; } s += x; }
-    s
-}
-
 // the received bytes in hex: `last_received_command` (IR, RS485 / RS232)
 fn fz_tunnel_hex(key) {
     #{ cluster: "seTunneling", types: ["commandTransferData"],
@@ -181,7 +174,7 @@ fn ac_choice(key, button, names) {
            for n in names {
                if n[0] == value { return ac_button(key, button, n[1], value); }
            }
-           throw `${key} must be one of: ${join(names.map(|n| n[0]))}`;
+           throw `${key} must be one of: ${join(names.map(|n| n[0]), ", ")}`;
        } }
 }
 
@@ -207,7 +200,7 @@ fn tz_ac_kfid_offset() {
            let range = ();
            for b in global::AC_BRANDS { if b[0] == brand { range = b; break; } }
            if range == () {
-               throw `ac_brand must be one of: ${join(global::AC_BRANDS.map(|b| b[0]))}`;
+               throw `ac_brand must be one of: ${join(global::AC_BRANDS.map(|b| b[0]), ", ")}`;
            }
            // JavaScript: comparisons with undefined are false, `undefined & 0xff` is 0
            if kfid != () && (kfid < range[1] || kfid > range[2]) {
@@ -246,7 +239,7 @@ fn tz_serial_config() {
            if value.baud_rate != () {
                let rates = ["1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"];
                let rate = js_string(value.baud_rate);
-               if !rates.contains(rate) { throw `baud_rate must be one of: ${join(rates)}`; }
+               if !rates.contains(rate) { throw `baud_rate must be one of: ${join(rates, ", ")}`; }
                let buf = buffer::from([0x01, 0x02, 0x04, 0x23, 0, 0, 0, 0]);
                buf.write_uint32_le(parse_int(rate), 4);
                data += buf;

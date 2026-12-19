@@ -15,7 +15,7 @@ def test_q_escapes_what_rhai_needs():
 
 
 def test_rhai_map_and_call():
-    assert rhai_map({"a": [1, True, None], "b": {"c": "d"}}) == '#{ "a": [1, true, null], "b": #{ "c": "d" } }'
+    assert rhai_map({"a": [1, True, None], "b": {"c": "d"}}) == '#{ "a": [1, true, ()], "b": #{ "c": "d" } }'
     assert call("identify", []) == "identify()"
     assert call("identify", ["is_sleepy: true"]) == "identify(#{ is_sleepy: true })"
     assert indent("a\nb", 4) == "a\n    b"
