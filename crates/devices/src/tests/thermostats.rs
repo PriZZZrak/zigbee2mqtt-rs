@@ -304,7 +304,7 @@ fn programming_operation_mode() {
     );
     assert_eq!(
         run(json!("away")).unwrap_err().to_string(),
-        "Programming operation mode invalid, must be one of: setpoint, schedule, schedule_with_preheat, eco"
+        "Programming operation mode invalid, must be one of: setpoint, schedule, schedule_with_preheat, eco, schedule_with_eco"
     );
 }
 

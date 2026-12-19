@@ -221,10 +221,10 @@ pub fn fz_temperature() -> FromZigbee {
         "msTemperatureMeasurement",
         REPORT,
         vec![],
-        Arc::new(|msg, _| {
+        Arc::new(|msg, meta| {
             let v = num(&msg.data, "measuredValue")?;
             Some(Payload::from_iter([(
-                "temperature".to_string(),
+                meta.postfix("temperature", msg),
                 number_json(v / 100.0),
             )]))
         }),
@@ -237,11 +237,11 @@ pub fn fz_humidity() -> FromZigbee {
         "msRelativeHumidity",
         REPORT,
         vec![],
-        Arc::new(|msg, _| {
+        Arc::new(|msg, meta| {
             let h = num(&msg.data, "measuredValue").unwrap_or(f64::NAN) / 100.0;
             (0.0..=100.0)
                 .contains(&h)
-                .then(|| Payload::from_iter([("humidity".to_string(), number_json(h))]))
+                .then(|| Payload::from_iter([(meta.postfix("humidity", msg), number_json(h))]))
         }),
     )
 }

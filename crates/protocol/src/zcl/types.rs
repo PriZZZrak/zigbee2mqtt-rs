@@ -217,9 +217,11 @@ pub fn write_value(out: &mut Vec<u8>, data_type: u8, value: &Json) -> Result<()>
             out.extend_from_slice(&as_u64()?.to_le_bytes()[..n]);
         }
         0x28..=0x2f => {
+            // a fraction is dropped, as Node's `writeInt8` does
             let v = value
                 .as_i64()
-                .ok_or_else(|| anyhow::anyhow!("not an integer: {value}"))?;
+                .or_else(|| value.as_f64().map(|f| f as i64))
+                .ok_or_else(|| anyhow::anyhow!("not a number: {value}"))?;
             let n = usize::from(data_type & 0x07) + 1;
             out.extend_from_slice(&v.to_le_bytes()[..n]);
         }
@@ -342,6 +344,20 @@ mod tests {
         let mut out = vec![];
         write_value(&mut out, dt::CHAR_STR, &json!("ab")).unwrap();
         assert_eq!(out, [2, b'a', b'b']);
+    }
+
+    #[test]
+    fn fractions_of_integers_are_dropped() {
+        // Node's `writeInt8(6.99)` writes 6, `writeInt16LE(-2.5)` writes -2
+        for (data_type, value, bytes) in [
+            (0x28, 6.99, &[6][..]),
+            (0x29, -2.5, &[0xfe, 0xff]),
+            (0x20, 6.99, &[6]),
+        ] {
+            let mut out = vec![];
+            write_value(&mut out, data_type, &json!(value)).unwrap();
+            assert_eq!(out, bytes, "{value}");
+        }
     }
 
     #[test]

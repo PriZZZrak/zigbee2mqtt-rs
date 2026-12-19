@@ -91,6 +91,7 @@ const PROGRAMMING_MODES: &[(i64, &str)] = &[
     (1, "schedule"),
     (3, "schedule_with_preheat"),
     (4, "eco"),
+    (5, "schedule_with_eco"),
 ];
 const SETPOINT_SOURCES: &[(i64, &str)] = &[(0, "manual"), (1, "schedule"), (2, "externally")];
 const LOUVER_POSITIONS: &[(i64, &str)] = &[
