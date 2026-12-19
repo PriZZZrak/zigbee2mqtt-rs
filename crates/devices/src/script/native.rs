@@ -269,7 +269,8 @@ fn convert_get(store: &DeviceStore, tz: &ToZigbee, key: &str) -> RhaiResult<Arra
 }
 
 /// `cluster_attribute_value(entity, cluster, attribute)`: the attribute cached on the endpoint
-/// `entity` (an ID, or in an exposes function `device.get_endpoint(1)`), else on the endpoint of the converter's message or `/set` request.
+/// `entity` (an ID, or in an exposes function `device.get_endpoint(1)`), else on the endpoint of
+/// the converter's message or `/set` request.
 fn cluster_attribute_value(
     entity: &Dynamic,
     cluster: &str,
@@ -305,9 +306,9 @@ fn cluster_attribute_value(
     Ok(value.map_or(Dynamic::UNIT, to_dyn))
 }
 
-/// Registers `convert`, `convert_set`, `convert_get` and `cluster_attribute_value`. Volatile: what they return depends on
-/// the converter's context, not only their arguments. The `meta` argument mirrors herdsman's
-/// call; the native converter gets the caller's own meta (`convert_set`: with the `message` of
+/// Registers `convert`, `convert_set`, `convert_get` and `cluster_attribute_value`. Volatile: what
+/// they return depends on the converter's context, not only their arguments. The `meta` argument
+/// mirrors herdsman's call; the native converter gets the caller's own meta (`convert_set`: with the `message` of
 /// the `meta` argument).
 pub(super) fn register(engine: &mut Engine, store: &Arc<DeviceStore>) {
     let s = store.clone();

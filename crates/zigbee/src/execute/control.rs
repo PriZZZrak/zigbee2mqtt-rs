@@ -210,8 +210,6 @@ mod tests {
         assert_eq!(v["error"], json!(r#"no "route""#));
     }
 
-    /// herdsman `catch (error) { cleanup; throw error; }`: the fallback runs, then the `Try`
-    /// fails with the error caught, or with the fallback's own message.
     /// herdsman's promise chains in `globalStore`: the second waits for the whole first one.
     #[tokio::test(start_paused = true)]
     async fn serialized_actions_run_one_after_the_other() {
@@ -247,6 +245,8 @@ mod tests {
         assert!(c.execute(ieee, &queued("a", 7)).await.is_ok());
     }
 
+    /// herdsman `catch (error) { cleanup; throw error; }`: the fallback runs, then the `Try`
+    /// fails with the error caught, or with the fallback's own message.
     #[tokio::test]
     async fn try_fallback_can_fail() {
         use crate::Host;

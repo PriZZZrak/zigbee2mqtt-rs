@@ -193,9 +193,9 @@ pub(in crate::script) fn register_utils(engine: &mut Engine) {
     engine.register_fn("js_string", |value: Dynamic| -> String {
         js_string(&value)
     });
-    // `list.join(separator)`
     // utils.toSnakeCase(text)
     engine.register_fn("to_snake_case", utils::to_snake_case);
+    // `list.join(separator)`
     engine.register_fn("join", |list: Array, separator: &str| -> String {
         let text = |v: &Dynamic| {
             if v.is_unit() {

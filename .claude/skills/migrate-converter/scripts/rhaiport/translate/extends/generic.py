@@ -45,7 +45,10 @@ ATTRIBUTE_ARGS: ArgTable = {
     "endpointName": ("endpoint_name", lambda v: plain(v) if isinstance(v, list) else q(v)),
     "endpointNames": ("endpoint_names", plain),
     # one per endpoint as a list
-    "homeassistant": ("homeassistant", lambda v: f"[{', '.join(map(rhai_map, v))}]" if isinstance(v, list) else rhai_map(v)),
+    "homeassistant": (
+        "homeassistant",
+        lambda v: f"[{', '.join(map(rhai_map, v))}]" if isinstance(v, list) else rhai_map(v),
+    ),
 }
 # m.numeric's arguments that may be a list, one value per endpoint
 PER_ENDPOINT = {"name", "label", "unit", "valueMin", "valueMax", "valueStep", "precision"}
