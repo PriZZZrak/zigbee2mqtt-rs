@@ -45,7 +45,12 @@ impl Zigbee {
             }
             DeviceField::Meta(key) => {
                 if applies(d.meta.get(key).cloned().unwrap_or(Json::Null)) {
-                    d.meta.insert(key.clone(), value.clone());
+                    // `null`: herdsman's `device.meta.key = undefined`
+                    if value.is_null() {
+                        d.meta.remove(key);
+                    } else {
+                        d.meta.insert(key.clone(), value.clone());
+                    }
                 }
             }
             DeviceField::CheckinInterval => {

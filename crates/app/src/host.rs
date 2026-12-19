@@ -65,6 +65,10 @@ impl Host for App {
         }
     }
 
+    fn cache_state(&self, id: EntityId, update: Payload) {
+        App::cache_state(self, id, update);
+    }
+
     fn publish_received(&self, ieee: Ieee, update: Payload) {
         App::publish_received(self, ieee, update);
     }

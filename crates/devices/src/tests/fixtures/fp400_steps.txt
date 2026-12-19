@@ -1,0 +1,210 @@
+## configure
+bind 1 msOccupancySensing
+report 1 msOccupancySensing occupancy 0 3600 0
+read 1 msOccupancySensing occupancy
+read 2 msIlluminanceMeasurement measuredValue
+read 1 aqaraFp400Config installationMode
+read 1 aqaraFp400Config sideInstallation
+read 1 aqaraFp400Config installationHeight
+read 1 aqaraFp400Config humanCountEnabled
+read 1 aqaraFp400Config aiHighPrecision
+read 1 aqaraFp400Config aiAdaptiveSensitivity
+read 1 aqaraFp400Config aiEntryExitRecognition
+read 1 aqaraFp400Config aiInterferenceRecognition
+read 1 aqaraFp400Config coordinateReverse
+read 1 aqaraFp400Config detectionDirection
+read 1 aqaraFp400Config proximityDistance
+read 1 aqaraFp400Sensitivity presenceSensitivity
+read 1 msOccupancySensing 3
+read 1 aqaraFp400Config installationStatus
+read 3 aqaraFp400Config installationStatus
+read 1 aqaraFp400Config installationAngle
+read 3 aqaraFp400Config installationAngle
+read 1 aqaraFp400Config installationHeightMin
+read 3 aqaraFp400Config installationHeightMin
+read 1 aqaraFp400Config installationHeightMax
+read 3 aqaraFp400Config installationHeightMax
+read 1 aqaraFp400Radar humanCount
+read 1 aqaraFp400Location activityState
+write 1 64704 {"160":{"value":1,"type":32}} {"manufacturerCode":4447,"disableDefaultResponse":false}
+read 1 aqaraFp400Radar childEndpointList m
+bind 2 msIlluminanceMeasurement
+report 2 msIlluminanceMeasurement measuredValue 10 3600 5
+bind 3 msOccupancySensing
+report 3 msOccupancySensing occupancy 0 3600 0
+bind 5 msOccupancySensing
+report 5 msOccupancySensing occupancy 0 3600 0
+   meta {"fp400ReportedEndpoints":[2,3,5],"fp400ReportingZones":[3,5]}
+## unknown zones, light fails
+write 1 64704 {"160":{"value":1,"type":32}} {"manufacturerCode":4447,"disableDefaultResponse":false}
+read 1 aqaraFp400Radar childEndpointList m
+bind 2 msIlluminanceMeasurement
+report 2 msIlluminanceMeasurement measuredValue 10 3600 5
+   meta {"fp400ReportedEndpoints":[3,4]}
+## zone gone, bind fails
+write 1 64704 {"160":{"value":1,"type":32}} {"manufacturerCode":4447,"disableDefaultResponse":false}
+read 1 aqaraFp400Radar childEndpointList m
+report 3 msOccupancySensing occupancy 0 65535 0
+bind 2 msIlluminanceMeasurement
+report 2 msIlluminanceMeasurement measuredValue 10 3600 5
+bind 4 msOccupancySensing
+bind 6 msOccupancySensing
+report 6 msOccupancySensing occupancy 0 3600 0
+   meta {"fp400ReportedEndpoints":[2,6],"fp400ReportingZones":[4,6]}
+## timers [60000,60000,60000]
+   meta {"fp400ReportedEndpoints":[2,6],"fp400ReportingZones":[4,6]}
+## room, light reported
+read 1 aqaraFp400Radar humanCount m
+read 1 aqaraFp400Location activityState m
+   meta {"fp400ReportedEndpoints":[2,3],"fp400ReportingZones":[3]}
+## room, light polled
+read 1 aqaraFp400Radar humanCount m
+read 1 aqaraFp400Location activityState m
+read 2 msIlluminanceMeasurement measuredValue
+   meta {}
+## tracking off
+   meta {}
+## tracking on
+command 1 aqaraFp400Location subscribeLocationData {"timeout":180} m
+   meta {}
+## zones first
+read 1 aqaraFp400Radar childEndpointList m
+read 1 aqaraFp400Config zones m
+read 3 aqaraFp400Radar zoneId,humanCount m
+read 4 aqaraFp400Radar zoneId,humanCount m
+read 4 msOccupancySensing occupancy
+read 5 aqaraFp400Radar zoneId,humanCount m
+read 5 msOccupancySensing occupancy
+read 6 aqaraFp400Radar zoneId,humanCount m
+read 6 msOccupancySensing occupancy
+read 7 aqaraFp400Radar zoneId,humanCount m
+read 7 msOccupancySensing occupancy
+read 8 aqaraFp400Radar zoneId,humanCount m
+read 8 msOccupancySensing occupancy
+read 9 aqaraFp400Radar zoneId,humanCount m
+read 9 msOccupancySensing occupancy
+read 10 aqaraFp400Radar zoneId,humanCount m
+read 10 msOccupancySensing occupancy
+   meta {"fp400ReportedEndpoints":[2,3],"fp400ReportingZones":[3]}
+## zones again
+read 1 aqaraFp400Radar childEndpointList m
+read 3 aqaraFp400Radar zoneId,humanCount m
+read 4 aqaraFp400Radar zoneId,humanCount m
+read 4 msOccupancySensing occupancy
+read 5 aqaraFp400Radar zoneId,humanCount m
+read 5 msOccupancySensing occupancy
+read 6 aqaraFp400Radar zoneId,humanCount m
+read 6 msOccupancySensing occupancy
+read 7 aqaraFp400Radar zoneId,humanCount m
+read 7 msOccupancySensing occupancy
+read 8 aqaraFp400Radar zoneId,humanCount m
+read 8 msOccupancySensing occupancy
+read 9 aqaraFp400Radar zoneId,humanCount m
+read 9 msOccupancySensing occupancy
+read 10 aqaraFp400Radar zoneId,humanCount m
+read 10 msOccupancySensing occupancy
+   meta {"fp400ReportedEndpoints":[2,3],"fp400ReportingZones":[3]}
+## zones changed, not bound
+read 1 aqaraFp400Radar childEndpointList m
+read 1 aqaraFp400Config zones m
+read 3 aqaraFp400Radar zoneId,humanCount m
+read 4 aqaraFp400Radar zoneId,humanCount m
+read 4 msOccupancySensing occupancy
+read 5 aqaraFp400Radar zoneId,humanCount m
+read 5 msOccupancySensing occupancy
+read 6 aqaraFp400Radar zoneId,humanCount m
+read 6 msOccupancySensing occupancy
+read 7 aqaraFp400Radar zoneId,humanCount m
+read 7 msOccupancySensing occupancy
+read 8 aqaraFp400Radar zoneId,humanCount m
+read 8 msOccupancySensing occupancy
+read 9 aqaraFp400Radar zoneId,humanCount m
+read 9 msOccupancySensing occupancy
+read 10 aqaraFp400Radar zoneId,humanCount m
+read 10 msOccupancySensing occupancy
+   meta {"fp400ReportedEndpoints":[2,3],"fp400ReportingZones":[3]}
+## zones changed, bound
+read 1 aqaraFp400Radar childEndpointList m
+bind 2 msIlluminanceMeasurement
+report 2 msIlluminanceMeasurement measuredValue 10 3600 5
+bind 3 msOccupancySensing
+report 3 msOccupancySensing occupancy 0 3600 0
+bind 4 msOccupancySensing
+report 4 msOccupancySensing occupancy 0 3600 0
+read 3 aqaraFp400Radar zoneId,humanCount m
+read 4 aqaraFp400Radar zoneId,humanCount m
+read 5 aqaraFp400Radar zoneId,humanCount m
+read 5 msOccupancySensing occupancy
+read 6 aqaraFp400Radar zoneId,humanCount m
+read 6 msOccupancySensing occupancy
+read 7 aqaraFp400Radar zoneId,humanCount m
+read 7 msOccupancySensing occupancy
+read 8 aqaraFp400Radar zoneId,humanCount m
+read 8 msOccupancySensing occupancy
+read 9 aqaraFp400Radar zoneId,humanCount m
+read 9 msOccupancySensing occupancy
+read 10 aqaraFp400Radar zoneId,humanCount m
+read 10 msOccupancySensing occupancy
+   meta {"fp400ReportedEndpoints":[2,3,4],"fp400ReportingZones":[3,4]}
+## all fails
+read 1 aqaraFp400Radar childEndpointList m
+read 3 aqaraFp400Radar zoneId,humanCount m
+read 4 aqaraFp400Radar zoneId,humanCount m
+read 5 aqaraFp400Radar zoneId,humanCount m
+read 5 msOccupancySensing occupancy
+read 6 aqaraFp400Radar zoneId,humanCount m
+read 6 msOccupancySensing occupancy
+read 7 aqaraFp400Radar zoneId,humanCount m
+read 7 msOccupancySensing occupancy
+read 8 aqaraFp400Radar zoneId,humanCount m
+read 8 msOccupancySensing occupancy
+read 9 aqaraFp400Radar zoneId,humanCount m
+read 9 msOccupancySensing occupancy
+read 10 aqaraFp400Radar zoneId,humanCount m
+read 10 msOccupancySensing occupancy
+   meta {"fp400ReportedEndpoints":[2,3,4],"fp400ReportingZones":[3,4]}
+## zone updated null
+command 1 aqaraFp400Config updateZone {"zone":[{"elmType":32,"elmVal":2},{"elmType":48,"elmVal":0},{"elmType":65,"elmVal":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"},{"elmType":16,"elmVal":1}]} m
+read 1 aqaraFp400Config zones m
+   meta {}
+## zone created null
+command 1 aqaraFp400Config updateZone {"zone":[{"elmType":32,"elmVal":3},{"elmType":48,"elmVal":0},{"elmType":65,"elmVal":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"},{"elmType":16,"elmVal":0}]} m
+command 1 aqaraFp400Config appendZone {"zone":[{"elmType":32,"elmVal":3},{"elmType":48,"elmVal":0},{"elmType":65,"elmVal":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"},{"elmType":16,"elmVal":0}]} m
+read 1 aqaraFp400Config zones m
+   meta {}
+## zone refused "ERR Setting zone 2 failed (status 137)"
+command 1 aqaraFp400Config updateZone {"zone":[{"elmType":32,"elmVal":2},{"elmType":48,"elmVal":0},{"elmType":65,"elmVal":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"},{"elmType":16,"elmVal":0}]} m
+command 1 aqaraFp400Config appendZone {"zone":[{"elmType":32,"elmVal":2},{"elmType":48,"elmVal":0},{"elmType":65,"elmVal":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"},{"elmType":16,"elmVal":0}]} m
+   meta {}
+## no answer "ERR no answer"
+command 1 aqaraFp400Config updateZone {"zone":[{"elmType":32,"elmVal":2},{"elmType":48,"elmVal":0},{"elmType":65,"elmVal":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"},{"elmType":16,"elmVal":1}]} m
+   meta {}
+## removed null
+command 1 aqaraFp400Config removeZone {"zoneId":2} m
+read 1 aqaraFp400Config zones m
+   meta {}
+## not removed "ERR Removing zone 7 failed (status 1)"
+command 1 aqaraFp400Config removeZone {"zoneId":7} m
+   meta {}
+## list {"native_zones":[{"zone_id":1,"mask_hex":"0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f","enabled":true},{"zone_id":2,"mask_hex":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","enabled":false}]}
+   meta {}
+## empty {"native_zones":[]}
+   meta {}
+## short {}
+   meta {}
+## type {}
+   meta {}
+## cut {}
+   meta {}
+## ep3 {}
+   meta {}
+## t1 {"targets":[{"id":1,"x":1,"y":2}]}
+   meta {}
+## t2 {}
+   meta {}
+## t3 {"targets":[{"id":1,"x":1,"y":2},{"id":2,"x":1,"y":2}]}
+   meta {}
+## t4 {}
+   meta {}
+## t5 {"targets":[{"id":3,"x":1,"y":2},{"id":4,"x":1,"y":2}]}
+   meta {}

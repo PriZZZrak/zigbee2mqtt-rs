@@ -9,7 +9,7 @@ use crate::REPORT;
 use crate::converters::fz;
 use crate::exposes::{Expose, access};
 use crate::extends::ReportingConfig;
-use crate::utils::get_from_lookup;
+use crate::utils::{assert_number, get_from_lookup};
 use crate::{
     Action, Extend, FromZigbee, Meta, Payload, SetMeta, SetResult, ToZigbee, ZclAction, ZclOptions,
     number_json,
@@ -294,9 +294,7 @@ pub fn numeric(a: AttributeArgs, n: NumericArgs) -> Extend {
     )];
     let w = a.clone();
     let to_zigbee = a.to_zigbee(move |key, value, set| {
-        let v = value
-            .as_f64()
-            .ok_or_else(|| anyhow::anyhow!("'{key}' must be a number, got {value}"))?;
+        let v = assert_number(value, Some(key))?;
         let mut payload = match &n.scale {
             Some(Scale::Factor(s)) => js::math_round(v * s),
             Some(Scale::Scripts { to, .. }) => match to.call_value_to(&number_json(v), set)? {

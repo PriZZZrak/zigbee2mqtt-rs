@@ -227,7 +227,7 @@ numeric exposes are added automatically, and `linkquality` is appended. Don't ad
 | `m.electricityMeter({producedEnergy, acFrequency, configureReporting, endpointNames, power: {change}})` | `electricity_meter(#{ produced_energy: false, ac_frequency: false, configure_reporting: true, endpoint_names: [...], power: #{ change: 6 } })` (cluster `both`, AC, single phase; reporting change scaled by the device's divisor / multiplier unless forced with `#{ change }` for `power`, `voltage`, `current`, `energy`, `ac_frequency`, `produced_energy`; an object for `ac_frequency` / `produced_energy` enables it; configure covers every endpoint with the cluster). A fixed scale `current: #{ divisor: 1000, multiplier: 1 }` is saved instead of read; `fzElectricalMeasurement` → `fz_electrical_measurement: <extend>` |
 | `m.deviceEndpoints({endpoints, multiEndpointSkip})` | `device_endpoints(#{ endpoints: [["l1", 1]], multi_endpoint_skip: [...] })` (see 1.) |
 | `m.bindCluster({cluster: "genPollCtrl"})` | `bind_cluster("genPollCtrl")` |
-| `m.thermostat({localTemperature, localTemperatureCalibration, setpoints, systemMode, runningState, runningMode, piHeatingDemand, ctrlSeqeOfOper})` | `thermostat(#{ local_temperature: #{ configure: #{ reporting: #{ min, max, change } } }, local_temperature_calibration: #{ values: #{ min, max, step } }, setpoints: #{ values: #{ occupiedHeatingSetpoint: #{ min, max, step } } }, system_mode: #{ values: [..] }, running_state: #{ values: [..] }, running_mode: #{ values: [..] }, pi_heating_demand: #{ .. }, ctrl_seqe_of_oper: #{ values: [..] } })`; each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and `configure.access`; `endpoint: "3"` puts the climate expose and configure on that endpoint. `setpoints.values` is also a list `[["occupiedHeatingSetpoint", #{..}], ["occupiedCoolingSetpoint", #{..}]]` when herdsman's order isn't the alphabetical one. `setpointsLimit: {minHeatSetpointLimit: {min, max, step}, ..}` → `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list: herdsman's key order is the exposes' order), `programming_operation_mode: #{ values: [..] }`, `weekly_schedule: #{ values: [..] }`. Fan mode, louver, setpoint hold, setpoint change source are not ported: the script fails with "thermostat: option '..' is not supported yet" |
+| `m.thermostat({localTemperature, localTemperatureCalibration, setpoints, systemMode, runningState, runningMode, piHeatingDemand, ctrlSeqeOfOper})` | `thermostat(#{ local_temperature: #{ configure: #{ reporting: #{ min, max, change } } }, local_temperature_calibration: #{ values: #{ min, max, step } }, setpoints: #{ values: #{ occupiedHeatingSetpoint: #{ min, max, step } } }, system_mode: #{ values: [..] }, running_state: #{ values: [..] }, running_mode: #{ values: [..] }, pi_heating_demand: #{ .. }, ctrl_seqe_of_oper: #{ values: [..] } })`; each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and `configure.access`; `endpoint: "3"` puts the climate expose and configure on that endpoint. `setpoints.values` is also a list `[["occupiedHeatingSetpoint", #{..}], ["occupiedCoolingSetpoint", #{..}]]` when herdsman's order isn't the alphabetical one. `setpointsLimit: {minHeatSetpointLimit: {min, max, step}, ..}` → `setpoints_limit: [["minHeatSetpointLimit", #{ min, max, step }], ..]` (a list: herdsman's key order is the exposes' order), `programming_operation_mode: #{ values: [..] }`, `weekly_schedule: #{ values: [..] }`, `temperature_setpoint_hold: true` (or `#{ configure: #{ skip: true } }`), `temperature_setpoint_hold_duration: true`. Fan mode, louver, setpoint change source are not ported: the script fails with "thermostat: option '..' is not supported yet" |
 | `m.forcePowerSource({powerSource: "Battery"})` | `force_power_source("Battery")` |
 | `m.quirkCheckinInterval("1_HOUR")` | `quirk_checkin_interval("1_HOUR")` (or seconds) |
 | `m.quirkAddEndpointCluster({endpointID, inputClusters, outputClusters})` | `quirk_add_endpoint_cluster(#{ endpoint_id: 1, input_clusters: [..], output_clusters: [..] })` |
@@ -592,6 +592,16 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
     `tz_switch_mode_switch()`, `tz_power()`, `tz_auto_off()`, `tz_overload_protection()`,
     `tz_socket_button_lock()`, `tz_button_switch_mode()`, `tz_switch_type()`, `tz_interlock()`,
     `tz_switch_operation_mode_basic(#{ get })` with `lumi::fz_operation_mode_basic()`.
+  * W100 (TH-S04D): `lumi::w100_thermostat()`, `lumi::w100_specific()`, `lumi::external_sensor()`
+    (`lumiExternalSensor()`), `lumi::fz_w100_temperature()`, `lumi::tz_w100_pmtsd()`,
+    `lumi::tz_w100_mode()` and its configure `lumi::w100_configure_mode()`. W600 (WT-A03E):
+    `lumi::w600_heartbeat()`, `w600_thermostat()`, `w600_external_temp_sensor()`, `w600_schedule()`,
+    `w600_preset_temperature_table()`, `w600_weekly_schedule()`. FP400: `lumi::fp400_room()`,
+    `fp400_areas()`, `fp400_native_zones()`, `fp400_zones_poll()`, and `lumi::fp400_from_room(extend)`
+    for an extend read from the room's endpoint. ZNYB01LM: `lumi::bathroom_heater_t1()`.
+  * Base modules of `crates/devices/definitions/aqara/base/`: `presence` (the FP300 / FP310
+    extends, `hh:mm` times), `trv` (the thermostats' firmware version), `mcu` (the frames of
+    attribute 0xFFF1: pet feeder, toilet).
   * `lumi::MANUFACTURER_CODE`, `lumi::parse_struct(bytes)` (the 0xF7 / 0xFF01 struct; an entry outside 0..255 is an error).
 
   `crates/devices/definitions/aqara/sp_euc01.rhai` still has its own Rhai port of the keys it reports. Not ported
@@ -951,8 +961,11 @@ with disable-default-response set and waits for that response, as in herdsman.
 
 **`onEvent`** (definition or local extend key): a handler that only sends requests is
 `on_device_announce: [actions]` (`deviceAnnounce`) or `on_event: [#{ events: ["start",
-"deviceJoined", "deviceAnnounce", "deviceInterview"], actions: [..] }]`
-(`"deviceInterview:successful"` for `event.data.status === "successful"`; `await
+"deviceJoined", "deviceAnnounce", "deviceNetworkAddressChanged", "deviceInterview",
+"deviceOptionsChanged"], actions: [..] }]` (`options: ["x"]` next to `events` runs a
+`"deviceOptionsChanged"` hook only when one of these options has another value: herdsman's
+comparison of `event.data.from` with `event.data.to`;
+`"deviceInterview:successful"` for `event.data.status === "successful"`; `await
 utils.sleep(ms)` → `zcl::wait(ms)`). A handler with logic is a closure, `actions: |event, meta|
 [..]`: `event` is the name it fired for (one of `events`, `"deviceInterview:successful"` for a
 successful interview), `meta` the device's converter context (`meta.device`, `meta.state`,

@@ -54,7 +54,7 @@ fn firmware(meta: &Meta, data: &Map<String, Json>) -> Vec<Action> {
 /// significant one and without it, written one after another as decimal numbers, read as a
 /// number and padded to four digits (`[25, 8, 0, 0]` is `0.0.0_0825`). `None` where
 /// `writeUInt32LE` throws.
-pub(super) fn decode_firmware_version(value: f64) -> Option<String> {
+pub(in crate::vendors::lumi) fn decode_firmware_version(value: f64) -> Option<String> {
     if value.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&value) {
         return None;
     }

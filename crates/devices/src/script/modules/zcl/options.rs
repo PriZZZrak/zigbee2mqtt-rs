@@ -95,6 +95,8 @@ impl<'a> Options<'a> {
             && !self.flag("disable_default_response")?;
         Ok(ZclOptions {
             default_response,
+            // no script needs `{writeUndiv: true}` yet
+            write_undivided: false,
             profile: self.int("profile")?,
             send_policy,
             disable_recovery: self.flag("disable_recovery")?,

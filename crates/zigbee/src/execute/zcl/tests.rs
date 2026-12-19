@@ -33,6 +33,16 @@ async fn a_write_without_response_is_still_a_write() {
     // global, client to server, disable default response; Write; onTime (0x4001) uint16 10
     assert_eq!(frames[0][0], 0x10);
     assert_eq!(frames[0][2..], [cmd::WRITE, 0x01, 0x40, dt::UINT16, 10, 0]);
+
+    // `{writeUndiv: true}`: herdsman's table has no response to it, so none is waited for
+    let options = ZclOptions {
+        write_undivided: true,
+        ..ZclOptions::default()
+    };
+    c.execute_zcl(IEEE, &on_time(), &options).await.unwrap();
+    let frames = sleepy.take_delivered();
+    let undivided = [cmd::WRITE_UNDIVIDED, 0x01, 0x40, dt::UINT16, 10, 0];
+    assert_eq!(frames[0][2..], undivided);
 }
 
 /// herdsman's `commandResponse(cluster, command, payload, {}, tsn)` and
@@ -429,4 +439,28 @@ async fn a_command_broadcast() {
     // cluster specific, manufacturer specific, no default response
     assert_eq!(frame[..3], [0x15, 0x09, 0x12]);
     assert_eq!(frame[4..], [0x80, 1, 240]);
+}
+
+/// herdsman's converters that change `meta.state` in an event: the state has it, nothing is
+/// published.
+#[tokio::test]
+async fn a_cached_state_is_not_published() {
+    use crate::execute::Target;
+    use crate::host::Host;
+    use protocol::types::EntityId;
+    const IEEE: Ieee = Ieee(0x0015_8d00_0123_4567);
+    let record = json!({
+        "id": 2, "type": "Router", "ieeeAddr": IEEE, "nwkAddr": 0x1234, "epList": [1],
+        "endpoints": {}, "interviewCompleted": true, "meta": {}
+    });
+    let (c, host) = crate::test_support::test_core("cache-state", &[record]);
+    let state = devices::Payload::from_iter([("mode".to_string(), json!("heat"))]);
+    c.execute_on(
+        &Target::Device(IEEE),
+        &devices::Action::CacheState(state.clone()),
+    )
+    .await
+    .unwrap();
+    assert_eq!(*host.state(EntityId::Device(IEEE)), state);
+    assert_eq!(host.take_published(), []);
 }

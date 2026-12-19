@@ -1,7 +1,7 @@
 # Device porting plan
 
-Status: plan (December 2026, herdsman-converters 26.139.0). **4,527 of 4,739** definitions are
-ported (95.5 %); **212** are left, in 82 of herdsman's vendor files (55 partly ported, 27 not at
+Status: plan (December 2026, herdsman-converters 26.139.0). **4,539 of 4,739** definitions are
+ported (95.8 %); **200** are left, in 81 of herdsman's vendor files (54 partly ported, 27 not at
 all; 2026-12-19). The batches were sized when 788 were left; the "Left" column of the
 [overview](#3-overview) has the current counts. This plan sorts them into batches by what each
 needs, with an approximate size per batch. Ports follow the
@@ -12,7 +12,6 @@ New in 26.139.0 and not ported yet (counted in the batch named):
 
 | Device | Batch | Needs |
 | --- | --- | --- |
-| Aqara FP400 | D2c | `fp400*` extends of `lib/lumi.ts` (zones, areas, room settings, reporting per zone in `device.meta`) |
 | Intelbras IFR 7001 | B4 | the lock's encrypted session (key exchange, credential enrollment state machine) |
 | Control4 C4-SR260 | D5 | its local extend `sr260()`: `customReadResponse` and the Control4 interview quirk |
 | EDF Lab ZIGBEE_ERL | D5 | its electricity meter clusters (`edflabExtend` of `edflab.ts`) |
@@ -107,7 +106,7 @@ it agreed before writing them.
 | **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 0 | L | A1 | done |
 | **D2a** | IKEA | 13 | 0 | M | B2, B8 | done |
 | **D2b** | Philips | 14 | 0 | M | A2 | done |
-| **D2c** | Lumi / Aqara | 16 | 12 | L | | partly: the curtain drivers and the cube done (2026-12-17); FP400 new |
+| **D2c** | Lumi / Aqara | 16 | 0 | L | | done |
 | **D2d** | Bosch | 17 | 0 | L | B8 | done |
 | **D2e** | Schneider Electric | 23 | 12 | L | B5, B8, B9 | partly: 11 done |
 | **D2f** | Sunricher | 19 | 13 | M | D1 (Namron converters) | partly: 6 done |
@@ -123,7 +122,7 @@ Totals per phase (the effort is the estimate when the plan was made):
 | A | 84 | 1 to 1.5 weeks | 0 |
 | B | 128 | 7 weeks | 1 |
 | C | 124 | 5 to 6 weeks | 0 |
-| D | 452 | 14 weeks | 211 |
+| D | 452 | 14 weeks | 199 |
 
 Phases A to C are done except for the leftovers their outcomes name. What is left needs vendor
 code or hand ports; by payoff:
@@ -482,12 +481,15 @@ batches extend it.
 * **D2b. Philips** (14, M), done 2026-12-19. The buttons, wall switch modules and motion sensors
   share `crates/devices/definitions/philips/base/`. Both are checked against herdsman's own run
   (`fixtures/hue_ikea.json`).
-* **D2c. Lumi / Aqara** (16, L; 12 left): the curtain motors (ZNCLBL01LM, ZNCLDJ01LM,
-  ZNJLBL01LM, C200; `aqara/base/curtain.rhai`) and the cube CTP-R01 are done (2026-12-17). Left:
-  the thermostats SRTS-A01 (E1), WT-A03E (W600) and UT-A01E (W500), the presence sensors
-  RTCZCGQ11LM (FP1), PS-S04D (FP300), FP310 and the new FP400, the bathroom heater ZNYB01LM, the
-  pet feeder ZNCWWSQ01LM, the toilet ACN002, the shutter switch DS-K02D/DS-K02E and the climate
-  sensor TH-S04D (W100).
+* **D2c. Lumi / Aqara** (16, L), done 2026-12-19. The curtain motors, the cube, the E1 and W500
+  thermostats, the presence sensors FP1, FP300 and FP310, the pet feeder, the toilet and the shutter
+  switch are Rhai, with the shared parts in `crates/devices/definitions/aqara/base/`. Native
+  (`crates/devices/src/vendors/lumi/`) are the W600 (weekly schedule as an OTA image, external
+  sensor), the W100 (two thermostat protocols, restored after a rejoin), the FP400 (zones, areas,
+  reporting per zone) and the bathroom heater. New for every vendor: `deviceOptionsChanged` and
+  `deviceNetworkAddressChanged` hooks, Write Attributes Undivided, default responses with an error
+  to frames that can't be parsed. The converters are checked against herdsman's own run
+  (`fixtures/aqara.json`), what goes on over several messages with `fixtures/aqara_steps.json`.
 * **D2d. Bosch** (17, L), done 2026-12-19. The vendor extends are Rhai, shared in
   `crates/devices/definitions/bosch/base/`; native (`crates/devices/src/vendors/bosch/`) are
   `handleRenamedCustomCluster`, `handleZclVersionReadRequest` and the radiator thermostat's weekly

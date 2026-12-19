@@ -49,6 +49,10 @@ pub trait Fields {
         self.field(key).and_then(Json::as_str)
     }
 
+    fn get_array(&self, key: &str) -> Option<&Vec<Json>> {
+        self.field(key).and_then(Json::as_array)
+    }
+
     /// A `"ON"` / `"OFF"` property in any case (herdsman `value.toLowerCase()`).
     fn get_on_off(&self, key: &str) -> Option<OnOff> {
         self.get_str(key)?.parse().ok()

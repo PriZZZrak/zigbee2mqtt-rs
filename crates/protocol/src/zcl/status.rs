@@ -5,6 +5,8 @@ use std::fmt;
 
 pub const SUCCESS: u8 = 0x00;
 pub const FAILURE: u8 = 0x01;
+pub const UNSUP_COMMAND: u8 = 0x81;
+pub const INVALID_FIELD: u8 = 0x85;
 
 /// `Zcl.Status[code]`; `undefined` for a code herdsman doesn't name.
 pub fn status_name(code: u8) -> &'static str {

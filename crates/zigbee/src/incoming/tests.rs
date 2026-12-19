@@ -151,15 +151,13 @@ fn no_default_response_to_a_broadcast() {
         &Clusters::default(),
         &toggle,
         0x0006,
-        false,
         false
     ));
     assert!(!super::wants_default_response(
         &Clusters::default(),
         &toggle,
         0x0006,
-        true,
-        false
+        true
     ));
     let disabled = Header {
         disable_default_response: true,
@@ -169,7 +167,6 @@ fn no_default_response_to_a_broadcast() {
         &Clusters::default(),
         &disabled,
         0x0006,
-        false,
         false
     ));
     // the poll control check-in is answered with `checkinRsp`
@@ -182,7 +179,6 @@ fn no_default_response_to_a_broadcast() {
         &Clusters::default(),
         &check_in,
         0x0020,
-        false,
         false
     ));
 }
@@ -204,7 +200,7 @@ fn no_default_response_to_a_command_with_a_response() {
         command,
     };
     let wants = |h: &Header, cluster: u16| {
-        super::wants_default_response(&Clusters::default(), h, cluster, false, false)
+        super::wants_default_response(&Clusters::default(), h, cluster, false)
     };
     // arm, getPanelStatus
     assert!(!wants(&command(0x00), IAS_ACE));
@@ -341,13 +337,139 @@ fn no_default_response_to_a_custom_command_with_a_response() {
     };
     let clusters = Clusters::new(&custom);
     assert!(!super::wants_default_response(
-        &clusters, &start, 0xed00, false, false
+        &clusters, &start, 0xed00, false
     ));
     assert!(super::wants_default_response(
         &Clusters::default(),
         &start,
         0xed00,
-        false,
         false
     ));
+}
+
+/// herdsman answers a frame it can't parse with a default response of the reason, also when the
+/// device asks for none (that is for a success): a command it doesn't know, or one whose
+/// payload it can't read. Not a broadcast, and it drops a Green Power frame.
+#[test]
+fn unparsed_frames_get_a_default_response() {
+    use protocol::zcl::Header;
+    use protocol::zcl::status::{INVALID_FIELD, UNSUP_COMMAND};
+    let status = |cluster_specific: bool, command: u8, cluster: u16, broadcast: bool| {
+        let header = Header {
+            cluster_specific,
+            manufacturer_code: None,
+            server_to_client: false,
+            disable_default_response: true,
+            seq: 7,
+            command,
+        };
+        super::unparsed_status(&Clusters::default(), &header, cluster, broadcast)
+    };
+    // a global command, one of genOnOff's, and genLevelCtrl `move` cut short
+    assert_eq!(status(false, 0x8a, 0x0406, false), Some(UNSUP_COMMAND));
+    assert_eq!(status(true, 0xe7, 0x0006, false), Some(UNSUP_COMMAND));
+    assert_eq!(status(true, 0x01, 0x0008, false), Some(INVALID_FIELD));
+    assert_eq!(status(true, 0x01, 0x0008, true), None);
+    assert_eq!(status(true, 0x00, 0x0021, false), None);
+}
+
+const LUMI: Ieee = Ieee(0x54ef_4410_0065_4321);
+const LUMI_NWK: u16 = 0x5e1f;
+
+/// A Lumi device that is awake, with this `device.meta`, its coordinator and its host.
+fn lumi_device(
+    model: &str,
+    meta: &Json,
+) -> (Arc<Zigbee>, Arc<TestHost>, crate::test_support::Sleepy) {
+    let record = json!({
+        "id": 2, "type": "EndDevice", "ieeeAddr": LUMI, "nwkAddr": LUMI_NWK, "modelId": model,
+        "epList": [1], "interviewCompleted": true, "meta": meta,
+        "endpoints": {"1": {"epId": 1, "inClusterList": [0, 1030, 64704], "outClusterList": []}}
+    });
+    let sleepy = crate::test_support::Sleepy::default();
+    sleepy.wake(true);
+    let link = Some(sleepy.link());
+    let (c, host) = crate::test_support::test_core_on("lumi", &[record], link);
+    (c, host, sleepy)
+}
+
+const FROM_LUMI: super::Source = super::Source {
+    nwk: LUMI_NWK,
+    endpoint: 1,
+    lqi: 90,
+    group: 0,
+    broadcast: false,
+};
+
+/// Lets what was spawned run (the clock is paused).
+async fn settle() {
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+}
+
+/// The FP400 syncs its attributes with the global command 0x8A, which herdsman doesn't know: the
+/// converters get the frame as `raw`. Its definition has `skipDefaultResponse`, another device
+/// gets UNSUP_COMMAND.
+#[tokio::test(start_paused = true)]
+async fn an_unknown_global_command_is_a_raw_message() {
+    use protocol::zcl::cmd::DEFAULT_RSP;
+    // manufacturer specific, server to client, no default response; a bitmap8 occupancy of 1
+    let frame = [0x1c, 0x5f, 0x11, 7, 0x8a, 0, 0, 0x18, 1];
+    let answers = async |model: &str| {
+        let (c, host, sleepy) = lumi_device(model, &json!({}));
+        c.handle_zcl(FROM_LUMI, 0x0406, &frame);
+        settle().await;
+        let answers: Vec<Vec<u8>> = (sleepy.take_delivered().into_iter())
+            .filter(|f| f[4] == DEFAULT_RSP)
+            .map(|f| f[3..].to_vec())
+            .collect();
+        (published(&host, LUMI), answers)
+    };
+    let (state, sent) = answers("lumi.models.4447_8295").await;
+    assert_eq!(state[0]["occupancy_1"], true);
+    assert!(sent.is_empty(), "{sent:?}");
+    let (_, sent) = answers("lumi.sensor_ht.agl001").await;
+    assert_eq!(sent, [[7, DEFAULT_RSP, 0x8a, 0x81]]);
+}
+
+/// The W100's definition hears about its options that changed, and of a new network address
+/// (`deviceNetworkAddressChanged`, before the announce). The read of 0x0175 on an announce tells
+/// it the firmware: refused with UNSUPPORTED_ATTRIBUTE, `w100HaMode` is undefined again.
+#[tokio::test(start_paused = true)]
+async fn the_definition_hears_about_addresses_and_options() {
+    const READ: u8 = 0x00;
+    let meta = json!({"w100HaMode": "ON", "w100PmtsdCleared": true});
+    let (c, _host, sleepy) = lumi_device("lumi.sensor_ht.agl001", &meta);
+    // the Lumi frames delivered, without the header of 5 bytes but for the command
+    let sent = || -> Vec<(u8, Vec<u8>)> {
+        (sleepy.take_delivered().into_iter())
+            .map(|f| (f[3], f[4..].to_vec()))
+            .collect()
+    };
+    c.device_options_changed(LUMI, &["retain".to_string()]);
+    settle().await;
+    assert_eq!(sent(), []);
+    c.device_options_changed(LUMI, &["setpoint_step".to_string()]);
+    settle().await;
+    // a Write of 0x0175 (uint16): steps of 0.5 degrees
+    let write = vec![protocol::zcl::cmd::WRITE, 0x75, 0x01, 0x21, 50, 0];
+    assert_eq!(sent()[0].1, write);
+
+    // once that timed out, it announces itself: the firmware is looked for
+    tokio::time::sleep(std::time::Duration::from_mins(5)).await;
+    sent();
+    c.on_device_joined(LUMI_NWK, LUMI, true);
+    settle().await;
+    let announced = sent();
+    let (seq, read) = &announced[0];
+    assert_eq!(*read, [READ, 0x75, 0x01]);
+    let refused = [0x1c, 0x5f, 0x11, *seq, 0x01, 0x75, 0x01, 0x86];
+    c.handle_zcl(FROM_LUMI, 0xfcc0, &refused);
+    settle().await;
+    assert!(!c.device(LUMI).unwrap().meta.contains_key("w100HaMode"));
+
+    // a new address: restored before that
+    let (c, _host, sleepy) = lumi_device("lumi.sensor_ht.agl001", &json!({}));
+    c.on_device_joined(LUMI_NWK + 1, LUMI, true);
+    settle().await;
+    assert_eq!(sleepy.take_delivered()[0][4..], [READ, 0x72, 0x01]);
 }

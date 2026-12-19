@@ -56,6 +56,10 @@ pub struct ThermostatArgs {
     /// `piHeatingDemand` with the expose access (`values`) and `dontMapPIHeatingDemand`
     pub pi_heating_demand: Option<(ThermostatPart, Option<i64>, bool)>,
     pub ctrl_seqe_of_oper: Option<(ThermostatPart, Vec<String>)>,
+    /// `temperatureSetpointHold`, with whether it is reported (not with `configure.skip`)
+    pub setpoint_hold: Option<bool>,
+    /// `temperatureSetpointHoldDuration`
+    pub setpoint_hold_duration: bool,
     /// `setpointsLimit`: attribute (`minHeatSetpointLimit`, ...) → range, in herdsman's order
     pub setpoints_limit: Vec<(String, Range)>,
     pub programming_operation_mode: Option<(ThermostatPart, Vec<String>)>,
@@ -304,6 +308,7 @@ pub fn thermostat(args: &ThermostatArgs) -> anyhow::Result<Extend> {
         )
     }
     .apply(args, climate, &mut out);
+    setpoint_hold(args, &mut out);
     setpoints_limit(args, &mut out)?;
     programming_operation_mode(args, &mut out);
     if let Some((p, modes)) = &args.weekly_schedule {
@@ -327,6 +332,54 @@ pub fn thermostat(args: &ThermostatArgs) -> anyhow::Result<Extend> {
     }
     out.exposes.insert(0, climate);
     Ok(out)
+}
+
+/// `temperatureSetpointHold` and `temperatureSetpointHoldDuration`
+fn setpoint_hold(args: &ThermostatArgs, out: &mut Extend) {
+    if let Some(configure) = args.setpoint_hold {
+        out.exposes.push(
+            Expose::binary(
+                "temperature_setpoint_hold",
+                access::ALL,
+                true.into(),
+                false.into(),
+            )
+            .with_description(
+                "Prevent changes. `false` = run normally. `true` = prevent from making changes.",
+            ),
+        );
+        let p = ThermostatPart {
+            configure_skip: !configure,
+            ..Default::default()
+        };
+        part(
+            args,
+            &p,
+            t::tz_temperature_setpoint_hold(),
+            "tempSetpointHold",
+            Some(CHANGE_0),
+            access::STATE_GET,
+            out,
+        );
+    }
+    if args.setpoint_hold_duration {
+        out.exposes.push(
+            Expose::numeric("temperature_setpoint_hold_duration", access::ALL)
+                .with_value_min(0.into())
+                .with_value_max(65535.into())
+                .with_description(
+                    "Period in minutes for which the setpoint hold will be active (65535 - forever)",
+                ),
+        );
+        out.to_zigbee
+            .push(t::tz_temperature_setpoint_hold_duration());
+        out.configure.push(super::configure_for_reading(
+            CLUSTER,
+            &["tempSetpointHoldDuration"],
+            args.endpoint_names(),
+            None,
+        ));
+    }
 }
 
 /// `setpointsLimit`: a numeric expose per limit (herdsman `e.min_heat_setpoint_limit(..)`, ..),

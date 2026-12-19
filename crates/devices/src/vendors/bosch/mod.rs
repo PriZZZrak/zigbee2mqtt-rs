@@ -35,7 +35,7 @@ pub fn handle_renamed_custom_cluster(old: &str, new: &str) -> Extend {
         on_event: vec![EventHook {
             events: vec![DeviceEvent::Start],
             actions: vec![steps],
-            script: None,
+            ..Default::default()
         }],
         ..Default::default()
     }

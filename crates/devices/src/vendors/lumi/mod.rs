@@ -5,10 +5,12 @@ mod actions;
 mod alarms;
 mod attributes;
 mod basic_switch;
+mod bathroom_heater;
 mod buffer;
 mod cube;
 mod curtain;
 mod extends;
+mod fp400;
 mod helpers;
 mod hold;
 mod indicator;
@@ -23,6 +25,8 @@ mod segments;
 mod settings;
 mod switch;
 mod vibration;
+mod w100;
+mod w600;
 
 use anyhow::Result;
 use std::sync::Arc;
@@ -35,6 +39,7 @@ pub use alarms::{
 };
 use attributes::{Cx, numeric_attributes};
 pub use basic_switch::{fz_operation_mode_basic, tz_switch_operation_mode_basic};
+pub use bathroom_heater::bathroom_heater_t1;
 pub use cube::tz_cube_operation_mode;
 pub use curtain::{
     ReadPositionOn, fz_curtain_options, fz_curtain_position, fz_curtain_position_tilt,
@@ -46,6 +51,7 @@ pub use extends::{
     BatteryArgs, battery, command_mode, fp1e_restart_device, fp1e_spatial_learning, knob_rotation,
     prevent_leave, slider,
 };
+pub use fp400::{fp400_areas, fp400_from_room, fp400_native_zones, fp400_room, fp400_zones_poll};
 pub use hold::fz_action_wxkg01lm;
 #[cfg(test)]
 pub(crate) use indicator::clamp_to_indicator_gamut;
@@ -74,6 +80,14 @@ pub use switch::{
     tz_switch_type,
 };
 pub use vibration::{tz_vibration_sensitivity, vibration_analog};
+pub use w100::{
+    external_sensor, fz_w100_temperature, tz_w100_mode, tz_w100_pmtsd, w100_configure_mode,
+    w100_specific, w100_thermostat,
+};
+pub use w600::{
+    w600_external_temp_sensor, w600_heartbeat, w600_preset_temperature_table, w600_schedule,
+    w600_thermostat, w600_weekly_schedule,
+};
 
 use crate::converters::{VoltageToPercentage, fz, num};
 use crate::{

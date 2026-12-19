@@ -8,7 +8,7 @@
  "C-ZB-SM30-2G": "configure: await m.setupAttributes(device, coordinatorEndpoint, \"genOnOff\", [{ attribute: \"startUpOnOff\", min: ",
  "ZG-204Z": "m.iasZoneAlarm keepAliveTimeout",
  "WSDCGQ12LM": "m.pressure fzConvert",
- "UT-A01E": "m.thermostat temperatureSetpointHold",
+ "UT-A01E": "extend lumi.w500NtcSensor",
  "4566700": "extend UNKNOWN",
  "A11Z": "m.electricityMeter fzElectricalMeasurement",
  "SLC631": "object literal { \"16\": { \"value\": coordinatorEndpoint.deviceIeeeAddress, \"t",

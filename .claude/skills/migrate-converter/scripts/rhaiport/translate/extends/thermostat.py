@@ -77,6 +77,13 @@ def m_thermostat(args):
             limits = ", ".join(f"[{q(a)}, {rhai_map(r)}]" for a, r in v.items())
             out.append(f"setpoints_limit: [{limits}]")
             continue
+        if k == "temperatureSetpointHold" and (v is True or v == {"configure": {"skip": True}}):
+            hold = "true" if v is True else "#{ configure: #{ skip: true } }"
+            out.append(f"temperature_setpoint_hold: {hold}")
+            continue
+        if k == "temperatureSetpointHoldDuration" and v is True:
+            out.append("temperature_setpoint_hold_duration: true")
+            continue
         if k not in THERMOSTAT_PARTS:
             raise Unsupported(f"m.thermostat {k}")
         out.append(f"{THERMOSTAT_PARTS[k]}: {part(k, v)}")

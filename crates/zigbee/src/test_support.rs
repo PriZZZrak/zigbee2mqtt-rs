@@ -258,6 +258,11 @@ impl Host for TestHost {
         self.published.lock().push((id, update));
     }
 
+    fn cache_state(&self, id: EntityId, update: Payload) {
+        let mut states = self.states.lock();
+        Arc::make_mut(states.entry(id).or_default()).extend(update);
+    }
+
     fn publish_received(&self, ieee: Ieee, update: Payload) {
         self.received.lock().push(ieee);
         self.publish_state(EntityId::Device(ieee), update);

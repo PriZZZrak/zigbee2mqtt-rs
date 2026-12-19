@@ -2,16 +2,18 @@
 //! 26.139.0 publishes and sends for the messages and `/set`s of `fixtures/<name>.spec.json`
 //! (`legacy_c2c`: the legacy Tuya converters; `inline_c4`: Tuya value converters written in a
 //! definition; `thermostats`: the vendors' thermostats and sensors of batch D1; `bosch`;
-//! `hue_ikea`: Philips Hue switches and sensors, IKEA remotes, motion sensor and air purifier).
+//! `hue_ikea`: Philips Hue switches and sensors, IKEA remotes, motion sensor and air purifier;
+//! `aqara`: the devices of batch D2c).
 //! Regenerate one with
 //! `node .claude/skills/migrate-converter/scripts/js/converter-fixture.js
 //! crates/devices/src/tests/fixtures/<name>.spec.json --out
 //! crates/devices/src/tests/fixtures/<name>.json`.
 
+use protocol::types::Ieee;
 use serde_json::{Map, Value as Json, json};
 
 use super::*;
-use crate::{CommandKey, CommandPayload, ZclCommand, ZclOptions};
+use crate::{Answer, CommandKey, CommandPayload, ZclCommand, ZclOptions};
 
 /// A message of the fixture: a manuSpecificTuya report of `dps`, or `data` of a cluster.
 fn message_of(m: &Json) -> ZclMessage {
@@ -59,7 +61,7 @@ pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json 
                 0x00 => "dataRequest",
                 0x03 => "dataQuery",
                 0x04 => "sendData",
-                other => panic!("Tuya command {other}"),
+                other => return json!({"unexpected": format!("Tuya command {other}")}),
             };
             let mut out = json!({"command": c.cluster, "name": name});
             if matches!(
@@ -126,6 +128,29 @@ pub(super) fn action_json(def: &Definition, a: &Action, with_seq: bool) -> Json 
             }
             out
         }
+        Action::Zcl(ZclAction::Response {
+            cluster,
+            answer: Answer::Command {
+                command, payload, ..
+            },
+            ..
+        }) => json!({"response": cluster, "name": command, "payload": payload}),
+        Action::Zcl(ZclAction::Bind { cluster, .. }) => json!({"bind": cluster}),
+        Action::Zcl(ZclAction::ConfigureReporting {
+            cluster,
+            items,
+            manufacturer_code,
+            ..
+        }) => {
+            let items: Vec<Json> = (items.iter())
+                .map(|i| json!([i.attribute, i.min, i.max, i.change]))
+                .collect();
+            let mut out = json!({"report": cluster, "items": items});
+            if let Some(code) = manufacturer_code {
+                out["options"] = json!({"manufacturerCode": code});
+            }
+            out
+        }
         Action::WithOptions { options, action } => with_options(
             action_json(def, &Action::Zcl((**action).clone()), with_seq),
             options,
@@ -143,6 +168,9 @@ fn with_options(mut action: Json, options: &ZclOptions) -> Json {
     if options.default_response {
         action["options"]["disableDefaultResponse"] = json!(false);
     }
+    if options.write_undivided {
+        action["options"]["writeUndiv"] = json!(true);
+    }
     action
 }
 
@@ -158,6 +186,11 @@ fn comparable_action(def: &Definition, action: &Json) -> Json {
                 *attribute = json!(attribute.to_string());
             }
         }
+    }
+    // a write to a cluster by its ID
+    if let Some(id) = action["write"].as_u64() {
+        let name = (def.clusters()).cluster_name(u16::try_from(id).expect("cluster ID"));
+        action["write"] = json!(name);
     }
     let write = action.get("command").is_none();
     if let Some(Json::Object(options)) = action.get_mut("options") {
@@ -195,9 +228,10 @@ fn comparable(def: &Definition, result: &Json) -> Json {
     result
 }
 
-/// Every number as JavaScript has it (`2050.0` is `2050`).
+/// Every number as JavaScript has it (`2050.0` is `2050`); a `BigInt` is exact.
 fn js_numbers(v: &Json) -> Json {
     match v {
+        Json::Number(n) if n.as_u64().is_some_and(|n| n > 1 << 53) => v.clone(),
         Json::Number(n) => n.as_f64().map_or(v.clone(), number_json),
         Json::Array(a) => a.iter().map(js_numbers).collect(),
         Json::Object(o) => o.iter().map(|(k, v)| (k.clone(), js_numbers(v))).collect(),
@@ -224,9 +258,21 @@ fn run_get(reg: &Registry, def: &Definition, dev: &DeviceRecord, g: &Json) -> Js
     }
 }
 
+/// The fixture with its `BigInt`s (`{"bigint": "123"}`) as numbers.
+pub(super) fn big_ints(v: Json) -> Json {
+    match v {
+        Json::Object(o) => match o.get("bigint").and_then(Json::as_str) {
+            Some(n) => json!(n.parse::<u64>().expect("bigint")),
+            None => o.into_iter().map(|(k, v)| (k, big_ints(v))).collect(),
+        },
+        Json::Array(a) => a.into_iter().map(big_ints).collect(),
+        v => v,
+    }
+}
+
 /// Whether `got` is what herdsman gave (a script's error keeps Rhai's wrapper around herdsman's
 /// message).
-fn same(def: &Definition, got: &Json, expected: &Json) -> bool {
+pub(super) fn same(def: &Definition, got: &Json, expected: &Json) -> bool {
     match (got["error"].as_str(), expected["error"].as_str()) {
         (Some(got), Some(expected)) => got.contains(expected),
         _ => js_numbers(&comparable(def, got)) == js_numbers(&comparable(def, expected)),
@@ -249,25 +295,87 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
     let Some(index) = reg.find_converter_on(def, key, s["endpoint_name"].as_str()) else {
         return json!({"error": format!("no converter for '{key}'")});
     };
-    match reg.run_set(def, index, key, &value, &meta) {
-        Ok(r) => {
-            let with_seq = s["seq"] == json!(true);
-            let actions: Vec<Json> = (r.actions.iter())
-                // pauses, timers and what is sent later aren't in the fixture
-                .filter(|a| {
-                    !matches!(
-                        a,
-                        Action::Wait { .. }
-                            | Action::Timer { .. }
-                            | Action::CancelTimers { .. }
-                            | Action::Delayed { .. }
-                    )
-                })
-                .map(|a| action_json(def, a, with_seq))
-                .collect();
-            json!({"state": Json::Object(r.state), "actions": actions})
-        }
+    let mut sent = Sent {
+        with_seq: s["seq"] == json!(true),
+        reads: s["reads"].as_array().cloned().unwrap_or_default().into(),
+        actions: vec![],
+        state: Payload::new(),
+    };
+    let result = match reg.run_set(def, index, key, &value, &meta) {
+        Ok(r) => sent.run(def, &meta.meta, r),
+        Err(e) => Err(e.into()),
+    };
+    match result {
+        Ok(()) => json!({"state": Json::Object(sent.state), "actions": sent.actions}),
         Err(e) => json!({"error": format!("{e:#}")}),
+    }
+}
+
+/// What a `/set` sent and returned, its reads answered by the set's `reads`.
+#[derive(Default)]
+struct Sent {
+    with_seq: bool,
+    reads: std::collections::VecDeque<Json>,
+    actions: Vec<Json>,
+    state: Payload,
+}
+
+impl Sent {
+    fn run(&mut self, def: &Definition, meta: &Meta, r: SetResult) -> anyhow::Result<()> {
+        self.state.extend(r.state);
+        for a in &r.actions {
+            match a {
+                // pauses, timers and what is sent later aren't in the fixture
+                Action::Wait { .. }
+                | Action::Timer { .. }
+                | Action::CancelTimers { .. }
+                | Action::Delayed { .. } => {}
+                // nor is what changes the device record
+                Action::SetDeviceField { .. } | Action::ExposesChanged => {}
+                // everything succeeds
+                Action::Try { actions, .. } => {
+                    let result = SetResult {
+                        actions: actions.clone(),
+                        state: Payload::new(),
+                    };
+                    self.run(def, meta, result)?;
+                }
+                Action::Serialized { actions, .. } => {
+                    let result = SetResult {
+                        actions: actions.clone(),
+                        state: Payload::new(),
+                    };
+                    self.run(def, meta, result)?;
+                }
+                Action::ReadThen(then) => self.read_then(def, meta, then)?,
+                a => self.actions.push(action_json(def, a, self.with_seq)),
+            }
+        }
+        Ok(())
+    }
+
+    fn read_then(&mut self, def: &Definition, meta: &Meta, r: &ReadThen) -> anyhow::Result<()> {
+        let mut values = json!({});
+        if let Some(read) = &r.read {
+            let read = Action::Zcl(read.clone());
+            self.actions.push(action_json(def, &read, self.with_seq));
+            values = self.reads.pop_front().unwrap_or(values);
+        }
+        let error = values.is_null().then_some("read failed");
+        if error.is_some() {
+            anyhow::ensure!(r.on_failure == ReadFailure::Continue, "read failed");
+            values = json!({});
+        }
+        let result = (r.then.0)(&ContinuationCx {
+            values: &data(values),
+            meta,
+            clusters: def.clusters(),
+            group: None,
+            error,
+            status: None,
+            coordinator: Ieee(0),
+        })?;
+        self.run(def, meta, result)
     }
 }
 
@@ -284,9 +392,18 @@ fn device_of(dev: &DeviceRecord, m: &Json) -> DeviceRecord {
 fn received(reg: &Registry, def: &Definition, msg: &ZclMessage, meta: &Meta) -> Payload {
     let payload = reg.convert_from_zigbee(def, msg, meta);
     let mut all = Payload::new();
+    // what is sent isn't in the fixture, but may change what the converters keep
+    let mut sent = Sent::default();
     for a in reg.respond(def, msg, meta) {
         if let Action::PublishBefore(p) = a {
             all.extend(p);
+        } else {
+            let result = SetResult {
+                actions: vec![a],
+                state: Payload::new(),
+            };
+            // as when the device doesn't answer a read
+            let _ = sent.run(def, meta, result);
         }
     }
     all.extend(payload);
@@ -307,6 +424,7 @@ fn inline_value_converters_match_herdsman() {
 fn replay(fixture: &str) {
     let reg = registry();
     let fixture: Vec<Json> = serde_json::from_str(fixture).expect("fixture");
+    let fixture: Vec<Json> = fixture.into_iter().map(big_ints).collect();
     let mut failures = vec![];
     for device in &fixture {
         let model = device["model"].as_str().unwrap();
@@ -364,4 +482,9 @@ fn bosch_matches_herdsman() {
 #[test]
 fn hue_and_ikea_match_herdsman() {
     replay(include_str!("fixtures/hue_ikea.json"));
+}
+
+#[test]
+fn aqara_matches_herdsman() {
+    replay(include_str!("fixtures/aqara.json"));
 }

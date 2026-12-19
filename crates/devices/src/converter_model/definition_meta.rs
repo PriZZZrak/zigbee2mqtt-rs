@@ -81,6 +81,10 @@ pub enum DeviceEvent {
     Joined,
     /// `deviceAnnounce`
     Announce,
+    /// `deviceNetworkAddressChanged`: a known device announced itself with a new address
+    NetworkAddressChanged,
+    /// `deviceOptionsChanged`: the user changed the device's options
+    OptionsChanged,
     /// `deviceInterview`: any interview status (started, successful, failed)
     Interview,
     /// `deviceInterview` with `status: "successful"` (`deviceInterview:successful`)
@@ -102,6 +106,8 @@ impl DeviceEvent {
             Self::Start => "start",
             Self::Joined => "deviceJoined",
             Self::Announce => "deviceAnnounce",
+            Self::NetworkAddressChanged => "deviceNetworkAddressChanged",
+            Self::OptionsChanged => "deviceOptionsChanged",
             Self::Interview => "deviceInterview",
             Self::InterviewSuccessful => "deviceInterview:successful",
         }
@@ -116,6 +122,8 @@ impl std::str::FromStr for DeviceEvent {
             "start" => Self::Start,
             "deviceJoined" => Self::Joined,
             "deviceAnnounce" => Self::Announce,
+            "deviceNetworkAddressChanged" => Self::NetworkAddressChanged,
+            "deviceOptionsChanged" => Self::OptionsChanged,
             "deviceInterview" => Self::Interview,
             "deviceInterview:successful" => Self::InterviewSuccessful,
             _ => anyhow::bail!("unknown device event '{s}'"),
@@ -126,9 +134,12 @@ impl std::str::FromStr for DeviceEvent {
 /// An `onEvent` handler: on any of `events`, `actions` run in order, then those `script`
 /// (`|event, meta|`) returns. A failing step is logged and the next one runs, like herdsman's
 /// `.catch`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct EventHook {
     pub events: Vec<DeviceEvent>,
+    /// For [`DeviceEvent::OptionsChanged`]: only when one of these options has another value
+    /// (handlers comparing `event.data.from` with `event.data.to`); empty: any change.
+    pub options: Vec<String>,
     pub actions: Vec<Action>,
     pub script: Option<ScriptFn>,
 }
@@ -139,8 +150,13 @@ impl EventHook {
         Self {
             events: vec![DeviceEvent::Announce],
             actions,
-            script: None,
+            ..Default::default()
         }
+    }
+
+    /// Whether the hook runs when the options named `changed` got another value.
+    pub fn watches(&self, changed: &[String]) -> bool {
+        self.options.is_empty() || self.options.iter().any(|o| changed.contains(o))
     }
 }
 

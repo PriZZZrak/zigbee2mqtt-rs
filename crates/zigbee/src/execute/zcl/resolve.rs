@@ -4,7 +4,7 @@
 use anyhow::{Result, anyhow, bail};
 use serde_json::Value as Json;
 
-use devices::{ReportingItem, ZclCommand};
+use devices::{ReportingItem, ZclCommand, ZclOptions};
 use protocol::zcl::{Clusters, cmd};
 
 /// The attribute IDs of a read and its manufacturer code: given, that of a manufacturer
@@ -43,14 +43,26 @@ pub(super) enum RecordCommand {
     /// herdsman's `Endpoint.write`: an attribute given by name is checked as
     /// `processAttributeWrite` does (writable, within its restrictions; `null` is its default)
     Write,
+    /// [`Self::Write`] with `{writeUndiv: true}`, which has no response in herdsman
+    WriteUndivided,
     /// herdsman's `Endpoint.report`, which checks nothing
     Report,
 }
 
 impl RecordCommand {
+    /// The command of a write with herdsman's `options`.
+    pub(super) fn write(options: &ZclOptions) -> Self {
+        if options.write_undivided {
+            Self::WriteUndivided
+        } else {
+            Self::Write
+        }
+    }
+
     pub(super) fn id(self) -> u8 {
         match self {
             Self::Write => cmd::WRITE,
+            Self::WriteUndivided => cmd::WRITE_UNDIVIDED,
             Self::Report => cmd::REPORT,
         }
     }
@@ -77,7 +89,7 @@ pub(super) fn resolve_records(
                 .or(known_type)
                 .ok_or_else(|| anyhow!("data type of attribute '{name}' unknown"))?;
             let value = match clusters.attribute_rules(cluster, name) {
-                Some(rules) if command == RecordCommand::Write => rules.process_write(value)?,
+                Some(rules) if command != RecordCommand::Report => rules.process_write(value)?,
                 _ => value.clone(),
             };
             Ok((id, dt, value))

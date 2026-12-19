@@ -19,6 +19,7 @@ pub mod dt {
     pub const UINT16: u8 = 0x21;
     pub const UINT24: u8 = 0x22;
     pub const UINT32: u8 = 0x23;
+    pub const UINT64: u8 = 0x27;
     pub const UINT48: u8 = 0x25;
     pub const INT8: u8 = 0x28;
     pub const INT16: u8 = 0x29;

@@ -5,10 +5,12 @@ mod cube;
 mod curtain_drivers;
 mod curtains;
 mod detectors;
+mod fp400;
 mod lights;
 mod sensors;
 mod settings;
 mod switches;
+mod w600;
 
 use serde_json::Value as Json;
 

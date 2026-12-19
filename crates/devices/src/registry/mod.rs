@@ -37,7 +37,7 @@ use crate::exposes::{self};
 use crate::generate;
 use crate::number::number_json;
 use crate::script;
-use crate::{Meta, SetMeta};
+use crate::{FromZigbee, MessageType, Meta, SetMeta};
 use model::database::DeviceRecord;
 use protocol::types::{DeviceType, Ieee};
 
@@ -231,8 +231,13 @@ impl Registry {
 
     /// Actions with which the matching responders answer `msg`.
     pub fn respond(&self, def: &Definition, msg: &ZclMessage, meta: &Meta) -> Vec<Action> {
-        def.responders
-            .iter()
+        let decoded = def
+            .converters_of(msg)
+            .filter_map(|fz| decoded_report(fz, msg));
+        let mut actions: Vec<Action> = decoded
+            .flat_map(|report| self.respond(def, &report, meta))
+            .collect();
+        let responders = (def.responders.iter())
             .filter(|r| r.cluster == msg.cluster && r.types.contains(&msg.msg_type))
             .flat_map(|r| match &r.respond {
                 RespondImpl::Native(f) => f(msg, meta),
@@ -245,14 +250,38 @@ impl Registry {
                         );
                         vec![]
                     }),
-            })
-            .collect()
+            });
+        actions.extend(responders);
+        actions
     }
 
     /// The steps of the definition's `onEvent` hooks for `event`, in order: each hook's fixed
     /// actions, then those its script returns (a failing script is logged and gives none).
     pub fn event_actions(&self, def: &Definition, event: DeviceEvent, meta: &Meta) -> Vec<Action> {
-        def.event_hooks(event)
+        self.hook_actions(def, event, meta, def.event_hooks(event))
+    }
+
+    /// [`Self::event_actions`] of [`DeviceEvent::OptionsChanged`] when the options named
+    /// `changed` got another value.
+    pub fn options_changed_actions(
+        &self,
+        def: &Definition,
+        changed: &[String],
+        meta: &Meta,
+    ) -> Vec<Action> {
+        let event = DeviceEvent::OptionsChanged;
+        let hooks = def.event_hooks(event).filter(|h| h.watches(changed));
+        self.hook_actions(def, event, meta, hooks)
+    }
+
+    fn hook_actions<'a>(
+        &self,
+        def: &Definition,
+        event: DeviceEvent,
+        meta: &Meta,
+        hooks: impl Iterator<Item = &'a crate::EventHook>,
+    ) -> Vec<Action> {
+        hooks
             .flat_map(|h| {
                 let script = h.script.as_ref().map(|s| {
                     script::call_on_event(&self.engine, s, event, meta).unwrap_or_else(|e| {
@@ -285,9 +314,18 @@ impl Registry {
 
     /// Runs all matching `fromZigbee` converters and applies calibration / precision.
     pub fn convert_from_zigbee(&self, def: &Definition, msg: &ZclMessage, meta: &Meta) -> Payload {
+        let mut payload = self.run_converters(def, msg, meta);
+        post_process(def, &mut payload, meta);
+        payload
+    }
+
+    fn run_converters(&self, def: &Definition, msg: &ZclMessage, meta: &Meta) -> Payload {
         let mut payload = Payload::new();
         for fz in def.converters_of(msg) {
             let result = match &fz.convert {
+                FzImpl::Decode(_) => {
+                    decoded_report(fz, msg).map(|report| self.run_converters(def, &report, meta))
+                }
                 FzImpl::Native(f) => f(msg, meta),
                 FzImpl::Script(s) => match script::call_fz(&self.engine, s, msg, meta) {
                     Ok(p) => p,
@@ -305,7 +343,6 @@ impl Registry {
                 payload.extend(p);
             }
         }
-        post_process(def, &mut payload, meta);
         payload
     }
 
@@ -472,6 +509,18 @@ impl Registry {
             None => return Err(ConvertError::NoConvert(Verb::Get)),
         }?)
     }
+}
+
+/// The attribute report an [`FzImpl::Decode`] converter finds in `msg`.
+fn decoded_report(fz: &FromZigbee, msg: &ZclMessage) -> Option<ZclMessage> {
+    let FzImpl::Decode(decode) = &fz.convert else {
+        return None;
+    };
+    Some(ZclMessage {
+        msg_type: MessageType::AttributeReport,
+        data: decode(msg)?,
+        ..msg.clone()
+    })
 }
 
 /// Port of `postProcessConvertedFromZigbeeMessage` (calibration and precision rounding).

@@ -1,0 +1,275 @@
+//! A device as the core keeps it, for tests of converters that go on over several messages: what
+//! they change (the database record, the state, timers) is there for the next one.
+
+use std::collections::VecDeque;
+
+use anyhow::{Result, bail};
+use serde_json::{Value as Json, json};
+
+use super::herdsman_fixtures::action_json;
+use super::*;
+use crate::utils::advance_clock;
+use protocol::types::Ieee;
+
+/// A request that failed: the error, with the ZCL status if the device answered with one.
+#[derive(Clone, Copy, Debug, thiserror::Error)]
+#[error("{0}")]
+pub(super) struct Failed(pub &'static str, pub Option<u8>);
+
+/// How the device answers a request: the values read, or how it failed.
+pub(super) type Answer = Result<Json, Failed>;
+
+pub(super) struct Live {
+    reg: Registry,
+    pub def: Arc<Definition>,
+    pub dev: DeviceRecord,
+    pub state: Payload,
+    pub options: Payload,
+    /// The answers to the next requests
+    pub answers: VecDeque<Answer>,
+    /// The answers when there are no [`Self::answers`]; without one a request succeeds and
+    /// reads nothing
+    pub answer: fn(&Action) -> Option<Answer>,
+    sent: Vec<Action>,
+    published: Vec<Json>,
+    timers: Vec<(String, u64, Action)>,
+    warnings: Vec<String>,
+    /// How often the device's exposes were announced as changed
+    pub exposes_changed: usize,
+}
+
+impl Live {
+    pub fn new(dev: DeviceRecord) -> Self {
+        let reg = registry();
+        let def = reg.find_device(&dev).expect("definition");
+        Self {
+            reg,
+            def,
+            dev,
+            state: Payload::new(),
+            options: Payload::new(),
+            answers: VecDeque::new(),
+            answer: |_| None,
+            sent: vec![],
+            published: vec![],
+            timers: vec![],
+            warnings: vec![],
+            exposes_changed: 0,
+        }
+    }
+
+    /// The requests sent since the last call, as the fixtures of herdsman's converters have them.
+    pub fn sent(&mut self) -> Vec<Json> {
+        (self.requests().iter())
+            .map(|request| action_json(&self.def, request, false))
+            .collect()
+    }
+
+    /// The requests sent since the last call.
+    pub fn requests(&mut self) -> Vec<Action> {
+        std::mem::take(&mut self.sent)
+    }
+
+    /// The states published besides the results of converters since the last call.
+    pub fn published(&mut self) -> Vec<Json> {
+        std::mem::take(&mut self.published)
+    }
+
+    pub fn warnings(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.warnings)
+    }
+
+    /// The pending timers: their key and delay.
+    pub fn timers(&self) -> Vec<(&str, u64)> {
+        (self.timers.iter())
+            .map(|(key, ms, _)| (key.as_str(), *ms))
+            .collect()
+    }
+
+    /// Runs the timer `key` as if its time had come.
+    pub fn fire(&mut self, key: &str) {
+        let index = (self.timers.iter().position(|(k, ..)| k == key)).expect("a pending timer");
+        let (_, ms, action) = self.timers.remove(index);
+        advance_clock(ms);
+        self.run(&[action]).expect("the timer's action");
+    }
+
+    /// `f` with the meta of the device now.
+    fn with_meta<R>(&self, f: impl FnOnce(&Registry, &Definition, &Meta) -> R) -> R {
+        let dev = Arc::new(self.dev.test_copy());
+        let meta = Meta::new(
+            &self.def,
+            &dev,
+            self.reg.store(),
+            &self.options,
+            &self.state,
+        );
+        f(&self.reg, &self.def, &meta)
+    }
+
+    /// A `/set` of one key: the state it gives, which the device then has.
+    pub fn set(&mut self, key: &str, value: Json) -> Result<Json> {
+        self.set_in(key, json!({ key: value }))
+    }
+
+    /// [`Self::set`] of `key` in a `/set` of `message`.
+    pub fn set_in(&mut self, key: &str, message: Json) -> Result<Json> {
+        let message = data(message);
+        let result = self.with_meta(|reg, def, meta| {
+            let index = reg.find_converter_on(def, key, None).expect("a converter");
+            reg.run_set(def, index, key, &message[key], &meta.for_set(&message))
+        })?;
+        let mut state = result.state;
+        state.extend(self.run(&result.actions)?);
+        self.state.extend(state.clone());
+        Ok(Json::Object(state))
+    }
+
+    /// A message of the device: the state it gives, which the device then has.
+    pub fn receive(&mut self, msg: &ZclMessage) -> Json {
+        let (payload, actions) = self.with_meta(|reg, def, meta| {
+            let payload = reg.convert_from_zigbee(def, msg, meta);
+            (payload, reg.respond(def, msg, meta))
+        });
+        self.state.extend(payload.clone());
+        if let Err(e) = self.run(&actions) {
+            self.warnings.push(format!("{e:#}"));
+        }
+        Json::Object(payload)
+    }
+
+    pub fn event(&mut self, event: DeviceEvent) {
+        let actions = self.with_meta(|reg, def, meta| reg.event_actions(def, event, meta));
+        self.run_each(&actions);
+    }
+
+    pub fn options_changed(&mut self, options: Json) {
+        let options = data(options);
+        let changed: Vec<String> = options.keys().cloned().collect();
+        self.options.extend(options);
+        let actions =
+            self.with_meta(|reg, def, meta| reg.options_changed_actions(def, &changed, meta));
+        self.run_each(&actions);
+    }
+
+    pub fn configure(&mut self) -> Result<()> {
+        let actions = self.def.configure.clone();
+        self.run(&actions).map(drop)
+    }
+
+    /// The actions of the definition's poll number `index`, once.
+    pub fn poll(&mut self, index: usize) {
+        let actions = self.def.poll[index].actions.clone();
+        self.run_each(&actions);
+    }
+
+    /// Steps of which one that fails doesn't keep the next from running.
+    fn run_each(&mut self, actions: &[Action]) {
+        for action in actions {
+            if let Err(e) = self.run(std::slice::from_ref(action)) {
+                self.warnings.push(format!("{e:#}"));
+            }
+        }
+    }
+
+    /// Runs `actions` as the core does; the state their continuations return.
+    fn run(&mut self, actions: &[Action]) -> Result<Payload> {
+        let mut state = Payload::new();
+        for action in actions {
+            state.extend(self.run_one(action)?);
+        }
+        Ok(state)
+    }
+
+    fn run_one(&mut self, action: &Action) -> Result<Payload> {
+        match action {
+            Action::ReadThen(then) => return self.read_then(then),
+            Action::Try { actions, fallback } => {
+                if let Err(e) = self.run(actions) {
+                    self.caught(&format!("{e:#}"), fallback)?;
+                }
+            }
+            Action::Optional(action) => drop(self.run(std::slice::from_ref(action))),
+            Action::Serialized { actions, .. } => return self.run(actions),
+            Action::SetDeviceField { field, value, .. } => self.set_field(field, value),
+            Action::CacheState(payload) => self.state.extend(payload.clone()),
+            Action::PublishState(payload) | Action::PublishBefore(payload) => {
+                self.state.extend(payload.clone());
+                self.published.push(Json::Object(payload.clone()));
+            }
+            Action::ExposesChanged => self.exposes_changed += 1,
+            Action::Warn(warning) => self.warnings.push(warning.clone()),
+            Action::Timer { key, ms, action } => {
+                self.timers.push((key.clone(), *ms, (**action).clone()));
+            }
+            Action::CancelTimers { key } => self.timers.retain(|(k, ..)| k != key),
+            // a change of the record, no request
+            Action::AttachCluster { .. }
+            | Action::Wait { .. }
+            | Action::Zcl(ZclAction::SaveAttributes { .. }) => {}
+            other => match other.lower() {
+                Some(lowered) => return self.run_one(&lowered),
+                None => drop(self.request(other)?),
+            },
+        }
+        Ok(Payload::new())
+    }
+
+    fn caught(&mut self, error: &str, fallback: &[Action]) -> Result<()> {
+        let text = |text: &str| text.replace(Action::CAUGHT_ERROR, error);
+        for action in fallback {
+            match action {
+                Action::Fail(message) => bail!("{}", text(message)),
+                Action::Warn(message) => self.warnings.push(text(message)),
+                other => drop(self.run_one(other)),
+            }
+        }
+        Ok(())
+    }
+
+    /// Sends a request; what the device answers.
+    fn request(&mut self, request: &Action) -> Result<Payload, Failed> {
+        self.sent.push(request.clone());
+        let answer = (self.answers.pop_front()).or_else(|| (self.answer)(request));
+        answer.unwrap_or(Ok(json!({}))).map(data)
+    }
+
+    fn read_then(&mut self, then: &ReadThen) -> Result<Payload> {
+        let mut answer = Ok(Payload::new());
+        if let Some(read) = &then.read {
+            answer = self.request(&Action::Zcl(read.clone()));
+        }
+        let (values, failed) = match answer {
+            Ok(values) => (values, None),
+            Err(failed) if then.on_failure == ReadFailure::Continue => {
+                (Payload::new(), Some(failed))
+            }
+            Err(failed) => return Err(failed.into()),
+        };
+        let result = self.with_meta(|_, def, meta| {
+            (then.then.0)(&ContinuationCx {
+                values: &values,
+                meta,
+                clusters: def.clusters(),
+                group: None,
+                error: failed.map(|f| f.0),
+                status: failed.and_then(|f| f.1),
+                coordinator: Ieee(0),
+            })
+        })?;
+        let mut state = result.state;
+        state.extend(self.run(&result.actions)?);
+        Ok(state)
+    }
+
+    fn set_field(&mut self, field: &DeviceField, value: &Json) {
+        match field {
+            DeviceField::Meta(key) if value.is_null() => drop(self.dev.meta.remove(key)),
+            DeviceField::Meta(key) => drop(self.dev.meta.insert(key.clone(), value.clone())),
+            DeviceField::SwBuildId => self.dev.sw_build_id = value.as_str().map(Into::into),
+            // nothing here reads it
+            DeviceField::CheckinInterval | DeviceField::PowerSource => {}
+            other => panic!("{other:?} isn't kept"),
+        }
+    }
+}

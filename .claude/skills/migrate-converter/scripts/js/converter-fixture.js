@@ -21,28 +21,59 @@
 // over what they `publish` and what they change in `meta.state`, as zigbee2mqtt's state gets it;
 // then calibrated and rounded as zigbee2mqtt does; `undefined` values left out), a set's `{state, actions}` or `{error}`. Actions are
 // `{command, name, dps}` for manuSpecificTuya commands (the datapoints as `[dp, datatype,
-// [bytes]]`), `{command, name, payload}` for other commands, `{write, attributes}`,
+// [bytes]]`), `{command, name, payload}` for other commands, `{response, name, payload}` for
+// `commandResponse`, `{write, attributes}`,
 // A get's `expected` is `{actions}` or `{error}`.
 // `{read, attributes}`, each with `options` when given, and `{publish}` for `meta.publish`.
 // Optional: `device_meta` (`device.meta`) of a message or set, a message's `group_id` and `frame`
 // (the bytes of the ZCL frame: `msg.meta.rawData` and its manufacturer code; the data of a
-// `raw` message), a set's `message` (the whole `/set` payload) and `seq: true` (records the sequence number of the datapoint commands; only
+// `raw` message), a device's `buffers: true` (a list of numbers in its messages' data is a Buffer,
+// as an octet string is), a set's `reads` (the answers to the reads its converter awaits,
+// attribute name or ID → value, `null` for one that fails), a set's `message` (the whole `/set` payload) and `seq: true` (records the sequence number of the datapoint commands; only
 // for converters that give it themselves, the others count).
+// What goes on over several messages is a device's `steps` (lib/steps.js), which run one after
+// another on the same device: `{"do": "configure"}`, `{"do": "set", "key", "value"}`,
+// `{"do": "receive", "cluster", "type", "data", "endpoint"}`, `{"do": "event", "event":
+// "announce" | "joined" | "network_address" | "interviewed"}`, `{"do": "options", "options"}`
+// (the user changes them), `{"do": "poll", "index"}` and `{"do": "exposes"}`, each with the time
+// it comes `after` the step before (ms) and the `answers` to its requests (values read,
+// `{"error": "..", "status": 134}` for one that fails; without one a request succeeds). Such a
+// device gives its `endpoints` by ID: `{"clusters": [0], "binds": [64704], "reportings":
+// [{"cluster", "attribute", "type", "min", "max", "change", "code"}], "attributes":
+// {"<cluster>": {"<attribute>": value}}}` (the last are the values herdsman has cached).
+// A 64-bit value is `{"bigint": "123"}`, in the spec and in what is recorded.
 // Needs zigbee-herdsman-converters resolvable from NODE_PATH (see hc-setup.sh).
 const fs = require('node:fs');
 const hc = require('zigbee-herdsman-converters');
 const { parse } = require('./lib/args');
 const { findByModel, plain, stubDevice } = require('./lib/herdsman');
+const { runSteps } = require('./lib/steps');
 
 const USAGE =
   'usage: node converter-fixture.js <spec.json> [--out <fixture.json>]';
 
-/** A JSON value of what a converter returned or sent (Buffers as byte lists). */
+/**
+ * A JSON value of what a converter returned or sent (Buffers and `Uint8Array`s as byte lists,
+ * a `BigInt` as `{"bigint": "123"}`).
+ */
 function json(value) {
   return JSON.parse(
-    JSON.stringify(value, (_, v) =>
-      v && v.type === 'Buffer' && Array.isArray(v.data) ? v.data : v,
-    ),
+    // herdsman gives `BigInt` a `toJSON`, which runs before this function
+    JSON.stringify(value, function replace(key, v) {
+      if (typeof this[key] === 'bigint') return { bigint: String(this[key]) };
+      if (v && v.type === 'Buffer' && Array.isArray(v.data)) return v.data;
+      return v instanceof Uint8Array ? [...v] : v;
+    }),
+  );
+}
+
+/** An attribute value of the spec: `{"bigint": "123"}` is a `BigInt`. */
+function bigInts(data) {
+  return Object.fromEntries(
+    Object.entries(data).map(([k, v]) => [
+      k,
+      typeof v?.bigint === 'string' ? BigInt(v.bigint) : v,
+    ]),
   );
 }
 
@@ -97,6 +128,7 @@ function deviceOf(spec) {
   const endpoint = new Endpoint(device, 1);
   device.endpoints = [endpoint];
   device.getEndpoint = (id) => (id === 1 ? endpoint : undefined);
+  device.save = () => {};
   return device;
 }
 
@@ -127,10 +159,22 @@ function frameMeta(frame) {
   };
 }
 
+/** The lists of numbers in a message's data as Buffers (`buffers: true`). */
+function withBuffers(data) {
+  return Object.fromEntries(
+    Object.entries(data).map(([k, v]) => [
+      k,
+      Array.isArray(v) && v.every((b) => typeof b === 'number')
+        ? Buffer.from(v)
+        : v,
+    ]),
+  );
+}
+
 /** Transaction numbers of the messages: converters drop a repeated one. */
 let transactions = 0;
 
-function messageOf(m, device) {
+function messageOf(m, device, buffers) {
   const dps = m.dps?.map(([dp, datatype, data]) => ({
     dp,
     datatype,
@@ -140,7 +184,7 @@ function messageOf(m, device) {
     cluster: m.cluster ?? 'manuSpecificTuya',
     type: m.type ?? 'commandDataReport',
     // a `raw` message is the frame itself
-    data: m.type === 'raw' ? Buffer.from(m.frame) : dps ? { seq: 1, dpValues: dps } : m.data,
+    data: m.type === 'raw' ? Buffer.from(m.frame) : dps ? { seq: 1, dpValues: dps } : bigInts(buffers ? withBuffers(m.data) : m.data),
     endpoint: new Endpoint(device, m.endpoint ?? 1),
     device,
     groupID: m.group_id ?? 0,
@@ -152,8 +196,8 @@ function messageOf(m, device) {
   };
 }
 
-async function fromZigbee(def, device, m) {
-  const msg = messageOf(m, device);
+async function fromZigbee(def, device, m, buffers) {
+  const msg = messageOf(m, device, buffers);
   const before = m.state ?? {};
   const state = structuredClone(before);
   const meta = { state, device, deviceExposesChanged: () => {} };
@@ -182,9 +226,21 @@ async function fromZigbee(def, device, m) {
   return json(payload);
 }
 
-/** The endpoint a toZigbee converter talks to, writing down what it sends. */
-function recordingEndpoint(device, id, actions, withSeq) {
-  return Object.assign(new Endpoint(device, id), {
+/** The endpoints by address: converters keep values on them (a sequence number). */
+const endpoints = new Map();
+
+function endpointOf(device, id) {
+  const key = `${device.ieeeAddr}_${id}`;
+  if (!endpoints.has(key)) endpoints.set(key, new Endpoint(device, id));
+  return endpoints.get(key);
+}
+
+/**
+ * The endpoint a toZigbee converter talks to, writing down what it sends; `reads` are the
+ * answers to its reads, in their order (`null`: no answer).
+ */
+function recordingEndpoint(device, id, actions, withSeq, reads, buffers) {
+  return Object.assign(endpointOf(device, id), {
     getDevice: () => device,
     command: async (cluster, name, payload, options) => {
       const action =
@@ -211,17 +267,26 @@ function recordingEndpoint(device, id, actions, withSeq) {
         action.options = json(options);
       actions.push(action);
     },
+    commandResponse: async (cluster, name, payload, options) => {
+      const action = { response: cluster, name, payload: json(payload) };
+      if (options && Object.keys(options).length)
+        action.options = json(options);
+      actions.push(action);
+    },
     read: async (cluster, attributes, options) => {
       const action = { read: cluster, attributes: json(attributes) };
       if (options && Object.keys(options).length)
         action.options = json(options);
       actions.push(action);
+      const answer = reads.shift();
+      if (answer === null) throw new Error('read failed');
+      return bigInts(buffers ? withBuffers(answer ?? {}) : answer ?? {});
     },
   });
 }
 
 /** A `/set`, or a `/get` (`get`). */
-async function toZigbee(def, device, s, get = false) {
+async function toZigbee(def, device, s, buffers, get = false) {
   const converter = def.toZigbee.find(
     (c) =>
       (!c.key || c.key.includes(s.key)) &&
@@ -230,9 +295,20 @@ async function toZigbee(def, device, s, get = false) {
   if (!converter) return { error: `no converter for '${s.key}'` };
   const actions = [];
   const id = def.endpoint?.(device)?.[s.endpoint_name] ?? 1;
-  const entity = recordingEndpoint(device, id, actions, s.seq);
+  const entity = recordingEndpoint(
+    device,
+    id,
+    actions,
+    s.seq,
+    [...(s.reads ?? [])],
+    buffers,
+  );
   // converters that send on `meta.device.endpoints[0]` or `getEndpoint(1)`
-  const target = { ...device, endpoints: [entity], getEndpoint: () => entity };
+  // (a `Device`: herdsman's globalStore asks for the class)
+  const target = Object.assign(new Device(), device, {
+    endpoints: [entity],
+    getEndpoint: () => entity,
+  });
   const meta = {
     state: s.state ?? {},
     message: s.message ?? { [s.key]: s.value },
@@ -242,7 +318,10 @@ async function toZigbee(def, device, s, get = false) {
     endpoint_name: s.endpoint_name,
     publish: (payload) => actions.push({ publish: json(payload) }),
   };
-  if (s.device_meta) target.meta = structuredClone(s.device_meta);
+  if (s.device_meta) {
+    target.meta = structuredClone(s.device_meta);
+    entity.getDevice = () => target;
+  }
   try {
     if (get) {
       await converter.convertGet(entity, s.key, meta);
@@ -271,17 +350,27 @@ async function run(specs) {
     }
     const messages = [];
     for (const m of spec.messages ?? []) {
-      messages.push({ ...m, expected: await fromZigbee(def, device, m) });
+      messages.push({ ...m, expected: await fromZigbee(def, device, m, spec.buffers) });
     }
     const sets = [];
     for (const s of spec.sets ?? []) {
-      sets.push({ ...s, expected: await toZigbee(def, device, s) });
+      sets.push({ ...s, expected: await toZigbee(def, device, s, spec.buffers) });
     }
     const gets = [];
     for (const g of spec.gets ?? []) {
-      gets.push({ ...g, expected: await toZigbee(def, device, g, true) });
+      gets.push({ ...g, expected: await toZigbee(def, device, g, spec.buffers, true) });
     }
-    out.push({ ...spec, messages, sets, ...(spec.gets ? { gets } : {}) });
+    const steps = await runSteps(spec, {
+      json,
+      values: (data) => bigInts(spec.buffers ? withBuffers(data) : data),
+    });
+    out.push({
+      ...spec,
+      messages,
+      sets,
+      ...(spec.gets ? { gets } : {}),
+      ...(spec.steps ? { steps } : {}),
+    });
   }
   return plain(out);
 }

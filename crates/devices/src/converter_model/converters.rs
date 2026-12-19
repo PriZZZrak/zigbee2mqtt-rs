@@ -32,6 +32,16 @@ impl From<Action> for SetResult {
     }
 }
 
+impl From<Vec<Action>> for SetResult {
+    /// `actions` and no state.
+    fn from(actions: Vec<Action>) -> Self {
+        Self {
+            actions,
+            state: Payload::new(),
+        }
+    }
+}
+
 pub type NativeFz = Arc<dyn Fn(&ZclMessage, &Meta) -> Option<Payload> + Send + Sync>;
 
 pub type NativeSet = Arc<dyn Fn(&str, &Json, &SetMeta) -> Result<SetResult> + Send + Sync>;
@@ -97,6 +107,10 @@ impl PartialEq for ScriptClosure {
 pub enum FzImpl {
     Native(NativeFz),
     Script(ScriptFn),
+    /// Attribute values in a frame herdsman can't parse (a `raw` message): what it returns goes
+    /// to the definition's own converters and responders as an attribute report of the
+    /// message's cluster and endpoint (the FP400's 0x8A frames).
+    Decode(fn(&ZclMessage) -> Option<Payload>),
 }
 
 #[derive(Clone)]
@@ -119,11 +133,11 @@ impl FromZigbee {
         self
     }
 
-    /// The native `convert` to call from a wrapping converter (`None` for a script converter).
+    /// The native `convert` to call from a wrapping converter (`None` for the other kinds).
     pub fn native(&self) -> Option<&NativeFz> {
         match &self.convert {
             FzImpl::Native(f) => Some(f),
-            FzImpl::Script(_) => None,
+            FzImpl::Script(_) | FzImpl::Decode(_) => None,
         }
     }
 }

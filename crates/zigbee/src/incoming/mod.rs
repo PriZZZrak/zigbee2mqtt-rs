@@ -1,5 +1,7 @@
 //! Incoming adapter events: ZDO / ZCL messages, joins and leaves.
 
+mod hooks;
+
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -20,6 +22,10 @@ use protocol::zcl::{self, Clusters, Frame, cmd, status};
 use protocol::{green_power, ota, zdo};
 
 pub(super) const IAS_ZONE: u16 = 0x0500;
+
+/// The last global command of herdsman's `Foundation` table (discover attributes extended
+/// response); it has all of them from 0.
+const LAST_GLOBAL_COMMAND: u8 = 0x16;
 
 /// Where a ZCL frame came from.
 #[derive(Clone, Copy)]
@@ -208,6 +214,8 @@ impl Zigbee {
                     MessageType::Write,
                     clusters.named_data(cluster, manuf, zcl::parse_report(&frame.payload), ignored),
                 ),
+                // a command herdsman doesn't know (the FP400's 0x8A and 0x8B) is `raw` too
+                id if id > LAST_GLOBAL_COMMAND => (MessageType::Raw, Payload::new()),
                 _ => return,
             }
         };
@@ -229,21 +237,19 @@ impl Zigbee {
         // herdsman's `Device.onZclData` answers nothing for a Green Power device
         let skip_default_response = def.as_deref().is_some_and(|d| d.skip_default_response)
             || dev.device_type == DeviceType::GreenPower;
-        if !skip_default_response
-            && wants_default_response(
-                &clusters,
-                &h,
-                cluster,
-                broadcast,
-                msg_type == MessageType::Raw,
-            )
+        let answer = if msg_type == MessageType::Raw {
+            unparsed_status(&clusters, &h, cluster, broadcast)
+        } else {
+            wants_default_response(&clusters, &h, cluster, broadcast).then_some(status::SUCCESS)
+        };
+        if let Some(status) = answer.filter(|_| !skip_default_response)
             && (self.lock().session).answer_default_response(ieee, h.seq, Instant::now())
         {
             let this = self.clone();
             let (command, seq) = (h.command, h.seq);
             let (direction, manufacturer) = (!h.server_to_client, h.manufacturer_code);
             self.tasks.spawn(async move {
-                let f = default_response(command, status::SUCCESS, seq, direction, manufacturer);
+                let f = default_response(command, status, seq, direction, manufacturer);
                 let _ = this.send_frame(sender, endpoint, cluster, &f).await;
             });
         }
@@ -367,38 +373,6 @@ impl Zigbee {
         host.publish_received(ieee, payload);
     }
 
-    /// The definition's `onEvent` actions for `event` (e.g. a Tuya `dataQuery` on
-    /// `deviceAnnounce`), like zigbee2mqtt's onEvent extension: nothing for a disabled device;
-    /// failures are logged like herdsman's `.catch`.
-    pub(super) fn run_on_event(self: &Arc<Self>, ieee: Ieee, event: DeviceEvent) {
-        if self.host().device_options(ieee).disabled() {
-            return;
-        }
-        let Some(dev) = self.device_snapshot(ieee).ok() else {
-            return;
-        };
-        let Some(def) = self.definition_for(&dev) else {
-            return;
-        };
-        if def.event_hooks(event).next().is_none() {
-            return;
-        }
-        let cx = self.host().converter_context(EntityId::Device(ieee));
-        let meta = cx.meta(&def, &dev);
-        let actions = self.registry().event_actions(&def, event, &meta);
-        if actions.is_empty() {
-            return;
-        }
-        let (this, ieee) = (self.clone(), ieee);
-        self.tasks.spawn(async move {
-            for a in &actions {
-                if let Err(e) = this.execute(ieee, a).await {
-                    tracing::error!("Failed to run {event:?} step of '{ieee}': {e:#}");
-                }
-            }
-        });
-    }
-
     /// Whether a new device (joined or announced) is accepted (zigbee-herdsman `onDeviceJoined`
     /// with zigbee2mqtt's `acceptJoiningDeviceHandler`); a rejected one is asked to leave
     /// without rejoining (in the background) and is not added.
@@ -420,7 +394,7 @@ impl Zigbee {
         if self.read(|v| v.db.by_ieee(ieee).is_none()) && !self.accept_joining(nwk, ieee) {
             return;
         }
-        let (is_new, needs_interview) = {
+        let (is_new, moved, needs_interview) = {
             let mut inner = self.lock();
             let is_new = inner.db.by_ieee(ieee).is_none();
             if is_new {
@@ -453,7 +427,7 @@ impl Zigbee {
                 dev.is_interviewed()
             });
             let needs = interviewed == Some(false) && !interviewing;
-            (is_new, needs)
+            (is_new, moved, needs)
         };
         self.implicit_checkin(ieee);
         let host = self.host();
@@ -470,6 +444,9 @@ impl Zigbee {
         if is_new {
             self.run_on_event(ieee, DeviceEvent::Joined);
         } else if announce {
+            if moved {
+                self.run_on_event(ieee, DeviceEvent::NetworkAddressChanged);
+            }
             self.run_on_event(ieee, DeviceEvent::Announce);
         }
         if announce {
@@ -528,9 +505,8 @@ fn wants_default_response(
     h: &zcl::Header,
     cluster: u16,
     broadcast: bool,
-    raw: bool,
 ) -> bool {
-    if broadcast || h.disable_default_response || raw {
+    if broadcast || h.disable_default_response {
         return false;
     }
     // herdsman `command.response` (OTA requests, IAS ACE `arm` / `getPanelStatus`, ..)
@@ -540,6 +516,25 @@ fn wants_default_response(
         || is_ias_enroll_request(h, cluster)
         || is_check_in(h, cluster);
     (h.cluster_specific || h.command == cmd::REPORT) && !has_response
+}
+
+/// The status of the default response to a frame herdsman can't parse (`Device.onZclData`
+/// without a frame): also to one with `disableDefaultResponse`, which is for a success. `None`
+/// for a broadcast, and for a Green Power frame, which herdsman drops.
+fn unparsed_status(
+    clusters: &Clusters<'_>,
+    h: &zcl::Header,
+    cluster: u16,
+    broadcast: bool,
+) -> Option<u8> {
+    let known = h.cluster_specific
+        && clusters.has_command(cluster, h.manufacturer_code, h.server_to_client, h.command);
+    let status = if known {
+        status::INVALID_FIELD
+    } else {
+        status::UNSUP_COMMAND
+    };
+    (!broadcast && cluster != green_power::CLUSTER).then_some(status)
 }
 
 /// An attribute of an incoming frame herdsman leaves out (`attributeKeyValue`): its value is

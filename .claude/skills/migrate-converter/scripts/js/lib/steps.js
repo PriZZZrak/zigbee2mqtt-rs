@@ -1,0 +1,261 @@
+'use strict';
+// The `steps` of a converter-fixture spec: messages, `/set`s, events and polls one after
+// another on one device, whose state, options, `device.meta` and answers the next step finds.
+const hc = require('zigbee-herdsman-converters');
+const { Zcl } = require('zigbee-herdsman');
+const { requireDist } = require('./herdsman');
+
+const EVENTS = {
+  announce: { type: 'deviceAnnounce' },
+  joined: { type: 'deviceJoined' },
+  network_address: { type: 'deviceNetworkAddressChanged' },
+  interviewed: { type: 'deviceInterview', status: 'successful' },
+};
+
+/** The time of the first step (the replay starts its clock there too). */
+const START = 2_000_000_000_000;
+
+/** herdsman's globalStore keys a device and an endpoint by their class names. */
+class Device {}
+
+class Endpoint {
+  constructor(device, id, spec, send) {
+    this.ID = id;
+    this.deviceIeeeAddress = device.ieeeAddr;
+    this.getDevice = () => device;
+    this.send = (action, options) =>
+      send({
+        endpoint: id,
+        ...action,
+        ...(options && Object.keys(options).length ? { options } : {}),
+      });
+    this.inputClusters = spec.clusters ?? [];
+    this.outputClusters = [];
+    this.attributes = spec.attributes ?? {};
+    this.cluster = (ID) => ({ ID, name: clusterName(device, ID) });
+    this.binds = (spec.binds ?? []).map((ID) => ({
+      cluster: this.cluster(ID),
+      target: { ID: 1 },
+    }));
+    this.configuredReportings = (spec.reportings ?? []).map((r) => ({
+      cluster: this.cluster(r.cluster),
+      attribute: { ID: r.attribute, type: r.type, manufacturerCode: r.code },
+      minimumReportInterval: r.min,
+      maximumReportInterval: r.max,
+      reportableChange: r.change,
+    }));
+  }
+  supportsInputCluster(cluster) {
+    return this.getInputClusters().some((c) => c.ID === cluster || c.name === cluster);
+  }
+  getInputClusters() {
+    return this.inputClusters.map(this.cluster);
+  }
+  save() {}
+  saveClusterAttributeKeyValue() {}
+  getClusterAttributeValue(cluster, attribute) {
+    return this.attributes[cluster]?.[attribute];
+  }
+  read(cluster, attributes, options) {
+    return this.send({ read: cluster, attributes }, options);
+  }
+  write(cluster, attributes, options) {
+    return this.send({ write: cluster, attributes }, options);
+  }
+  command(cluster, name, payload, options) {
+    return this.send({ command: cluster, name, payload: payload ?? {} }, options);
+  }
+  bind(cluster) {
+    return this.send({ bind: cluster });
+  }
+  configureReporting(cluster, items, options) {
+    const name = typeof cluster === 'number' ? this.cluster(cluster).name : cluster;
+    const attributes = Object.entries(Zcl.Clusters[name]?.attributes ?? {});
+    const attributeName = ({ ID }) =>
+      attributes.find(([, a]) => a.ID === ID)?.[0] ?? String(ID);
+    return this.send(
+      {
+        report: name,
+        items: items.map((i) => [
+          typeof i.attribute === 'object' ? attributeName(i.attribute) : i.attribute,
+          i.minimumReportInterval,
+          i.maximumReportInterval,
+          i.reportableChange,
+        ]),
+      },
+      options,
+    );
+  }
+}
+
+function clusterName(device, id) {
+  const clusters = { ...Zcl.Clusters, ...device.customClusters };
+  const found = Object.entries(clusters).find(([, c]) => c.ID === id);
+  return found?.[0] ?? String(id);
+}
+
+/**
+ * Runs the spec's `steps`; each gets `expected`: the `state` it gives or its `error`, the
+ * `actions` sent, what is `published` besides, and what the device then has (`meta`,
+ * `sw_build_id`), each left out when empty.
+ */
+async function runSteps(spec, { json, values }) {
+  if (!spec.steps) return undefined;
+  const clock = { now: START };
+  const real = { Date, random: Math.random, setTimeout, clearTimeout };
+  let timers = [];
+  global.Date = class extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [clock.now]));
+    }
+    static now() {
+      return clock.now;
+    }
+  };
+  Math.random = () => 0;
+  global.setTimeout = (run) => {
+    const timer = { run, unref: () => timer };
+    timers.push(timer);
+    return timer;
+  };
+  global.clearTimeout = (timer) => {
+    timers = timers.filter((t) => t !== timer);
+  };
+  try {
+    return await run(spec, { json, values, clock, polls: () => timers, reset: () => { timers = []; } });
+  } finally {
+    const { random, ...globals } = real;
+    Object.assign(Math, { random });
+    Object.assign(global, globals);
+  }
+}
+
+async function run(spec, { json, values, clock, polls, reset }) {
+  // each device of a spec is a new one
+  requireDist('lib/store.js').clear();
+  let actions = [];
+  let answers = [];
+  let changed = 0;
+  let published = [];
+  const send = async (action) => {
+    actions.push(json(action));
+    const answer = answers.shift() ?? {};
+    if (answer.error) throw new Error(answer.error);
+    return values(answer);
+  };
+  const device = Object.assign(new Device(), {
+    ieeeAddr: '0x54ef441000654321',
+    modelID: spec.model_id,
+    manufacturerName: spec.manufacturer,
+    applicationVersion: spec.app_version,
+    meta: {},
+    customClusters: {},
+    isDeviceType: () => true,
+    addCustomCluster(name, cluster) {
+      device.customClusters[name] = cluster;
+    },
+    save() {},
+  });
+  // its custom clusters name those of the endpoints
+  const onStart = (await hc.findByDevice({ ...device, endpoints: [] })).onEvent;
+  onStart?.({ type: 'start', data: { device, options: {}, state: {} } });
+  device.endpoints = Object.entries(spec.endpoints ?? { 1: {} }).map(
+    ([id, e]) => new Endpoint(device, Number(id), e, send),
+  );
+  device.getEndpoint = (id) => device.endpoints.find((e) => e.ID === id);
+  const def = await hc.findByDevice(device);
+  let state = {};
+  let options = {};
+  const deviceExposesChanged = () => { changed += 1; };
+  const event = (type, data) =>
+    def.onEvent?.({ type, data: { device, options, state, deviceExposesChanged, ...data } });
+
+  const steps = {
+    async configure() {
+      await def.configure?.(device, { ID: 1, getDevice: () => ({ type: 'Coordinator' }) }, def);
+    },
+    async set({ key, value }) {
+      const converter = def.toZigbee.find((c) => c.key?.includes(key));
+      const meta = { state: { ...state }, message: { [key]: value }, device, mapped: def, options, publish() {} };
+      const result = await converter.convertSet(device.endpoints[0], key, value, meta);
+      return result?.state ?? {};
+    },
+    async receive({ cluster, type, data, endpoint }) {
+      const msg = {
+        cluster,
+        type: type ?? 'attributeReport',
+        data: values(data),
+        endpoint: device.getEndpoint(endpoint ?? 1),
+        device,
+        groupID: 0,
+        linkquality: 100,
+        meta: {},
+      };
+      const meta = { state: { ...state }, device, deviceExposesChanged };
+      const payload = {};
+      for (const c of def.fromZigbee) {
+        if (c.cluster !== msg.cluster || ![c.type].flat().includes(msg.type)) continue;
+        // zigbee2mqtt logs the error and goes on with the next converter
+        const publish = (p) => published.push(json(p));
+        const result = await Promise.resolve()
+          .then(() => c.convert(def, msg, publish, options, meta))
+          .catch(() => undefined);
+        Object.assign(payload, result);
+      }
+      return payload;
+    },
+    async event({ event: name }) {
+      const { type, ...data } = EVENTS[name];
+      await event(type, data);
+    },
+    async options({ options: to }) {
+      const from = options;
+      options = { ...options, ...to };
+      await event('deviceOptionsChanged', { from, to: options });
+    },
+    async poll({ index }) {
+      reset();
+      await event('start');
+      actions = [];
+      await polls()[index ?? 0].run();
+    },
+    async exposes() {
+      const exposes = typeof def.exposes === 'function' ? def.exposes(device, options) : def.exposes;
+      return { exposes };
+    },
+  };
+
+  const out = [];
+  for (const step of spec.steps) {
+    clock.now += step.after ?? 0;
+    answers = [...(step.answers ?? [])];
+    [actions, published, changed] = [[], [], 0];
+    const expected = {};
+    try {
+      const result = json((await steps[step.do](step)) ?? {});
+      Object.assign(expected, step.do === 'exposes' ? result : { state: result });
+      if (step.do !== 'exposes') state = { ...state, ...result };
+    } catch (e) {
+      expected.error = e.message;
+    }
+    // what a converter or a hook doesn't wait for
+    for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+    for (const p of published) state = { ...state, ...p };
+    // herdsman's own marks, nothing reads them
+    const { initialized, state: _, ...meta } = json(device.meta);
+    out.push({
+      ...step,
+      expected: {
+        ...expected,
+        actions,
+        ...(published.length ? { published } : {}),
+        ...(changed ? { exposes_changed: changed } : {}),
+        meta,
+        ...(device.softwareBuildID === undefined ? {} : { sw_build_id: device.softwareBuildID }),
+      },
+    });
+  }
+  return out;
+}
+
+module.exports = { runSteps };

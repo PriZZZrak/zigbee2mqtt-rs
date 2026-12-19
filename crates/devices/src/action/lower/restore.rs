@@ -7,19 +7,29 @@ use crate::{Action, ReportingItem, Restore, ZclAction};
 /// reporting) and configured reportings requested again. Restoring both, each request is on its
 /// own (a failure is logged at debug and the rest go on, as Lumi's `try` around each); restoring
 /// reporting, the first failure ends it (IKEA's and Legrand's loops, and
-/// `m.reconfigureReportingsOnDeviceAnnounce`, have no `try`). Device only.
+/// `m.reconfigureReportingsOnDeviceAnnounce`, have no `try`), as does restoring one endpoint.
+/// Device only.
 pub(super) fn restore(action: &Action, what: Restore) -> Action {
     device_step(action, move |cx| {
         let clusters = cx.clusters;
         let mut steps = vec![];
-        for record in cx.meta.device.endpoints.values() {
+        let step = |request: ZclAction| match what {
+            Restore::BindingsAndReporting => optional(request),
+            Restore::Reporting | Restore::Endpoint(_) => Action::Zcl(request),
+        };
+        let only = match what {
+            Restore::Endpoint(id) => Some(id),
+            _ => None,
+        };
+        let endpoints = cx.meta.device.endpoints.values();
+        for record in endpoints.filter(|e| only.is_none_or(|id| e.ep_id == id)) {
             let endpoint = Some(record.ep_id);
             let binds = match what {
-                Restore::BindingsAndReporting => record.binds.as_slice(),
+                Restore::BindingsAndReporting | Restore::Endpoint(_) => record.binds.as_slice(),
                 Restore::Reporting => &[],
             };
             steps.extend(binds.iter().map(|b| {
-                optional(ZclAction::Bind {
+                step(ZclAction::Bind {
                     endpoint,
                     cluster: clusters.cluster_name(b.cluster),
                     to: Some(b.target.clone()),
@@ -27,7 +37,7 @@ pub(super) fn restore(action: &Action, what: Restore) -> Action {
             }));
             steps.extend(record.configured_reportings.iter().map(|c| {
                 // herdsman's `configuredReportings` names the attribute with the recorded
-                // manufacturer code; the loops pass no options
+                // manufacturer code; only `w100Restore` passes it on
                 let manufacturer = c.manufacturer_code();
                 let request = ZclAction::configure_reporting(
                     clusters.cluster_name(c.cluster),
@@ -39,10 +49,10 @@ pub(super) fn restore(action: &Action, what: Restore) -> Action {
                     ),
                 )
                 .endpoint(endpoint);
-                match what {
-                    Restore::BindingsAndReporting => optional(request),
-                    Restore::Reporting => Action::Zcl(request),
-                }
+                step(match (what, manufacturer) {
+                    (Restore::Endpoint(_), Some(code)) => request.manufacturer(code),
+                    _ => request,
+                })
             }));
         }
         steps

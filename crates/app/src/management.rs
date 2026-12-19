@@ -90,8 +90,8 @@ impl App {
         Ok(changed.restart)
     }
 
-    /// Changes device options in configuration.yaml (zigbee2mqtt `device/options`) and restarts
-    /// the device's polls with them (herdsman-converters' `deviceOptionsChanged`). An `icon`
+    /// Changes device options in configuration.yaml (zigbee2mqtt `device/options`) and tells the
+    /// device's definition (herdsman-converters' `deviceOptionsChanged`). An `icon`
     /// given as a base64 image is saved in `device_icons/` and the option is its path.
     pub async fn set_device_options(
         &self,
@@ -127,12 +127,23 @@ impl App {
         };
         self.emit(Changed::Info);
         self.emit(Changed::Devices);
-        let z = &self.zigbee;
-        if let Some(def) = z.device(ieee).and_then(|d| z.definition_for(&d)) {
-            z.start_polls(ieee, &def);
-        }
+        self.zigbee
+            .device_options_changed(ieee, &changed_options(&change));
         Ok(change)
     }
+}
+
+/// The names of the options whose value changed.
+fn changed_options(change: &EntityOptions) -> Vec<String> {
+    let (from, to) = (change.from.as_object(), change.to.as_object());
+    let value = |options: Option<&Map<String, Json>>, key: &str| options?.get(key).cloned();
+    let mut keys: Vec<String> = (from.into_iter().chain(to))
+        .flat_map(|o| o.keys().cloned())
+        .filter(|key| value(from, key) != value(to, key))
+        .collect();
+    keys.sort_unstable();
+    keys.dedup();
+    keys
 }
 
 /// Options of a device or group before and after `device/options` / `group/options`.

@@ -12,6 +12,8 @@ use crate::EndpointNames;
 pub enum EndpointSelector {
     /// herdsman `getEndpointsWithCluster(device, cluster, "input")` (fails when there is none)
     InputCluster(String),
+    /// [`Self::InputCluster`] of a device that had only this endpoint
+    InputClusterOn(u8, String),
     /// `getEndpointsWithCluster(device, cluster, "output")`
     OutputCluster(String),
     /// The first endpoint with the input cluster, none when there is none (herdsman loops over
@@ -38,6 +40,12 @@ impl EndpointSelector {
         };
         Ok(match self {
             Self::InputCluster(c) => with_cluster(device, clusters, c, true)?,
+            Self::InputClusterOn(endpoint, c) => {
+                if !with_cluster(device, clusters, c, true)?.contains(endpoint) {
+                    return Err(no_cluster(device, "input", c));
+                }
+                vec![*endpoint]
+            }
             Self::FirstInputCluster(c) => with_cluster(device, clusters, c, true)
                 .map_or_else(|_| vec![], |eps| eps.into_iter().take(1).collect()),
             Self::OutputCluster(c) => with_cluster(device, clusters, c, false)?,
@@ -76,10 +84,14 @@ fn with_cluster(
         .collect();
     if eps.is_empty() {
         let kind = if input { "input" } else { "output" };
-        return Err(format!(
-            "Device {} has no {kind} cluster {cluster}",
-            device.ieee_addr
-        ));
+        return Err(no_cluster(device, kind, cluster));
     }
     Ok(eps)
+}
+
+fn no_cluster(device: &DeviceRecord, kind: &str, cluster: &str) -> String {
+    format!(
+        "Device {} has no {kind} cluster {cluster}",
+        device.ieee_addr
+    )
 }

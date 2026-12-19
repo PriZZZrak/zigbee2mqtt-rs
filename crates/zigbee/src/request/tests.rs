@@ -121,6 +121,7 @@ fn request_options_go_into_the_request() {
         no_manufacturer_code: false,
         timeout_ms: Some(3000),
         default_response: true,
+        write_undivided: false,
     };
     let req = read().options(&options);
     assert_eq!(

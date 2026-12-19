@@ -11,8 +11,8 @@
 //! ```
 //!
 //! Each part also takes `to_zigbee` / `from_zigbee` / `configure: #{ skip: true }` and
-//! `configure.access`. Options not ported yet (fan mode, louver, setpoint hold and limits,
-//! programming mode, setpoint change source, weekly schedule, endpoint) fail the script.
+//! `configure.access`. Options not ported yet (fan mode, louver, setpoint
+//! change source) fail the script.
 
 use rhai::{Dynamic, Engine, Map};
 
@@ -22,7 +22,7 @@ use crate::script::convert::{err, strings};
 
 use super::args::{access_value, optional_reporting};
 
-const SUPPORTED: [&str; 12] = [
+const SUPPORTED: [&str; 14] = [
     "local_temperature",
     "local_temperature_calibration",
     "setpoints",
@@ -31,6 +31,8 @@ const SUPPORTED: [&str; 12] = [
     "running_mode",
     "pi_heating_demand",
     "ctrl_seqe_of_oper",
+    "temperature_setpoint_hold",
+    "temperature_setpoint_hold_duration",
     "setpoints_limit",
     "programming_operation_mode",
     "weekly_schedule",
@@ -157,6 +159,17 @@ fn args(m: &Map) -> RhaiResult<ThermostatArgs> {
         running_mode: named(map(m.get("running_mode")))?,
         pi_heating_demand: pi,
         ctrl_seqe_of_oper: named(map(m.get("ctrl_seqe_of_oper")))?,
+        setpoint_hold: match m.get("temperature_setpoint_hold") {
+            None => None,
+            Some(v) => match map(Some(v)) {
+                Some(hold) => Some(!skip(&hold, "configure")),
+                None => v.as_bool()?.then_some(true),
+            },
+        },
+        setpoint_hold_duration: match m.get("temperature_setpoint_hold_duration") {
+            None => false,
+            Some(v) => v.as_bool()?,
+        },
         setpoints_limit: ranges("setpoints_limit", m.get("setpoints_limit"))?,
         programming_operation_mode: named(map(m.get("programming_operation_mode")))?,
         weekly_schedule: named(map(m.get("weekly_schedule")))?,

@@ -81,6 +81,10 @@ These already exist:
 | `const response = await endpoint.command(..)` | `ReadThen::with_cx(Some(command), ..)`: `cx.values` are the parameters of the command that answered, `cx.error` / `cx.status` the failure |
 | `device.customReadResponse = (frame, endpoint) => ..` | `Extend::read_response` with a `CustomReadResponse` variant, answered in `crates/zigbee/src/read_request.rs` |
 | State between messages | `meta.store` (section 4) |
+| `meta.state.x = ..` in an event, which herdsman doesn't publish | `Action::CacheState(payload)` |
+| `{writeUndiv: true}` of a write | `ZclOptions { write_undivided: true, .. }` in `Action::WithOptions` (its response isn't waited for) |
+| A converter that decodes a raw frame and calls the definition's other converters with the result | `FzImpl::Decode(fn(&ZclMessage) -> Option<Payload>)`: the attribute report it returns goes through the definition's converters and responders (`vendors/lumi/fp400/`) |
+| An extend whose `getEndpointsWithCluster` sees a device with one endpoint only | `EndpointSelector::InputClusterOn(endpoint, cluster)` (fails without the cluster) |
 | Tuya datapoint tables (`meta.tuyaDatapoints`) | `vendors::tuya::datapoints`; a missing `tuya.valueConverter` becomes a `ValueConverter` variant (`vendors/tuya/value_converters.rs`, structured payloads in `decoders.rs`) |
 | Script converters that schedule work | script `responders` (`RespondImpl::Script`) with `Action::Timer` |
 | Tuya switch / plug features (`tuyaOnOff`) | `vendors::tuya::on_off` (`vendors/tuya/switch/`); manufacturer predicates are `Feature::If` / `Unless` |
@@ -194,6 +198,10 @@ Read the frame with `msg.frame()`. Don't copy bytes into `msg.data`.
   `cmd`, ...). Don't redefine them per file.
 * Pure helpers (parsers, payload builders) get unit tests next to the code.
 * Expected values come from the herdsman source or its tests, not from your own output.
+* What goes on over several messages (timers, restores after a rejoin, polls, protocols with a
+  counter) runs on one device that keeps its state: as `steps` of a fixture
+  (`js/converter-fixture.js`, replayed by `tests/herdsman_steps.rs`; see `aqara_steps.spec.json`),
+  or by hand with `tests/live.rs`.
 
 ## 9. Before you're done
 

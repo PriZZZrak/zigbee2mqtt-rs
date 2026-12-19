@@ -223,6 +223,19 @@ impl<'a> Clusters<'a> {
             .is_some_and(|c| c.response.is_some())
     }
 
+    /// Whether the cluster `cluster_id` has the command `command` (`server_to_client`: among
+    /// herdsman's `commandsResponse`).
+    pub fn has_command(
+        &self,
+        cluster_id: u16,
+        manufacturer_code: Option<u16>,
+        server_to_client: bool,
+        command: u8,
+    ) -> bool {
+        self.commands_by_id(cluster_id, manufacturer_code)
+            .is_some_and(|c| c.find(server_to_client, &Json::from(command)).is_some())
+    }
+
     /// The command `command` of the cluster `cluster_id` a device sent, with its parameters
     /// (`server_to_client`: one of herdsman's `commandsResponse`), or `None` when herdsman can't
     /// parse it (`ZclFrame.fromBuffer` with the device's custom clusters).

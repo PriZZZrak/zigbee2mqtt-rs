@@ -1,0 +1,197 @@
+//! What goes on over several messages, checked against the `steps` of a fixture
+//! (`fixtures/<name>.spec.json`, recorded like those of [`super::herdsman_fixtures`]): `/set`s,
+//! messages, events, options and polls one after another on one [`Live`] device, what each gave
+//! and sent with herdsman-converters 26.139.0.
+
+use model::database::{BindRecord, BindTarget, ReportingRecord};
+use protocol::types::Ieee;
+use serde_json::{Value as Json, json};
+
+use super::herdsman_fixtures::{action_json, big_ints, same};
+use super::live::{Answer, Failed, Live};
+use super::*;
+use crate::utils::{advance_clock, date_now, rewind_clock};
+
+/// The time of the first step of a device (`START` of the recorder's lib/steps.js).
+const STEPS_START: u64 = 2_000_000_000_000;
+
+/// The device of a fixture's `steps`, with its `endpoints`.
+fn device_of_steps(spec: &Json) -> DeviceRecord {
+    let mut dev = DeviceRecord {
+        ieee_addr: Ieee(0x54ef_4410_0065_4321),
+        app_version: spec["app_version"].as_u64(),
+        ..device(spec["model_id"].as_str().expect("model_id"))
+    };
+    dev.ep_list.clear();
+    for (id, endpoint) in spec["endpoints"].as_object().expect("endpoints") {
+        let id = id.parse().expect("an endpoint");
+        dev.ep_list.push(id);
+        let list = |key: &str| -> Vec<u16> {
+            serde_json::from_value(endpoint[key].clone()).unwrap_or_default()
+        };
+        let record = dev.endpoint_mut(id);
+        record.in_cluster_list = list("clusters");
+        for (cluster, values) in endpoint["attributes"].as_object().into_iter().flatten() {
+            record.cache_attributes(cluster, &data(values.clone()));
+        }
+        record.binds = (list("binds").into_iter())
+            .map(|cluster| BindRecord {
+                cluster,
+                target: BindTarget::Endpoint {
+                    ieee: Ieee(0),
+                    endpoint: 1,
+                },
+            })
+            .collect();
+        record.configured_reportings = (endpoint["reportings"].as_array().into_iter().flatten())
+            .map(|r| {
+                let int = |key: &str| u16::try_from(r[key].as_u64().expect(key)).expect(key);
+                let code = r["code"].as_u64().map(|c| u16::try_from(c).expect("code"));
+                ReportingRecord::new(
+                    int("cluster"),
+                    int("attribute"),
+                    int("min"),
+                    int("max"),
+                    r["change"].clone(),
+                )
+                .with_manufacturer_code(code)
+            })
+            .collect();
+    }
+    dev
+}
+
+/// How the device answers the requests of a step.
+fn answers_of(step: &Json) -> impl Iterator<Item = Answer> {
+    let answers = step["answers"].as_array().into_iter().flatten();
+    answers.map(|answer| match answer["error"].as_str() {
+        Some(error) => Err(Failed(
+            error.to_string().leak(),
+            answer["status"]
+                .as_u64()
+                .map(|s| u8::try_from(s).expect("status")),
+        )),
+        None => Ok(answer.clone()),
+    })
+}
+
+/// Runs a step: what it gives, as the recorder has it.
+fn run_step(live: &mut Live, step: &Json) -> Json {
+    advance_clock(step["after"].as_u64().unwrap_or(0));
+    live.answers = answers_of(step).collect();
+    let mut out = json!({});
+    let key = step["key"].as_str().unwrap_or_default();
+    let result = match step["do"].as_str().expect("do") {
+        "configure" => live.configure().map(|()| json!({})),
+        "set" => live.set(key, step["value"].clone()),
+        "receive" => Ok(live.receive(&ZclMessage {
+            endpoint: serde_json::from_value(step["endpoint"].clone()).unwrap_or(1),
+            ..msg(
+                step["cluster"].as_str().expect("cluster"),
+                step["type"].as_str().unwrap_or("attributeReport"),
+                step["data"].clone(),
+            )
+        })),
+        "event" => {
+            live.event(match step["event"].as_str().expect("event") {
+                "announce" => DeviceEvent::Announce,
+                "joined" => DeviceEvent::Joined,
+                "network_address" => DeviceEvent::NetworkAddressChanged,
+                "interviewed" => DeviceEvent::InterviewSuccessful,
+                other => panic!("event {other}"),
+            });
+            Ok(json!({}))
+        }
+        "options" => {
+            live.options_changed(step["options"].clone());
+            Ok(json!({}))
+        }
+        "poll" => {
+            let index = step["index"].as_u64().unwrap_or(0);
+            live.poll(usize::try_from(index).expect("index"));
+            Ok(json!({}))
+        }
+        "exposes" => {
+            out["exposes"] = json!(live.def.exposes_for_with(Some(&live.dev), &live.options));
+            Ok(json!({}))
+        }
+        other => panic!("step {other}"),
+    };
+    match result {
+        _ if out.get("exposes").is_some() => {}
+        Ok(state) => out["state"] = state,
+        Err(e) => out["error"] = json!(format!("{e:#}")),
+    }
+    out["actions"] = sent_by(live);
+    let published = live.published();
+    if !published.is_empty() {
+        out["published"] = json!(published);
+    }
+    let changed = std::mem::take(&mut live.exposes_changed);
+    if changed > 0 {
+        out["exposes_changed"] = json!(changed);
+    }
+    out["meta"] = Json::Object(live.dev.meta.clone());
+    if let Some(id) = &live.dev.sw_build_id {
+        out["sw_build_id"] = json!(id);
+    }
+    out
+}
+
+/// The requests of a step with their endpoints.
+fn sent_by(live: &mut Live) -> Json {
+    (live.requests().iter())
+        .map(|request| {
+            let endpoint = match request {
+                Action::Zcl(request) => request.target().1,
+                Action::WithOptions { action, .. } => action.target().1,
+                _ => None,
+            };
+            let mut json = action_json(&live.def, request, false);
+            json["endpoint"] = json!(endpoint.unwrap_or(1));
+            json
+        })
+        .collect()
+}
+
+/// What differs between two runs: the random bytes of a W100's frame, and the local time it
+/// publishes.
+fn settled(step: &Json) -> Json {
+    let mut step = step.clone();
+    for action in step["actions"].as_array_mut().into_iter().flatten() {
+        let frame = action.pointer_mut("/attributes/65522/value");
+        if let Some(frame) = frame.and_then(Json::as_array_mut)
+            && frame.get(9..11) == Some(&[json!(0x68), json!(0x91)])
+        {
+            frame[11..13].fill(json!(0));
+        }
+    }
+    if let Some(Json::String(text)) = step.pointer_mut("/state/PMTSD_from_W100_Data") {
+        text.replace_range(..19, "");
+    }
+    step
+}
+
+/// Every step of the fixture's devices gives what it gave with herdsman.
+fn replay_steps(fixture: &str) {
+    let fixture: Vec<Json> = serde_json::from_str(fixture).expect("fixture");
+    let mut failures = vec![];
+    for device in fixture.into_iter().map(big_ints) {
+        let mut live = Live::new(device_of_steps(&device));
+        assert_eq!(live.def.model, device["model"]);
+        advance_clock(STEPS_START - date_now());
+        for (i, step) in (device["steps"].as_array().expect("steps").iter()).enumerate() {
+            let got = settled(&run_step(&mut live, step));
+            if !same(&live.def, &got, &settled(&step["expected"])) {
+                failures.push(format!("{} step {i} {step}\n  got {got}", live.def.model));
+            }
+        }
+        rewind_clock();
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn aqara_goes_on_as_with_herdsman() {
+    replay_steps(include_str!("fixtures/aqara_steps.json"));
+}

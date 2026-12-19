@@ -25,7 +25,7 @@ mod switches;
 use crate::converters::VoltageToPercentage;
 use crate::utils::{assert_number, get_from_lookup};
 use crate::{Meta, Payload, PayloadExt, ZclMessage, number_json};
-pub(super) use effects::effects;
+pub(super) use effects::{decode_firmware_version, effects};
 use protocol::types::OnOff;
 
 /// What the conversion depends on besides the data.

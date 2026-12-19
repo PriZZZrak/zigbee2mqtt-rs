@@ -34,7 +34,7 @@ pub enum DeviceField {
     /// `modelId`: the definition is looked up again with it (zigbee2mqtt keeps the one it
     /// resolved until it resolves again, e.g. after a restart).
     ModelId,
-    /// `meta.<key>`: a key of the device's `meta`.
+    /// `meta.<key>`: a key of the device's `meta` (`null`: removed).
     Meta(String),
     /// `checkinInterval` (seconds): also the expiry of requests waiting for the sleeping device
     /// (herdsman `pendingRequestTimeout`).
@@ -137,6 +137,9 @@ pub enum Action {
     /// Publishes `payload` as new state of the device (herdsman converters calling `publish`
     /// from a timer).
     PublishState(Payload),
+    /// Merges `payload` into the cached state of the device without publishing it: it goes out
+    /// with the next message (herdsman `onEvent` handlers changing `event.data.state`).
+    CacheState(Payload),
     /// herdsman `meta.deviceExposesChanged()`: the device's exposes depend on something that
     /// changed (e.g. its `meta`): `bridge/devices` and the Home Assistant discovery are redone.
     ExposesChanged,
@@ -425,6 +428,7 @@ impl Action {
             | Action::ReadResult { .. }
             | Action::PublishState(_)
             | Action::PublishBefore(_)
+            | Action::CacheState(_)
             | Action::ExposesChanged
             | Action::ReadThen(_)
             | Action::Wait { .. }
@@ -450,6 +454,9 @@ pub enum Restore {
     /// reporting only, stopping at the first failure (`ikeaLight`'s `bulbOnEvent`: the binds
     /// survive a power loss; `m.reconfigureReportingsOnDeviceAnnounce`)
     Reporting,
+    /// binds and reporting of one endpoint, stopping at the first failure; a manufacturer
+    /// specific attribute with its code (Aqara's `w100Restore`)
+    Endpoint(u8),
 }
 
 #[cfg(test)]

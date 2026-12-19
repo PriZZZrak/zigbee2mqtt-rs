@@ -218,6 +218,12 @@ pub(crate) fn advance_clock(ms: u64) {
     CLOCK_OFFSET_MS.set(CLOCK_OFFSET_MS.get() + ms);
 }
 
+/// Undoes [`advance_clock`].
+#[cfg(test)]
+pub(crate) fn rewind_clock() {
+    CLOCK_OFFSET_MS.set(0);
+}
+
 /// `Date.toISOString()` of a UTC time: `2026-12-15T08:30:00.000Z`, a year outside 0..=9999
 /// as six digits with its sign (`+010000-01-01T00:00:00.000Z`).
 pub fn iso_string(t: chrono::DateTime<chrono::Utc>) -> String {

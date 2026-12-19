@@ -229,6 +229,10 @@ impl Zigbee {
                 }
                 Ok(())
             }
+            Action::CacheState(payload) => {
+                self.host().cache_state(target.entity(), payload.clone());
+                Ok(())
+            }
             // zigbee2mqtt `emitExposesAndDevicesChanged`
             Action::ExposesChanged => {
                 self.changed(crate::Changed::Devices);

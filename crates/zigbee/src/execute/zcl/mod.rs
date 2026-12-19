@@ -58,7 +58,7 @@ impl ZclTarget<'_> {
         let payload = zcl::encode_write(&attrs)?;
         Ok(self
             .global(command.id(), payload, manufacturer_code)
-            .wait(!r.disable_response))
+            .wait(!r.disable_response && command != RecordCommand::WriteUndivided))
     }
 
     /// Cluster / attribute names known to the device (its custom clusters first).
@@ -149,16 +149,12 @@ impl Zigbee {
                 manufacturer_code,
                 ..
             } => {
-                let (attrs, manufacturer_code) = resolve_records(
-                    &clusters,
-                    cluster,
-                    attributes,
-                    *manufacturer_code,
-                    RecordCommand::Write,
-                )?;
+                let command = RecordCommand::write(options);
+                let (attrs, manufacturer_code) =
+                    resolve_records(&clusters, cluster, attributes, *manufacturer_code, command)?;
                 (
                     false,
-                    cmd::WRITE,
+                    command.id(),
                     manufacturer_code,
                     zcl::encode_write(&attrs)?,
                 )
@@ -423,21 +419,25 @@ impl Zigbee {
                     }
                     Err((name, e)) => crate::incoming::ignored(&name, &e),
                 },
-                Err(s) => failed.push(format!(
-                    "{}={s:#04x}",
-                    clusters.attribute_name(t.cluster, id, manufacturer_code)
-                )),
+                Err(s) => {
+                    let name = clusters.attribute_name(t.cluster, id, manufacturer_code);
+                    failed.push((name, s));
+                }
             }
         }
         // read responses are processed as messages by the incoming path; report failures here
-        if !failed.is_empty() && failed.len() == ids.len() {
-            bail!("read {} failed: {}", t.cluster_name, failed.join(", "));
+        if let Some((_, status)) = failed.first()
+            && failed.len() == ids.len()
+        {
+            let names: Vec<&str> = failed.iter().map(|(name, _)| name.as_str()).collect();
+            let request = format!("read {} ({})", t.cluster_name, names.join(", "));
+            return Err(zcl::ZclStatusError::new(request, *status).into());
         }
         Ok(values)
     }
 
     async fn zcl_write(&self, t: &ZclTarget<'_>, w: &Records<'_>) -> Result<()> {
-        let req = t.records(RecordCommand::Write, w)?;
+        let req = t.records(RecordCommand::write(&t.options), w)?;
         if let Some(f) = self.zcl_request(req).await?
             && f.header.command == cmd::WRITE_RSP
         {

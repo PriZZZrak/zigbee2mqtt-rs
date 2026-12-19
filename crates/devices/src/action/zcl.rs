@@ -29,6 +29,9 @@ pub struct ZclOptions {
     /// `{disableDefaultResponse: false}` of a read or write: the frame asks for a default
     /// response (herdsman's default for them asks for none)
     pub default_response: bool,
+    /// `{writeUndiv: true}` of a write: a Write Attributes Undivided, whose response herdsman
+    /// doesn't wait for
+    pub write_undivided: bool,
 }
 
 impl ZclOptions {

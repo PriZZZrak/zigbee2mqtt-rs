@@ -188,6 +188,7 @@ fn request_options_wrap_the_action() {
                 no_manufacturer_code: false,
                 timeout_ms: Some(3000),
                 default_response: false,
+                write_undivided: false,
             },
             action: Box::new(read.clone()),
         }

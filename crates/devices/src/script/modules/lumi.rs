@@ -180,6 +180,10 @@ pub(in crate::script) fn lumi_module() -> Module {
     ] {
         FuncRegistration::new(name).set_into_module(&mut m, f);
     }
+    FuncRegistration::new("fz_w100_temperature").set_into_module(&mut m, lumi::fz_w100_temperature);
+    FuncRegistration::new("tz_w100_mode").set_into_module(&mut m, lumi::tz_w100_mode);
+    FuncRegistration::new("tz_w100_pmtsd").set_into_module(&mut m, lumi::tz_w100_pmtsd);
+    FuncRegistration::new("w100_configure_mode").set_into_module(&mut m, lumi::w100_configure_mode);
     FuncRegistration::new("tz_detector").set_into_module(
         &mut m,
         |name: &str| -> RhaiResult<ToZigbee> {
@@ -208,6 +212,23 @@ pub(in crate::script) fn lumi_module() -> Module {
             lumi::outage_count_restore_bind_reporting,
         ),
         ("vibration_analog", lumi::vibration_analog),
+        ("bathroom_heater_t1", lumi::bathroom_heater_t1),
+        ("external_sensor", lumi::external_sensor),
+        ("w100_specific", lumi::w100_specific),
+        ("w100_thermostat", lumi::w100_thermostat),
+        ("w600_heartbeat", lumi::w600_heartbeat),
+        ("w600_thermostat", lumi::w600_thermostat),
+        ("w600_external_temp_sensor", lumi::w600_external_temp_sensor),
+        ("w600_schedule", lumi::w600_schedule),
+        (
+            "w600_preset_temperature_table",
+            lumi::w600_preset_temperature_table,
+        ),
+        ("w600_weekly_schedule", lumi::w600_weekly_schedule),
+        ("fp400_room", lumi::fp400_room),
+        ("fp400_areas", lumi::fp400_areas),
+        ("fp400_native_zones", lumi::fp400_native_zones),
+        ("fp400_zones_poll", lumi::fp400_zones_poll),
         ("p1_action", lumi::p1_action),
         ("p1_battery", lumi::p1_battery),
         ("p1_detection_distance", lumi::p1_detection_distance),
@@ -218,6 +239,7 @@ pub(in crate::script) fn lumi_module() -> Module {
     ] {
         FuncRegistration::new(name).set_into_module(&mut m, f);
     }
+    FuncRegistration::new("fp400_from_room").set_into_module(&mut m, lumi::fp400_from_room);
     FuncRegistration::new("battery")
         .set_into_module(&mut m, || lumi::battery(lumi::BatteryArgs::default()));
     FuncRegistration::new("battery").set_into_module(&mut m, |args: Map| -> RhaiResult<Extend> {
