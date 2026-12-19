@@ -10,7 +10,7 @@ mod radix;
 mod stringify;
 
 pub use radix::{parse_int_radix, to_string_radix};
-pub use stringify::stable_stringify;
+pub use stringify::{stable_stringify, stringify};
 
 use serde_json::Value as Json;
 

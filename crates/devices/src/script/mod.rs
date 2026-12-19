@@ -21,6 +21,7 @@
 //! * `somfy::glydea_window_covering()` the Somfy Glydea curtain motor's cover.
 //! * `sunricher::external_switch_type()` / `minimum_pwm()` Sunricher genBasic settings.
 //! * `tuya::base()` / `tuya::electricity_measurement_poll()` Tuya extends.
+//! * `zosung::*` the Zosung IR blasters' clusters and converters.
 //! * `zcl::save_attributes(cluster, #{..})` caches attribute values (e.g. fixed divisors).
 //! * Modern extends: `on_off`, `binary`, `numeric`, `enum_lookup`, `temperature`, `humidity`,
 //!   `identify`, `light`, `bind_cluster`, `force_power_source`, `quirk_checkin_interval`,
@@ -65,7 +66,7 @@ use modules::{
     access_module, buffer_module, develco_module, expose_module, fz_module, ikea_module,
     legrand_module, lumi_module, register_expose_builders, register_utils,
     schneider_electric_module, shelly_module, somfy_module, sonoff_module, sunricher_module,
-    tuya_module, tz_module, zcl_module,
+    tuya_module, tz_module, zcl_module, zosung_module,
 };
 use protocol::types::Ieee;
 
@@ -174,6 +175,7 @@ pub fn engine_with_imports(store: Arc<DeviceStore>) -> (Engine, Collector, Impor
     engine.register_static_module("develco", develco_module().into());
     engine.register_static_module("ikea", ikea_module().into());
     engine.register_static_module("legrand", legrand_module().into());
+    engine.register_static_module("zosung", zosung_module().into());
     register_extends(&mut engine);
 
     // `OptimizationLevel::Full` runs a global native function with constant arguments at compile

@@ -15,3 +15,4 @@ pub mod somfy;
 pub mod sonoff;
 pub mod sunricher;
 pub mod tuya;
+pub mod zosung;

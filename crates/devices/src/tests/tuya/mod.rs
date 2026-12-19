@@ -39,7 +39,7 @@ fn report(dps: Json) -> ZclMessage {
 }
 
 /// A value (type 2) datapoint.
-fn value_dp(dp: u8, value: u32) -> Json {
+pub(super) fn value_dp(dp: u8, value: u32) -> Json {
     json!({"dp": dp, "datatype": 2, "data": value.to_be_bytes()})
 }
 

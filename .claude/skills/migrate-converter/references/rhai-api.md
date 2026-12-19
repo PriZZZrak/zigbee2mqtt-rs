@@ -508,6 +508,7 @@ Data type names (herdsman's `Zcl.DataType` in lower snake case, `data_type_from_
 * **Control4**: `control4_vibrant_light(#{..})` (`control4.ts` `vibrantLight(args)`: herdsman's light,
   `m.light`'s map, with the 0-100 `genLevelCtrl` of the Vibrant bulbs; `brightness_percent` mapped,
   a plain ON keeps the previous brightness).
+* **Zosung IR blasters** (`lib/zosung.ts`): clusters `zosung::ir_transmit_cluster()`, `ir_control_cluster()` (`zosungExtend.*`); `zosung::fz_send_ir_code_00()` .. `fz_send_ir_code_05()` (`fzZosung.*`: converters with a responder that answers the device, allowed in `from_zigbee`); `zosung::tz_ir_code_to_send()` (the `/set` waits until the device has the code, one transfer at a time over all devices), `zosung::tz_learn_ir_code()` (`tzZosung.*`). A local converter that changes the code first calls `zosung::tz_ir_code_to_send().convert_set(key, value, meta)` (`crates/devices/definitions/hobeian/zg_ir01.rhai`)
 * **Somfy**: `somfy::glydea_window_covering()` (`glydeaWindowCovering`: `m.windowCovering({controls:
   ["lift"]})` whose converters drop the Glydea motor's spurious position 0 after a stop)
 * **Sunricher**: `sunricher::external_switch_type()`, `sunricher::minimum_pwm()`, `sunricher::motor_control()` (`sunricher.extend.*`; `motorControl`: `calibrate` reads `windowCoveringMode` and writes bit 1), `sunricher::tz_set_model()` (`sunricher.tz.setModel`: writes `genBasic.modelId`), `sunricher::MANUFACTURER_CODE`; the Green Power switches' converter is the base module `crates/devices/definitions/sunricher/base/green_power.rhai`

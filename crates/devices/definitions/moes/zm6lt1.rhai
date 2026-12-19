@@ -38,7 +38,7 @@ device(#{
     multi_endpoint_skip: ["reverse_energy", "active_energy"],
 
     extend: [
-        meter::zosung_ir_transmit_cluster(),
+        zosung::ir_transmit_cluster(),
         tuya::base(#{ dp: true, query_on_configure: true, query_interval_seconds: 60 }),
         table(),
         meter::segments(table()),

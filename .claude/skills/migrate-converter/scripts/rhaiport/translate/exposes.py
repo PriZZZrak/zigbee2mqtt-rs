@@ -5,6 +5,7 @@ field); the caller words the blocker (`expose ..` / `option ..`)."""
 
 import json
 
+from ..rhai import rhai_map
 from ..sources import expose_presets
 
 
@@ -305,6 +306,8 @@ def expose(e):
     for k, m in [("unit", "with_unit"), ("description", "with_description"), ("category", "with_category")]:
         if k in e:
             out += f".{m}({q(e[k])})"
+    if "homeassistant" in e:
+        out += f".with_homeassistant({rhai_map(e['homeassistant'])})"
     for k, m in [("value_min", "with_value_min"), ("value_max", "with_value_max"), ("value_step", "with_value_step")]:
         if k in e:
             out += f".{m}({num(e[k])})"

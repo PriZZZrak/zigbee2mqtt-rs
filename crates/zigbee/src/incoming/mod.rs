@@ -550,3 +550,6 @@ pub(crate) fn ignored(name: &str, e: &anyhow::Error) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod ir_transfer_tests;

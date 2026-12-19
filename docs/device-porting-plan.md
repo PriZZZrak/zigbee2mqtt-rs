@@ -82,7 +82,7 @@ it agreed before writing them.
 ## 3. Overview
 
 "Sized" is the count when the batch was planned; "Left" is what `rhaiport status` gives on
-2026-12-18 (models moved between batches are counted where they are now).
+2026-12-19 (models moved between batches are counted where they are now).
 
 | Batch | What | Sized | Left | Size | Needs | Status |
 |---|---|---:|---:|:---:|---|---|
@@ -102,7 +102,7 @@ it agreed before writing them.
 | **C2a** | Legacy Tuya thermostats | 14 | 0 | L | | done |
 | **C2b** | Legacy Tuya dimmers and lights | 8 | 0 | M | | done |
 | **C2c** | Other legacy Tuya converters | 34 | 0 | L | | done |
-| **C3** | Zosung IR blasters | 4 | 4 | M | B8 | todo (ZM6LT1 / ZM7LT3, moved here, done) |
+| **C3** | Zosung IR blasters | 4 | 0 | M | B8 | done (with ZM6LT1 / ZM7LT3, moved here) |
 | **C4** | Tuya, Moes, Hobeian local converters, and A3's inline converters | 23 + 18 | 30 | M | A3 | partly: TS0601_cover_5, ZWT198/ZWT100-BH (moved here from A1) done |
 | **D1** | Thermostat vendors (Sinope, Slacky, Namron, ...) | 72 | 41 | L | A1 | partly: Sinope (14), Stelpro (6), Acova (2) and single devices of CTM, Lytko, Namron, Owon done |
 | **D2a** | IKEA | 13 | 5 | M | B2, B8 | partly: 8 done |
@@ -118,11 +118,11 @@ it agreed before writing them.
 
 Totals per phase (the effort is the estimate when the plan was made):
 
-| Phase | Sized | Effort, roughly | Left (2026-12-18) |
+| Phase | Sized | Effort, roughly | Left (2026-12-19) |
 |---|---:|---|---:|
 | A | 84 | 1 to 1.5 weeks | 0 |
-| B | 128 | 7 weeks | 7 |
-| C | 124 | 5 to 6 weeks | 68 |
+| B | 128 | 7 weeks | 1 |
+| C | 124 | 5 to 6 weeks | 30 |
 | D | 452 | 14 weeks | 284 |
 
 Phases A and B are done except for the leftovers their outcomes name. What is left needs vendor
@@ -132,7 +132,7 @@ code or hand ports; by payoff:
    definitions use them, among them the four Hue motion sensors of D2b).
 2. **The porting tools** of [section 9](#9-improving-the-tools): most of what is left is hand
    work. Draft scripts, named local extends and `rhaiport status` exist (2026-12-18).
-3. **Herdsman's legacy Tuya converters** (C2c done, 2026-12-18; 1 more in C3).
+3. **Herdsman's legacy Tuya converters** (C2c done, 2026-12-18).
 4. **Shared vendor converters:** the Namron converters (`namron_hvac_user_interface`,
    `namron_thermostat_child_lock`: 20 definitions of Slacky DIY, Namron and Sunricher), Bosch's
    extends (the only blocker of 14), Sunricher's (9), Yokis's `yokisCommandsExtend` (6), Sber's
@@ -434,7 +434,13 @@ converters these definitions use, many of them for a single device. Split by kin
 **C3. Zosung IR blasters** (4, M, needs B8; ZM6LT1 / ZM7LT3 are done, 2026-12-15: their segmented
 transfer is a Rhai base module, `crates/devices/definitions/moes/base/meter.rhai`). The IR code transfer
 (`zosung_send_ir_code_00` … `05`, `zosung_learn_ir_code`, `zosung_ir_code_to_send`): a multi-step
-exchange on a custom cluster, with state between the steps. Native responders.
+exchange on a custom cluster, with state between the steps. Done (2026-12-19): UFO-R11, ZG-IR01,
+ZS05 and ZS06, with exposes and options identical to zigbee2mqtt's. The transfer is native,
+`vendors/zosung/`, checked against herdsman's own messages and, with its waits on a paused clock,
+against the core (`crates/zigbee/src/incoming/ir_transfer_tests.rs`). A `/set` waits for the end of
+the transfer, and for its turn in herdsman's queue over all devices, with `Action::Retry`, so the
+core needed no new action. The Moes meters use its cluster. rhaiport now translates
+`withHomeAssistant` of exposes.
 
 **C4. Local converters of Tuya, Moes and Hobeian** (23, M). Hand ports to Rhai. Nine of them also
 have inline value converters (the A3 technique). PSBZS A1 (Lidl, from B9) joins them: its watering

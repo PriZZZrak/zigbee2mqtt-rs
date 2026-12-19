@@ -12,11 +12,18 @@ use super::number_to_string;
 /// them (`10`, not `10.0`), strings escaped as `JSON.stringify` escapes them.
 pub fn stable_stringify(v: &Json) -> String {
     let mut out = String::new();
-    write(&mut out, v);
+    write(&mut out, v, true);
     out
 }
 
-fn write(out: &mut String, v: &Json) {
+/// `JSON.stringify(value)`: like [`stable_stringify`], the keys in their order.
+pub fn stringify(v: &Json) -> String {
+    let mut out = String::new();
+    write(&mut out, v, false);
+    out
+}
+
+fn write(out: &mut String, v: &Json, sorted: bool) {
     match v {
         Json::Null => out.push_str("null"),
         Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
@@ -35,13 +42,15 @@ fn write(out: &mut String, v: &Json) {
                 if i > 0 {
                     out.push(',');
                 }
-                write(out, item);
+                write(out, item, sorted);
             }
             out.push(']');
         }
         Json::Object(m) => {
             let mut entries: Vec<_> = m.iter().collect();
-            entries.sort_by(|a, b| js_cmp(a.0, b.0));
+            if sorted {
+                entries.sort_by(|a, b| js_cmp(a.0, b.0));
+            }
             out.push('{');
             for (i, (key, value)) in entries.into_iter().enumerate() {
                 if i > 0 {
@@ -49,7 +58,7 @@ fn write(out: &mut String, v: &Json) {
                 }
                 write_str(out, key);
                 out.push(':');
-                write(out, value);
+                write(out, value, sorted);
             }
             out.push('}');
         }
@@ -81,6 +90,10 @@ mod tests {
             r#"{"a":[1.5,"x\"",{"c":true,"d":null}],"b":1}"#
         );
         assert_eq!(stable_stringify(&json!("ON")), r#""ON""#);
+        assert_eq!(
+            stringify(&v),
+            r#"{"b":1,"a":[1.5,"x\"",{"d":null,"c":true}]}"#
+        );
     }
 
     /// zigbee2mqtt's `stringify` on the same values (node, zigbee2mqtt 2.14.3).

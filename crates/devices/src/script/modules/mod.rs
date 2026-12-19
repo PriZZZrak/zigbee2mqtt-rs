@@ -17,6 +17,7 @@ mod sunricher;
 mod tuya;
 mod utils;
 mod zcl;
+mod zosung;
 
 pub(super) use buffer::buffer_module;
 pub(super) use converters::{fz_module, tz_module, voltage_to_percentage};
@@ -33,3 +34,4 @@ pub(super) use sunricher::sunricher_module;
 pub(super) use tuya::tuya_module;
 pub(super) use utils::register_utils;
 pub(super) use zcl::{device_condition, zcl_module};
+pub(super) use zosung::zosung_module;

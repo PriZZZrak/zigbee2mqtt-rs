@@ -225,8 +225,12 @@ FZ = {
     "lumi.fromZigbee.lumi_curtain_options": "lumi::fz_curtain_options()",
     # a responder (an extend of converters only, allowed in from_zigbee)
     "legrand.fzLegrand.stop_poll_on_checkin": "legrand::stop_poll_on_checkin()",
+    # extends: the converter and the responder that answers the device
+    **{f"zosung.fzZosung.zosung_send_ir_code_0{n}": f"zosung::fz_send_ir_code_0{n}()" for n in range(6)},
 }
 TZ = {
+    "zosung.tzZosung.zosung_ir_code_to_send": "zosung::tz_ir_code_to_send()",
+    "zosung.tzZosung.zosung_learn_ir_code": "zosung::tz_learn_ir_code()",
     **{
         f"tz.{k}": f"tz::{k}()"
         for k in (

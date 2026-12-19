@@ -37,7 +37,7 @@ device(#{
     description: "Three-phase energy meter with CT clamps",
 
     extend: [
-        meter::zosung_ir_transmit_cluster(),
+        zosung::ir_transmit_cluster(),
         tuya::base(#{ dp: true, query_on_configure: true, query_interval_seconds: 60 }),
         table(),
         meter::segments(table()),

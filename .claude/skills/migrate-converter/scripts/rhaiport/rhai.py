@@ -35,7 +35,7 @@ def rhai_map(v: Any) -> str:
         return "#{ " + ", ".join(f"{json.dumps(k)}: {rhai_map(x)}" for k, x in v.items()) + " }"
     if isinstance(v, list):
         return "[" + ", ".join(rhai_map(x) for x in v) + "]"
-    return json.dumps(v)
+    return "()" if v is None else json.dumps(v)
 
 
 def fields(parts: list[str]) -> str:

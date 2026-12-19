@@ -74,7 +74,9 @@ pub enum GroupRead {
 /// A read and the rest of the converter ([`Action::ReadThen`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReadThen {
-    /// A [`ZclAction::Read`]; without one the continuation runs right away.
+    /// A [`ZclAction::Read`], or a command whose end the continuation waits for (its failure is
+    /// [`ContinuationCx::error`] with [`ReadFailure::Continue`]); without one the continuation
+    /// runs right away.
     pub read: Option<ZclAction>,
     pub options: ZclOptions,
     pub then: Continuation,

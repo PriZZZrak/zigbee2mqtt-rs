@@ -80,6 +80,7 @@ mod vendor_extends;
 mod vendor_locals;
 mod vendor_locals2;
 mod via_level;
+mod zosung;
 
 /// An empty payload for the whole test run (no options, state or message).
 pub(super) static EMPTY: std::sync::LazyLock<Payload> = std::sync::LazyLock::new(Payload::new);

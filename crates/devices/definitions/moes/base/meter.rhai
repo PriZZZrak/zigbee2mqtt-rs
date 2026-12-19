@@ -16,32 +16,6 @@ const CHUNK_LENGTH = 0x38;
 const MAX_LENGTH = 4096;
 const TRANSFERS = "moes_meter_transfers";
 
-// zosung.zosungExtend.addZosungIRTransmitCluster
-fn zosung_ir_transmit_cluster() {
-    custom_cluster("zosungIRTransmit", 0xed00, #{}, #{
-        commands: #{
-            zosungSendIRCode00: #{ id: 0x00, parameters: [#{ name: "seq", type: "uint16", max: 0xffff }, #{ name: "length", type: "uint32", max: 0xffff_ffff },
-                #{ name: "unk1", type: "uint32", max: 0xffff_ffff }, #{ name: "unk2", type: "uint16", max: 0xffff }, #{ name: "unk3", type: "uint8", max: 0xff },
-                #{ name: "cmd", type: "uint8", max: 0xff }, #{ name: "unk4", type: "uint16", max: 0xffff }] },
-            zosungSendIRCode01: #{ id: 0x01, parameters: [#{ name: "zero", type: "uint8", max: 0xff }, #{ name: "seq", type: "uint16", max: 0xffff },
-                #{ name: "length", type: "uint32", max: 0xffff_ffff }, #{ name: "unk1", type: "uint32", max: 0xffff_ffff }, #{ name: "unk2", type: "uint16", max: 0xffff },
-                #{ name: "unk3", type: "uint8", max: 0xff }, #{ name: "cmd", type: "uint8", max: 0xff }, #{ name: "unk4", type: "uint16", max: 0xffff }] },
-            zosungSendIRCode02: #{ id: 0x02, parameters: [#{ name: "seq", type: "uint16", max: 0xffff }, #{ name: "position", type: "uint32", max: 0xffff_ffff },
-                #{ name: "maxlen", type: "uint8", max: 0xff }] },
-            zosungSendIRCode03: #{ id: 0x03, parameters: [#{ name: "zero", type: "uint8", max: 0xff }, #{ name: "seq", type: "uint16", max: 0xffff },
-                #{ name: "position", type: "uint32", max: 0xffff_ffff }, #{ name: "msgpart", type: "octet_str" }, #{ name: "msgpartcrc", type: "uint8", max: 0xff }] },
-            zosungSendIRCode04: #{ id: 0x04, parameters: [#{ name: "zero0", type: "uint8", max: 0xff }, #{ name: "seq", type: "uint16", max: 0xffff },
-                #{ name: "zero1", type: "uint16", max: 0xffff }] },
-            zosungSendIRCode05: #{ id: 0x05, parameters: [#{ name: "seq", type: "uint16", max: 0xffff }, #{ name: "zero", type: "uint16", max: 0xffff }] },
-        },
-        commands_response: #{
-            zosungSendIRCode03Resp: #{ id: 0x03, parameters: [#{ name: "zero", type: "uint8", max: 0xff }, #{ name: "seq", type: "uint16", max: 0xffff },
-                #{ name: "position", type: "uint32", max: 0xffff_ffff }, #{ name: "msgpart", type: "octet_str" }, #{ name: "msgpartcrc", type: "uint8", max: 0xff }] },
-            zosungSendIRCode05Resp: #{ id: 0x05, parameters: [#{ name: "seq", type: "uint16", max: 0xffff }, #{ name: "zero", type: "uint16", max: 0xffff }] },
-        },
-    })
-}
-
 // moesMeterBytes: a raw datapoint is a byte array already
 fn bytes_of(value) {
     switch type_of(value) {

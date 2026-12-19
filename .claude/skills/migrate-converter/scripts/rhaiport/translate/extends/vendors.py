@@ -74,6 +74,8 @@ VENDOR_EXTENDS = {
     "legrand.addLegrandDevices3Cluster": "legrand::devices3_cluster()",
     "legrand.addLegrandClosuresWindowCovering": "legrand::closures_window_covering_cluster()",
     "legrand.addLegrandHaElectricalMeasurement": "legrand::ha_electrical_measurement_cluster()",
+    "zosung.addZosungIRTransmitCluster": "zosung::ir_transmit_cluster()",
+    "zosung.addZosungIRControlCluster": "zosung::ir_control_cluster()",
     "develco.addCustomClusterManuSpecificDevelcoGenBasic": "develco::gen_basic_cluster()",
     "develco.addCustomClusterManuSpecificDevelcoIasZone": "develco::ias_zone_cluster()",
     "develco.addCustomClusterManuSpecificDevelcoAirQuality": "develco::air_quality_cluster()",
