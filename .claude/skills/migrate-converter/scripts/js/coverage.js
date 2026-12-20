@@ -8,6 +8,8 @@
 //   node coverage.js --vendor tuya        the missing definitions of one vendor file
 //   node coverage.js --missing            every missing definition (TSV: file, model, vendor, description)
 //   node coverage.js --json               everything as JSON
+//   node coverage.js --check               whether the definitions zigbee2mqtt doesn't have, and only
+//                                          they, have an `origin` in docs/verified.yaml (exit code 1 if not)
 //   node coverage.js --devices <dir>      scripts of another directory (repeatable; default crates/devices/definitions/)
 //
 // A definition counts as ported when a script's top-level `model:` is its model. A script whose
@@ -18,6 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('./lib/args');
 const { allDefinitions, version } = require('./lib/herdsman');
+const { checkOrigins } = require('./lib/origins');
 const repo = require('./lib/repo');
 
 const { values: opts } = parse(
@@ -26,9 +29,11 @@ const { values: opts } = parse(
     vendor: { type: 'string' },
     missing: { type: 'boolean' },
     json: { type: 'boolean' },
+    check: { type: 'boolean' },
+    verified: { type: 'string', default: repo.verified },
     devices: { type: 'string', multiple: true, default: [repo.devices] },
   },
-  'usage: node coverage.js [--top N] [--vendor FILE] [--missing] [--json] [--devices DIR]...',
+  'usage: node coverage.js [--top N] [--vendor FILE] [--missing] [--json] [--check [--verified FILE]] [--devices DIR]...',
 );
 
 /** herdsman-converters' definitions, and the base model of each white label model. */
@@ -53,7 +58,7 @@ function herdsmanDefinitions() {
 }
 
 /** Our scripts' top-level `model:` (4 spaces into `device(#{`) → the script, from the repo root. */
-function scriptModels(dirs) {
+function scriptModels(dirs, name = (file) => path.relative(repo.root, file)) {
   const scripts = new Map();
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -62,7 +67,7 @@ function scriptModels(dirs) {
       else if (entry.name.endsWith('.rhai')) {
         const text = fs.readFileSync(full, 'utf8');
         for (const m of text.matchAll(/^ {4}model:\s*"([^"]+)"/gm)) {
-          scripts.set(m[1], path.relative(repo.root, full));
+          scripts.set(m[1], name(full));
         }
       }
     }
@@ -100,6 +105,23 @@ function coverage() {
       .filter((m) => !whiteLabelOf.has(m))
       .map((m) => ({ model: m, script: scripts.get(m) })),
   };
+}
+
+function check() {
+  const raw = [...allDefinitions()].map(({ def }) => def);
+  const { definitions, whiteLabelOf } = herdsmanDefinitions();
+  const problems = checkOrigins({
+    scripts: scriptModels(opts.devices, (file) => file),
+    verified: opts.verified,
+    herdsmanModels: new Set([
+      ...definitions.map((d) => d.model),
+      ...whiteLabelOf.keys(),
+    ]),
+    definitions: raw,
+  });
+  for (const p of problems) console.error(p);
+  if (problems.length) process.exitCode = 1;
+  else console.log('origins: ok');
 }
 
 function printJson(c) {
@@ -175,8 +197,9 @@ function printSummary(c, top) {
 }
 
 // Ends by returning (exitCode), so a piped stdout is flushed completely.
-const c = coverage();
-if (opts.json) printJson(c);
+const c = opts.check ? undefined : coverage();
+if (opts.check) check();
+else if (opts.json) printJson(c);
 else if (opts.missing) {
   for (const d of c.missing)
     console.log([d.file, d.model, d.vendor, d.description].join('\t'));

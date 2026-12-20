@@ -3,7 +3,9 @@
 // device files and their definitions, and a stand-in for the zigbee-herdsman device that
 // functions of a definition (exposes, endpoint names) may inspect.
 const fs = require('node:fs');
+const { registerHooks } = require('node:module');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const pkgDir = path.dirname(
   require.resolve('zigbee-herdsman-converters/package.json'),
@@ -48,6 +50,47 @@ function* allDefinitions() {
   }
 }
 
+/** The external converter in use: `{file, defs}`. */
+let external;
+
+/**
+ * Takes the definitions of a zigbee2mqtt external converter (`module.exports = ..` or `export
+ * default ..`, one definition or an array) instead of herdsman-converters' own: `findByModel`
+ * then finds only those. What the file imports from zigbee-herdsman(-converters) is the
+ * installed one. This RUNS the file: read it first.
+ */
+function useExternal(file) {
+  const full = path.resolve(file);
+  // an ES module's imports don't look into NODE_PATH
+  const parentURL = pathToFileURL(path.join(pkgDir, 'package.json')).href;
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      return /^zigbee-herdsman(-converters)?(\/|$)/.test(specifier)
+        ? next(specifier, { ...context, parentURL })
+        : next(specifier, context);
+    },
+  });
+  let mod;
+  try {
+    mod = require(full);
+  } finally {
+    hooks.deregister();
+  }
+  const defs = [mod.default ?? mod].flat();
+  if (!defs.length || defs.some((d) => !d?.model)) {
+    throw new Error(`${file} exports no definition (one, or an array of them)`);
+  }
+  // `findByDevice` finds them before herdsman's own, as in zigbee2mqtt
+  const { addExternalDefinition } = require('zigbee-herdsman-converters');
+  for (const def of defs) addExternalDefinition({ ...def });
+  external = { file, defs };
+}
+
+/** Where `findByModel` looks, for messages. */
+function searched() {
+  return external?.file ?? `zigbee-herdsman-converters ${version}`;
+}
+
 /**
  * The definition of a zigbee2mqtt model, or of a white label model: `{def, file, whiteLabel}`.
  * A definition's own model wins over a white label of the same name in any file
@@ -55,7 +98,10 @@ function* allDefinitions() {
  */
 function findByModel(model) {
   let whiteLabelMatch;
-  for (const { file, def } of allDefinitions()) {
+  const definitions = external
+    ? external.defs.map((def) => ({ file: external.file, def }))
+    : allDefinitions();
+  for (const { file, def } of definitions) {
     if (def.model === model) return { def, file, whiteLabel: undefined };
     const whiteLabel = (def.whiteLabel ?? []).find((w) => w.model === model);
     if (whiteLabel && !whiteLabelMatch) {
@@ -137,8 +183,12 @@ function plain(x) {
   return JSON.parse(JSON.stringify(x));
 }
 
-/** The TypeScript source of a device file (`src/devices/tuya.ts`) and its URL at this version. */
+/**
+ * The TypeScript source of a device file (`src/devices/tuya.ts`) and its URL at this version; an
+ * external converter itself.
+ */
 function sourceOf(file) {
+  if (external) return { file, url: undefined };
   const ts = `src/devices/${file.replace(/\.js$/, '.ts')}`;
   return {
     file: ts,
@@ -157,7 +207,9 @@ module.exports = {
   loadDeviceFile,
   plain,
   requireDist,
+  searched,
   sourceOf,
   stubDevice,
+  useExternal,
   version,
 };

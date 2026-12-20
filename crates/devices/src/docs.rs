@@ -17,6 +17,7 @@ use crate::registry::{ScriptRef, bundled};
 
 /// The hand-curated columns of one device.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Curated {
     /// When the port was added (`YYYY-MM-DD`).
     pub date: String,
@@ -26,6 +27,11 @@ pub struct Curated {
     /// ✅ (complete) when omitted; 🟡 when something is left out (see the notes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
+    /// Where the definition comes from when zigbee2mqtt doesn't have the device (an external
+    /// converter, the device's messages); ported from zigbee-herdsman-converters when omitted.
+    /// `coverage.js --check` (the migrate-converter skill) compares it with herdsman-converters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
 }
 
 /// `docs/verified.yaml`: curated columns by model.
@@ -56,6 +62,9 @@ pub struct SiteDevice {
     pub verified: String,
     /// When the port was added
     pub date: String,
+    /// Where the definition comes from, for a device zigbee2mqtt doesn't have
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
 }
 
 /// A white label of a [`SiteDevice`], with the names its page shows.
@@ -193,6 +202,7 @@ pub fn site_devices(registry: &Registry, curated: &CuratedColumns) -> Result<Vec
             state: c.state.unwrap_or_else(|| "✅".into()),
             verified: c.verified.unwrap_or_else(|| "no".into()),
             date: c.date,
+            origin: c.origin,
         });
     }
     devices.sort_by_cached_key(|d| (d.vendor.to_lowercase(), d.model.to_lowercase()));
@@ -221,6 +231,21 @@ mod tests {
             page_name("Extended Color WS Strip V1.0"),
             "Extended_Color_WS_Strip_V1.0"
         );
+    }
+
+    #[test]
+    fn origin_marks_a_device_zigbee2mqtt_does_not_have() {
+        let parse = serde_yaml::from_str::<CuratedColumns>;
+        let curated = parse(
+            "\"A\": {date: 2026-12-20, origin: \"its maker's external converter\"}\n\"B\": {date: 2026-12-20}\n",
+        )
+        .unwrap();
+        let origin = curated["A"].origin.as_deref();
+        assert_eq!(origin, Some("its maker's external converter"));
+        assert_eq!(curated["B"].origin, None);
+        // a typo would pass for a port of zigbee2mqtt's definition
+        let typo = parse("\"A\": {date: 2026-12-20, orgin: \"x\"}\n").unwrap_err();
+        assert!(typo.to_string().contains("orgin"), "{typo}");
     }
 
     #[test]

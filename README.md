@@ -7,8 +7,9 @@ your existing data directory. This makes it possible to run everything on a sing
 
 The device converters stay dynamic: the definitions are ported 1:1 from
 [zigbee-herdsman-converters](https://github.com/Koenkk/zigbee-herdsman-converters) to
-[Rhai](https://rhai.rs) scripts ([crates/devices/definitions](./crates/devices/definitions/)), and
-only the scripts of paired devices are compiled at startup, mostly into native Rust.
+[Rhai](https://rhai.rs) scripts ([crates/devices/definitions](./crates/devices/definitions/)), with
+room for devices zigbee2mqtt doesn't have, and only the scripts of paired devices are compiled at
+startup, mostly into native Rust.
 
 | Measurement  | zigbee2mqtt | zigbee2mqtt-rs | Improvement  |
 | ------------ | ----------- | -------------- | ------------ |

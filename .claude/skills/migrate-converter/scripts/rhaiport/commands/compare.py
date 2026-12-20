@@ -6,7 +6,8 @@ definitions once; then diffs model / vendor / description, ota, exposes and opti
 zigbee2mqtt publishes them in `bridge/devices`, the custom clusters the way it publishes them in
 `bridge/definitions`, the zigbee models and white labels the definition matches, the
 `(cluster, message type)` pairs of its fromZigbee converters and the keys of its toZigbee ones.
-Exit code 0 means identical."""
+--external compares with a zigbee2mqtt external converter instead of herdsman-converters' own
+definitions. Exit code 0 means identical."""
 
 import argparse
 import contextlib
@@ -71,6 +72,8 @@ class Device:
     app_version: int | None = None
     sw_build_id: str | None = None
     dummy: bool = False
+    # the zigbee2mqtt external converter (a .js file) defining it, instead of herdsman-converters
+    external: Path | None = None
 
 
 @dataclass
@@ -115,16 +118,21 @@ def add_parser(sub) -> None:
         action="store_true",
         help="compare only exposes and options (another device of the definition, maybe a white label's)",
     )
+    p.add_argument(
+        "--external",
+        help="compare with this zigbee2mqtt external converter (a .js file, which is run: read it first), "
+        "for a device zigbee2mqtt doesn't have",
+    )
     p.add_argument("--dir", help="devices directory with the script (default: crates/devices/definitions/)")
 
 
 @cache
-def _herdsman() -> tuple[subprocess.Popen, IO[str]]:
+def _herdsman(external: Path | None) -> tuple[subprocess.Popen, IO[str]]:
     """A `hc-definition.js --batch` process: it loads herdsman-converters once (a third of a
     second) and then answers each request on a line of its stdin."""
     errors = tempfile.TemporaryFile("w+")  # noqa: SIM115 (open for the life of the process)
     proc = subprocess.Popen(
-        ["node", str(JS / "hc-definition.js"), "--batch"],
+        ["node", str(JS / "hc-definition.js"), "--batch", *(["--external", str(external)] if external else [])],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=errors,
@@ -162,7 +170,7 @@ def hc_definition(model: str, device: Device) -> dict:
         request += ["--app-version", str(device.app_version)]
     if device.dummy:
         request += ["--dummy"]
-    answer = _ask(*_herdsman(), request, "hc-definition.js")
+    answer = _ask(*_herdsman(device.external), request, "hc-definition.js")
     if "error" in answer:
         raise CompareError(f"hc-definition.js failed:\n{answer['error']}")
     return answer
@@ -407,7 +415,8 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
     if not exposes_only:
         definition_checks(hc, rhai, c.problems, devices)
     c.notes.append(
-        f"{model}: compared with zigbee-herdsman-converters {hc['herdsman_converters']} "
+        f"{model}: compared with {f'{device.external} on ' if device.external else ''}"
+        f"zigbee-herdsman-converters {hc['herdsman_converters']} "
         f"(device modelID {model_id!r}, manufacturer {manufacturer!r})"
     )
     if hc.get("exposes_are_dynamic") and device.dummy:
@@ -421,7 +430,8 @@ def compare(model: str, device: Device, devices: Path = DEVICES, exposes_only: b
 
 
 def run(a: argparse.Namespace) -> None:
-    device = Device(a.model_id, a.manufacturer, a.app_version, a.sw_build_id, a.dummy)
+    external = Path(a.external).resolve() if a.external else None
+    device = Device(a.model_id, a.manufacturer, a.app_version, a.sw_build_id, a.dummy, external)
     try:
         c = compare(a.model, device, Path(a.dir).resolve() if a.dir else DEVICES, a.exposes_only)
     except CompareError as e:

@@ -4,8 +4,8 @@ A Rust reimplementation of zigbee2mqtt. Its behaviour (topics, payloads, error m
 `database.db` and `configuration.yaml` formats) must match zigbee2mqtt / zigbee-herdsman, so
 read the TypeScript you are porting before you write the Rust.
 
-* **Device support** (definitions, converters, extends, vendor code): use the
-  `migrate-converter` skill. Its `references/native-code.md` covers the Rust under `crates/devices/src/`.
+* **Device support** (definitions, converters, extends, vendor code; also for a device zigbee2mqtt
+  doesn't have): use the `migrate-converter` skill. Its `references/native-code.md` covers the Rust under `crates/devices/src/`.
 * **Everything else** (adapters, the core and the application, the extensions, the bridge
   API, transports): follow this file.
 

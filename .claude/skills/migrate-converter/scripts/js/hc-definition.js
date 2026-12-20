@@ -7,7 +7,8 @@
 //
 //   node hc-definition.js <model> [--model-id <zigbee modelID>] [--manufacturer <name>]
 //                         [--app-version <n>] [--sw-build-id <version>] [--dummy]
-//   node hc-definition.js --batch
+//                         [--external <file.js>]
+//   node hc-definition.js --batch [--external <file.js>]
 //
 // --batch loads herdsman-converters once, then reads one request per stdin line, a JSON array
 // of the arguments above (`["SNZB-02LD", "--manufacturer", "eWeLink"]`), and prints one JSON
@@ -16,21 +17,29 @@
 // <model> is the zigbee2mqtt model ("SNZB-02LD") or a white label model ("HG08007"). --dummy
 // computes function exposes for zigbee2mqtt's dummy device (`{isDummyDevice: true}`, as in
 // `bridge/definitions`) instead of a device built from the other options.
+// --external takes the definition from a zigbee2mqtt external converter instead, for a device
+// zigbee2mqtt doesn't have. It runs the file: read it first.
 // Needs zigbee-herdsman-converters resolvable from NODE_PATH (see hc-setup.sh).
+
+// only the result goes to stdout, not what a definition's file prints
+console.log = console.info = console.debug = console.error;
 const hc = require('zigbee-herdsman-converters');
 const { parse } = require('./lib/args');
 const {
   customClustersOf,
   findByModel,
   plain,
+  searched,
   sourceOf,
   stubDevice,
+  useExternal,
   version,
 } = require('./lib/herdsman');
 
 const USAGE =
   'usage: node hc-definition.js <model> [--model-id ID] [--manufacturer NAME] ' +
-  '[--app-version N] [--sw-build-id VERSION] [--dummy] | --batch';
+  '[--app-version N] [--sw-build-id VERSION] [--dummy] [--external FILE] | ' +
+  '--batch [--external FILE]';
 const OPTIONS = {
   'model-id': { type: 'string' },
   manufacturer: { type: 'string' },
@@ -71,9 +80,7 @@ const doesNothing = (convert) =>
 function describe(model, opts) {
   const found = findByModel(model);
   if (!found) {
-    throw new Error(
-      `model '${model}' not found in zigbee-herdsman-converters ${version}`,
-    );
+    throw new Error(`model '${model}' not found in ${searched()}`);
   }
   const { def: raw, file, whiteLabel } = found;
   const def = hc.prepareDefinition(raw);
@@ -156,8 +163,27 @@ function describe(model, opts) {
   return out;
 }
 
+const EXTERNAL = { external: { type: 'string' } };
+
+/** `--external`, when given; a file that doesn't load ends the run. */
+function takeExternal(file) {
+  if (file === undefined) return;
+  try {
+    useExternal(file);
+  } catch (e) {
+    console.error(`${file}: ${e.message}`);
+    process.exit(1);
+  }
+}
+
 if (process.argv.includes('--batch')) {
   const { parseArgs } = require('node:util');
+  const { values } = parse(
+    { batch: { type: 'boolean' }, ...EXTERNAL },
+    USAGE,
+    ({ positionals }) => positionals.length === 0,
+  );
+  takeExternal(values.external);
   const lines = require('node:readline').createInterface({
     input: process.stdin,
   });
@@ -178,12 +204,14 @@ if (process.argv.includes('--batch')) {
   });
 } else {
   const { values, positionals } = parse(
-    OPTIONS,
+    { ...OPTIONS, ...EXTERNAL },
     USAGE,
     ({ positionals }) => positionals.length === 1,
   );
+  takeExternal(values.external);
   try {
-    console.log(JSON.stringify(describe(positionals[0], values), null, 2));
+    const definition = describe(positionals[0], values);
+    process.stdout.write(`${JSON.stringify(definition, null, 2)}\n`);
   } catch (e) {
     console.error(e.message);
     process.exit(1);

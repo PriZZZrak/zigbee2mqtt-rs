@@ -1,5 +1,5 @@
 ---
-description: "The 4361 Zigbee device definitions of zigbee2mqtt-rs, ported from zigbee-herdsman-converters: search by vendor, model or description."
+description: "The 4551 Zigbee device definitions of zigbee2mqtt-rs, ported from zigbee-herdsman-converters: search by vendor, model or description."
 title: Supported devices
 ---
 
@@ -7,7 +7,8 @@ title: Supported devices
 
 Devices whose zigbee-herdsman-converters definition is ported to a Rhai script in
 [`crates/devices/definitions/`](../../crates/devices/definitions/). Each device has a page with
-how it is recognized, its exposes and options.
+how it is recognized, its exposes and options. A few devices that zigbee2mqtt doesn't have are
+marked *Not in zigbee2mqtt*; their page says where the definition comes from.
 
 - **State:** ✅ fully ported (same exposes, options and converters as zigbee-herdsman-converters
   26.139.0), 🟡 partially ported (the device's page says what is left out).

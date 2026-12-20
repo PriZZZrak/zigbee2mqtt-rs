@@ -57,6 +57,8 @@ export interface Device {
   state: string
   verified: string
   date: string
+  /** where the definition comes from, for a device zigbee2mqtt doesn't have */
+  origin?: string
 }
 
 /** devices.json next to this file; none (with a warning) when it hasn't been generated. */
@@ -205,6 +207,22 @@ function fingerprintTable(fingerprints: Fingerprint[]): string[] {
   return lines
 }
 
+/** The rows on the port, and zigbee2mqtt's page of the device when it has one. */
+function portRows(d: Device): string[] {
+  const complete = d.state === '✅'
+  const verified = `on ${d.date}, verified on hardware: ${text(d.verified)}`
+  if (d.origin) {
+    return [
+      `| zigbee2mqtt-rs | ${complete ? '✅ added' : `${d.state} partly supported, added`} ${verified} |`,
+      `| zigbee2mqtt | not supported there, the definition comes from: ${text(d.origin)} |`,
+    ]
+  }
+  return [
+    `| zigbee2mqtt-rs | ${complete ? '✅ ported' : `${d.state} partly ported`} ${verified} |`,
+    `| zigbee2mqtt | [${text(d.model)}](https://www.zigbee2mqtt.io/devices/${d.slug}.html) |`,
+  ]
+}
+
 /** The markdown of a device page; `notes` are hand-written notes, when there are some. */
 export function renderDevice(d: Device, notes?: string): string {
   const name = `${d.vendor} ${d.model}`
@@ -217,9 +235,8 @@ export function renderDevice(d: Device, notes?: string): string {
     `| Description | ${text(d.description)} |`,
     `| Exposes | ${d.exposes.map((e) => text(e.property ?? e.name ?? e.type)).join(', ')} |`,
     `| OTA updates | ${d.supports_ota ? 'supported' : 'no'} |`,
-    `| zigbee2mqtt-rs | ${d.state === '✅' ? '✅ ported' : `${d.state} partly ported`} on ${d.date}, verified on hardware: ${text(d.verified)} |`,
     `| Definition | [${text(d.script)}](${repoLink(`crates/devices/definitions/${d.script}`)}) |`,
-    `| zigbee2mqtt | [${text(d.model)}](https://www.zigbee2mqtt.io/devices/${d.slug}.html) |`,
+    ...portRows(d),
     '',
   )
 

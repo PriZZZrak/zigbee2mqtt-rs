@@ -414,8 +414,17 @@ A device that works should be built in, so that others get it without a script.
   ([`.claude/skills/migrate-converter/`](../../.claude/skills/migrate-converter/)), which also checks
   the exposes against zigbee2mqtt's.
 * **zigbee2mqtt doesn't support it either**: open a pull request that adds your script as
-  `crates/devices/definitions/<brand>/<model>.rhai`. Consider also contributing it to
-  zigbee-herdsman-converters, so that zigbee2mqtt users get it too.
+  `crates/devices/definitions/<brand>/<model>.rhai`, with a test made from the messages you
+  captured, and a line in [`docs/verified.yaml`](../verified.yaml) whose `origin` says where the
+  definition comes from. The device list then marks the device as *Not in zigbee2mqtt*:
+
+  ```yaml
+  "SP-120": {date: 2026-12-20, verified: "paired", origin: "messages captured from the device"}
+  ```
+
+  Use English names, values and descriptions, and zigbee2mqtt's usual ones where they exist
+  (`e::contact()`, `e::battery()`), so that Home Assistant recognizes them. Consider also
+  contributing it to zigbee-herdsman-converters, so that zigbee2mqtt users get it too.
 
 Include in the issue or pull request:
 

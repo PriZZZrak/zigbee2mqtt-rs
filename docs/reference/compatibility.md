@@ -17,7 +17,7 @@ Devices behave as with zigbee-herdsman-converters 26.139.0.
 | Bridge API (MQTT and WebSocket) | ✅ | almost every request, see the [API reference](api.md) |
 | `configuration.yaml` | ✅ | the same format, a few [differences](#configuration) |
 | `database.db`, `coordinator_backup.json` | ✅ | the same formats; an existing network is resumed |
-| Devices | ✅ | ported from zigbee-herdsman-converters; a [device's page](../devices/index.md) tells what is left out and whether it was tried on hardware |
+| Devices | ✅ | ported from zigbee-herdsman-converters (devices zigbee2mqtt doesn't have are marked); a [device's page](../devices/index.md) tells what is left out and whether it was tried on hardware |
 | Devices without a definition | ✅ | a definition is generated from their clusters |
 | Groups and scenes | ✅ | |
 | Availability | ✅ | |
@@ -99,7 +99,7 @@ the [Settings reference](settings.md). Where zigbee2mqtt-rs behaves differently:
 ::: details Tests that compare with zigbee2mqtt
 Most comparisons run zigbee2mqtt's own code on the same input and expect identical output:
 
-* Every device definition produces the same exposes and options as zigbee-herdsman-converters 26.139.0; converters
+* Every device definition ported from zigbee-herdsman-converters 26.139.0 produces the same exposes and options; converters
   have tests with values taken from zigbee-herdsman-converters.
 * `bridge/info`, `bridge/devices`, `bridge/groups` and `bridge/definitions` match zigbee2mqtt's for the same
   `configuration.yaml` and `database.db`.

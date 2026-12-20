@@ -9,13 +9,17 @@ const PAGE = 200
 
 const query = ref('')
 const partial = ref(false)
+const own = ref(false)
 const showAll = ref(false)
+
+const hasOwn = devices.some((d) => d.own)
 
 const words = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean))
 
 const matching = computed(() =>
   devices.filter((d) => {
     if (partial.value && d.state === '✅') return false
+    if (own.value && !d.own) return false
     const haystack = [d.vendor, d.model, d.description, ...d.also].join(' ').toLowerCase()
     return words.value.every((w) => haystack.includes(w))
   }),
@@ -34,6 +38,7 @@ const shown = computed(() => (showAll.value ? matching.value : matching.value.sl
         aria-label="Search devices"
       />
       <label><input v-model="partial" type="checkbox" /> only partly ported (🟡)</label>
+      <label v-if="hasOwn"><input v-model="own" type="checkbox" /> only devices zigbee2mqtt doesn't have</label>
     </div>
     <p class="count">
       {{ matching.length }} of {{ devices.length }} devices<template v-if="!devices.length">
@@ -53,6 +58,7 @@ const shown = computed(() => (showAll.value ? matching.value : matching.value.sl
         <tr v-for="d in shown" :key="d.slug">
           <td>
             {{ d.vendor }} <a :href="withBase(`/devices/${d.slug}`)">{{ d.model }}</a> — {{ d.description }}
+            <div v-if="d.own" class="also">Not in zigbee2mqtt</div>
             <div v-if="d.also.length" class="also">Also: {{ d.also.join(', ') }}</div>
           </td>
           <td class="state">{{ d.state }}</td>

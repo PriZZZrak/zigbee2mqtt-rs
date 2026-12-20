@@ -3,7 +3,10 @@
 // Runs herdsman-converters' own converters on messages and `/set`s, and writes what they
 // publish and send: the expected values of a hand port's test.
 //
-//   node converter-fixture.js <spec.json> [--out <fixture.json>]
+//   node converter-fixture.js <spec.json> [--out <fixture.json>] [--external <file.js>]
+//
+// --external takes the definitions from a zigbee2mqtt external converter instead, for devices
+// zigbee2mqtt doesn't have. It runs the file: read it first.
 //
 // The spec is a list of devices, each with messages and sets to run:
 //
@@ -47,11 +50,17 @@
 const fs = require('node:fs');
 const hc = require('zigbee-herdsman-converters');
 const { parse } = require('./lib/args');
-const { findByModel, plain, stubDevice } = require('./lib/herdsman');
+const {
+  findByModel,
+  plain,
+  searched,
+  stubDevice,
+  useExternal,
+} = require('./lib/herdsman');
 const { runSteps } = require('./lib/steps');
 
 const USAGE =
-  'usage: node converter-fixture.js <spec.json> [--out <fixture.json>]';
+  'usage: node converter-fixture.js <spec.json> [--out <fixture.json>] [--external FILE]';
 
 /**
  * A JSON value of what a converter returned or sent (Buffers and `Uint8Array`s as byte lists,
@@ -80,7 +89,9 @@ function bigInts(data) {
 
 function definitionOf(spec) {
   const found = findByModel(spec.model);
-  if (!found) throw new Error(`model '${spec.model}' not found`);
+  if (!found) {
+    throw new Error(`model '${spec.model}' not found in ${searched()}`);
+  }
   return hc.prepareDefinition(found.def);
 }
 
@@ -188,7 +199,12 @@ function messageOf(m, device, buffers) {
   const cluster = m.cluster ?? 'manuSpecificTuya';
   const type = m.type ?? 'commandDataReport';
   // a `raw` message is the frame itself
-  const data = m.type === 'raw' ? Buffer.from(m.frame) : dps ? { seq: 1, dpValues: dps } : bigInts(buffers ? withBuffers(m.data) : m.data);
+  const data =
+    m.type === 'raw'
+      ? Buffer.from(m.frame)
+      : dps
+        ? { seq: 1, dpValues: dps }
+        : bigInts(buffers ? withBuffers(m.data) : m.data);
   const endpoint = new Endpoint(device, m.endpoint ?? 1);
   if (type === 'attributeReport' || type === 'readResponse')
     endpoint.attributes = { [cluster]: data };
@@ -295,7 +311,7 @@ function recordingEndpoint(device, id, actions, withSeq, reads, buffers) {
       actions.push(action);
       const answer = reads.shift();
       if (answer === null) throw new Error('read failed');
-      return bigInts(buffers ? withBuffers(answer ?? {}) : answer ?? {});
+      return bigInts(buffers ? withBuffers(answer ?? {}) : (answer ?? {}));
     },
   });
 }
@@ -305,7 +321,8 @@ async function toZigbee(def, device, s, buffers, get = false) {
   const converter = def.toZigbee.find(
     (c) =>
       (!c.key || c.key.includes(s.key)) &&
-      (!c.endpoints || (s.endpoint_name && c.endpoints.includes(s.endpoint_name))),
+      (!c.endpoints ||
+        (s.endpoint_name && c.endpoints.includes(s.endpoint_name))),
   );
   // zigbee2mqtt treats a converter without the function as none
   if (!converter?.[get ? 'convertGet' : 'convertSet'])
@@ -365,15 +382,24 @@ async function run(specs) {
     }
     const messages = [];
     for (const m of spec.messages ?? []) {
-      messages.push({ ...m, expected: await fromZigbee(def, device, m, spec.buffers) });
+      messages.push({
+        ...m,
+        expected: await fromZigbee(def, device, m, spec.buffers),
+      });
     }
     const sets = [];
     for (const s of spec.sets ?? []) {
-      sets.push({ ...s, expected: await toZigbee(def, device, s, spec.buffers) });
+      sets.push({
+        ...s,
+        expected: await toZigbee(def, device, s, spec.buffers),
+      });
     }
     const gets = [];
     for (const g of spec.gets ?? []) {
-      gets.push({ ...g, expected: await toZigbee(def, device, g, spec.buffers, true) });
+      gets.push({
+        ...g,
+        expected: await toZigbee(def, device, g, spec.buffers, true),
+      });
     }
     const steps = await runSteps(spec, {
       json,
@@ -392,10 +418,15 @@ async function run(specs) {
 
 async function main() {
   const { values, positionals } = parse(
-    { out: { type: 'string' } },
+    { out: { type: 'string' }, external: { type: 'string' } },
     USAGE,
     (p) => p.positionals.length === 1,
   );
+  if (values.external) {
+    // keep stdout for the fixture
+    console.log = console.info = console.debug = console.error;
+    useExternal(values.external);
+  }
   const specs = JSON.parse(fs.readFileSync(positionals[0], 'utf8'));
   // the legacy converters log at debug level; keep stdout for the fixture
   hc.setLogger?.({

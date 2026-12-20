@@ -1,9 +1,9 @@
 ---
 name: migrate-converter
-description: Port a zigbee-herdsman-converters (zigbee2mqtt) TypeScript device definition to a zigbee2mqtt-rs Rhai script in crates/devices/definitions/, and check that its exposes / options are identical to zigbee2mqtt's. Use this whenever the user wants to add support for a Zigbee device to zigbee2mqtt-rs, port, migrate or convert a converter / definition from herdsman-converters, names a device model or zigbee2mqtt.io device page to support, or asks why a device shows as unsupported, even if they don't say "Rhai" or "converter".
+description: Port a zigbee-herdsman-converters (zigbee2mqtt) TypeScript device definition to a zigbee2mqtt-rs Rhai script in crates/devices/definitions/, and check that its exposes / options are identical to zigbee2mqtt's; or add a definition for a device zigbee2mqtt doesn't have, from a zigbee2mqtt external converter (.js) or from the device's messages. Use this whenever the user wants to add support for a Zigbee device to zigbee2mqtt-rs, port, migrate or convert a converter / definition from herdsman-converters or an external converter, names a device model or zigbee2mqtt.io device page to support, or asks why a device shows as unsupported, even if they don't say "Rhai" or "converter".
 ---
 
-# Port a herdsman-converters definition to Rhai
+# Add a device definition in Rhai
 
 zigbee2mqtt-rs reimplements zigbee2mqtt. Every supported device is a Rhai script in `crates/devices/definitions/`
 that mirrors its zigbee-herdsman-converters definition. The frontend, Home Assistant discovery and
@@ -13,6 +13,14 @@ behaves exactly as under zigbee2mqtt. Concretely, three things must hold:
 1. `bridge/devices` publishes the same model / vendor / description / exposes / options.
 2. The same Zigbee messages produce the same state payloads.
 3. The same `/set` payloads produce the same Zigbee frames.
+
+**Is the device in herdsman-converters at all?** Check that first (step 1; also search its
+`dist/devices/` for the modelID and the manufacturer name):
+
+* **It is:** port it, as described below.
+* **It isn't**, whether somebody has a zigbee2mqtt external converter (a `.js` / `.ts` file) for it
+  or there is only the device and its messages: read `references/own-definitions.md`. It says
+  which of the steps below change, and what replaces the comparison with herdsman.
 
 This skill covers that end to end. The version emulated is zigbee2mqtt 2.14.4 with
 zigbee-herdsman-converters **26.139.0**, so port from that version, not from master.
@@ -135,7 +143,9 @@ ports broke:
 **What is left to port:** `scripts/js/coverage.js` (needs the same `NODE_PATH`) counts the
 definitions that have a script in `crates/devices/definitions/` (matched by model) and lists the vendor files with the
 biggest gaps; `--vendor <file>` lists one file's missing definitions with their zigbee models,
-`--missing` / `--json` all of them. Use it to update the device count in README.md and docs/index.md. What to port
+`--missing` / `--json` all of them. `--check` fails when a definition herdsman doesn't have lacks an
+`origin` in `docs/verified.yaml`, or when herdsman has added a device with one: run it after adding
+a definition, and when the herdsman version changes. Use it to update the device count in README.md and docs/index.md. What to port
 next, in which batch and what each batch must build first, is planned in
 `docs/device-porting-plan.md`; `rp status` refreshes its counts (what is left per batch, what
 translates as it is, the blockers ranked by the definitions they block).
@@ -272,6 +282,8 @@ If you wrote Rust, review it against section 9 of `references/native-code.md` be
   * `date`: today.
   * `state`: omit it (✅) when `rhaiport compare` prints `identical` and every converter is ported; `🟡`
     when something is left out. Explain any 🟡, and any deliberate difference from zigbee2mqtt, in `docs/devices/notes/<page name>.md` (shown on the device's page; the page name is the model with characters other than letters, digits, `-`, `_` and `.` replaced by `_`).
+  * `origin`: only for a device zigbee2mqtt doesn't have, where the definition comes from
+    (`references/own-definitions.md`).
   * `verified`: omit it (`no`) unless the user tested it on hardware.
 
   Update the device count in README.md ("Quick start") and docs/index.md (the features) if it

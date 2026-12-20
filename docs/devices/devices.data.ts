@@ -10,6 +10,8 @@ export interface ListedDevice {
   state: string
   verified: string
   date: string
+  /** a device zigbee2mqtt doesn't have */
+  own: boolean
   /** white labels: "vendor model" */
   also: string[]
 }
@@ -30,6 +32,7 @@ export default {
       state: d.state,
       verified: d.verified,
       date: d.date,
+      own: d.origin !== undefined,
       also: d.white_label.map((w) => `${w.vendor} ${w.model}`),
     }))
   },
