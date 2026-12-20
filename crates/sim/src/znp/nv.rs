@@ -103,6 +103,12 @@ fn apply_sec_material(n: &mut SimNetwork, item: &[u8]) {
     }
 }
 
+fn key_info(n: &SimNetwork) -> Vec<u8> {
+    let mut v = vec![n.key_sequence];
+    v.put_key(&n.network_key);
+    v
+}
+
 impl ZnpFront {
     fn nib_layout(&self) -> &'static NibLayout {
         if self.product == product::ZSTACK_3X0 {
@@ -124,10 +130,10 @@ impl ZnpFront {
                 Some(ieee.to_le_bytes().to_vec())
             }
             (nv::NIB, Some(n)) => Some(self.nib_layout().write(n, mesh.ieee())),
-            (nv::NWK_ACTIVE_KEY_INFO, Some(n)) => {
-                let mut v = vec![n.key_sequence];
-                v.put_key(&n.network_key);
-                Some(v)
+            (nv::NWK_ACTIVE_KEY_INFO, Some(n)) => Some(key_info(n)),
+            // the stack stores the key twice when it forms a network
+            (nv::NWK_ALTERN_KEY_INFO, Some(n)) => {
+                Some(self.nv.get(&id).cloned().unwrap_or_else(|| key_info(n)))
             }
             (nv::TCLK_SEED, Some(n)) => Some(n.tc_root.0.to_vec()),
             (_, Some(n)) if self.is_sec_material(id) => Some(sec_material(n)),
@@ -210,6 +216,7 @@ impl ZnpFront {
             mesh.leave();
             self.link_keys.clear();
             self.nv_ex.clear();
+            self.nv.remove(&nv::NWK_ALTERN_KEY_INFO);
         }
         if option & startup_option::CLEAR_CONFIG != 0 {
             for id in [

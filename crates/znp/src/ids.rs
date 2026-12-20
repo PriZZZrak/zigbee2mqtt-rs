@@ -84,6 +84,10 @@ pub mod zdo {
     pub const MSG_CB_REGISTER: u8 = 0x3E;
     /// Start the stack.
     pub const STARTUP_FROM_APP: u8 = 0x40;
+    /// Look for an endpoint's group in the stick's group table.
+    pub const EXT_FIND_GROUP: u8 = 0x4A;
+    /// Add an endpoint to a group.
+    pub const EXT_ADD_GROUP: u8 = 0x4B;
     /// Network information.
     pub const EXT_NWK_INFO: u8 = 0x50;
     /// Device state changed (AREQ).
@@ -210,6 +214,8 @@ pub mod nv {
     pub const EXTENDED_PAN_ID: u16 = 0x002D;
     /// Active network key and its sequence number.
     pub const NWK_ACTIVE_KEY_INFO: u16 = 0x003A;
+    /// Alternate network key and its sequence number: the active one until the key is changed.
+    pub const NWK_ALTERN_KEY_INFO: u16 = 0x003B;
     /// Use the configured extended PAN id.
     pub const APS_USE_EXT_PANID: u16 = 0x0047;
     /// The network key to form with.

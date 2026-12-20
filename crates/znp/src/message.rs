@@ -189,6 +189,22 @@ pub enum Request {
     },
     /// `ZDO_EXT_NWK_INFO`.
     ZdoExtNwkInfo,
+    /// `ZDO_EXT_FIND_GROUP`: the status of the response tells whether `endpoint` is in `group`.
+    ZdoExtFindGroup {
+        /// Endpoint.
+        endpoint: u8,
+        /// Group.
+        group: u16,
+    },
+    /// `ZDO_EXT_ADD_GROUP`: the stick passes on what is sent to `group` to `endpoint`.
+    ZdoExtAddGroup {
+        /// Endpoint.
+        endpoint: u8,
+        /// Group.
+        group: u16,
+        /// The group's name, sent with its length in front as zigbee-herdsman does.
+        name: Vec<u8>,
+    },
     /// `AF_REGISTER`.
     AfRegister {
         /// Endpoint.
@@ -338,6 +354,8 @@ impl Request {
             ZdoMsgCbRegister { .. } => (sub::ZDO, zdo::MSG_CB_REGISTER),
             ZdoStartupFromApp { .. } => (sub::ZDO, zdo::STARTUP_FROM_APP),
             ZdoExtNwkInfo => (sub::ZDO, zdo::EXT_NWK_INFO),
+            ZdoExtFindGroup { .. } => (sub::ZDO, zdo::EXT_FIND_GROUP),
+            ZdoExtAddGroup { .. } => (sub::ZDO, zdo::EXT_ADD_GROUP),
             AfRegister { .. } => (sub::AF, af::REGISTER),
             AfDataRequest { .. } => (sub::AF, af::DATA_REQUEST),
             AfDataRequestExt { .. } => (sub::AF, af::DATA_REQUEST_EXT),
@@ -464,6 +482,19 @@ impl Request {
             }
             ZdoMsgCbRegister { cluster } => w.put_u16(*cluster),
             ZdoStartupFromApp { delay } => w.put_u16(*delay),
+            ZdoExtFindGroup { endpoint, group } => {
+                w.put_u8(*endpoint);
+                w.put_u16(*group);
+            }
+            ZdoExtAddGroup {
+                endpoint,
+                group,
+                name,
+            } => {
+                w.put_u8(*endpoint);
+                w.put_u16(*group);
+                w.put_u8_prefixed(name);
+            }
             AfRegister {
                 endpoint,
                 profile,
@@ -634,6 +665,15 @@ impl Request {
             (Kind::Sreq, sub::ZDO, zdo::MSG_CB_REGISTER) => ZdoMsgCbRegister { cluster: r.u16()? },
             (Kind::Sreq, sub::ZDO, zdo::STARTUP_FROM_APP) => ZdoStartupFromApp { delay: r.u16()? },
             (Kind::Sreq, sub::ZDO, zdo::EXT_NWK_INFO) => ZdoExtNwkInfo,
+            (Kind::Sreq, sub::ZDO, zdo::EXT_FIND_GROUP) => ZdoExtFindGroup {
+                endpoint: r.u8()?,
+                group: r.u16()?,
+            },
+            (Kind::Sreq, sub::ZDO, zdo::EXT_ADD_GROUP) => ZdoExtAddGroup {
+                endpoint: r.u8()?,
+                group: r.u16()?,
+                name: r.u8_prefixed()?.to_vec(),
+            },
             (Kind::Sreq, sub::AF, af::REGISTER) => {
                 let endpoint = r.u8()?;
                 let profile = r.u16()?;
@@ -1278,6 +1318,15 @@ mod tests {
                 cmd: 0,
                 data: vec![],
             },
+            Request::ZdoExtFindGroup {
+                endpoint: 242,
+                group: 0x0b84,
+            },
+            Request::ZdoExtAddGroup {
+                endpoint: 242,
+                group: 0x0b84,
+                name: b"GP".to_vec(),
+            },
             Request::BdbAddInstallCode {
                 format: 2,
                 ieee: Ieee(1),
@@ -1352,5 +1401,29 @@ mod inter_pan_tests {
         .encode();
         assert_eq!((f.kind, f.subsystem, f.id), (Kind::Sreq, sub::AF, 0x10));
         assert_eq!(f.data, vec![1, 15]);
+    }
+}
+
+#[cfg(test)]
+mod group_tests {
+    use super::*;
+
+    #[test]
+    fn group_requests_are_zdo_sreqs_with_zigbee_herdsmans_bytes() {
+        // zigbee-herdsman `extFindGroup` (74): `endpoint` UINT8, `groupid` UINT16
+        let (endpoint, group) = (242, 0x0b84);
+        let find = Request::ZdoExtFindGroup { endpoint, group }.encode();
+        assert_eq!(
+            find.encode(),
+            Ok(vec![0xFE, 3, 0x25, 0x4A, 242, 0x84, 0x0B, 0x11])
+        );
+        // `extAddGroup` (75): the same, then `namelen` UINT8 and `groupname` BUFFER
+        let add = Request::ZdoExtAddGroup {
+            endpoint,
+            group,
+            name: vec![],
+        };
+        assert_eq!(add.encode().command(), (0x25, 0x4B));
+        assert_eq!(add.encode().data, [242, 0x84, 0x0B, 0]);
     }
 }

@@ -127,6 +127,17 @@ impl ZnpFront {
                 v
             }
             Request::ZdoExtNwkInfo => self.network_info(mesh),
+            Request::ZdoExtFindGroup { endpoint, group } => {
+                if mesh.groups.contains(&(group, endpoint)) {
+                    let mut v = vec![status::SUCCESS];
+                    v.put_u16(group);
+                    // no name
+                    v.put_u8(0);
+                    v
+                } else {
+                    vec![status::FAILURE]
+                }
+            }
             other => return Err(other),
         })
     }
@@ -183,6 +194,16 @@ impl ZnpFront {
                 if primary {
                     self.primary_mask = channel_mask;
                 }
+            }
+            Request::ZdoExtAddGroup {
+                endpoint, group, ..
+            } => {
+                let membership = (group, endpoint);
+                let registered = mesh.endpoints.iter().any(|e| e.endpoint == endpoint);
+                if !registered || mesh.groups.contains(&membership) {
+                    return status::FAILURE;
+                }
+                mesh.groups.push(membership);
             }
             Request::SetAllowRejoinTcPolicy { .. } => {}
             // a firmware built without `INTER_PAN`: no Touchlink

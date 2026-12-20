@@ -2,12 +2,14 @@
 //! frames over a byte stream: commissioning, permit join, backup and restore. The end-to-end
 //! tests through the application are in `app::sim_tests`.
 
-use zigbee_sim::SimNcp;
+use zigbee_primitives::Ieee as SimIeee;
+use zigbee_sim::{Outgoing, SimDevice, SimNcp};
 
 use super::*;
 use crate::StackBackup;
-use crate::test_support::temp_dir;
 use crate::test_support::znp::{network, simulator, start};
+use crate::test_support::{joined, next_message, temp_dir};
+use protocol::green_power;
 
 #[tokio::test]
 async fn commissions_a_new_network_and_backs_it_up() {
@@ -134,4 +136,41 @@ async fn data_confirms_are_awaited() {
         .await
         .unwrap();
     assert!(start.elapsed() >= Duration::from_millis(200));
+}
+
+/// herdsman `addToGroup(242, greenPowerGroup)`: the coordinator's Green Power endpoint is in the
+/// group the proxies send their notifications to, so the host gets them. A second start finds
+/// the group and doesn't add it again (the simulator would refuse that).
+#[tokio::test]
+async fn green_power_frames_to_the_group_arrive() {
+    const PROXY: u64 = 0x0012_4b00_0000_0001;
+    let backup = temp_dir("znp-green-power").join("coordinator_backup.json");
+    let sim = simulator(vec![SimDevice::plug(SimIeee(PROXY))]);
+    for result in [StartResult::Reset, StartResult::Resumed] {
+        let (adapter, mut events) = start(&sim, network(), &backup).await;
+        assert_eq!(adapter.start_result(), result);
+        let nwk = joined(&adapter, &sim, PROXY).await;
+
+        let notify = |group| {
+            let notification = Outgoing {
+                profile: green_power::PROFILE,
+                cluster: green_power::CLUSTER,
+                source_endpoint: green_power::ENDPOINT,
+                destination_endpoint: green_power::ENDPOINT,
+                payload: vec![0x11, 1, green_power::NOTIFICATION, 0, 0],
+            };
+            sim.send_to_group(SimIeee(PROXY), group, notification);
+        };
+        let green_power = |e: &AdapterEvent| matches!(e, AdapterEvent::Message { cluster, .. } if *cluster == green_power::CLUSTER);
+        let soon = Duration::from_millis(300);
+        notify(green_power::GROUP);
+        let event = next_message(&mut events, soon, green_power).await;
+        assert!(
+            matches!(&event, Some(AdapterEvent::Message { sender, group, .. })
+                if (*sender, *group) == (nwk, green_power::GROUP)),
+            "{event:?}"
+        );
+        notify(5);
+        assert!(next_message(&mut events, soon, green_power).await.is_none());
+    }
 }

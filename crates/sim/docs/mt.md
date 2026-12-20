@@ -38,11 +38,12 @@ Z-Stack is configured by writing items of its memory, so most of starting, backi
 | `EXTADDR` (0x0001) | the IEEE address; a written one is used after the next reset |
 | `NIB` (0x0021) | the state of the network layer, made from the stored network |
 | `NWK_ACTIVE_KEY_INFO` (0x003A) | the network key and its number |
+| `NWK_ALTERN_KEY_INFO` (0x003B) | the same key again, unless the host writes another |
 | `TCLK_SEED` (0x0101) | the seed of the trust center's link keys |
 | the security material table | the frame counter. An extended item (`SYS_NV_READ`) in 3.x.0, item 0x0075 in 3.0.x |
 
-The last four read and write the network itself: a restore is done by writing them. Items the simulator
-doesn't know are stored and read back.
+The NIB, the active key, the seed and the security material read and write the network itself: a restore is done by
+writing them. Items the simulator doesn't know are stored and read back.
 
 The NIB is a C structure, so its layout depends on the compiler. In 3.x.0 (CC2652) numbers start at even
 offsets and it has 116 bytes; in 3.0.x (CC2531) it is packed into 110.
@@ -55,6 +56,8 @@ offsets and it has 116 bytes; in 3.0.x (CC2531) it is packed into 110.
 | `ZDO_STARTUP_FROM_APP` | 0: the stored network is resumed, with a state change to 9 (coordinator). 2: there is none |
 | `APP_CNF_BDB_START_COMMISSIONING`, mode 4 | forms a network: state changes to 8 (starting) and 9, then the commissioning notification |
 | `AF_REGISTER` | an endpoint. A second one with the same number gets 0xB8 |
+| `ZDO_EXT_FIND_GROUP` | 0 and the group if the endpoint is in it, else 1 |
+| `ZDO_EXT_ADD_GROUP` | puts a registered endpoint into a group. 1 if it is in it already |
 
 ## Joining
 
@@ -80,8 +83,11 @@ Its answer is 0x02 if the source endpoint isn't registered. The outcome is `AF_D
 ZDO requests go out with `ZDO_SEND_DATA`. After `ZDO_MSG_CB_REGISTER` with the cluster 0xFFFF every ZDO message
 arrives as `ZDO_MSG_CB_INCOMING`. Other messages arrive as `AF_INCOMING_MSG`.
 
+A group message reaches the host only if one of the stick's endpoints is in the group (`ZDO_EXT_ADD_GROUP`). The
+document gives that request a name of 16 bytes; the simulator takes what zigbee-herdsman sends, a length and as
+many bytes.
+
 ## Left out
 
 `AF_INTER_PAN_CTL` fails, as on a firmware built without inter-PAN, so there is no Touchlink. Also missing: messages
-longer than one request (`AF_DATA_STORE`, `AF_DATA_RETRIEVE`), source routing, the group table of the
-stick (`ZDO_EXT_FIND_GROUP`, `ZDO_EXT_ADD_GROUP`) and Z-Stack 1.2.
+longer than one request (`AF_DATA_STORE`, `AF_DATA_RETRIEVE`), source routing, Green Power and Z-Stack 1.2.

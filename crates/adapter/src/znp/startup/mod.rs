@@ -26,6 +26,7 @@ use super::nv::{self, Nib, item};
 use crate::NetworkConfig;
 use crate::backup::CoordinatorBackup;
 use crate::{BROADCAST_RX_ON_WHEN_IDLE, StartResult};
+use protocol::green_power;
 
 pub use restore::create_backup;
 pub use strategy::{AdapterState, NetworkOptions, Strategy, determine_strategy};
@@ -65,7 +66,13 @@ const ENDPOINTS: &[Endpoint] = &[
     // Shelly
     (239, 0xc001, 0x0005, &[], &[]),
     // Green Power
-    (242, 0xa1e0, 0x0005, &[], &[]),
+    (
+        green_power::ENDPOINT,
+        green_power::PROFILE,
+        0x0005,
+        &[],
+        &[],
+    ),
 ];
 
 pub(super) fn has_endpoint(endpoint: u8) -> bool {
@@ -254,6 +261,30 @@ impl Manager<'_> {
         Ok(())
     }
 
+    /// herdsman `addToGroup`: the stick passes on frames sent to `group` only when an endpoint
+    /// is in it. It may have kept the group from an earlier start.
+    async fn add_to_group(&self, endpoint: u8, group: u16) -> Result<()> {
+        let find = Request::ZdoExtFindGroup { endpoint, group };
+        let found = self
+            .znp
+            .request(find)
+            .await
+            .context("looking for a group")?;
+        match found.first() {
+            Some(&status::SUCCESS) => return Ok(()),
+            Some(&status::FAILURE) => {}
+            other => bail!("looking for group {group} failed with status {other:02x?}"),
+        }
+        let add = Request::ZdoExtAddGroup {
+            endpoint,
+            group,
+            name: vec![],
+        };
+        let added = self.znp.request_ok(add).await;
+        added.with_context(|| format!("adding endpoint {endpoint} to group {group}"))?;
+        Ok(())
+    }
+
     /// herdsman `parseConfigNetworkOptions`.
     pub async fn network_options(&self, network: &NetworkConfig) -> Result<NetworkOptions> {
         let mut options = NetworkOptions {
@@ -327,6 +358,8 @@ impl Manager<'_> {
             }
         };
         self.register_endpoints().await?;
+        self.add_to_group(green_power::ENDPOINT, green_power::GROUP)
+            .await?;
         // raw ZDO frames (ZDO_MSG_CB_INCOMING) for every cluster
         self.znp
             .request_ok(Request::ZdoMsgCbRegister { cluster: 0xffff })
