@@ -210,10 +210,11 @@ pub fn find_image<'a>(
 
 #[cfg(test)]
 mod tests {
+    use std::io::{BufRead, Write};
+
     use serde_json::json;
 
     use super::*;
-    use crate::ota::image::manufacturer;
 
     #[test]
     fn finds_matching_index_entry() {
@@ -269,27 +270,115 @@ mod tests {
         assert!(find_image(&index, &wrong_type, &dev, &OtaExtraMetas::default()).is_none());
     }
 
-    /// Downloads the real zigbee-OTA index (network): HTTPS with the bundled root certificates
-    /// and the index format. Run with `cargo test -- --ignored`.
+    /// Serves `files` (path, content) over HTTP, 404 for anything else; returns the base URL.
+    fn serve(files: &'static [(&'static str, &'static str)]) -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let mut request = String::new();
+                let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+                // the request line and the headers, up to the empty line
+                while reader.read_line(&mut request).unwrap() > 2 {}
+                let path = request.split(' ').nth(1).unwrap();
+                let file = files.iter().find(|(name, _)| *name == path);
+                let (status, body) = file.map_or(("404 Not Found", ""), |(_, b)| ("200 OK", *b));
+                let length = body.len();
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n"
+                );
+                stream.write_all((head + body).as_bytes()).unwrap();
+            }
+        });
+        url
+    }
+
+    /// Entries of zigbee-OTA's index.json (2026-12-20): one with every field, one with few and
+    /// a header string that isn't text.
+    const MAIN_INDEX: &str = r#"[
+        {"fileName": "Pico_Switch_V1.0.6.ota", "fileVersion": 262, "fileSize": 310098,
+         "originalUrl": "https://github.com/Aeotec-ccheng/aeotecZigbeeProducts/main/ZigbeeOTAUpdates/Pico_Switch_V1.0.6.ota",
+         "url": "https://raw.githubusercontent.com/Koenkk/zigbee-OTA/master/images/Aeotec/Pico_Switch_V1.0.6.ota",
+         "imageType": 2050, "manufacturerCode": 4880, "sha512": "5a42d396",
+         "otaHeaderString": "EBL SinglePicoSw", "hardwareVersionMax": 1, "hardwareVersionMin": 1,
+         "manufacturerName": ["AEOTEC", "Aeotec", "aeotec"], "maxFileVersion": 261,
+         "minFileVersion": 0, "modelId": "ZGA002", "releaseNotes": ""},
+        {"fileName": "1135-0100-1000002A-Kobold.zigbee", "fileVersion": 268435498, "fileSize": 244094,
+         "url": "https://raw.githubusercontent.com/Koenkk/zigbee-OTA/master/images/DresdenElektronik/1135-0100-1000002A-Kobold.zigbee",
+         "imageType": 256, "manufacturerCode": 4405, "sha512": "0905f0e6",
+         "otaHeaderString": "`\ufffd.@\u0010/@\ufffdn`\n"}
+    ]"#;
+
+    const OVERRIDE_INDEX: &str = r#"[
+        {"url": "https://x/own.ota", "fileVersion": 1, "imageType": 2, "manufacturerCode": 3}
+    ]"#;
+
+    fn source(url: String) -> Source {
+        Source {
+            url: Some(url),
+            ..Source::default()
+        }
+    }
+
     #[tokio::test]
-    #[ignore = "needs network access"]
-    async fn real_zigbee_ota_index_parses() {
-        let images = fetch_index(Path::new("."), ZIGBEE_OTA_LATEST_URL)
+    async fn downloads_the_index() {
+        let server = serve(&[("/index.json", MAIN_INDEX), ("/own.json", OVERRIDE_INDEX)]);
+        let main = source(format!("{server}/index.json"));
+        let images = get_index(Path::new("."), None, &main).await.unwrap();
+        let [pico, kobold] = images.as_slice() else {
+            panic!("{images:?}")
+        };
+        let expected = ImageMeta {
+            url: "https://raw.githubusercontent.com/Koenkk/zigbee-OTA/master/images/Aeotec/Pico_Switch_V1.0.6.ota".into(),
+            file_version: Some(262),
+            image_type: Some(2050),
+            manufacturer_code: Some(4880),
+            sha512: Some("5a42d396".into()),
+            ota_header_string: Some("EBL SinglePicoSw".into()),
+            model_id: Some("ZGA002".into()),
+            manufacturer_name: Some(vec!["AEOTEC".into(), "Aeotec".into(), "aeotec".into()]),
+            release_notes: Some(String::new()),
+            min_file_version: Some(0),
+            max_file_version: Some(261),
+            hardware_version_min: Some(1),
+            hardware_version_max: Some(1),
+            force: None,
+        };
+        assert_eq!(*pico, expected);
+        assert_eq!(kobold.file_version, Some(268_435_498));
+        assert_eq!(kobold.model_id, None);
+
+        // the override index comes first
+        let own = format!("{server}/own.json");
+        let images = get_index(Path::new("."), Some(&own), &main).await.unwrap();
+        assert_eq!(images.len(), 3);
+        assert_eq!(images[0].url, "https://x/own.ota");
+    }
+
+    /// Without the main index, the images of an override index are still found.
+    #[tokio::test]
+    async fn main_index_that_cannot_be_downloaded() {
+        let server = serve(&[("/own.json", OVERRIDE_INDEX), ("/page.json", "<html>")]);
+        let missing = source(format!("{server}/index.json"));
+        let error = get_index(Path::new("."), None, &missing).await.unwrap_err();
+        let error = format!("{error:#}");
+        assert!(
+            error.contains("/index.json") && error.contains("404"),
+            "{error}"
+        );
+        let page = source(format!("{server}/page.json"));
+        let error = get_index(Path::new("."), None, &page).await.unwrap_err();
+        assert!(
+            error.to_string().starts_with("parsing index http://"),
+            "{error}"
+        );
+
+        let own = format!("{server}/own.json");
+        let images = get_index(Path::new("."), Some(&own), &missing)
             .await
             .unwrap();
-        assert!(images.len() > 500, "{}", images.len());
-        assert!(
-            images
-                .iter()
-                .filter(|i| i.manufacturer_code == Some(manufacturer::COOLKIT))
-                .count()
-                > 10
-        );
-        assert!(
-            images
-                .iter()
-                .all(|i| i.file_version.is_some() && i.image_type.is_some())
-        );
+        assert_eq!(images.len(), 1);
     }
 
     #[test]
