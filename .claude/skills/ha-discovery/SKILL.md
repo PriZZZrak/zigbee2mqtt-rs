@@ -1,6 +1,6 @@
 ---
 name: ha-discovery
-description: Check that zigbee2mqtt-rs's Home Assistant MQTT discovery is identical to zigbee2mqtt's by running zigbee2mqtt's own homeassistant extension on the same devices and groups, and regenerate the group discovery fixture (crates/api/src/homeassistant/fixtures/groups_zigbee2mqtt.json). Use this whenever the test groups_match_zigbee2mqtt fails, the fixture needs regenerating, Home Assistant discovery code (crates/api/src/homeassistant/) or device exposes change, or the user asks whether discovery configs, entity ids or unique ids match zigbee2mqtt, even if they don't say "fixture" or "harness".
+description: Check that zigbee2mqtt-rs's Home Assistant MQTT discovery is identical to zigbee2mqtt's by running zigbee2mqtt's own homeassistant extension on the same devices and groups, and regenerate the discovery fixtures (crates/api/src/homeassistant/fixtures/{devices,groups}_zigbee2mqtt.json). Use this whenever the test devices_match_zigbee2mqtt or groups_match_zigbee2mqtt fails, a fixture needs regenerating, Home Assistant discovery code (crates/api/src/homeassistant/) or device exposes change, or the user asks whether discovery configs, entity ids or unique ids match zigbee2mqtt, even if they don't say "fixture" or "harness".
 ---
 
 # Compare Home Assistant discovery with zigbee2mqtt
@@ -21,35 +21,42 @@ Get the extension first. This fetches the zigbee2mqtt package once (`npm pack`, 
 HA_JS="$(.claude/skills/ha-discovery/scripts/z2m-setup.sh)"
 ```
 
-## Groups: the fixture of `groups_match_zigbee2mqtt`
+## The fixtures of `devices_match_zigbee2mqtt` and `groups_match_zigbee2mqtt`
 
-The test in `crates/api/src/homeassistant/tests.rs` runs on every `cargo nextest run --workspace`. It discovers a
-fixed set of devices and groups:
-* two lights with different color support;
-* two endpoints of a multi gang switch;
-* a cover;
-* an empty group;
-* a group mixing a light and a cover.
+The tests in `crates/api/src/homeassistant/tests/zigbee2mqtt.rs` run on every
+`cargo nextest run --workspace`. They discover:
+* devices: 20 real ones that together take the branches of the fan, climate, cover, lock, siren
+  and text configs (the comment above each says which);
+* groups: two lights with different color support, two endpoints of a multi gang switch, a cover,
+  an empty group, and a group mixing a light and a cover.
 
-It then compares every `homeassistant/` message, byte for byte as published, with zigbee2mqtt's
+They then compare every `homeassistant/` message, byte for byte as published, with zigbee2mqtt's
 `stringify` (keys sorted) of its entry in
-`crates/api/src/homeassistant/fixtures/groups_zigbee2mqtt.json`. That fixture is zigbee2mqtt's output for
-the same input. The scripts serialize with zigbee2mqtt's own `dist/util/stringify.js`.
+`crates/api/src/homeassistant/fixtures/{devices,groups}_zigbee2mqtt.json`. Those fixtures are
+zigbee2mqtt's output for the same input. The scripts serialize with zigbee2mqtt's own
+`dist/util/stringify.js`.
 
-Regenerate the fixture whenever the input changes legitimately, i.e. the test's devices or groups,
+A branch no device takes yet gets a device in `devices_match_zigbee2mqtt`. Find one in the dump of
+every definition (below). `fixture.js` doesn't run a definition's `meta.overrideHaDiscoveryPayload`,
+so take one without it; `tests/hooks.rs` covers the hook.
+
+Regenerate a fixture whenever its input changes legitimately, i.e. the test's devices or groups,
 or the definitions or exposes of those devices:
 
 ```sh
-# 1. dump the test's devices (exposes, endpoints) and groups; the dump is written before the
-#    comparison, so this works even while the test fails
-Z2M_HA_GROUP_DUMP=/tmp/group-input.json cargo nextest run -p zigbee2mqtt-rs-api --lib groups_match_zigbee2mqtt
+# 1. write the tests' devices (exposes, endpoints) and groups; they are written before the
+#    comparison, so this works even while a test fails
+mkdir -p /tmp/ha-input
+Z2M_HA_FIXTURE_INPUT=/tmp/ha-input cargo nextest run --no-fail-fast -p zigbee2mqtt-rs-api --lib tests::zigbee2mqtt
 
-# 2. run zigbee2mqtt's extension on it, writing the fixture
-node .claude/skills/ha-discovery/scripts/groups.js "$HA_JS" /tmp/group-input.json \
-    crates/api/src/homeassistant/fixtures/groups_zigbee2mqtt.json
+# 2. run zigbee2mqtt's extension on them, writing the fixtures
+for name in devices groups; do
+    node .claude/skills/ha-discovery/scripts/fixture.js "$HA_JS" /tmp/ha-input/$name.json \
+        crates/api/src/homeassistant/fixtures/${name}_zigbee2mqtt.json
+done
 
-# 3. the test must pass now
-cargo nextest run -p zigbee2mqtt-rs-api --lib groups_match_zigbee2mqtt
+# 3. the tests must pass now
+cargo nextest run -p zigbee2mqtt-rs-api --lib tests::zigbee2mqtt
 ```
 
 Never regenerate the fixture to make a failing test pass after a change to the discovery code
@@ -87,8 +94,8 @@ Run the comparison again with other settings, passing them to both sides:
 
 For example `homeassistant: {legacy_action_sensor: true, experimental_event_entities: true}`.
 
-`compare.py` compares parsed JSON. It doesn't see key order or number formatting; the group
-fixture test does.
+`compare.py` compares parsed JSON. It doesn't see key order or number formatting; the
+fixture tests do.
 
 ## The lookup tables
 

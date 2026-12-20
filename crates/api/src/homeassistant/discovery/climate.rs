@@ -238,3 +238,40 @@ pub(super) fn climate(
     drop_undefined(&mut c, &["command_topic_prefix", "temp_step"]);
     entries.push(c);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// zigbee2mqtt: `humidities.find((e) => e.endpoint === endpointName) ??
+    /// humidities.find((e) => e.endpoint === undefined)`. Danfoss's Icon2 has a thermostat and a
+    /// humidity sensor on each of its endpoints.
+    #[test]
+    fn humidity_of_its_endpoint_or_of_the_device() {
+        let climate_expose = json!({"type": "climate", "endpoint": "2", "features": [
+            {"type": "numeric", "name": "occupied_heating_setpoint", "endpoint": "2",
+             "property": "occupied_heating_setpoint_2", "access": 7, "value_min": 5, "value_max": 35},
+            {"type": "numeric", "name": "local_temperature", "endpoint": "2",
+             "property": "local_temperature_2", "access": 5},
+        ]});
+        let device =
+            json!({"type": "numeric", "name": "humidity", "property": "humidity", "access": 1});
+        let on = |ep: &str| {
+            json!({"type": "numeric", "name": "humidity", "endpoint": ep,
+                   "property": format!("humidity_{ep}"), "access": 1})
+        };
+        let template = |humidities: &[Json]| {
+            let mut entries = vec![];
+            climate(&climate_expose, humidities, Some("2"), &mut entries);
+            let climate = entries.iter().find(|c| c.kind == "climate").unwrap();
+            climate.payload.get("current_humidity_template").cloned()
+        };
+        let reads = |property: &str| Some(json!(state_value_template(property, None)));
+        assert_eq!(
+            template(&[device.clone(), on("1"), on("2")]),
+            reads("humidity_2")
+        );
+        assert_eq!(template(&[on("1"), device]), reads("humidity"));
+        assert_eq!(template(&[on("1")]), None, "another thermostat's sensor");
+    }
+}

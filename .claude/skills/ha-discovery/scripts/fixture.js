@@ -1,9 +1,13 @@
-// Generates crates/api/src/homeassistant/fixtures/groups_zigbee2mqtt.json: runs zigbee2mqtt's own
-// Home Assistant extension (dist/extension/homeassistant.js of the zigbee2mqtt npm package) on the
-// devices and groups dumped by the Rust test `groups_match_zigbee2mqtt`, with zigbee2mqtt's other
-// modules stubbed, and writes the discovery messages it publishes.
+// Generates the fixtures of zigbee2mqtt-rs's discovery tests
+// (crates/api/src/homeassistant/fixtures/*_zigbee2mqtt.json): runs zigbee2mqtt's own Home Assistant
+// extension (dist/extension/homeassistant.js of the zigbee2mqtt npm package) on the devices and
+// groups dumped by the Rust tests `devices_match_zigbee2mqtt` and `groups_match_zigbee2mqtt`, with
+// zigbee2mqtt's other modules stubbed, and writes the discovery messages it publishes.
 //
-// Usage: node groups.js <homeassistant.js> <dump.json> <groups_zigbee2mqtt.json>
+// It doesn't run the definitions' `meta.overrideHaDiscoveryPayload` (devices.js does), so the tests
+// use devices without one.
+//
+// Usage: node fixture.js <homeassistant.js> <input.json> <fixture.json>
 const Module = require("module");
 const fs = require("fs");
 const [haPath, oursPath, outPath] = process.argv.slice(2);
