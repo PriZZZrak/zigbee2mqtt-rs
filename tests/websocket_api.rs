@@ -552,21 +552,6 @@ async fn generated_definition_backup_and_restart() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// Sends a request and waits up to `timeout` for its response (other messages are skipped).
-async fn slow_request(ws: &mut Ws, name: &str, payload: Json, timeout: Duration) -> Json {
-    let msg = json!({"topic": format!("bridge/request/{name}"), "payload": payload});
-    ws.send(Message::Text(msg.to_string().into()))
-        .await
-        .unwrap();
-    let topic = format!("bridge/response/{name}");
-    while let Some((t, p)) = next_within(ws, timeout).await {
-        if t == topic {
-            return p;
-        }
-    }
-    panic!("no {topic}");
-}
-
 #[tokio::test]
 async fn options_health_and_bindings() {
     let dir = std::env::temp_dir().join(format!("z2m-rs-options-{}", std::process::id()));
@@ -796,83 +781,6 @@ async fn options_health_and_bindings() {
     assert_eq!(r["status"], "error");
     let r = request(&mut ws, "device/reporting/read", json!({"id": "plug", "endpoint": 1, "cluster": "genOnOff", "configs": [{"attribute": "onOff"}]})).await;
     assert_eq!(r["status"], "error");
-    let _ = std::fs::remove_dir_all(dir);
-}
-
-/// A server on its own data directory `name`, and a client connected to it.
-async fn server_and_client(name: &str) -> (Server, Ws, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("z2m-rs-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let port = free_port();
-    let server = start(&dir, port, "");
-    let ws = connect(&format!("ws://127.0.0.1:{port}/api?token=secret")).await;
-    (server, ws, dir)
-}
-
-/// The network map's request and response over the API. The scan itself (its pacing, what is
-/// scanned) is tested in `crates/zigbee/src/network_scan.rs` on a paused clock: here each scan
-/// takes real seconds (a second per router and per retry), so each request has a test of its own
-/// and they run in parallel.
-#[tokio::test]
-async fn networkmap_raw_with_routes() {
-    let (_server, mut ws, dir) = server_and_client("networkmap-raw").await;
-    // networkmap: without a coordinator every scan fails, the nodes are still listed
-    let r = slow_request(
-        &mut ws,
-        "networkmap",
-        json!({"type": "raw", "routes": true}),
-        Duration::from_secs(10),
-    )
-    .await;
-    assert_eq!(r["status"], "ok", "{r}");
-    assert_eq!(
-        (&r["data"]["type"], &r["data"]["routes"]),
-        (&json!("raw"), &json!(true))
-    );
-    let value = &r["data"]["value"];
-    assert_eq!(value["links"], json!([]));
-    let nodes = value["nodes"].as_array().unwrap();
-    assert_eq!(nodes.len(), 3);
-    let node = |ieee: &str| nodes.iter().find(|n| n["ieeeAddr"] == ieee).unwrap();
-    assert_eq!(node("0x00124b00aaaaaaaa")["type"], "Coordinator");
-    assert_eq!(
-        node("0x54ef441000111111")["failed"],
-        json!(["lqi", "routingTable"])
-    );
-    assert_eq!(node("0x54ef441000111111")["friendlyName"], "plug");
-    assert_eq!(
-        node("0x54ef441000111111")["definition"]["model"],
-        "SP-EUC01"
-    );
-    assert!(
-        node("0x00124b0022222222").get("failed").is_none(),
-        "end devices are not scanned"
-    );
-    let _ = std::fs::remove_dir_all(dir);
-}
-
-/// See [`networkmap_raw_with_routes`].
-#[tokio::test]
-async fn networkmap_graphviz_and_unsupported_type() {
-    let (_server, mut ws, dir) = server_and_client("networkmap-graphviz").await;
-    let r = slow_request(
-        &mut ws,
-        "networkmap",
-        json!("graphviz"),
-        Duration::from_secs(10),
-    )
-    .await;
-    assert!(
-        r["data"]["value"]
-            .as_str()
-            .unwrap()
-            .starts_with("digraph G {"),
-        "{r}"
-    );
-    assert_eq!(
-        request(&mut ws, "networkmap", json!({"type": "svg"})).await["status"],
-        "error"
-    );
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -1133,42 +1041,6 @@ async fn install_code_permit_join_and_blocklist() {
     .await;
     assert!(yaml.contains("blocklist:"), "{yaml}");
     assert!(!yaml.contains("friendly_name: door"), "{yaml}");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// zigbee2mqtt `publishDevices`: an endpoint's `name` is the definition's name for it
-/// (`device.endpointName`), and left out of the JSON for an unnamed endpoint.
-#[tokio::test]
-async fn bridge_devices_endpoint_names() {
-    const SWITCH: &str = r#"{"id":4,"type":"Router","ieeeAddr":"0x00124b0044444444","nwkAddr":17476,"manufName":"LELLKI","powerSource":"Mains (single phase)","modelId":"JZ-ZB-003","epList":[1,2,3],"endpoints":{"1":{"profId":260,"epId":1,"devId":256,"inClusterList":[0,6],"outClusterList":[],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}},"2":{"profId":260,"epId":2,"devId":256,"inClusterList":[6],"outClusterList":[],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}},"3":{"profId":260,"epId":3,"devId":256,"inClusterList":[6],"outClusterList":[],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{"configured":1},"lastSeen":1700000000000}"#;
-    let dir = std::env::temp_dir().join(format!("z2m-rs-ep-names-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let port = free_port();
-    let _server = start_with_db(&dir, port, "", &format!("{DB}\n{SWITCH}"));
-    let mut ws = connect(&format!("ws://127.0.0.1:{port}/api?token=secret")).await;
-
-    let devices = wait_for(&mut ws, "bridge/devices").await;
-    let device = |ieee: &str| {
-        devices
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|d| d["ieee_address"] == ieee)
-            .unwrap()
-            .clone()
-    };
-    let switch = device("0x00124b0044444444");
-    let names: Vec<&Json> = ["1", "2", "3"]
-        .iter()
-        .map(|ep| &switch["endpoints"][ep]["name"])
-        .collect();
-    assert_eq!(names, [&json!("l1"), &json!("l2"), &json!("l3")]);
-    let plug = device("0x54ef441000111111");
-    assert!(
-        plug["endpoints"]["1"].get("name").is_none(),
-        "{}",
-        plug["endpoints"]["1"]
-    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

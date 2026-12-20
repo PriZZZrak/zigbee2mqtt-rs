@@ -1,7 +1,8 @@
 //! End to end through the application, its core and a simulated coordinator (`crates/sim`,
-//! real ZNP / EZSP / deCONZ frames): interview and configure, multi endpoint set / reports, binds,
-//! reporting and network tables, groups, IAS enrollment, restored bindings, raw frames, the join
-//! policy and install codes.
+//! real ZNP / EZSP frames): multi endpoint set / reports, binds, reporting and network tables,
+//! groups, IAS enrollment, restored bindings, raw frames, the join policy and install codes.
+//! Joining, the interview and the configure on every coordinator family are tested with the
+//! whole program (`a_lamp_on_*` in `tests/simulated_devices.rs`).
 
 use zigbee_primitives::Ieee as SimIeee;
 use zigbee_sim::{Addressing, Fault, SimDevice};
@@ -12,7 +13,6 @@ use adapter::test_support::znp::{COORDINATOR, network, simulator, start};
 use adapter::test_support::{temp_dir, wait_for};
 use protocol::types::Ieee;
 
-mod deconz;
 mod ezsp;
 mod join;
 mod raw;
@@ -31,26 +31,6 @@ async fn configured(c: &crate::App, ieee: Ieee) {
     })
     .await
     .expect("configured recorded");
-}
-
-/// A plug in pairing mode joins after permit join and the controller interviews it over
-/// `ZDO_SEND_DATA` / `ZDO_MSG_CB_INCOMING` (descriptors) and `AF_DATA_REQUEST` (genBasic reads).
-#[tokio::test]
-async fn device_joins_and_is_interviewed() {
-    let dir = temp_dir("znp-join");
-    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
-    let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
-    let c = on_adapter(Box::new(adapter), events, &dir);
-    c.zigbee().permit_join(60, None).await.unwrap();
-
-    let record = interviewed(&c, Ieee(PLUG)).await;
-    assert_eq!(record.model_id.as_deref(), Some("SIM-PLUG1"));
-    assert_eq!(record.device_type, protocol::types::DeviceType::Router);
-    assert_eq!(record.ep_list, vec![1]);
-    assert!(sim.snapshot().joined.iter().any(|(i, _)| i.0 == PLUG));
-    // the interview is followed by the configure (bind + reporting of genOnOff); with every
-    // step successful it is recorded, so the plug's next messages do not configure it again
-    configured(&c, Ieee(PLUG)).await;
 }
 
 /// The example of the Base Device Behavior specification.
@@ -116,6 +96,7 @@ async fn multi_endpoint_set_and_reports_end_to_end() {
     c.zigbee().permit_join(60, None).await.unwrap();
     let record = interviewed(&c, IEEE).await;
     assert_eq!(record.ep_list, vec![1, 2, 3]);
+    assert_eq!(record.device_type, protocol::types::DeviceType::Router);
     let def = c.zigbee().definition_for(&record).expect("S4PL-00416EU");
     assert_eq!(def.model, "S4PL-00416EU");
 

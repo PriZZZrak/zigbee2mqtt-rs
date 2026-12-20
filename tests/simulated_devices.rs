@@ -466,22 +466,15 @@ async fn a_sleeping_device_gets_its_command_when_it_wakes() {
     w.attribute(VALVE, setpoint, Value::i16(2300)).await;
 }
 
+/// A plug without power is pinged and found offline; its announcement brings it back. What each
+/// coordinator does about an unanswered request is tested in `crates/zigbee/src/request/link/`.
 #[tokio::test]
-async fn availability_follows_the_device_on_emberznet() {
-    availability_follows_the_device("availability-ezsp", SimNcp::Ezsp { protocol: 13 }).await;
-}
-
-#[tokio::test]
-async fn availability_follows_the_device_on_zstack() {
-    availability_follows_the_device("availability-znp", SimNcp::Znp { product: 1 }).await;
-}
-
-/// A plug without power is pinged and found offline; its announcement brings it back.
-async fn availability_follows_the_device(name: &str, ncp: SimNcp) {
+async fn availability_follows_the_device() {
     // 0.02 minutes
     let settings = "availability:\n  enabled: true\n  active:\n    timeout: 0.02\n    max_jitter: 0\n    backoff: false\n";
+    let ncp = SimNcp::Ezsp { protocol: 13 };
     let plug = vec![SimDevice::plug(PLUG)];
-    let mut w = World::with(name, ncp, plug, settings).await;
+    let mut w = World::with("availability", ncp, plug, settings).await;
     w.pair(&[(PLUG, "plug")]).await;
     let is = |state: &'static str| {
         move |t: &str, p: &Json| t == "plug/availability" && p["state"] == state
@@ -493,6 +486,61 @@ async fn availability_follows_the_device(name: &str, ncp: SimNcp) {
     let seen = w.log.len();
     w.sim.power_on(PLUG);
     w.until_after(seen, "online again", is("online")).await;
+}
+
+/// The map of a scanned network: who hears whom, and the routes. The scan's pacing and failed
+/// tables are tested in `crates/zigbee/src/network_scan.rs`, the text formats in
+/// `crates/api/src/networkmap/`.
+#[tokio::test]
+async fn the_network_map_has_the_links_and_routes() {
+    let devices = vec![
+        SimDevice::plug(PLUG),
+        SimDevice::temperature_humidity_sensor(SENSOR),
+    ];
+    let ncp = SimNcp::Znp { product: 1 };
+    let mut w = World::new("map", ncp, devices).await;
+    w.pair(&[(PLUG, "plug"), (SENSOR, "air")]).await;
+    let map = json!({"type": "raw", "routes": true});
+    let map = w.request("networkmap", map).await;
+    assert_eq!(
+        (&map["type"], &map["routes"]),
+        (&json!("raw"), &json!(true))
+    );
+    let nodes = map["value"]["nodes"].as_array().unwrap();
+    let names: Vec<_> = (nodes.iter())
+        .map(|n| {
+            (
+                n["friendlyName"].as_str().unwrap(),
+                n["type"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("Coordinator", "Coordinator"),
+            ("plug", "Router"),
+            ("air", "EndDevice")
+        ]
+    );
+    // scanned without a failure; an end device isn't scanned
+    assert_eq!(
+        (&nodes[0]["failed"], &nodes[1]["failed"]),
+        (&json!([]), &json!([]))
+    );
+    assert!(nodes[2].get("failed").is_none());
+    let links = map["value"]["links"].as_array().unwrap();
+    let link = |from: &Json, to: &Json| {
+        (links.iter())
+            .find(|l| l["source"]["ieeeAddr"] == *from && l["target"]["ieeeAddr"] == *to)
+            .unwrap_or_else(|| panic!("{from} -> {to} in {map}"))
+    };
+    let coordinator = &nodes[0]["ieeeAddr"];
+    link(&json!(address(SENSOR)), coordinator);
+    link(&json!(address(PLUG)), coordinator);
+    // the plug's own table: its way to the coordinator
+    let from_plug = link(coordinator, &json!(address(PLUG)));
+    assert_eq!(from_plug["routes"][0]["status"], "ACTIVE", "{map}");
 }
 
 /// The network survives a restart of the program: the device obeys without joining again,
@@ -538,26 +586,10 @@ async fn a_restart_keeps_the_network() {
     assert!(!w.exited().await, "ended with an error");
 }
 
-/// An OTA file for a device of manufacturer 0x1286 with the image type 8199: version 0x2000.
-fn ota_file(firmware: &[u8]) -> Vec<u8> {
-    let length = u32::try_from(firmware.len()).unwrap();
-    let mut file = vec![0x1e, 0xf1, 0xee, 0x0b, 0x00, 0x01, 56, 0, 0, 0];
-    file.extend(0x1286u16.to_le_bytes());
-    file.extend(8199u16.to_le_bytes());
-    file.extend(0x2000u32.to_le_bytes());
-    file.extend([2, 0]);
-    file.extend([0; 32]);
-    file.extend((56 + 6 + length).to_le_bytes());
-    // the image is one element
-    file.extend([0, 0]);
-    file.extend(length.to_le_bytes());
-    file.extend(firmware);
-    file
-}
-
-/// A device finds an update in the user's own index, downloads and installs it.
+/// A device finds an update in the user's own index. The update itself is tested in
+/// `crates/api/src/requests/ota_sim_tests.rs`.
 #[tokio::test]
-async fn a_device_is_updated() {
+async fn a_device_finds_its_update() {
     let mut relay = SimDevice::plug(PLUG).named("SONOFF", "ZBMINIR2");
     relay.manufacturer_code = 0x1286;
     // its definition reads the mode of the external trigger
@@ -569,36 +601,16 @@ async fn a_device_is_updated() {
         file_version: 0x1000,
         image: Vec::new(),
     });
-    let settings = "ota:\n  zigbee_ota_override_index_location: index.json\n  image_block_response_delay: 50\n";
+    let settings = "ota:\n  zigbee_ota_override_index_location: index.json\n";
     let ncp = SimNcp::Ezsp { protocol: 13 };
     let mut w = World::with("ota", ncp, vec![relay], settings).await;
-    let firmware: Vec<u8> = (0..500u32).map(|i| (i % 251) as u8).collect();
-    let file = ota_file(&firmware);
-    std::fs::write(w.dir.join("relay.ota"), &file).unwrap();
-    std::fs::write(w.dir.join("index.json"), r#"[{"url": "relay.ota"}]"#).unwrap();
+    let index = json!([{
+        "url": "relay.ota", "fileVersion": 0x2000, "imageType": 8199, "manufacturerCode": 0x1286,
+    }]);
+    std::fs::write(w.dir.join("index.json"), index.to_string()).unwrap();
     w.pair(&[(PLUG, "relay")]).await;
 
-    let found = w
-        .request("device/ota_update/check", json!({"id": "relay"}))
-        .await;
+    let id = json!({"id": "relay"});
+    let found = w.request("device/ota_update/check", id).await;
     assert_eq!(found["update_available"], true, "{found}");
-
-    // the device restarts with the new firmware once it has it
-    let sim = w.sim.clone();
-    let running = move || sim.snapshot().firmware[0].1.clone();
-    let (restarted, sim) = (running.clone(), w.sim.clone());
-    tokio::spawn(async move {
-        while restarted().file_version != 0x2000 {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        sim.power_off(PLUG);
-        let build = attr::basic::SW_BUILD_ID;
-        sim.set_attribute(PLUG, 1, cluster_id::BASIC, build, Value::string("2.0.0"));
-        sim.power_on(PLUG);
-    });
-    let updated = w
-        .request("device/ota_update/update", json!({"id": "relay"}))
-        .await;
-    assert_eq!(updated["to"]["software_build_id"], "2.0.0", "{updated}");
-    assert_eq!(running().image, file);
 }

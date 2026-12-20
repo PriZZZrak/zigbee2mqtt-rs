@@ -92,14 +92,15 @@ before `bridge/state` goes offline at shutdown.
 
 * `tests/websocket_api.rs` runs the binary without a coordinator and checks the requests and topics over the
   WebSocket: responses with `transaction`, `options` (immediate log level, `restart_required`, invalid
-  settings rejected), `bridge/health`, `networkmap` (nodes, failed scans, graphviz), and the validation of the
-  bind / reporting requests.
+  settings rejected), `bridge/health`, and the validation of the bind / reporting requests.
 * `crates/app/src/sim_tests/` sends bind / unbind (to devices and groups), configure reporting, the LQI /
   routing table requests and group commands (multicast, optimistic state both ways) as real ZNP frames to the
   [simulated coordinator](https://github.com/founek2/zigbee2mqtt-rs/tree/main/crates/sim).
 * `tests/simulated_devices.rs` runs the binary on that simulator, over TCP, and drives it through the WebSocket:
   a lamp on each coordinator family (pairing, binding, configuring and reading reporting, `set`, a change at the
-  lamp, removal), groups and bindings, sensors and Tuya datapoints, a sleeping device, availability, restarts and an
-  OTA update.
+  lamp, removal), groups and bindings, sensors and Tuya datapoints, a sleeping device, availability, the network
+  map, restarts and the check for an OTA update.
+* `crates/transport/src/mqtt/tests.rs` connects the MQTT transport to a broker in the test: requests and publishes,
+  an outage, a broker that starts late, and the shutdown.
 * `tests/websocket_api.rs` also covers the group requests and `bridge/groups`.
 * Not yet verified on hardware: `networkmap`, bind / unbind, `binds/clear`, `reporting/read`, groups.

@@ -407,6 +407,8 @@ mod tests {
             plug,
             door,
         ];
+        let raw = serde_json::to_value(&nodes[2]).unwrap();
+        assert_eq!(raw["failed"], json!(["lqi", "routingTable"]));
         let link = |source: u64, target: u64, lqi: u8, routes: Vec<RouteEntry>| {
             let end = |ieee| LinkEnd {
                 ieee_addr: Ieee(ieee),

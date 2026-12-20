@@ -330,6 +330,10 @@ mod tests {
         let r =
             (bridge.handle_request("group/add", &json!({"friendly_name": "g", "id": "abc"}))).await;
         assert_eq!(r.unwrap_err().to_string(), "Group ID must be a number");
+        let r = bridge
+            .handle_request("networkmap", &json!({"type": "svg"}))
+            .await;
+        assert!(matches!(r, Err(ApiError::MapType(t)) if t == "svg"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

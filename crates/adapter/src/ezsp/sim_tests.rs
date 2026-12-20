@@ -170,6 +170,9 @@ async fn permit_join_opens_and_closes_the_network() {
     assert!(sim.snapshot().permit_join);
     a.permit_join(0, JoinScope::Network).await.unwrap();
     assert!(!sim.snapshot().permit_join);
+    sim.add_device(SimDevice::plug(SimIeee(PLUG)));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(sim.snapshot().joined.is_empty(), "joining closed");
 }
 
 const PLUG: u64 = 0x0012_4b00_0000_0001;
