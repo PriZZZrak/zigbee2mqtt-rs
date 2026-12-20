@@ -282,6 +282,10 @@ or test while iterating:
 `cargo nextest run -p zigbee2mqtt-rs-devices <name filter>`. Plain `cargo test` runs the test
 binaries one after another and is several times slower.
 
+When you need test coverage, use cargo-llvm-cov (`cargo install cargo-llvm-cov`), not
+cargo-tarpaulin, which doesn't seem to be maintained: `cargo llvm-cov nextest --workspace`.
+Coverage shows what isn't tested; it isn't a target, test what is essential.
+
 Then review your diff against section 2. Did you add a function, struct or `match` that does
 what an existing one does for a different case (device vs group, MQTT vs WebSocket, bind vs
 unbind)? If so, merge them before finishing.
