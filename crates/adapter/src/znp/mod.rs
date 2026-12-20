@@ -27,8 +27,8 @@ use send::Confirms;
 use zigbee_znp::{Indication, Request};
 
 use super::{
-    Adapter, AdapterEvent, BROADCAST_ROUTERS, BoxFuture, CoordinatorBackup, HA_PROFILE, JoinScope,
-    Multicast, NetworkInfo, StartResult, Unicast,
+    Adapter, AdapterEvent, BROADCAST_ROUTERS, BoxFuture, CoordinatorBackup, Delivery, HA_PROFILE,
+    JoinScope, Multicast, NetworkInfo, StartResult, Unicast,
 };
 use crate::{AdapterResult, InterPanLock, NetworkConfig};
 use protocol::types::Ieee;
@@ -211,8 +211,11 @@ impl Adapter for ZnpAdapter {
         self.start_result
     }
 
-    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<()>> {
-        crate::boxed(self.unicast(frame))
+    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<Delivery>> {
+        crate::boxed(async move {
+            self.unicast(frame).await?;
+            Ok(Delivery::default())
+        })
     }
 
     fn recover_unanswered<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<bool>> {

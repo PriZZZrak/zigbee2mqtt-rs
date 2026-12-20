@@ -74,7 +74,9 @@ A device that comes back is a "secured rejoin" in the first callback. One that l
 | `sendMulticast` | 0x0038 | OK |
 
 The answer to the command itself only says that the stick took the frame: "network down" without a network,
-"message limit reached" (0x72, from protocol 14 on 0x0C03) while it is busy.
+"message limit reached" (0x72, from protocol 14 on 0x0C03) while it is busy. It carries the APS sequence number the
+stick gave the frame. `messageSentHandler` has the same number in its APS frame, so the host can tell which frame it
+is about.
 
 An incoming group message reaches the host only if the group is in the multicast table
 (`setMulticastTableEntry`, 0x0064). An entry with endpoint 0 is free.

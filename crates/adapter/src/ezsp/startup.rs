@@ -33,8 +33,9 @@ use protocol::green_power;
 const SILICON_LABS_MANUFACTURER_CODE: u16 = 0x1049;
 const ALL_CHANNELS_MASK: u32 = 0x07ff_f800;
 
-/// `initEzsp` (the part before the trust center).
-pub(super) async fn init_ezsp<T: Transport>(ncp: &mut Ncp<T>) -> Result<()> {
+/// `initEzsp` (the part before the trust center). Returns the groups in the NCP's multicast
+/// table, by index.
+pub(super) async fn init_ezsp<T: Transport>(ncp: &mut Ncp<T>) -> Result<Vec<u16>> {
     for (config_id, value) in [
         (ConfigId::TRUST_CENTER_ADDRESS_CACHE_SIZE, 2),
         (ConfigId::INDIRECT_TRANSMISSION_TIMEOUT, 7680),
@@ -121,9 +122,9 @@ const FIXED_ENDPOINTS: [FixedEndpoint; 2] = [
 ];
 
 /// herdsman ember `registerFixedEndpoints`: each endpoint (unless the NCP has it, after a host
-/// restart without an NCP reset), then its groups in the multicast table.
-async fn register_fixed_endpoints<T: Transport>(ncp: &mut Ncp<T>) -> Result<()> {
-    let mut index = 0u8;
+/// restart without an NCP reset), then its groups in the multicast table (returned by index).
+async fn register_fixed_endpoints<T: Transport>(ncp: &mut Ncp<T>) -> Result<Vec<u16>> {
+    let mut groups = vec![];
     for fixed in &FIXED_ENDPOINTS {
         let endpoint = fixed.endpoint;
         let add = AddEndpoint {
@@ -145,7 +146,7 @@ async fn register_fixed_endpoints<T: Transport>(ncp: &mut Ncp<T>) -> Result<()> 
         }
         for multicast_id in fixed.groups {
             let entry = SetMulticastTableEntry {
-                index,
+                index: u8::try_from(groups.len())?,
                 multicast_id: *multicast_id,
                 endpoint,
                 network_index: 0,
@@ -157,10 +158,10 @@ async fn register_fixed_endpoints<T: Transport>(ncp: &mut Ncp<T>) -> Result<()> 
                     set.status
                 );
             }
-            index += 1;
+            groups.push(*multicast_id);
         }
     }
-    Ok(())
+    Ok(groups)
 }
 
 async fn set_config<T: Transport>(ncp: &mut Ncp<T>, config_id: ConfigId, value: u16) {

@@ -10,8 +10,8 @@ use tokio::time::Instant;
 use super::*;
 use crate::test_support::{network, test_core_on};
 use adapter::{
-    Adapter, AdapterEvent, AdapterResult, BoxFuture, CoordinatorBackup, JoinScope, NetworkInfo,
-    StartResult, Unicast,
+    Adapter, AdapterEvent, AdapterResult, BoxFuture, CoordinatorBackup, Delivery, JoinScope,
+    NetworkInfo, StartResult, Unicast,
 };
 
 const A: Ieee = Ieee(0x0017_8801_0000_000a);
@@ -93,7 +93,7 @@ impl Adapter for Radio {
     fn start_result(&self) -> StartResult {
         StartResult::Resumed
     }
-    fn send_unicast<'a>(&'a self, _: Unicast<'a>) -> BoxFuture<'a, AdapterResult<()>> {
+    fn send_unicast<'a>(&'a self, _: Unicast<'a>) -> BoxFuture<'a, AdapterResult<Delivery>> {
         unreachable!("no frames to the network")
     }
     fn permit_join(&self, _: u8, _: JoinScope) -> BoxFuture<'_, AdapterResult<()>> {

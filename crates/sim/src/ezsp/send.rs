@@ -55,6 +55,11 @@ fn outgoing(aps: &ApsFrame, payload: Vec<u8>) -> Outgoing {
     }
 }
 
+/// The frame with the APS sequence number the stack gave it, as `messageSentHandler` has it.
+fn numbered(aps: ApsFrame, sequence: u8) -> ApsFrame {
+    ApsFrame { sequence, ..aps }
+}
+
 impl EzspFront {
     pub(super) fn send_unicast(
         &mut self,
@@ -75,13 +80,13 @@ impl EzspFront {
         if mesh.is_busy(destination, &out) {
             return response(message_limit(v), 0);
         }
+        let aps_sequence = mesh.next_aps_seq();
         let confirm = Confirm::Ezsp {
             kind: ids::outgoing::DIRECT,
             destination,
-            aps,
+            aps: numbered(aps, aps_sequence),
             tag,
         };
-        let aps_sequence = mesh.next_aps_seq();
         mesh.send(destination, out, confirm);
         response(Status::ok(v), aps_sequence)
     }
@@ -93,12 +98,13 @@ impl EzspFront {
         destination: NodeId,
         (aps, tag, payload): (ApsFrame, u16, Vec<u8>),
     ) -> Response {
+        let aps_sequence = mesh.next_aps_seq();
         let status = if mesh.up {
             let out = outgoing(&aps, payload);
             let confirm = Confirm::Ezsp {
                 kind: ids::outgoing::BROADCAST,
                 destination,
-                aps,
+                aps: numbered(aps, aps_sequence),
                 tag,
             };
             mesh.send(destination, out, confirm);
@@ -109,7 +115,7 @@ impl EzspFront {
         Response::Sent {
             frame_id: fid::SEND_BROADCAST,
             status,
-            aps_sequence: mesh.next_aps_seq(),
+            aps_sequence,
         }
     }
 
@@ -125,13 +131,14 @@ impl EzspFront {
         match frame_id {
             SEND_MULTICAST => {
                 let m = Multicast::read(r, v).ok()?;
+                let aps_sequence = mesh.next_aps_seq();
                 let status = if mesh.up {
                     let group = m.aps.group_id;
                     let out = outgoing(&m.aps, m.payload);
                     let confirm = Confirm::Ezsp {
                         kind: ids::outgoing::MULTICAST,
                         destination: group,
-                        aps: m.aps,
+                        aps: numbered(m.aps, aps_sequence),
                         tag: m.tag,
                     };
                     mesh.groupcast(group, out, confirm);
@@ -142,7 +149,7 @@ impl EzspFront {
                 Some(Response::Sent {
                     frame_id,
                     status,
-                    aps_sequence: mesh.next_aps_seq(),
+                    aps_sequence,
                 })
             }
             SET_MULTICAST_TABLE_ENTRY => {

@@ -53,6 +53,40 @@ pub async fn wait_for<T>(seconds: u64, mut f: impl FnMut() -> Option<T>) -> Opti
     None
 }
 
+/// Opens the network of `adapter` and waits until the device `ieee` of `sim` joined; its network
+/// address.
+pub async fn joined(adapter: &dyn crate::Adapter, sim: &Simulator, ieee: u64) -> u16 {
+    let open = adapter.permit_join(60, crate::JoinScope::Network).await;
+    open.expect("the network opens");
+    wait_for(5, || {
+        let joined = sim.snapshot().joined;
+        joined
+            .iter()
+            .find(|(i, _)| i.0 == ieee)
+            .map(|(_, nwk)| *nwk)
+    })
+    .await
+    .expect("the device joins")
+}
+
+/// The next message `wanted` takes, within `within`.
+pub async fn next_message(
+    events: &mut tokio::sync::mpsc::Receiver<crate::AdapterEvent>,
+    within: Duration,
+    wanted: impl Fn(&crate::AdapterEvent) -> bool,
+) -> Option<crate::AdapterEvent> {
+    tokio::time::timeout(within, async {
+        loop {
+            let event = events.recv().await.expect("the adapter runs");
+            if wanted(&event) {
+                return event;
+            }
+        }
+    })
+    .await
+    .ok()
+}
+
 /// A Z-Stack 3.x.0 coordinator.
 pub mod znp {
     use std::path::Path;
@@ -130,7 +164,12 @@ pub mod ezsp {
 
     /// An NCP with `devices` in range.
     pub fn simulator(devices: Vec<SimDevice>) -> Simulator {
-        super::simulator(SimNcp::Ezsp { protocol: 13 }, NCP_IEEE, devices)
+        simulator_with(13, devices)
+    }
+
+    /// [`simulator`] speaking another EZSP version.
+    pub fn simulator_with(protocol: u8, devices: Vec<SimDevice>) -> Simulator {
+        super::simulator(SimNcp::Ezsp { protocol }, NCP_IEEE, devices)
     }
 
     /// The adapter started on `sim`.

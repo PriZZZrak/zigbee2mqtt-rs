@@ -1249,6 +1249,9 @@ image builds.
     calls `Adapter::recover_unanswered` and, if that returns true (Z-Stack, ZCL), sends and
     waits once more in the same job. Unlike herdsman, the resend starts the data confirm
     attempts afresh.
+  * **EmberZNet's `messageSentHandler`** (`ezsp/sent.rs`, herdsman `onMessageSent`): a failed
+    delivery ends the request at once (`Delivery`, which `send_unicast` returns), and a group
+    is registered in the NCP's multicast table after the first frame to it.
   * `ZclRequest::disable_recovery`; herdsman's `Device.ping(disableRecovery)` is
     `Zigbee::ping`, and the availability ping recovers only on its second attempt, like
     zigbee2mqtt's `ping(!available || i !== 2)`. Rhai gets the option with `sendPolicy` (10.3).

@@ -6,7 +6,7 @@ use parking_lot::Mutex;
 use tokio::time::Instant;
 
 use super::*;
-use adapter::{AdapterResult, BoxFuture, NetworkInfo, StartResult};
+use adapter::{AdapterResult, BoxFuture, Delivery, NetworkInfo, StartResult};
 
 /// When each send to a device started, from the adapter's start.
 type Sends = Arc<Mutex<Vec<(u16, Duration)>>>;
@@ -24,6 +24,8 @@ struct Recorder {
     recovers: bool,
     /// the frames `recover_unanswered` was called with (their network addresses)
     recovered: Arc<Mutex<Vec<u16>>>,
+    /// how long after a send its delivery is reported as failed, in ms
+    undelivered_ms: Option<u64>,
 }
 
 impl Recorder {
@@ -44,6 +46,7 @@ impl Recorder {
             in_flight: Arc::default(),
             recovers: false,
             recovered: Arc::default(),
+            undelivered_ms: None,
         }
     }
 }
@@ -55,7 +58,7 @@ impl Adapter for Recorder {
     fn start_result(&self) -> StartResult {
         StartResult::Resumed
     }
-    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<()>> {
+    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<Delivery>> {
         Box::pin(async move {
             self.sends.lock().push((frame.nwk, self.start.elapsed()));
             {
@@ -65,7 +68,14 @@ impl Adapter for Recorder {
             }
             tokio::time::sleep(Duration::from_millis(self.send_ms)).await;
             self.in_flight.lock().0 -= 1;
-            Ok(())
+            let (failed, delivery) = Delivery::pending();
+            if let Some(ms) = self.undelivered_ms {
+                tokio::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(ms)).await;
+                    let _ = failed.send(anyhow::anyhow!("Delivery failed for '1'.").into());
+                });
+            }
+            Ok(delivery)
         })
     }
     fn recover_unanswered<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<bool>> {
@@ -270,4 +280,28 @@ async fn other_failures_are_not_recovered() {
         .await;
     assert!(r.is_err());
     assert!(recovered.lock().is_empty());
+}
+
+/// herdsman's `oneWaitress.deliveryFailedFor` (EmberZNet): a delivery reported as failed ends
+/// the request without waiting for the response timeout, and it isn't recovered from.
+#[tokio::test(start_paused = true)]
+async fn a_failed_delivery_ends_the_wait_for_the_response() {
+    let mut recorder = Recorder::new(1, 3);
+    recorder.undelivered_ms = Some(20);
+    recorder.recovers = true;
+    let (sends, recovered) = (recorder.sends.clone(), recorder.recovered.clone());
+    let link = Link::new(Box::new(recorder), None);
+
+    let (read, next) = tokio::join!(
+        link.request(frame(1), || timeout_after(10_000)),
+        link.send(frame(1)),
+    );
+    assert_eq!(read.unwrap_err().to_string(), "Delivery failed for '1'.");
+    next.unwrap();
+    assert_eq!(sent(&sends), [(1, 0), (1, 21)]);
+    assert!(recovered.lock().is_empty());
+
+    // the response came first: the failure that follows is nobody's
+    let read = link.request(frame(1), || response_after(10)).await;
+    read.unwrap();
 }

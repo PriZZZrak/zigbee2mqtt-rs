@@ -90,6 +90,13 @@ impl Simulator {
         mesh.transmit(ieee, Target::Coordinator, out, Duration::ZERO);
     }
 
+    /// A device sends a group a frame of your own. The coordinator hears it if the host put the
+    /// coordinator into the group.
+    pub fn send_to_group(&self, ieee: Ieee, group: u16, out: Outgoing) {
+        let mesh = &mut self.lock().mesh;
+        mesh.transmit(ieee, Target::Group(group), out, Duration::ZERO);
+    }
+
     /// The status of a device's IAS zone changes (bit 0: alarm 1). Returns whether it told the
     /// coordinator, which it does once it is enrolled.
     pub fn set_zone_status(&self, ieee: Ieee, status: u16) -> bool {

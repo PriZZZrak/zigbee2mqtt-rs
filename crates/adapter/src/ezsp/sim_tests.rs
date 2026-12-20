@@ -6,14 +6,16 @@
 
 use std::path::PathBuf;
 
-use zigbee_sim::{SimDevice, Simulator};
+use zigbee_primitives::Ieee as SimIeee;
+use zigbee_sim::{Outgoing, SimDevice, Simulator};
 
 use super::*;
+use crate::HA_PROFILE;
 use crate::NetworkConfig;
 use crate::StackBackup;
 use crate::backup::CoordinatorBackup;
-use crate::test_support::ezsp::{network, simulator, start};
-use crate::test_support::temp_dir;
+use crate::test_support::ezsp::{network, simulator, simulator_with, start};
+use crate::test_support::{joined, next_message, temp_dir};
 
 /// The NCP's factory EUI64 in wire (little-endian) order.
 const NCP_EUI64: [u8; 8] = [0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01];
@@ -168,4 +170,101 @@ async fn permit_join_opens_and_closes_the_network() {
     assert!(sim.snapshot().permit_join);
     a.permit_join(0, JoinScope::Network).await.unwrap();
     assert!(!sim.snapshot().permit_join);
+}
+
+const PLUG: u64 = 0x0012_4b00_0000_0001;
+const ON_OFF: u16 = 0x0006;
+
+fn on_off(nwk: u16, command: &[u8]) -> Unicast<'_> {
+    Unicast {
+        nwk,
+        profile: HA_PROFILE,
+        cluster: ON_OFF,
+        src_endpoint: 1,
+        dst_endpoint: 1,
+        payload: command,
+        expects_response: true,
+        disable_recovery: false,
+    }
+}
+
+/// herdsman `onMessageSent`: a frame nobody acknowledges is reported as soon as the NCP says
+/// so (`messageSentHandler`, whose layout changed with EZSP 14), one that arrived never is.
+#[tokio::test]
+async fn a_failed_delivery_is_reported() {
+    for protocol in [13, 14] {
+        let sim = simulator_with(protocol, vec![SimDevice::plug(SimIeee(PLUG))]);
+        let dir = temp_dir(&format!("undelivered-{protocol}"));
+        let (a, _events) = start(&sim, network(), &backup_path(&dir)).await;
+        let nwk = joined(&a, &sim, PLUG).await;
+
+        let soon = Duration::from_millis(300);
+        let arrived = a.send_unicast(on_off(nwk, &[0x01, 1, 0x02])).await.unwrap();
+        let failed = tokio::time::timeout(soon, arrived.failed()).await;
+        assert!(failed.is_err(), "EZSP {protocol}: {failed:?}");
+
+        sim.power_off(SimIeee(PLUG));
+        let lost = a.send_unicast(on_off(nwk, &[0x01, 2, 0x02])).await.unwrap();
+        let failed = tokio::time::timeout(soon, lost.failed()).await;
+        let failed = failed.unwrap_or_else(|_| panic!("EZSP {protocol}: not reported"));
+        assert_eq!(failed.to_string(), format!("Delivery failed for '{nwk}'."));
+    }
+}
+
+/// herdsman's "workaround for devices using multicast for state update (coordinator
+/// passthrough)": once the coordinator sent a frame to a group, it hears the group's other
+/// senders too.
+#[tokio::test]
+async fn a_group_is_heard_after_the_first_frame_to_it() {
+    const GROUP: u16 = 5;
+    let sim = simulator(vec![SimDevice::remote(SimIeee(PLUG))]);
+    let dir = temp_dir("group-passthrough");
+    let (a, mut events) = start(&sim, network(), &backup_path(&dir)).await;
+    joined(&a, &sim, PLUG).await;
+    let press = |group| {
+        let toggle = Outgoing {
+            profile: HA_PROFILE,
+            cluster: ON_OFF,
+            source_endpoint: 1,
+            destination_endpoint: 0xff,
+            payload: vec![0x01, 1, 0x02],
+        };
+        sim.send_to_group(SimIeee(PLUG), group, toggle);
+    };
+    let in_group = |wanted: u16| move |e: &AdapterEvent| matches!(e, AdapterEvent::Message { group, .. } if *group == wanted);
+    let soon = Duration::from_millis(300);
+    press(GROUP);
+    assert!(
+        next_message(&mut events, soon, in_group(GROUP))
+            .await
+            .is_none()
+    );
+
+    let to_group = Multicast {
+        destination: Destination::Group(GROUP),
+        profile: HA_PROFILE,
+        cluster: ON_OFF,
+        src_endpoint: 1,
+        payload: &[0x11, 2, 0x02],
+    };
+    a.send_multicast(to_group).await.unwrap();
+    press(GROUP);
+    assert!(
+        next_message(&mut events, soon, in_group(GROUP))
+            .await
+            .is_some()
+    );
+    // the groups startup registered stay, and others aren't heard
+    press(901);
+    assert!(
+        next_message(&mut events, soon, in_group(901))
+            .await
+            .is_some()
+    );
+    press(GROUP + 1);
+    assert!(
+        next_message(&mut events, soon, in_group(GROUP + 1))
+            .await
+            .is_none()
+    );
 }

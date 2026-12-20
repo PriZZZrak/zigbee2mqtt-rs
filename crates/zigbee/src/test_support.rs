@@ -117,7 +117,10 @@ impl Adapter for Sleepy {
     fn start_result(&self) -> StartResult {
         StartResult::Resumed
     }
-    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, adapter::AdapterResult<()>> {
+    fn send_unicast<'a>(
+        &'a self,
+        frame: Unicast<'a>,
+    ) -> BoxFuture<'a, adapter::AdapterResult<adapter::Delivery>> {
         let awake = *self.awake.lock();
         if awake {
             let delivered = (
@@ -132,7 +135,7 @@ impl Adapter for Sleepy {
                 let e = anyhow::anyhow!("Data request failed with error: 'MAC_NO_ACK' (0xe9)");
                 return Err(e.into());
             }
-            Ok(())
+            Ok(adapter::Delivery::default())
         })
     }
     fn send_multicast<'a>(

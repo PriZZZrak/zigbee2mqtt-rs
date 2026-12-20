@@ -46,19 +46,20 @@ fn defer(status: SlStatus) -> Option<Duration> {
     }
 }
 
-/// Sends a ZCL frame to `nwk` with `send` (which returns the NCP's status), up to three times
-/// while the NCP is busy or the network is down; once with `disable_recovery`.
-pub(super) async fn with_retries<F: Future<Output = Result<SlStatus>>>(
+/// Sends a ZCL frame to `nwk` with `send` (which returns the status of a frame the NCP turned
+/// down), up to three times while the NCP is busy or the network is down; once with
+/// `disable_recovery`.
+pub(super) async fn with_retries<T, F: Future<Output = Result<Result<T, SlStatus>>>>(
     nwk: u16,
     disable_recovery: bool,
     mut send: impl FnMut() -> F,
-) -> Result<()> {
+) -> Result<T> {
     let mut attempt = 1;
     loop {
-        let status = send().await?;
-        if status.is_ok() {
-            return Ok(());
-        }
+        let status = match send().await? {
+            Ok(sent) => return Ok(sent),
+            Err(status) => status,
+        };
         let wait = defer(status).filter(|_| !disable_recovery && attempt < MAX_SEND_ATTEMPTS);
         let Some(wait) = wait else {
             bail!("~x~> [ZCL to={nwk:#06x}] Failed to send request with status={status}.");
@@ -89,7 +90,8 @@ mod tests {
         let result = with_retries(0x1234, disable_recovery, || {
             attempts.lock().push(start.elapsed().as_millis());
             let status = next.next().expect("an attempt too many");
-            async move { Ok(status) }
+            let sent = if status.is_ok() { Ok(()) } else { Err(status) };
+            async move { Ok(sent) }
         })
         .await;
         let attempts = attempts.lock().clone();

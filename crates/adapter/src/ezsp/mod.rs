@@ -13,6 +13,7 @@ mod commands;
 mod green_power;
 mod interpan;
 mod send;
+mod sent;
 mod serial;
 mod startup;
 
@@ -33,8 +34,8 @@ pub use serial::StreamTransport;
 
 use super::{
     Adapter, AdapterEvent, BROADCAST_ROUTERS, BROADCAST_RX_ON_WHEN_IDLE, BoxFuture,
-    CoordinatorBackup, Destination, JoinScope, Multicast, NetworkInfo, StartResult, Unicast,
-    ZIGBEE_DIRECT_CLUSTER,
+    CoordinatorBackup, Delivery, Destination, JoinScope, Multicast, NetworkInfo, StartResult,
+    Unicast, ZIGBEE_DIRECT_CLUSTER,
 };
 use crate::{AdapterResult, InterPanLock, NetworkConfig};
 use protocol::types::Ieee;
@@ -47,12 +48,12 @@ const APS_OPTIONS: ApsOptions = ApsOptions(
 );
 
 enum Request {
-    /// answered with the NCP's status, see [`send::send_status`]
+    /// answered with its delivery, or why the NCP turned it down (see [`send::send_status`])
     Unicast {
         nwk: u16,
         frame: ApsFrame,
         payload: Vec<u8>,
-        reply: oneshot::Sender<Result<SlStatus>>,
+        reply: oneshot::Sender<Result<Result<Delivery, SlStatus>>>,
     },
     Broadcast {
         destination: u16,
@@ -142,7 +143,7 @@ impl EzspAdapter {
         tracing::info!("Connected to adapter: {firmware}");
 
         let mut pending = vec![];
-        startup::init_ezsp(&mut ncp).await?;
+        let groups = startup::init_ezsp(&mut ncp).await?;
         let start_result =
             startup::init_trust_center(&mut ncp, &network, backup_path, &mut pending).await?;
         startup::init_concentrator(&mut ncp).await;
@@ -170,7 +171,7 @@ impl EzspAdapter {
         for cb in pending {
             actor::forward(cb, &events_tx).await;
         }
-        tokio::spawn(actor::actor(ncp, requests_rx, events_tx));
+        tokio::spawn(actor::actor(ncp, groups, requests_rx, events_tx));
 
         let adapter = Self {
             requests: requests_tx,
@@ -225,7 +226,7 @@ impl EzspAdapter {
     /// zigbee-herdsman `sendZclFrameToEndpoint` (up to the response wait) and `sendZdo`: a ZCL
     /// frame is sent again while the NCP is busy or the network is down, without APS retries
     /// when it asks for no response; a ZDO frame is sent once.
-    pub async fn send_unicast(&self, f: Unicast<'_>) -> Result<()> {
+    pub async fn send_unicast(&self, f: Unicast<'_>) -> Result<Delivery> {
         self.inter_pan.check(interpan::LOCKED)?;
         let Unicast { nwk, payload, .. } = f;
         let mut options = APS_OPTIONS;
@@ -251,9 +252,11 @@ impl EzspAdapter {
             })
         };
         if f.profile == zdo::PROFILE {
-            let status = send().await?;
-            return check(status, "send unicast")
-                .with_context(|| format!("ZDO {:#06x} to {nwk:#06x} failed", f.cluster));
+            return match send().await? {
+                Ok(delivery) => Ok(delivery),
+                Err(status) => Err(anyhow!("send unicast failed with {status}")),
+            }
+            .with_context(|| format!("ZDO {:#06x} to {nwk:#06x} failed", f.cluster));
         }
         send::with_retries(nwk, f.disable_recovery, send).await
     }
@@ -369,7 +372,7 @@ impl Adapter for EzspAdapter {
         self.start_result
     }
 
-    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<()>> {
+    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<Delivery>> {
         crate::boxed(EzspAdapter::send_unicast(self, frame))
     }
 

@@ -35,6 +35,7 @@
 
 pub mod backup;
 pub mod deconz;
+mod delivery;
 mod error;
 pub mod ezsp;
 mod green_power;
@@ -52,6 +53,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::sync::mpsc;
 
 pub use backup::{CoordinatorBackup, StackBackup, backup_path};
+pub use delivery::Delivery;
 pub use error::{AdapterError, AdapterResult};
 
 use protocol::types::Ieee;
@@ -213,9 +215,9 @@ pub trait Adapter: Send + Sync {
 
     /// Sends an APS frame to one device, with the family's retries and recovery of a failed
     /// delivery (zigbee-herdsman's `sendZclFrameToEndpoint` / `sendZdo` up to the response
-    /// wait). Resolves when the coordinator accepted the frame (EmberZNet) or confirmed its
-    /// delivery (Z-Stack).
-    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<()>>;
+    /// wait). Resolves when the coordinator accepted the frame (EmberZNet, which may report a
+    /// failed [`Delivery`] later) or confirmed its delivery (Z-Stack).
+    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<Delivery>>;
 
     /// The device didn't answer `frame` in time: recovers (Z-Stack: rewrites the association
     /// table entry, discovers the route) and returns whether the frame should be sent again

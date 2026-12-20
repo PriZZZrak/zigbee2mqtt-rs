@@ -26,8 +26,8 @@ use zigbee_deconz::{Address, ApsRequest};
 use crate::port::Port;
 use crate::{
     Adapter, AdapterEvent, AdapterResult, BROADCAST_ROUTERS, BoxFuture, CoordinatorBackup,
-    Destination, JoinScope, Multicast, NetworkConfig, NetworkInfo, StackBackup, StartResult,
-    Unicast, ZIGBEE_DIRECT_CLUSTER,
+    Delivery, Destination, JoinScope, Multicast, NetworkConfig, NetworkInfo, StackBackup,
+    StartResult, Unicast, ZIGBEE_DIRECT_CLUSTER,
 };
 use driver::{Driver, Incoming};
 use protocol::install_code::aes128_mmo_hash;
@@ -308,8 +308,11 @@ impl Adapter for DeconzAdapter {
         u8::MAX
     }
 
-    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<()>> {
-        crate::boxed(self.unicast(frame))
+    fn send_unicast<'a>(&'a self, frame: Unicast<'a>) -> BoxFuture<'a, AdapterResult<Delivery>> {
+        crate::boxed(async move {
+            self.unicast(frame).await?;
+            Ok(Delivery::default())
+        })
     }
 
     fn send_multicast<'a>(&'a self, frame: Multicast<'a>) -> BoxFuture<'a, AdapterResult<()>> {

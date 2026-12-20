@@ -51,7 +51,7 @@ async fn a_lamp_that_misses_a_frame() {
   `temperature_humidity_sensor`, `contact_sensor`, `remote`, `tuya`). Others are put together from
   `SimEndpoint`s; `on_command` answers a manufacturer's commands.
 * **What happens to them:** `set_attribute`, `set_zone_status`, `set_datapoint`, `send_command`
-  (a button press), `sleep` and `wake`, `power_off` and `power_on`, `rejoin`, `leave`.
+  (a button press), `send_from` and `send_to_group` (a frame of your own), `sleep` and `wake`, `power_off` and `power_on`, `rejoin`, `leave`.
 * **What goes wrong:** `inject` a `Fault` (a lost frame, a lost or late answer, an error status, a
   busy stick), or `disconnect` the stick.
 * **What to check:** `snapshot` (the stored network, joined devices, bindings, reporting, groups,

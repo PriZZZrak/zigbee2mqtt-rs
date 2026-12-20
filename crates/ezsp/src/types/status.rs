@@ -106,6 +106,13 @@ impl SlStatus {
             || self.0 == Self::EMBER_MAX_MESSAGE_LIMIT_REACHED.0
     }
 
+    /// The destination didn't acknowledge the message, in either encoding (see
+    /// [`SlStatus::is_network_up`]).
+    #[must_use]
+    pub const fn is_delivery_failed(self) -> bool {
+        self.0 == Self::ZIGBEE_DELIVERY_FAILED.0 || self.0 == Self::EMBER_DELIVERY_FAILED.0
+    }
+
     /// Whether the NCP reported success.
     pub const fn is_ok(self) -> bool {
         self.0 == Self::OK.0
@@ -230,6 +237,8 @@ mod tests {
         assert!(SlStatus(0xa1).is_busy() && SlStatus(0x04).is_busy());
         assert!(SlStatus(0x72).is_max_message_limit_reached());
         assert!(SlStatus(0x0c03).is_max_message_limit_reached());
+        assert!(SlStatus(0x66).is_delivery_failed() && SlStatus(0x0c02).is_delivery_failed());
+        assert!(!SlStatus(0x72).is_delivery_failed());
         assert!(!SlStatus(0x0c02).is_busy() && !SlStatus(0x66).is_max_message_limit_reached());
     }
 

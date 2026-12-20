@@ -466,14 +466,22 @@ async fn a_sleeping_device_gets_its_command_when_it_wakes() {
     w.attribute(VALVE, setpoint, Value::i16(2300)).await;
 }
 
-/// A plug without power is pinged and found offline; its announcement brings it back.
 #[tokio::test]
-async fn availability_follows_the_device() {
+async fn availability_follows_the_device_on_emberznet() {
+    availability_follows_the_device("availability-ezsp", SimNcp::Ezsp { protocol: 13 }).await;
+}
+
+#[tokio::test]
+async fn availability_follows_the_device_on_zstack() {
+    availability_follows_the_device("availability-znp", SimNcp::Znp { product: 1 }).await;
+}
+
+/// A plug without power is pinged and found offline; its announcement brings it back.
+async fn availability_follows_the_device(name: &str, ncp: SimNcp) {
     // 0.02 minutes
     let settings = "availability:\n  enabled: true\n  active:\n    timeout: 0.02\n    max_jitter: 0\n    backoff: false\n";
-    let ncp = SimNcp::Znp { product: 1 };
     let plug = vec![SimDevice::plug(PLUG)];
-    let mut w = World::with("availability", ncp, plug, settings).await;
+    let mut w = World::with(name, ncp, plug, settings).await;
     w.pair(&[(PLUG, "plug")]).await;
     let is = |state: &'static str| {
         move |t: &str, p: &Json| t == "plug/availability" && p["state"] == state

@@ -233,8 +233,11 @@ A new `bridge/request/<area>/<name>`:
 * Adapters don't queue: herdsman's adapter queue is the core's `Link`. An adapter's send future
   covers what herdsman runs inside `queue.execute`, except the response wait (send retries, a
   pause after a group frame), so it runs within the core's job. What herdsman does when the
-  response doesn't come is `Adapter::recover_unanswered`, which `Link::request` calls. Nothing outside the `adapter` crate may name EZSP
-  or ZNP types (the root package doesn't depend on `rsezsp` or `zigbee-znp`).
+  response doesn't come is `Adapter::recover_unanswered`, which `Link::request` calls. A failed
+  delivery the coordinator reports only after it accepted the frame (EmberZNet) is the
+  `Delivery` that `send_unicast` returns: `Link::request` then stops waiting. Nothing outside
+  the `adapter` crate may name EZSP or ZNP types (the root package doesn't depend on `rsezsp`
+  or `zigbee-znp`).
 * A lost port (serial device unplugged, TCP connection closed) is `AdapterEvent::Disconnected`,
   sent once before the adapter stops. The app then stops with an error, like zigbee2mqtt, and
   its supervisor restarts it. `NetworkDown` is for a stack that reports its network down while

@@ -50,14 +50,17 @@ impl Link {
         self.queue
             .execute(key, self.adapter.send_unicast(frame))
             .await
-            .map_err(AdapterError::into_anyhow)
+            .map_err(AdapterError::into_anyhow)?;
+        // nobody waits for a response, so a delivery that fails later changes nothing
+        Ok(())
     }
 
     /// Sends a frame to a device and waits for the response `response()` waits for (it is
     /// called before the frame goes out, so it may register the request first), holding the
-    /// device's place in the queue until the response came or the wait failed. When the
-    /// response times out, the adapter may recover ([`Adapter::recover_unanswered`]) and the
-    /// frame is sent and waited for once more (herdsman's `responseAttempt`).
+    /// device's place in the queue until the response came or the wait failed. A delivery the
+    /// coordinator reports as failed meanwhile ends the wait at once. When the response times
+    /// out, the adapter may recover ([`Adapter::recover_unanswered`]) and the frame is sent and
+    /// waited for once more (herdsman's `responseAttempt`).
     pub(crate) async fn request<T, F: Future<Output = Result<T>>>(
         &self,
         frame: Unicast<'_>,
@@ -67,8 +70,15 @@ impl Link {
             let mut recovered = false;
             loop {
                 let answer = response();
-                (self.adapter.send_unicast(frame).await).map_err(AdapterError::into_anyhow)?;
-                match answer.await {
+                let sent = self.adapter.send_unicast(frame).await;
+                let delivery = sent.map_err(AdapterError::into_anyhow)?;
+                let answer = tokio::select! {
+                    // a device may answer a frame whose acknowledgement got lost
+                    biased;
+                    answer = answer => answer,
+                    e = delivery.failed() => Err(e.into_anyhow()),
+                };
+                match answer {
                     Err(e)
                         if e.is::<ResponseTimeout>() && !recovered && !frame.disable_recovery =>
                     {
