@@ -28,6 +28,9 @@ pub enum CoreError {
     /// herdsman `Touchlink.lock`: a Touchlink scan, identify or factory reset runs already.
     #[error("Touchlink operation already in progress")]
     TouchlinkBusy,
+    /// herdsman's `Device.interview` while one runs.
+    #[error("Interview - interview already in progress for '{0}'")]
+    InterviewInProgress(Ieee),
     /// An external definition that can't be saved or removed.
     #[error(transparent)]
     External(devices::ExternalError),

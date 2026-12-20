@@ -7,6 +7,7 @@ use serde_json::Value as Json;
 
 use app::ota::OtaError;
 use devices::{ConvertError, Verb};
+use protocol::types::Ieee;
 use zigbee::{CoreError, KeyError};
 
 #[derive(Debug, thiserror::Error)]
@@ -22,6 +23,13 @@ pub(super) enum ApiError {
     NoEndpoint { device: String, endpoint: String },
     #[error("No device has joined since start")]
     NoneJoined,
+    /// zigbee2mqtt `Device.reInterview`.
+    #[error("Interview of '{name}' ({ieee}) failed: Error: {error:#}")]
+    InterviewFailed {
+        name: String,
+        ieee: Ieee,
+        error: CoreError,
+    },
     /// zigbee2mqtt interpolates the JavaScript `Error`: `Error: <message>`.
     #[error("Failed to remove device '{name}'{flags} (Error: {error:#})")]
     RemoveFailed {
@@ -116,8 +124,6 @@ pub(super) enum ApiError {
     // --- zigbee2mqtt-rs
     #[error("Request '{0}' is not supported by zigbee2mqtt-rs yet")]
     UnsupportedRequest(String),
-    #[error("interview of '{0}' failed")]
-    InterviewFailed(String),
     #[error("Invalid group ID")]
     InvalidGroupId,
     /// zigbee2mqtt: `JavaScript file must have '.mjs', '.js' or '.cjs' extension`
@@ -216,7 +222,6 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use protocol::types::Ieee;
 
     fn text(e: &ApiError) -> String {
         format!("{e:#}")
@@ -255,6 +260,14 @@ mod tests {
                 },
                 "Failed to remove device 'plug' (block: false, force: true, keep config: false, \
                  clear cache: false) (Error: Device didn't respond)",
+            ),
+            (
+                ApiError::InterviewFailed {
+                    name: "plug".into(),
+                    ieee: Ieee(0x0012_4b00_0000_0001),
+                    error: anyhow::anyhow!("Status 'NOT_ACTIVE'").into(),
+                },
+                "Interview of 'plug' (0x00124b0000000001) failed: Error: Status 'NOT_ACTIVE'",
             ),
             (ApiError::InvalidAction, "Invalid action"),
             // zigbee-herdsman-converters converters/actions.ts

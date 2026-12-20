@@ -1,5 +1,5 @@
 //! OTA end to end against a simulated device: check, update, and an update scheduled for the
-//! device's next query. The OTA extension is adapter independent; it runs on Z-Stack here.
+//! device's next query (the updates that fail are in `failures`). The OTA extension is adapter independent; it runs on Z-Stack here.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -16,6 +16,8 @@ use app::App;
 use app::ota::{Ota, OtaHandle};
 use app::test_support::{interviewed, on_adapter};
 use protocol::types::Ieee;
+
+mod failures;
 
 const DEVICE: u64 = 0x0012_4b00_aaaa_0001;
 const IEEE: Ieee = Ieee(0x0012_4b00_aaaa_0001);
@@ -36,6 +38,7 @@ fn zbminir2(ieee: u64) -> SimDevice {
         image_type: 8199,
         file_version: 0x1000,
         image: Vec::new(),
+        reject_next: None,
     });
     d
 }
@@ -75,6 +78,11 @@ struct Setup {
 /// (`ota.zigbee_ota_override_index_location`) next to configuration.yaml; the main index is
 /// unreachable on purpose.
 async fn setup(name: &str) -> Setup {
+    setup_with(name, zbminir2(DEVICE)).await
+}
+
+/// [`setup`] of `device`, which is at the address [`DEVICE`].
+async fn setup_with(name: &str, device: SimDevice) -> Setup {
     let dir = temp_dir(name);
     std::fs::create_dir_all(dir.join("ota")).unwrap();
     let file = image_file();
@@ -91,7 +99,6 @@ async fn setup(name: &str) -> Setup {
     )
     .unwrap();
 
-    let device = zbminir2(DEVICE);
     let sim = simulator(vec![device.clone()]);
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let c = on_adapter(Box::new(adapter), events, &dir);
@@ -132,7 +139,7 @@ fn query_next_image(sim: &Simulator) {
 fn reboot_after_install(s: &Setup) -> tokio::task::JoinHandle<()> {
     let (sim, device) = (s.sim.clone(), s.device.clone());
     tokio::spawn(async move {
-        let nwk = wait_for(30, || {
+        let nwk = wait_for(120, || {
             (installed(&sim, DEVICE).file_version == 0x2000).then(|| {
                 sim.snapshot()
                     .joined

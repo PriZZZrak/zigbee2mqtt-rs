@@ -19,6 +19,7 @@ pub use command::{CommandKey, CommandPayload, ZclCommand};
 pub use condition::DeviceCondition;
 pub use device::BrightnessMove;
 pub use endpoints::EndpointSelector;
+pub use lower::ias_enrolled;
 pub use scene::{SceneChange, SceneState};
 pub use then::{Continuation, ContinuationCx, ContinuationFn, GroupRead, ReadFailure, ReadThen};
 pub use zcl::{Answer, ReportingItem, ZclAction, ZclOptions, encode_response};

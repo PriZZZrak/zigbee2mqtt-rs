@@ -3,17 +3,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Result, anyhow, bail};
+use super::{Changed, ConfigureTrigger, CoreError, CoreEvent, CoreResult, InterviewStatus, Zigbee};
+use devices::{Definition, DeviceEvent, Fields, Payload};
+use model::database::{Change, DeviceRecord, InterviewState};
+use protocol::types::{EntityId, Ieee};
 
-use super::incoming::IAS_ZONE;
-use super::request::POLL_CTRL;
-use super::{Changed, ConfigureTrigger, CoreEvent, InterviewStatus, Zigbee};
-use devices::{Definition, DeviceEvent, Fields, Payload, ZclAction, ZclOptions};
-use model::database::{Change, DeviceRecord, EndpointRecord, InterviewState};
-use protocol::types::{DeviceType, EntityId, Ieee};
-use protocol::zcl::SendPolicy;
-use protocol::zdo;
-
+mod procedure;
 mod quirks;
 
 fn power_source(v: u64) -> &'static str {
@@ -28,10 +23,11 @@ fn power_source(v: u64) -> &'static str {
     }
 }
 
-/// herdsman `updateGenBasic(result)`: the genBasic attributes the interview `read` replace the
-/// device's; one the device didn't return keeps its value (e.g. a Tuya `swBuildId` decoded from
-/// `appVersion` by the configure), whatever the endpoint's attribute cache holds.
-fn apply_gen_basic(d: &mut DeviceRecord, read: &Payload) {
+/// herdsman `updateGenBasic(result)`: the genBasic attributes the device sent (read by the
+/// interview, or any other read response or report) replace the record's; one it didn't send
+/// keeps its value (e.g. a Tuya `swBuildId` decoded from `appVersion` by the configure),
+/// whatever the endpoint's attribute cache holds.
+pub(super) fn apply_gen_basic(d: &mut DeviceRecord, read: &Payload) {
     let text = |slot: &mut Option<String>, a: &str| {
         if let Some(v) = read.get_str(a) {
             *slot = Some(v.to_string());
@@ -56,11 +52,13 @@ fn apply_gen_basic(d: &mut DeviceRecord, read: &Payload) {
 }
 
 impl Zigbee {
-    pub async fn interview(self: &Arc<Self>, ieee: Ieee) {
+    /// herdsman `Device.interview(ignoreCache)` and what zigbee2mqtt does on its events. A
+    /// requested interview ignores what is known of the device and asks for everything again.
+    pub async fn interview(self: &Arc<Self>, ieee: Ieee, ignore_cache: bool) -> CoreResult<()> {
         {
             let mut inner = self.lock();
             if !inner.session.start_interview(ieee) {
-                return;
+                return Err(CoreError::InterviewInProgress(ieee));
             }
             inner.db.update(ieee, Change::Structural, |d| {
                 d.interview_state = Some(InterviewState::InProgress);
@@ -75,7 +73,7 @@ impl Zigbee {
         self.run_on_event(ieee, DeviceEvent::Interview);
         self.changed(Changed::Devices);
 
-        let result = match self.do_interview(ieee).await {
+        let result = match self.interview_steps(ieee, ignore_cache).await {
             Err(e) if self.interview_quirks(ieee) => {
                 tracing::debug!("Interview of '{name}' completed because of quirks ('{e:#}')");
                 Ok(())
@@ -99,20 +97,26 @@ impl Zigbee {
                 def
             });
             let Some(definition) = definition else {
-                return;
+                return Err(CoreError::DeviceNotFound(ieee));
             };
             definition
         };
         match result {
-            Ok(()) => self.interviewed(ieee, &name, definition),
+            Ok(()) => {
+                self.interviewed(ieee, &name, definition);
+                Ok(())
+            }
             Err(e) => {
-                tracing::error!("Failed to interview '{name}': {e:#}");
+                tracing::error!(
+                    "Failed to interview '{name}', device has not successfully been paired ({e:#})"
+                );
                 self.emit(CoreEvent::Interview {
                     ieee,
                     status: InterviewStatus::Failed,
                 });
                 self.run_on_event(ieee, DeviceEvent::Interview);
                 self.changed(Changed::Devices);
+                Err(CoreError::Other(e))
             }
         }
     }
@@ -150,118 +154,6 @@ impl Zigbee {
     fn interview_quirks(&self, ieee: Ieee) -> bool {
         self.update_device(ieee, Change::Structural, quirks::apply)
             .unwrap_or(false)
-    }
-
-    async fn do_interview(self: &Arc<Self>, ieee: Ieee) -> Result<()> {
-        let nwk = self.device_snapshot(ieee)?.nwk_addr;
-        let mut last_err = None;
-        let mut node = None;
-        for _ in 0..3 {
-            match self
-                .zdo_request(nwk, zdo::cluster::NODE_DESCRIPTOR_REQ, |s| {
-                    zdo::node_descriptor_req(s, nwk)
-                })
-                .await
-            {
-                Ok(rsp) => {
-                    node = Some(zdo::parse_node_descriptor_rsp(&rsp)?);
-                    break;
-                }
-                Err(e) => last_err = Some(e),
-            }
-        }
-        let node = node.ok_or_else(|| last_err.unwrap_or_else(|| anyhow!("node descriptor")))?;
-        if node.manufacturer_code == 4619 && node.device_type() == DeviceType::EndDevice {
-            // zigbee-herdsman: give Tuya end devices some time to pair, otherwise they leave
-            tracing::debug!("Interview - detected Tuya end device, waiting 10 seconds...");
-            tokio::time::sleep(Duration::from_secs(10)).await;
-        }
-        let eps = zdo::parse_active_ep_rsp(
-            &self
-                .zdo_request(nwk, zdo::cluster::ACTIVE_EP_REQ, |s| {
-                    zdo::active_ep_req(s, nwk)
-                })
-                .await?,
-        )?;
-        let mut endpoints = vec![];
-        for ep in &eps {
-            let rsp = self
-                .zdo_request(nwk, zdo::cluster::SIMPLE_DESCRIPTOR_REQ, |s| {
-                    zdo::simple_descriptor_req(s, nwk, *ep)
-                })
-                .await?;
-            endpoints.push(zdo::parse_simple_descriptor_rsp(&rsp)?);
-        }
-        self.update_device(ieee, Change::Structural, |d| {
-            d.device_type = node.device_type();
-            d.manuf_id = Some(node.manufacturer_code);
-            d.ep_list.clone_from(&eps);
-            for sd in &endpoints {
-                let ep = d.endpoint_mut(sd.endpoint);
-                *ep = EndpointRecord {
-                    prof_id: Some(sd.profile_id),
-                    ep_id: sd.endpoint,
-                    dev_id: Some(sd.device_id),
-                    in_cluster_list: sd.input_clusters.clone(),
-                    out_cluster_list: sd.output_clusters.clone(),
-                    ..std::mem::take(ep)
-                };
-            }
-        })
-        .ok_or_else(|| anyhow!("device removed during interview"))?;
-
-        // Basic cluster
-        let mut read = Payload::new();
-        let basic_ep = endpoints
-            .iter()
-            .find(|e| e.input_clusters.contains(&0x0000))
-            .or(endpoints.first())
-            .map_or(1, |e| e.endpoint);
-        for attrs in [
-            &["manufacturerName", "modelId", "powerSource"][..],
-            &[
-                "zclVersion",
-                "appVersion",
-                "stackVersion",
-                "hwVersion",
-                "dateCode",
-                "swBuildId",
-            ][..],
-        ] {
-            let action = ZclAction::read("genBasic", attrs.iter().map(|a| (*a).to_string()))
-                .endpoint(basic_ep);
-            // herdsman's interview reads with `sendPolicy: "immediate"`
-            let immediate = ZclOptions::send_policy(SendPolicy::Immediate);
-            match self.execute_zcl(ieee, &action, &immediate).await {
-                Ok(values) => read.extend(values),
-                Err(e) => tracing::debug!("{ieee}: reading {attrs:?} failed: {e}"),
-            }
-        }
-        let has_model = self
-            .update_device(ieee, Change::Structural, |d| {
-                apply_gen_basic(d, &read);
-                d.model_id.is_some()
-            })
-            .ok_or_else(|| anyhow!("device removed during interview"))?;
-        if !has_model {
-            bail!("device did not report its modelId");
-        }
-
-        // IAS zone enrollment
-        if let Some(ep) = endpoints
-            .iter()
-            .find(|e| e.input_clusters.contains(&IAS_ZONE))
-            .map(|e| e.endpoint)
-        {
-            self.enroll_ias_zone(ieee, ep).await?;
-        }
-
-        let poll_control: Vec<u8> = (endpoints.iter())
-            .filter(|e| e.input_clusters.contains(&POLL_CTRL))
-            .map(|e| e.endpoint)
-            .collect();
-        self.bind_poll_control(ieee, &poll_control).await;
-        Ok(())
     }
 
     /// herdsman-converters `m.poll()`: (re)starts the device's polls with the interval of its

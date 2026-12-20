@@ -4,13 +4,15 @@
 //! `devices::Action::EnsureIasEnrollment`, lowered in `devices`).
 
 use std::sync::Arc;
+use std::time::Duration;
 
-use anyhow::{Context, Result};
+use anyhow::{Result, bail, ensure};
 use serde_json::json;
+use tokio::time::sleep;
 
 use super::Zigbee;
 use super::request::ZclRequest;
-use devices::{ZclAction, ZclOptions};
+use devices::{Fields, Payload, ZclAction, ZclOptions, ias_enrolled};
 use protocol::types::Ieee;
 use protocol::zcl::SendPolicy;
 use protocol::zcl::specific::ss_ias_zone;
@@ -28,25 +30,49 @@ const IMMEDIATE: ZclOptions = ZclOptions {
     write_undivided: false,
 };
 
+/// herdsman's pause before the enroll response, and before each check that follows it.
+const ENROLL_PAUSE: Duration = Duration::from_millis(500);
+
 /// ssIasZone `enrollRsp` ([`ss_ias_zone::EnrollRsp::accept`]), not waiting for an answer.
 pub(super) fn enroll_response(nwk: u16, endpoint: u8) -> ZclRequest {
     ZclRequest::command(nwk, endpoint, &ss_ias_zone::EnrollRsp::accept()).wait(false)
 }
 
 impl Zigbee {
-    /// Writes the coordinator as CIE address of the zone on `endpoint` and enrolls it.
+    /// herdsman's interview of a zone: unless it is enrolled with the coordinator already,
+    /// writes the coordinator as its CIE address, sends the enroll response (a zone that asks
+    /// for it gets one too) and waits until the zone says it is enrolled.
     pub(super) async fn enroll_ias_zone(self: &Arc<Self>, ieee: Ieee, endpoint: u8) -> Result<()> {
-        let write = ZclAction::write(
-            "ssIasZone",
-            vec![("iasCieAddr".into(), None, json!(self.network.ieee))],
-        )
-        .endpoint(endpoint);
-        self.execute_zcl(ieee, &write, &IMMEDIATE)
-            .await
-            .context("IAS CIE address")?;
+        let coordinator = self.network.ieee;
+        let before = self.ias_zone(ieee, endpoint).await?;
+        if ias_enrolled(&before, coordinator) {
+            tracing::debug!("Interview - IAS - already enrolled, skipping enroll");
+            return Ok(());
+        }
+        tracing::debug!("Interview - IAS - enrolling '{ieee}' endpoint '{endpoint}'");
+        let cie = vec![("iasCieAddr".into(), None, json!(coordinator))];
+        let write = ZclAction::write("ssIasZone", cie).endpoint(endpoint);
+        self.execute_zcl(ieee, &write, &IMMEDIATE).await?;
+        sleep(ENROLL_PAUSE).await;
         let nwk = self.device_snapshot(ieee)?.nwk_addr;
         let enroll = enroll_response(nwk, endpoint).send_policy(IMMEDIATE.send_policy);
-        self.zcl_request(enroll).await.context("IAS enroll")?;
-        Ok(())
+        self.zcl_request(enroll).await?;
+        for _ in 0..20 {
+            sleep(ENROLL_PAUSE).await;
+            let after = self.ias_zone(ieee, endpoint).await?;
+            if after.get_u64("zoneState") == Some(1) {
+                return Ok(());
+            }
+        }
+        // herdsman's text, its parentheses included
+        bail!("Interview failed because of failed IAS enroll (zoneState didn't change ('{ieee}')")
+    }
+
+    async fn ias_zone(self: &Arc<Self>, ieee: Ieee, endpoint: u8) -> Result<Payload> {
+        let read = ZclAction::read("ssIasZone", ["iasCieAddr", "zoneState"]).endpoint(endpoint);
+        let zone = self.execute_zcl(ieee, &read, &IMMEDIATE).await?;
+        // herdsman's read fails when one of the attributes does
+        ensure!(zone.contains_key("zoneState"), "no zoneState reported");
+        Ok(zone)
     }
 }

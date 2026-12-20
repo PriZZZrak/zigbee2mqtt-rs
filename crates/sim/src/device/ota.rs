@@ -13,6 +13,9 @@ pub struct SimFirmware {
     pub file_version: u32,
     /// The last image installed over the air, byte for byte.
     pub image: Vec<u8>,
+    /// The device discards the next image it downloaded completely, and reports this status
+    /// (0x96: invalid image) in its Upgrade End Request.
+    pub reject_next: Option<u8>,
 }
 
 /// What identifies an image.
@@ -66,10 +69,14 @@ impl Image {
 }
 
 impl OtaDownload {
+    fn is_complete(&self) -> bool {
+        self.data.len() >= self.size
+    }
+
     /// Ask for the next block, or report the end.
     fn next_request(&self) -> (u8, Vec<u8>) {
         let mut p = self.image.request();
-        if self.data.len() >= self.size {
+        if self.is_complete() {
             return (id::UPGRADE_END_REQUEST, p);
         }
         p.put_u32(u32::try_from(self.data.len()).unwrap_or(u32::MAX));
@@ -121,7 +128,14 @@ impl SimDevice {
                 if offset == download.data.len() {
                     download.data.extend_from_slice(data);
                 }
-                Some(download.next_request())
+                let (command, mut request) = download.next_request();
+                if download.is_complete()
+                    && let Some(status) = firmware.reject_next.take()
+                {
+                    request[0] = status;
+                    state.ota = None;
+                }
+                Some((command, request))
             }
             id::UPGRADE_END_RESPONSE => {
                 let download = state.ota.take()?;

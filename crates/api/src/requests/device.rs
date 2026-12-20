@@ -180,10 +180,12 @@ impl Request for Interview {
         let Id { id } = self.0;
         let c = &b.app;
         let ieee = b.device_by_name(id.as_str())?;
-        c.zigbee().interview(ieee).await;
-        if c.zigbee().device(ieee).is_none_or(|d| !d.is_interviewed()) {
-            return Err(ApiError::InterviewFailed(id.0));
-        }
+        let interview = c.zigbee().interview(ieee, true).await;
+        interview.map_err(|error| ApiError::InterviewFailed {
+            name: c.friendly_name(ieee),
+            ieee,
+            error,
+        })?;
         Ok(IdResponse { id: id.0 })
     }
 }

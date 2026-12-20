@@ -10,6 +10,8 @@ mod reads;
 mod restore;
 mod time;
 
+pub use ias::ias_enrolled;
+
 impl Action {
     /// The core actions a derived action stands for; `None` for an action of the core set.
     #[must_use]

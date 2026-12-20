@@ -21,7 +21,7 @@ fn immediate() -> ZclOptions {
 pub(super) fn ensure_enrollment(action: &Action, endpoint: u8) -> Action {
     device_step(action, move |_| {
         let first = state_read(endpoint, move |values, coordinator| {
-            if enrolled(values, coordinator) {
+            if ias_enrolled(values, coordinator) {
                 return Ok(SetResult::default());
             }
             Ok(SetResult {
@@ -44,7 +44,7 @@ fn enroll(endpoint: u8, coordinator: Ieee) -> Vec<Action> {
         ..ZclCommand::cluster_command(&EnrollRsp::accept())
     };
     let check = state_read(endpoint, |values, coordinator| {
-        if enrolled(values, coordinator) {
+        if ias_enrolled(values, coordinator) {
             return Ok(SetResult::default());
         }
         let got = Json::Object(values.clone());
@@ -75,8 +75,8 @@ fn state_read(
     r.options(immediate()).into()
 }
 
-/// Whether the zone is enrolled with the coordinator.
-fn enrolled(values: &Payload, coordinator: Ieee) -> bool {
+/// Whether the zone is enrolled with the coordinator (its `zoneState` and `iasCieAddr`).
+pub fn ias_enrolled(values: &Payload, coordinator: Ieee) -> bool {
     values.get_u64("zoneState") == Some(1)
         && values
             .get_str("iasCieAddr")

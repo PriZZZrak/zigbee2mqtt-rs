@@ -1,6 +1,7 @@
 //! End to end through the application, its core and a simulated coordinator (`crates/sim`,
 //! real ZNP / EZSP frames): multi endpoint set / reports, binds, reporting and network tables,
-//! groups, IAS enrollment, restored bindings, raw frames, the join policy and install codes.
+//! groups, IAS enrollment, restored bindings, raw frames, the join policy, install codes and
+//! interviews that fail.
 //! Joining, the interview and the configure on every coordinator family are tested with the
 //! whole program (`a_lamp_on_*` in `tests/simulated_devices.rs`).
 
@@ -14,6 +15,7 @@ use adapter::test_support::{temp_dir, wait_for};
 use protocol::types::Ieee;
 
 mod ezsp;
+mod interview;
 mod join;
 mod raw;
 mod read_then;

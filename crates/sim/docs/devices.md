@@ -76,7 +76,7 @@ A maximum interval of 0xFFFF ends the reporting.
 | Poll Control | checks in (`check_in`, or at its interval with `AsConfigured`), and stays awake when the host asks for it |
 | IAS Zone | asks to be enrolled once its CIE address is written; an enrolled zone sends its status changes |
 | IAS WD | accepts a warning and a squawk |
-| OTA Upgrade (client) | asks for the image after a notify, downloads it in blocks of 48 bytes and runs the new version |
+| OTA Upgrade (client) | asks for the image after a notify, downloads it in blocks of 48 bytes and runs the new version; a test can make it reject the finished image with a status |
 | Tuya 0xEF00 | datapoints: writing, querying and reporting them, the MCU version |
 | any other | attributes only |
 

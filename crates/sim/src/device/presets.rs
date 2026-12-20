@@ -205,6 +205,7 @@ impl SimDevice {
             image_type: 0x0001,
             file_version: 0x0100_0000,
             image: Vec::new(),
+            reject_next: None,
         });
         plug
     }

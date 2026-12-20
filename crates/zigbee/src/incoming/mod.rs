@@ -10,6 +10,7 @@ use tokio::sync::mpsc;
 
 use super::cluster_commands::parse_cluster_command;
 use super::ias::enroll_response;
+use super::interview::apply_gen_basic;
 use super::request::{InterPanReply, POLL_CTRL, ZclReply, default_response};
 use super::{Changed, CoreEvent, OtaFrame, Zigbee};
 use adapter::AdapterEvent;
@@ -313,6 +314,9 @@ impl Zigbee {
             inner.db.update(ieee, Change::Volatile, |dev| {
                 dev.last_seen = Some(now_ms());
                 if msg.msg_type.is_attribute_data() {
+                    if msg.cluster == "genBasic" {
+                        apply_gen_basic(dev, &msg.data);
+                    }
                     dev.endpoint_mut(msg.endpoint)
                         .cache_attributes(&msg.cluster, &msg.data);
                 }
@@ -459,7 +463,10 @@ impl Zigbee {
         self.emit(CoreEvent::DeviceSeen { ieee });
         if needs_interview {
             let this = self.clone();
-            self.tasks.spawn(async move { this.interview(ieee).await });
+            self.tasks.spawn(async move {
+                // logs and announces its failure; one may run already (a join and an announce)
+                let _ = this.interview(ieee, false).await;
+            });
         }
     }
 

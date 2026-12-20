@@ -2,9 +2,10 @@
 //! the device's query, serve the image blocks, finish the upgrade.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
+use tokio::time::Instant;
 
 use super::image::{BlockRequest, block, block_response, manufacturer};
 use super::{
@@ -346,7 +347,10 @@ impl Worker {
                     protocol::zcl::status::SUCCESS,
                 )
                 .await;
-            bail!("OTA update of {ieee} failed with reason: {end_status:#04x}");
+            bail!(
+                "OTA update of {ieee} failed with reason: {}",
+                protocol::zcl::status::status_name(end_status)
+            );
         }
         // listening before the response: the device may announce right after it
         let announced = session.announce.notified();

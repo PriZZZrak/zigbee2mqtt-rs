@@ -231,6 +231,53 @@ pub fn mgmt_nwk_update_req(seq: u8, channel: u8, nwk_update_id: u8) -> Vec<u8> {
     v
 }
 
+/// herdsman's `Zdo.Status[code]` of the device's answers; `undefined` for a code it doesn't name.
+fn status_name(code: u8) -> &'static str {
+    match code {
+        0x00 => "SUCCESS",
+        0x80 => "INV_REQUESTTYPE",
+        0x81 => "DEVICE_NOT_FOUND",
+        0x82 => "INVALID_EP",
+        0x83 => "NOT_ACTIVE",
+        0x84 => "NOT_SUPPORTED",
+        0x85 => "TIMEOUT",
+        0x86 => "NO_MATCH",
+        0x88 => "NO_ENTRY",
+        0x89 => "NO_DESCRIPTOR",
+        0x8a => "INSUFFICIENT_SPACE",
+        0x8b => "NOT_PERMITTED",
+        0x8c => "TABLE_FULL",
+        0x8d => "NOT_AUTHORIZED",
+        0x8e => "DEVICE_BINDING_TABLE_FULL",
+        0x8f => "INVALID_INDEX",
+        0x90 => "FRAME_TOO_LARGE",
+        0x91 => "BAD_KEY_NEGOTIATION_METHOD",
+        0x92 => "TEMPORARY_FAILURE",
+        0xc1 => "NWK_LAYER_INVALID_PARAMETER",
+        0xc2 => "NWK_LAYER_INV_REQUESTTYPE",
+        0xc3 => "NWK_LAYER_NOT_PERMITTED",
+        0xc4 => "NWK_LAYER_STARTUP_FAILURE",
+        0xc5 => "NWK_LAYER_ALREADY_PRESENT",
+        0xc6 => "NWK_LAYER_SYNC_FAILURE",
+        0xc7 => "NWK_LAYER_NEIGHBOR_TABLE_FULL",
+        0xc8 => "NWK_LAYER_UNKNOWN_DEVICE",
+        0xc9 => "NWK_LAYER_UNSUPPORTED_ATTRIBUTE",
+        0xca => "NWK_LAYER_NO_NETWORKS",
+        0xcc => "NWK_LAYER_MAX_FRM_COUNTER",
+        0xcd => "NWK_LAYER_NO_KEY",
+        0xce => "NWK_LAYER_BAD_CCM_OUTPUT",
+        0xcf => "NWK_LAYER_RESERVED",
+        0xd0 => "NWK_LAYER_ROUTE_DISCOVERY_FAILED",
+        0xd1 => "NWK_LAYER_ROUTE_ERROR",
+        0xd2 => "NWK_LAYER_BT_TABLE_FULL",
+        0xd3 => "NWK_LAYER_FRAME_NOT_BUFFERED",
+        0xd5 => "NWK_LAYER_INVALID_INTERFACE",
+        0xd6 => "NWK_LAYER_MISSING_TLV",
+        0xd7 => "NWK_LAYER_INVALID_TLV",
+        _ => "undefined",
+    }
+}
+
 /// Splits a response into `(seq, status, rest)`.
 fn header(data: &[u8]) -> Result<(u8, Reader<'_>)> {
     let mut r = Reader::new(data);
@@ -238,7 +285,7 @@ fn header(data: &[u8]) -> Result<(u8, Reader<'_>)> {
         bail!("truncated ZDO response")
     };
     if status != 0 {
-        bail!("ZDO status {status:#04x}");
+        bail!("Status '{}'", status_name(status));
     }
     Ok((status, r))
 }

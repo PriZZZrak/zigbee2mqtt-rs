@@ -644,7 +644,7 @@ async fn another_network_key_starts_an_empty_network() {
 }
 
 /// A device finds an update in the user's own index. The update itself is tested in
-/// `crates/api/src/requests/ota_sim_tests.rs`.
+/// `crates/api/src/requests/ota_sim_tests/`.
 #[tokio::test]
 async fn a_device_finds_its_update() {
     let mut relay = SimDevice::plug(PLUG).named("SONOFF", "ZBMINIR2");
@@ -657,6 +657,7 @@ async fn a_device_finds_its_update() {
         image_type: 8199,
         file_version: 0x1000,
         image: Vec::new(),
+        reject_next: None,
     });
     let settings = "ota:\n  zigbee_ota_override_index_location: index.json\n";
     let ncp = SimNcp::Ezsp { protocol: 13 };
