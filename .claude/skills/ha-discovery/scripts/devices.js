@@ -1,6 +1,6 @@
 // Runs zigbee2mqtt's own Home Assistant extension (dist/extension/homeassistant.js of the
-// zigbee2mqtt npm package, its other modules stubbed) on the devices dumped by the Rust test
-// `dump_discovery_for_comparison` and writes every message it publishes, by topic.
+// zigbee2mqtt npm package, its other modules stubbed) on the devices written by
+// `zigbee2mqtt-rs print-definition --discovery` and writes every message it publishes, by topic.
 // Extra settings (e.g. legacy_action_sensor) can be merged in with Z2M_SETTINGS='<json>'.
 //
 // The definitions' `meta.overrideHaDiscoveryPayload` comes from zigbee-herdsman-converters, which

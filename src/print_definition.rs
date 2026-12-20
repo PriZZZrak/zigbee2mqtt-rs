@@ -2,7 +2,8 @@
 //! `bridge/devices` definition payload matched for each model ID, as one JSON line each (used to
 //! compare scripts with herdsman-converters). `print-definition --site <file>` writes the
 //! supported devices of the documentation site, `print-definition --settings <file>` its
-//! settings reference.
+//! settings reference, and `print-definition --discovery <file>` the Home Assistant discovery of
+//! every definition ([`crate::print_discovery`]).
 
 use std::io::{BufRead, Write};
 
@@ -13,6 +14,7 @@ use devices::print::{
 const USAGE: &str = r#"Usage: zigbee2mqtt-rs print-definition [options] <model ID>...
        zigbee2mqtt-rs print-definition --site <file>
        zigbee2mqtt-rs print-definition --settings <file>
+       zigbee2mqtt-rs print-definition --discovery <file> [--config FILE] [--devices DIR]
        zigbee2mqtt-rs print-definition --batch [--devices DIR]
 
 Prints {"model_id", "definition"} (or {"model_id", "error"}) per model ID, one JSON line each.
@@ -31,7 +33,11 @@ Options:
                         from the bundled definitions and docs/verified.yaml (run in the
                         repository root)
   --settings FILE       write the settings reference of the documentation site
-                        (settings.json) from the settings' doc comments"#;
+                        (settings.json) from the settings' doc comments
+  --discovery FILE      write the exposes and the Home Assistant discovery messages of one device
+                        of every definition, to compare them with zigbee2mqtt's
+  --config FILE         configuration.yaml for --discovery (default: Home Assistant, availability
+                        and last_seen enabled)"#;
 
 fn parse(args: &[String]) -> Result<(PrintOptions, Vec<String>), String> {
     let mut options = PrintOptions::default();
@@ -62,7 +68,7 @@ fn parse(args: &[String]) -> Result<(PrintOptions, Vec<String>), String> {
 
 /// Runs the command with its arguments (those after `print-definition`); the exit code: 0, 1
 /// when a model ID matched nothing or a file couldn't be written, 2 for a bad command line.
-pub fn run(args: &[String]) -> i32 {
+pub async fn run(args: &[String]) -> i32 {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         let _ = writeln!(std::io::stdout(), "{USAGE}");
         return 0;
@@ -90,6 +96,9 @@ pub fn run(args: &[String]) -> i32 {
             return 2;
         };
         return write_settings(std::path::Path::new(out));
+    }
+    if args.iter().any(|a| a == "--discovery") {
+        return write_discovery(args).await;
     }
     if args.iter().any(|a| a == "--batch") {
         return batch(args);
@@ -124,6 +133,46 @@ fn write_settings(out: &std::path::Path) -> i32 {
         }
         Err(e) => {
             eprintln!("error: {}: {e}", out.display());
+            1
+        }
+    }
+}
+
+/// `--discovery <file>` with its options.
+async fn write_discovery(args: &[String]) -> i32 {
+    let (mut out, mut config, mut devices) = (None, None, None);
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        let value = match arg.as_str() {
+            "--discovery" => &mut out,
+            "--config" => &mut config,
+            "--devices" => &mut devices,
+            other => {
+                eprintln!("error: unexpected argument {other}\n\n{USAGE}");
+                return 2;
+            }
+        };
+        *value = it.next().map(std::path::PathBuf::from);
+        if value.is_none() {
+            eprintln!("error: {arg} needs a value\n\n{USAGE}");
+            return 2;
+        }
+    }
+    let Some(out) = out else {
+        eprintln!("error: --discovery needs a file\n\n{USAGE}");
+        return 2;
+    };
+    let written = match load_registry(devices.as_deref()) {
+        Ok(registry) => crate::print_discovery::write(registry, config.as_deref(), &out).await,
+        Err(e) => Err(e),
+    };
+    match written {
+        Ok(n) => {
+            eprintln!("{n} devices written to {}", out.display());
+            0
+        }
+        Err(e) => {
+            eprintln!("error: {e:#}");
             1
         }
     }

@@ -68,15 +68,16 @@ should differ.
 
 ## Devices: every bundled definition
 
-`dump_discovery_for_comparison` (ignored, its output is several MB) discovers one device of every
-bundled definition. It writes their exposes and discovery messages:
+`zigbee2mqtt-rs print-definition --discovery <file>` discovers one device of every bundled
+definition (`--devices DIR`: of the scripts below `DIR`). It writes their exposes and discovery
+messages, over 80 MB.
 
 `devices.js` gives zigbee2mqtt's extension each definition's `meta.overrideHaDiscoveryPayload`
 from zigbee-herdsman-converters, so it needs `NODE_PATH` from the migrate-converter skill:
 
 ```sh
 export NODE_PATH="$(.claude/skills/migrate-converter/scripts/hc-setup.sh)"
-Z2M_HA_DUMP=/tmp/ours.json cargo nextest run -p zigbee2mqtt-rs-api --lib --run-ignored only dump_discovery_for_comparison
+cargo run -q -- print-definition --discovery /tmp/ours.json
 node .claude/skills/ha-discovery/scripts/devices.js "$HA_JS" /tmp/ours.json /tmp/z2m.json
 python3 .claude/skills/ha-discovery/scripts/compare.py /tmp/ours.json /tmp/z2m.json | tail -1
 ```
@@ -86,7 +87,7 @@ current registry). A count of 0 means the dump came out empty, so the comparison
 Above the summary, the script lists the topics only one side has and every differing key.
 
 Run the comparison again with other settings, passing them to both sides:
-* Rust side: `Z2M_HA_DUMP_CONFIG='<configuration.yaml>'`. It replaces the dump's whole default
+* Rust side: `--config <configuration.yaml>`. It replaces the command's whole default
   configuration, so keep its other settings: `homeassistant: {legacy_action_sensor: true,
   experimental_event_entities: true}` plus `mqtt: {enabled: false}`, `availability: true` and
   `advanced: {last_seen: ISO_8601}`;

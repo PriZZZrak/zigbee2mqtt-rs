@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde_json::{Map, Value as Json, json};
 
@@ -755,105 +754,6 @@ fn adjust_message_like_zigbee2mqtt() {
     let mut m = Map::new();
     adjust_message(&mut m, false);
     assert!(m.is_empty());
-}
-
-/// Writes, for one device of every bundled definition, the exposes and the discovery messages
-/// to `$Z2M_HA_DUMP`, to compare them with zigbee2mqtt's extension (`ha-discovery` skill in
-/// `.claude/skills/`).
-#[tokio::test]
-#[ignore = "writes a comparison dump, run with Z2M_HA_DUMP=<file>"]
-async fn dump_discovery_for_comparison() {
-    let Ok(out) = std::env::var("Z2M_HA_DUMP") else {
-        return;
-    };
-    let registry = Registry::bundled_for_tests();
-    let mut records = vec![];
-    let mut devices = vec![];
-    for (i, entry) in registry.index().iter().enumerate() {
-        let (model_id, manufacturer) = match (entry.zigbee_model.first(), entry.fingerprint.first())
-        {
-            (Some(m), _) => (
-                m.to_string(),
-                (registry.find(Some(m), None)).map_or_else(String::new, |d| d.vendor.clone()),
-            ),
-            (None, Some(f)) => (
-                f.model_id.as_deref().unwrap_or_default().to_string(),
-                f.manufacturer_name
-                    .as_deref()
-                    .unwrap_or_default()
-                    .to_string(),
-            ),
-            _ => continue,
-        };
-        let ieee = format!("0x00158d{i:010x}");
-        records.push(record(&ieee, &model_id, &manufacturer));
-        devices.push(ieee);
-    }
-    let mut config = std::env::var("Z2M_HA_DUMP_CONFIG").unwrap_or_else(|_| {
-        "homeassistant: true\nmqtt:\n  enabled: false\navailability: true\nadvanced:\n  last_seen: ISO_8601\n".into()
-    });
-    // listed here, as adding thousands of missing devices one by one takes half a minute
-    if !config.lines().any(|line| line.starts_with("devices:")) {
-        config.push_str("\ndevices:\n");
-        for addr in &devices {
-            config.push_str(&format!("  '{addr}':\n    friendly_name: '{addr}'\n"));
-        }
-    }
-    // every message of all devices has to fit
-    let mut s = setup_with_bus("dump", &config, &records, Bus::with_capacity(1 << 18));
-    s.spawn();
-    // thousands of devices: collect until two seconds pass without a message
-    let mut published = vec![];
-    loop {
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        let more = s.external();
-        if more.is_empty() && !published.is_empty() {
-            break;
-        }
-        published.extend(more);
-    }
-    // grouped once: searching all messages for every device takes over a minute
-    let mut by_device: HashMap<&str, Map<String, Json>> = HashMap::new();
-    for (topic, payload) in &published {
-        if let Some(addr) = topic.split('/').find(|part| part.starts_with("0x")) {
-            let payload = serde_json::from_str(payload).unwrap();
-            let messages = by_device.entry(addr).or_default();
-            messages.insert(topic.clone(), payload);
-        }
-    }
-    let mut dump = vec![];
-    for addr in &devices {
-        let Some(dev) = s.app.zigbee().device(ieee(addr)) else {
-            continue;
-        };
-        let Some(def) = s.app.zigbee().definition_for(&dev) else {
-            eprintln!("{addr}: no definition for {:?}", dev.model_id);
-            continue;
-        };
-        let messages = by_device.remove(addr.as_str()).unwrap_or_default();
-        dump.push(json!({
-            "ieee": addr,
-            "friendly_name": s.app.friendly_name(ieee(addr)),
-            "model": def.model,
-            "vendor": def.vendor,
-            "description": def.description,
-            "ota": def.ota.is_some(),
-            "sw_build_id": dev.sw_build_id,
-            "exposes": def.exposes_with_linkquality(Some(&dev), &Default::default()),
-            "messages": messages,
-        }));
-    }
-    let bridge: Map<String, Json> = published
-        .iter()
-        .filter(|(t, _)| t.contains(COORDINATOR))
-        .map(|(t, p)| (t.clone(), serde_json::from_str(p).unwrap()))
-        .collect();
-    std::fs::write(
-        Path::new(&out),
-        serde_json::to_string_pretty(&json!({"devices": dump, "bridge": bridge})).unwrap(),
-    )
-    .unwrap();
-    let _ = std::fs::remove_dir_all(&s.dir);
 }
 
 mod hooks;

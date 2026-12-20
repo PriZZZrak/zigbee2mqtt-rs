@@ -127,7 +127,7 @@ async fn main() -> Result<()> {
         Command::Run(options) => options,
         Command::Validate(path) => validate(&path),
         Command::PrintDefinition(args) => {
-            std::process::exit(zigbee2mqtt_rs::print_definition::run(&args))
+            std::process::exit(zigbee2mqtt_rs::print_definition::run(&args).await)
         }
     };
     let result = runtime::run(options).await;

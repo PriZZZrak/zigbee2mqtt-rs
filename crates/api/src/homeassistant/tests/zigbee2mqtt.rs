@@ -144,7 +144,11 @@ async fn assert_matches_zigbee2mqtt(
 
     if let Ok(dir) = std::env::var("Z2M_HA_FIXTURE_INPUT") {
         let input = serde_json::to_string_pretty(&fixture_input(&s.app, devices, groups)).unwrap();
-        std::fs::write(Path::new(&dir).join(format!("{name}.json")), input).unwrap();
+        std::fs::write(
+            std::path::Path::new(&dir).join(format!("{name}.json")),
+            input,
+        )
+        .unwrap();
     }
 
     let fixture: Json = serde_json::from_str(fixture).unwrap();

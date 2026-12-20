@@ -37,6 +37,7 @@
 
 pub mod failure;
 pub mod print_definition;
+mod print_discovery;
 pub mod runtime;
 pub mod sd_notify;
 
