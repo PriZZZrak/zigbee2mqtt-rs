@@ -11,8 +11,8 @@ keywords = ["zigbee", "zigbee2mqtt", "ezsp", "znp", "zigbee-herdsman"]
 categories = ["network-programming", "embedded", "hardware-support"]
 
 [features]
-# simulated coordinators (zigbee-sim) for the end-to-end tests of the crates above
-test-support = ["dep:zigbee-sim"]
+# simulated coordinators (zigbee2mqtt-rs-sim) for the end-to-end tests of the crates above
+test-support = ["dep:zigbee2mqtt-rs-sim"]
 
 [dependencies]
 zigbee2mqtt-rs-derive = { workspace = true }
@@ -31,14 +31,14 @@ tokio = { workspace = true, features = ["rt", "macros", "sync", "time", "net", "
 tokio-serial = { workspace = true }
 tracing = { workspace = true }
 zigbee-primitives = { workspace = true }
-zigbee-sim = { workspace = true, optional = true }
-zigbee-deconz = { version = "0.4.2", default-features = false }
+zigbee2mqtt-rs-sim = { workspace = true, optional = true }
+zigbee-deconz = { workspace = true }
 zigbee2mqtt-rs-znp = { workspace = true }
 zigbee2mqtt-rs-ezsp = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
-zigbee-sim = { workspace = true }
+zigbee2mqtt-rs-sim = { workspace = true }
 
 [lints]
 workspace = true

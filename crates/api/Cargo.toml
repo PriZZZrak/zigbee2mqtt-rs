@@ -40,7 +40,7 @@ model = { workspace = true, features = ["test-support"] }
 tokio = { workspace = true, features = ["test-util"] }
 zigbee = { workspace = true, features = ["test-support"] }
 zigbee-primitives = { workspace = true }
-zigbee-sim = { workspace = true }
+zigbee2mqtt-rs-sim = { workspace = true }
 zigbee-zcl = { workspace = true }
 
 [lints]

@@ -1,0 +1,42 @@
+[package]
+name = "zigbee2mqtt-rs-sim"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.90"
+authors = ["Pulzar LLC", "Martin Skalický"]
+description = "A Zigbee coordinator simulator (EZSP, ZNP, deCONZ) with simulated devices, for testing Zigbee hosts without hardware (zigbee2mqtt-rs fork of zigbee-sim)"
+documentation = "https://docs.rs/zigbee2mqtt-rs-sim"
+readme = "README.md"
+include = ["src/**", "docs/**", "README.md", "LICENSE"]
+keywords = ["zigbee", "ezsp", "znp", "simulator", "testing"]
+categories = ["development-tools::testing", "simulation"]
+license = "MIT"
+repository = "https://github.com/founek2/zigbee2mqtt-rs"
+
+[lib]
+name = "zigbee_sim"
+path = "src/lib.rs"
+
+[[bin]]
+name = "zigbee-ncp-sim"
+path = "src/bin/zigbee-ncp-sim.rs"
+
+[dependencies]
+parking_lot = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "io-util", "net", "signal"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+zigbee-ash = "0.5.0"
+zigbee-deconz = { workspace = true }
+zigbee-ezsp = "0.5.0"
+zigbee-primitives = { workspace = true }
+zigbee-zcl = { workspace = true }
+zigbee-zdo = "0.5.0"
+zigbee2mqtt-rs-znp = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
