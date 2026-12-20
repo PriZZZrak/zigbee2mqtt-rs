@@ -13,7 +13,7 @@ use futures::SinkExt;
 use serde_json::{Value as Json, json};
 use tokio::net::TcpListener;
 use tokio_tungstenite::tungstenite::Message;
-use zigbee_primitives::Ieee;
+use zigbee_primitives::{Ieee, Key};
 use zigbee_sim::{
     Addressing, Fault, SimConfig, SimDevice, SimFirmware, SimNcp, Simulator, TuyaValue,
 };
@@ -240,6 +240,14 @@ impl World {
             assert!(tokio::time::Instant::now() < deadline, "still running");
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
+    }
+
+    /// Asks the program to stop and waits until it did.
+    async fn stop(&mut self) {
+        let pid = self.server.0.id().to_string();
+        let kill = std::process::Command::new("kill").arg(&pid).status();
+        assert!(kill.unwrap().success());
+        assert!(self.exited().await, "stopped without an error");
     }
 
     /// Starts the program again on the same data directory.
@@ -554,10 +562,7 @@ async fn a_restart_keeps_the_network() {
         .await;
     let before = w.sim.snapshot().network.unwrap();
 
-    let pid = w.server.0.id().to_string();
-    let kill = std::process::Command::new("kill").arg(&pid).status();
-    assert!(kill.unwrap().success());
-    assert!(w.exited().await, "stopped without an error");
+    w.stop().await;
     w.start_again().await;
 
     let after = w.sim.snapshot().network.unwrap();
@@ -584,6 +589,58 @@ async fn a_restart_keeps_the_network() {
     // the stick is pulled out: the program ends with an error, for its supervisor
     w.sim.disconnect();
     assert!(!w.exited().await, "ended with an error");
+}
+
+/// Another network key in `configuration.yaml` makes a new network (zigbee-herdsman's start result
+/// `reset`): the old database is kept as `database.db.backup`, nothing of it stays in the new one,
+/// and the coordinator backup is the new network's. A device paired again gets its name back,
+/// which is in `configuration.yaml`.
+#[tokio::test]
+async fn another_network_key_starts_an_empty_network() {
+    let ncp = SimNcp::Ezsp { protocol: 13 };
+    let mut w = World::new("reset", ncp, vec![SimDevice::plug(PLUG)]).await;
+    w.pair(&[(PLUG, "plug")]).await;
+    w.request("group/add", json!({"friendly_name": "all"}))
+        .await;
+    let member = json!({"group": "all", "device": "plug"});
+    w.request("group/members/add", member).await;
+    w.stop().await;
+
+    let file = |name: &str| std::fs::read_to_string(w.dir.join(name)).unwrap();
+    let old_database = file("database.db");
+    // the device and its group membership
+    assert_eq!(old_database.matches(&address(PLUG)).count(), 2);
+    let config = file("configuration.yaml").replace("- 7\n", "- 9\n");
+    std::fs::write(w.dir.join("configuration.yaml"), config).unwrap();
+    w.start_again().await;
+
+    let network = w.sim.snapshot().network.unwrap();
+    assert_eq!(network.network_key, Key([9; 16]));
+    let devices = w.until("the devices", |t, _| t == "bridge/devices").await;
+    let types: Vec<&Json> = (devices.as_array().unwrap().iter())
+        .map(|d| &d["type"])
+        .collect();
+    assert_eq!(types, ["Coordinator"]);
+    let file = |name: &str| std::fs::read_to_string(w.dir.join(name)).unwrap();
+    assert_eq!(file("database.db.backup"), old_database);
+    w.happens("the old devices left the database", || {
+        !file("database.db").contains(&address(PLUG))
+    })
+    .await;
+    let backup: Json = serde_json::from_str(&file("coordinator_backup.json")).unwrap();
+    assert_eq!(backup["network_key"]["key"], "09".repeat(16));
+
+    w.request("permit_join", json!({"time": 60})).await;
+    w.until("the interview", |t, p| {
+        t == "bridge/event"
+            && p["type"] == "device_interview"
+            && p["data"]["friendly_name"] == "plug"
+            && p["data"]["status"] == "successful"
+    })
+    .await;
+    w.set("plug", json!({"state": "ON"}), ("state", json!("ON")))
+        .await;
+    w.attribute(PLUG, ON_OFF, Value::bool(true)).await;
 }
 
 /// A device finds an update in the user's own index. The update itself is tested in
