@@ -68,7 +68,7 @@ async fn permit_join_opens_the_network() {
 
 /// A new adapter (fresh simulator) with the same configuration and a matching
 /// `coordinator_backup.json` gets the network back instead of forming a new one.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn restores_the_network_from_the_backup() {
     let dir = temp_dir("znp-restore");
     let backup_path = dir.join("coordinator_backup.json");
@@ -141,7 +141,7 @@ async fn data_confirms_are_awaited() {
 /// herdsman `addToGroup(242, greenPowerGroup)`: the coordinator's Green Power endpoint is in the
 /// group the proxies send their notifications to, so the host gets them. A second start finds
 /// the group and doesn't add it again (the simulator would refuse that).
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn green_power_frames_to_the_group_arrive() {
     const PROXY: u64 = 0x0012_4b00_0000_0001;
     let backup = temp_dir("znp-green-power").join("coordinator_backup.json");

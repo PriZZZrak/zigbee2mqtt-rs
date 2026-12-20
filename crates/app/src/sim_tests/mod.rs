@@ -61,7 +61,7 @@ async fn joins_with_its_install_code(c: &crate::App) {
 }
 
 /// herdsman `addInstallCode` on Z-Stack: `BDB_ADD_INSTALLCODE`.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn device_with_install_code_joins() {
     let dir = temp_dir("znp-install-code");
     let sim = simulator(vec![plug_with_install_code()]);
@@ -251,7 +251,7 @@ async fn bindings_reporting_and_network_tables() {
 /// Groups over real ZNP frames: the device is asked to join the group (and not recorded as a
 /// member when it refuses), `<group>/set` goes out as one multicast that switches the member,
 /// and the state flows group -> members and member -> group.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn group_commands_and_state() {
     let dir = temp_dir("znp-groups");
     let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
@@ -340,7 +340,7 @@ async fn group_commands_and_state() {
 
 /// `zcl::ensure_ias_enrollment` (herdsman-converters `ensureLumiIasEnrollment`): an enrolled
 /// zone is left alone; one that lost its enrollment is enrolled again and checked.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn ias_enrollment_is_checked_and_repaired() {
     const SENSOR: u64 = 0x0012_4b00_0000_00d0;
     let dir = temp_dir("znp-ias");

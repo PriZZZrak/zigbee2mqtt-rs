@@ -89,6 +89,7 @@ use devices::{Definition, Registry};
 use model::database::{Change, Database, DeviceRecord, GroupMember, InterviewState};
 use model::tasks::Tasks;
 use model::util::FileWrite;
+use protocol::pace::Pace;
 use protocol::types::{DeviceType, EntityId, Ieee};
 
 struct Inner {
@@ -120,6 +121,8 @@ pub struct Zigbee {
     queues: Queues,
     /// The application, see [`Host`].
     host: OnceLock<Weak<dyn Host>>,
+    /// [`Zigbee::pace`]
+    pace: OnceLock<Pace>,
     /// The core's tasks (event loop, timers, polls, configures, responses), cancelled by
     /// [`Zigbee::stop`]
     tasks: Tasks,
@@ -163,8 +166,22 @@ impl Zigbee {
             timers: Timers::default(),
             queues: Queues::default(),
             host: OnceLock::new(),
+            pace: OnceLock::new(),
             tasks,
             data_dir: data_dir.to_path_buf(),
+        }
+    }
+
+    /// How long the program's own pauses take, the application's included (zigbee2mqtt's unless
+    /// set).
+    pub fn pace(&self) -> Pace {
+        self.pace.get().copied().unwrap_or_default()
+    }
+
+    /// Sets [`Zigbee::pace`] (once, before anything runs).
+    pub fn set_pace(&self, pace: Pace) {
+        if self.pace.set(pace).is_err() {
+            tracing::error!("The pace is set already");
         }
     }
 

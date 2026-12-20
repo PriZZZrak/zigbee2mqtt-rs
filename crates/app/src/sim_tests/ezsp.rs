@@ -6,7 +6,7 @@ use adapter::test_support::temp_dir;
 
 /// herdsman `addInstallCode` on EmberZNet: the key made from the install code is imported as a
 /// transient key.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn device_with_install_code_joins() {
     let dir = temp_dir("install-code");
     let sim = simulator(vec![super::plug_with_install_code()]);

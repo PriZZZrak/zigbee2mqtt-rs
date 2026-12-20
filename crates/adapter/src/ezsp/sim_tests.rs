@@ -193,7 +193,7 @@ fn on_off(nwk: u16, command: &[u8]) -> Unicast<'_> {
 
 /// herdsman `onMessageSent`: a frame nobody acknowledges is reported as soon as the NCP says
 /// so (`messageSentHandler`, whose layout changed with EZSP 14), one that arrived never is.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_failed_delivery_is_reported() {
     for protocol in [13, 14] {
         let sim = simulator_with(protocol, vec![SimDevice::plug(SimIeee(PLUG))]);
@@ -217,7 +217,7 @@ async fn a_failed_delivery_is_reported() {
 /// herdsman's "workaround for devices using multicast for state update (coordinator
 /// passthrough)": once the coordinator sent a frame to a group, it hears the group's other
 /// senders too.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_group_is_heard_after_the_first_frame_to_it() {
     const GROUP: u16 = 5;
     let sim = simulator(vec![SimDevice::remote(SimIeee(PLUG))]);

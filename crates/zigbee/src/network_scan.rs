@@ -34,6 +34,7 @@ impl Zigbee {
             scans: vec![],
             failed: HashMap::new(),
         };
+        let pause = self.pace().of(Duration::from_secs(1));
         for d in self.devices() {
             // zigbee2mqtt `d.type !== "GreenPower" && d.type !== "EndDevice"`
             if matches!(
@@ -44,9 +45,9 @@ impl Zigbee {
                 continue;
             }
             let name = self.display_name(&d);
-            tokio::time::sleep(Duration::from_secs(1)).await;
+            tokio::time::sleep(pause).await;
             let fails = scan.failed.entry(d.ieee_addr).or_default();
-            let neighbors = match retry(|| self.lqi_table(d.nwk_addr)).await {
+            let neighbors = match retry(pause, || self.lqi_table(d.nwk_addr)).await {
                 Ok(n) => Some(n),
                 Err(e) => {
                     tracing::error!("Failed to scan LQI table of '{name}': {e:#}");
@@ -55,7 +56,7 @@ impl Zigbee {
                 }
             };
             let routes = if with_routes {
-                match retry(|| self.routing_table(d.nwk_addr)).await {
+                match retry(pause, || self.routing_table(d.nwk_addr)).await {
                     Ok(r) => Some(r),
                     Err(e) => {
                         tracing::error!("Failed to scan routing table of '{name}': {e:#}");
@@ -78,12 +79,15 @@ impl Zigbee {
     }
 }
 
-/// One retry after a second, like zigbee2mqtt.
-async fn retry<T, E, F: Future<Output = Result<T, E>>>(f: impl Fn() -> F) -> Result<T, E> {
+/// One retry after `pause` (zigbee2mqtt: a second).
+async fn retry<T, E, F: Future<Output = Result<T, E>>>(
+    pause: Duration,
+    f: impl Fn() -> F,
+) -> Result<T, E> {
     match f().await {
         Ok(v) => Ok(v),
         Err(_) => {
-            tokio::time::sleep(Duration::from_secs(1)).await;
+            tokio::time::sleep(pause).await;
             f().await
         }
     }

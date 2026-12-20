@@ -37,7 +37,7 @@ async fn blocklisted_device_is_removed_when_it_joins() {
 
 /// herdsman `permitJoin(time, device)` on Z-Stack: a unicast Mgmt_Permit_Joining_req to the
 /// router, without opening the coordinator.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn permit_join_via_a_router_leaves_the_coordinator_closed() {
     let dir = temp_dir("znp-permit-router");
     let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);

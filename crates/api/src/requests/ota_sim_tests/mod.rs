@@ -163,7 +163,7 @@ fn reboot_after_install(s: &Setup) -> tokio::task::JoinHandle<()> {
     })
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn ota_check_and_update_end_to_end() {
     let s = setup("znp-ota").await;
     let (sim, c, ota) = (&s.sim, &s.c, &s.ota);
@@ -235,7 +235,7 @@ async fn ota_check_and_update_end_to_end() {
 
 /// zigbee2mqtt `schedule` / `unschedule`: the update runs when the device next asks for an
 /// image, and stays in `database.db` (`scheduledOta`) until it succeeded.
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn ota_scheduled_update_end_to_end() {
     let s = setup("znp-ota-schedule").await;
     let (sim, c, ota) = (&s.sim, &s.c, &s.ota);

@@ -31,6 +31,7 @@ use super::{
     JoinScope, Multicast, NetworkInfo, StartResult, Unicast,
 };
 use crate::{AdapterResult, InterPanLock, NetworkConfig};
+use protocol::pace::Pace;
 use protocol::types::Ieee;
 use protocol::zdo;
 
@@ -78,6 +79,7 @@ impl ZnpAdapter {
         baudrate: u32,
         rtscts: bool,
         network: NetworkConfig,
+        pace: Pace,
         backup_path: &Path,
     ) -> Result<(Self, mpsc::Receiver<AdapterEvent>)> {
         let flow = if rtscts {
@@ -86,7 +88,9 @@ impl ZnpAdapter {
             tokio_serial::FlowControl::None
         };
         let io = Port::open(port, baudrate, flow).await?;
-        Self::start_with(io, port, StartOptions::default(), network, backup_path).await
+        let mut options = StartOptions::default();
+        options.nib_settle_delay = pace.of(options.nib_settle_delay);
+        Self::start_with(io, port, options, network, backup_path).await
     }
 
     /// [`ZnpAdapter::start`] over any byte stream (the tests use a simulator).

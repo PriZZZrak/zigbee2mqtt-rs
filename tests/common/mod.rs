@@ -30,6 +30,8 @@ pub fn free_port() -> u16 {
 pub fn spawn(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Server {
     let child = Command::new(env!("CARGO_BIN_EXE_zigbee2mqtt-rs"))
         .args(["--data", dir.to_str().unwrap()])
+        // seconds become a few hundredths; the lengths are tested in process, on a paused clock
+        .args(["--pause-scale", "0.02"])
         .args(args)
         .envs(env.iter().copied())
         .stdout(Stdio::null())

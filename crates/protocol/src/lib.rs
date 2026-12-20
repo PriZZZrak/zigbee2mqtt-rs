@@ -24,6 +24,7 @@
 //! * [`green_power`]: Green Power frames, pairing and their security.
 //! * [`install_code`]: install codes and the link keys derived from them.
 //! * [`ota`]: the command and status IDs of the OTA upgrade cluster.
+//! * [`pace`]: how long the program's own pauses take (shorter in tests).
 //! * [`types`]: types every layer shares: [`types::Ieee`], [`types::EntityId`] (a device or a
 //!   group), [`types::OnOff`], ....
 //! * [`js`]: JavaScript semantics on JSON values (coercion, number formatting, Node's `Buffer`),
@@ -33,6 +34,7 @@ pub mod green_power;
 pub mod install_code;
 pub mod js;
 pub mod ota;
+pub mod pace;
 pub mod types;
 pub mod zcl;
 pub mod zdo;

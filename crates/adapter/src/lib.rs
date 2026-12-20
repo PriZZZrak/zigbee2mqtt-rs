@@ -56,6 +56,7 @@ pub use backup::{CoordinatorBackup, StackBackup, backup_path};
 pub use delivery::Delivery;
 pub use error::{AdapterError, AdapterResult};
 
+use protocol::pace::Pace;
 use protocol::types::Ieee;
 
 pub const HA_PROFILE: u16 = 0x0104;
@@ -380,6 +381,8 @@ pub struct SerialConfig {
 pub struct AdapterOptions {
     /// `advanced.transmit_power` (dBm), set once the network is up
     pub transmit_power: Option<i8>,
+    /// How long the adapters' fixed pauses and polling intervals take
+    pub pace: Pace,
 }
 
 /// Opens the serial port and brings the network up with the adapter `serial.adapter` names,
@@ -390,7 +393,7 @@ pub async fn start(
     options: AdapterOptions,
     backup_path: &Path,
 ) -> AdapterResult<(Box<dyn Adapter>, mpsc::Receiver<AdapterEvent>)> {
-    let (adapter, events) = start_family(serial, network, backup_path).await?;
+    let (adapter, events) = start_family(serial, network, options.pace, backup_path).await?;
     if let Some(dbm) = options.transmit_power {
         // herdsman ember soft-fails (z-stack doesn't): log, don't prevent the start
         match adapter.set_transmit_power(dbm).await {
@@ -404,6 +407,7 @@ pub async fn start(
 async fn start_family(
     serial: &SerialConfig,
     network: NetworkConfig,
+    pace: Pace,
     backup_path: &Path,
 ) -> AdapterResult<(Box<dyn Adapter>, mpsc::Receiver<AdapterEvent>)> {
     let (port, baudrate, rtscts) = (serial.port.as_str(), serial.baudrate, serial.rtscts);
@@ -415,12 +419,13 @@ async fn start_family(
         }
         AdapterKind::Zstack => {
             let (adapter, events) =
-                znp::ZnpAdapter::start(port, baudrate, rtscts, network, backup_path).await?;
+                znp::ZnpAdapter::start(port, baudrate, rtscts, network, pace, backup_path).await?;
             Ok((Box::new(adapter), events))
         }
         AdapterKind::Deconz => {
             let (adapter, events) =
-                deconz::DeconzAdapter::start(port, baudrate, rtscts, network, backup_path).await?;
+                deconz::DeconzAdapter::start(port, baudrate, rtscts, network, pace, backup_path)
+                    .await?;
             Ok((Box::new(adapter), events))
         }
     }

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use app::config::ConfigError;
+use protocol::pace::Pace;
 use zigbee2mqtt_rs::runtime::{self, Options};
 
 #[expect(clippy::print_stdout, reason = "--help output goes to stdout")]
@@ -13,7 +14,7 @@ fn print_help() {
 
 const HELP: &str = "\
 Usage: zigbee2mqtt-rs [--data DIR] [--devices DIR] [--external-devices DIR] [--assets DIR]
-                      [--no-adapter]
+                      [--no-adapter] [--pause-scale F]
        zigbee2mqtt-rs validate [PATH] [--data DIR] [--external-devices DIR]
        zigbee2mqtt-rs print-definition ...
 
@@ -38,7 +39,9 @@ Options:
                   https://founek2.github.io/zigbee2mqtt-rs/device-support/support-new-devices
   --assets DIR    the web UI (DIR/frontend) and settings schema fetched by scripts/fetch-assets.sh
                   (default: assets next to the executable, else assets in the working directory)
-  --no-adapter    run without a coordinator (API / frontend only)";
+  --no-adapter    run without a coordinator (API / frontend only)
+  --pause-scale F for tests on a simulated coordinator: the pauses between steps take F times as
+                  long (0 to 1, default: 1); real coordinators and devices need them";
 
 /// What the command line asks for.
 #[derive(Debug)]
@@ -87,6 +90,11 @@ fn parse_args(
                 options.assets = it.next().context("--assets needs a directory")?.into();
             }
             "--no-adapter" if !validate => options.no_adapter = true,
+            "--pause-scale" if !validate => {
+                let factor = it.next().and_then(|f| f.parse().ok());
+                options.pace = (factor.and_then(Pace::new))
+                    .context("--pause-scale needs a number from 0 to 1")?;
+            }
             "-h" | "--help" => {
                 print_help();
                 std::process::exit(0);
@@ -266,8 +274,22 @@ mod tests {
             "unknown argument '--no-adapter' (see --help)"
         );
         assert_eq!(
+            error(&["--pause-scale", "2"]),
+            "--pause-scale needs a number from 0 to 1"
+        );
+        assert_eq!(
             error(&["--validate"]),
             "'--validate' is now a command: zigbee2mqtt-rs validate [PATH]"
+        );
+    }
+
+    /// zigbee2mqtt's pauses unless the tests ask for shorter ones.
+    #[test]
+    fn pause_scale() {
+        assert_eq!(options(&[], None).pace, Pace::default());
+        assert_eq!(
+            Some(options(&["--pause-scale", "0.02"], None).pace),
+            Pace::new(0.02)
         );
     }
 

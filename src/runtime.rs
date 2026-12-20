@@ -25,6 +25,7 @@ use app::{Event, Events};
 use devices::{self, Registry};
 use model::database::Database;
 use model::tasks::Tasks;
+use protocol::pace::Pace;
 use transport::{mqtt, websocket};
 use zigbee::{CoreEvent, Zigbee};
 
@@ -45,6 +46,8 @@ pub struct Options {
     /// The web UI (`frontend/`) and zigbee2mqtt's `settings.schema.json`, as
     /// scripts/fetch-assets.sh leaves them; both are optional.
     pub assets: PathBuf,
+    /// How long the program's own pauses take (shorter in tests).
+    pub pace: Pace,
 }
 
 impl Default for Options {
@@ -55,6 +58,7 @@ impl Default for Options {
             external_devices: None,
             no_adapter: false,
             assets: default_assets(),
+            pace: Pace::default(),
         }
     }
 }
@@ -261,6 +265,7 @@ impl Built {
             &options.data,
             tasks.core.clone(),
         );
+        app.zigbee().set_pace(options.pace);
         log_level.follow(app.settings());
 
         // subscribe before anything can emit events
@@ -426,7 +431,7 @@ async fn open_network(
             events: None,
         });
     }
-    let (adapter, events) = start_adapter(config, backup_file).await?;
+    let (adapter, events) = start_adapter(config, options.pace, backup_file).await?;
     if adapter.start_result() == StartResult::Reset {
         // the old network is gone, keep a copy of the database and start empty
         let db_path = options.data.join("database.db");
@@ -542,6 +547,7 @@ fn load_registry(options: &Options, external: bool) -> Result<Registry> {
 
 async fn start_adapter(
     config: &mut Config,
+    pace: Pace,
     backup_file: &Path,
 ) -> Result<(Box<dyn Adapter>, mpsc::Receiver<adapter::AdapterEvent>)> {
     let network = config.network()?;
@@ -549,6 +555,7 @@ async fn start_adapter(
     let advanced = &config.settings().advanced;
     let options = adapter::AdapterOptions {
         transmit_power: advanced.transmit_power,
+        pace,
     };
     let started = adapter::start(&serial, network, options, backup_file).await;
     started.map_err(|e| {

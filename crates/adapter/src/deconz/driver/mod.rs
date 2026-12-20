@@ -12,6 +12,7 @@ mod state;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
+use protocol::pace::Pace;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
@@ -54,13 +55,13 @@ pub(super) struct Driver {
 
 impl Driver {
     /// Starts the driver on `io`; what the firmware sends on its own arrives on the receiver.
-    pub(super) fn spawn<T>(io: T) -> (Self, mpsc::Receiver<Incoming>)
+    pub(super) fn spawn<T>(io: T, pace: Pace) -> (Self, mpsc::Receiver<Incoming>)
     where
         T: AsyncRead + AsyncWrite + Send + 'static,
     {
         let (jobs_tx, jobs) = mpsc::channel(64);
         let (incoming_tx, incoming) = mpsc::channel(256);
-        tokio::spawn(run(io, jobs, incoming_tx));
+        tokio::spawn(run(io, pace, jobs, incoming_tx));
         (Self { jobs: jobs_tx }, incoming)
     }
 
@@ -138,14 +139,15 @@ impl Driver {
     }
 }
 
-async fn run<T>(io: T, mut jobs: mpsc::Receiver<Job>, incoming: mpsc::Sender<Incoming>)
+async fn run<T>(io: T, pace: Pace, mut jobs: mpsc::Receiver<Job>, incoming: mpsc::Sender<Incoming>)
 where
     T: AsyncRead + AsyncWrite + Send + 'static,
 {
     let (mut read, mut write) = tokio::io::split(io);
     let mut decoder = Decoder::new();
     let mut state = State::new(Instant::now());
-    let mut tick = tokio::time::interval(TICK);
+    // `interval` panics on zero
+    let mut tick = tokio::time::interval(pace.of(TICK).max(Duration::from_millis(1)));
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut buf = [0u8; 256];
     let reason = loop {

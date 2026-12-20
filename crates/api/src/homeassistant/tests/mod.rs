@@ -644,7 +644,7 @@ async fn groups_with_members_are_discovered() {
     let _ = std::fs::remove_dir_all(&s.dir);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn group_members_changes_rename_and_removal() {
     let config = "homeassistant: true\nmqtt:\n  enabled: false\n";
     let mut s = setup_on_sim("groups-change", config, &[PLUG, PLUG2]).await;

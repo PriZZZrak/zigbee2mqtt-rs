@@ -191,6 +191,10 @@ adapter's ASH / ZNP acknowledgements, which time out within about a second. So o
   paused clock, `#[tokio::test(start_paused = true)]`, so it takes no real time; assert the
   timing with `tokio::time::Instant`. Real waits belong only where the time passes in another
   process (`tests/websocket_api.rs`, `tests/simulated_devices.rs`).
+* A fixed pause between steps (herdsman's `wait(..)`) or a polling interval is scaled with
+  `protocol::pace::Pace`: `self.pace().of(PAUSE)` in the core, `ExtensionCx::pause` in an
+  extension, the `pace` an adapter is started with. Users get zigbee2mqtt's lengths; the tests
+  that start the program pass `--pause-scale 0.02`. Timeouts aren't scaled.
 * Spawn through the component's `Tasks` (section 4), not `tokio::spawn`; only the adapter's
   own tasks and the log path are untracked.
 

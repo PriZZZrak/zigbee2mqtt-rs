@@ -132,7 +132,7 @@ impl Tracker {
                     ping = None;
                     self.on_pinged(pinged);
                     // `pingQueueExecuteNext`: 2 s between pings
-                    next_ping = Instant::now() + Duration::from_secs(2);
+                    next_ping = Instant::now() + self.cx.pause(Duration::from_secs(2));
                 }
                 () = tokio::time::sleep_until(next_ping), if ping.is_none() && !self.ping_queue.is_empty() => {
                     ping = self.next_ping();
@@ -242,6 +242,8 @@ impl Tracker {
             t.abort();
         }
         self.ping_queue.retain(|i| *i != ieee);
+        // zigbee2mqtt's extra second
+        let grace = self.cx.pause(Duration::from_secs(1)).as_secs_f64() * 1000.0;
         if s.active {
             let jitter = rand::random::<f64>() * s.max_jitter_ms;
             let mut backoff = 1.0;
@@ -252,11 +254,11 @@ impl Tracker {
                 backoff = self.ping_backoffs.get(&ieee).copied().unwrap_or(1.0);
             }
             if !s.backoff || reset_backoff || !self.backoff_paused.contains(&ieee) {
-                let delay = (s.timeout_ms + 1000.0 + jitter) * backoff;
+                let delay = (s.timeout_ms + grace + jitter) * backoff;
                 self.set_timer(ieee, delay, TimeoutKind::Ping);
             }
         } else {
-            self.set_timer(ieee, s.timeout_ms + 1000.0, TimeoutKind::Offline);
+            self.set_timer(ieee, s.timeout_ms + grace, TimeoutKind::Offline);
         }
     }
 

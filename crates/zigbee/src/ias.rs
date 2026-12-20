@@ -53,12 +53,12 @@ impl Zigbee {
         let cie = vec![("iasCieAddr".into(), None, json!(coordinator))];
         let write = ZclAction::write("ssIasZone", cie).endpoint(endpoint);
         self.execute_zcl(ieee, &write, &IMMEDIATE).await?;
-        sleep(ENROLL_PAUSE).await;
+        sleep(self.pace().of(ENROLL_PAUSE)).await;
         let nwk = self.device_snapshot(ieee)?.nwk_addr;
         let enroll = enroll_response(nwk, endpoint).send_policy(IMMEDIATE.send_policy);
         self.zcl_request(enroll).await?;
         for _ in 0..20 {
-            sleep(ENROLL_PAUSE).await;
+            sleep(self.pace().of(ENROLL_PAUSE)).await;
             let after = self.ias_zone(ieee, endpoint).await?;
             if after.get_u64("zoneState") == Some(1) {
                 return Ok(());

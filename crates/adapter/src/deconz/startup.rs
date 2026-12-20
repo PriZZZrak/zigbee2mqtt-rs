@@ -12,6 +12,7 @@ use zigbee_deconz::{Address, ApsRequest};
 
 use super::driver::Driver;
 use crate::{BROADCAST_RX_ON_WHEN_IDLE, CoordinatorBackup, NetworkConfig};
+use protocol::pace::Pace;
 
 /// `STK_ENDPOINT`: the coordinator's simple descriptors, by index
 const ENDPOINT: u8 = 0x13;
@@ -274,7 +275,7 @@ fn change_channel(zdo_seq: u8, p: &Params) -> ApsRequest {
 
 /// Waits until the stack reports the network up (the firmware forms or joins it after
 /// `CHANGE_NETWORK_STATE`); herdsman goes on right away, and its first requests fail meanwhile.
-pub(super) async fn wait_connected(driver: &Driver, limit: Duration) -> Result<()> {
+pub(super) async fn wait_connected(driver: &Driver, limit: Duration, pace: Pace) -> Result<()> {
     let deadline = tokio::time::Instant::now() + limit;
     loop {
         let state = driver.device_state().await?;
@@ -284,7 +285,7 @@ pub(super) async fn wait_connected(driver: &Driver, limit: Duration) -> Result<(
         if tokio::time::Instant::now() >= deadline {
             anyhow::bail!("the network didn't come up (device state {state:#04x})");
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(pace.of(Duration::from_millis(200))).await;
     }
 }
 

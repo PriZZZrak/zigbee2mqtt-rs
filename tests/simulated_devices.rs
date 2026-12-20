@@ -467,7 +467,7 @@ async fn a_sleeping_device_gets_its_command_when_it_wakes() {
     w.sim.sleep(VALVE);
     w.publish("trv/set", write(2300)).await;
     // not enough for the parent to give the frame up, so nothing is sent again meanwhile
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
     let now = w.sim.attribute(VALVE, 1, setpoint.0, setpoint.1);
     assert_eq!(now, Some(Value::i16(2150)));
     w.sim.wake(VALVE);
@@ -478,8 +478,8 @@ async fn a_sleeping_device_gets_its_command_when_it_wakes() {
 /// coordinator does about an unanswered request is tested in `crates/zigbee/src/request/link/`.
 #[tokio::test]
 async fn availability_follows_the_device() {
-    // 0.02 minutes
-    let settings = "availability:\n  enabled: true\n  active:\n    timeout: 0.02\n    max_jitter: 0\n    backoff: false\n";
+    // 0.005 minutes
+    let settings = "availability:\n  enabled: true\n  active:\n    timeout: 0.005\n    max_jitter: 0\n    backoff: false\n";
     let ncp = SimNcp::Ezsp { protocol: 13 };
     let plug = vec![SimDevice::plug(PLUG)];
     let mut w = World::with("availability", ncp, plug, settings).await;

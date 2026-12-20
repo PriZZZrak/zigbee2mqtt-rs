@@ -351,7 +351,7 @@ async fn websocket_clients_are_pinged_and_dropped_when_silent() {
     write_data(&dir, port, "", DB);
     let _server = spawn(
         &dir,
-        &[("ZIGBEE2MQTT_CONFIG_FRONTEND_WEBSOCKET_PING_INTERVAL", "0.3")],
+        &[("ZIGBEE2MQTT_CONFIG_FRONTEND_WEBSOCKET_PING_INTERVAL", "0.1")],
     );
     let url = format!("ws://127.0.0.1:{port}/api?token=secret");
 
@@ -360,22 +360,21 @@ async fn websocket_clients_are_pinged_and_dropped_when_silent() {
     let info = wait_for(&mut ws, "bridge/info").await;
     assert_eq!(
         info["config"]["frontend"]["websocket_ping_interval"],
-        json!(0.3)
+        json!(0.1)
     );
     let mut pings = 0;
-    let until = tokio::time::Instant::now() + Duration::from_millis(1500);
-    while let Ok(Some(frame)) = tokio::time::timeout_at(until, ws.next()).await {
-        match frame.unwrap() {
+    while pings < 4 {
+        let frame = tokio::time::timeout(Duration::from_secs(5), ws.next()).await;
+        match frame.expect("a ping").expect("the connection").unwrap() {
             Message::Ping(_) => pings += 1,
             Message::Close(_) => panic!("a client answering pings was closed"),
             _ => {}
         }
     }
-    assert!(pings >= 3, "{pings} pings in 1.5 s");
 
     // a client that doesn't read never answers: the second ping without a pong closes it
     let mut silent = connect(&url).await;
-    tokio::time::sleep(Duration::from_millis(1500)).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
     let closed = async {
         loop {
             match silent.next().await {
@@ -543,7 +542,7 @@ async fn generated_definition_backup_and_restart() {
     // restart: the response, then the program comes back
     let r = request(&mut ws, "restart", json!("")).await;
     assert_eq!(r, json!({"data": {}, "status": "ok"}));
-    tokio::time::sleep(Duration::from_millis(1500)).await;
+    while next_within(&mut ws, Duration::from_secs(5)).await.is_some() {}
     let mut ws = connect(&url).await;
     assert_eq!(
         wait_for(&mut ws, "bridge/state").await,

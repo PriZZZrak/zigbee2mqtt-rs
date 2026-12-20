@@ -193,6 +193,7 @@ pub mod ezsp {
 pub mod deconz {
     use std::path::Path;
 
+    use protocol::pace::Pace;
     use tokio::sync::mpsc;
     use zigbee_sim::{SimDevice, SimNcp, Simulator};
 
@@ -228,7 +229,7 @@ pub mod deconz {
         network: NetworkConfig,
         backup: &Path,
     ) -> (DeconzAdapter, mpsc::Receiver<AdapterEvent>) {
-        DeconzAdapter::start_with(super::connect(sim), "sim", network, backup)
+        DeconzAdapter::start_with(super::connect(sim), "sim", network, Pace::default(), backup)
             .await
             .expect("adapter starts")
     }

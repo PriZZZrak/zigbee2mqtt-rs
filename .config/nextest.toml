@@ -1,13 +1,11 @@
 # cargo nextest run --workspace: every test in its own process, test binaries in parallel.
 
 [profile.default]
-# More than the cores of most machines: the slowest tests wait for the program's and the
-# protocols' pauses and need little CPU.
-test-threads = 16
+test-threads = "num-cpus"
 
 [test-groups]
 # Each test of tests/*.rs starts the program and talks to it on the real clock.
-servers = { max-threads = 12 }
+servers = { max-threads = "num-cpus" }
 
 # The slowest tests start first, so that the run doesn't end with waiting for them.
 [[profile.default.overrides]]

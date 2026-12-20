@@ -122,6 +122,11 @@ impl ExtensionCx {
         self.app.emit(event);
     }
 
+    /// The pause to make where zigbee2mqtt makes `pause` (shorter in tests).
+    pub fn pause(&self, pause: Duration) -> Duration {
+        self.app.zigbee().pace().of(pause)
+    }
+
     // --- tasks ------------------------------------------------------------------------------
 
     /// Spawns a task of the extension, cancelled when it stops.

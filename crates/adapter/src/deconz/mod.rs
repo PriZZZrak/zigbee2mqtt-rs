@@ -31,6 +31,7 @@ use crate::{
 };
 use driver::{Driver, Incoming};
 use protocol::install_code::aes128_mmo_hash;
+use protocol::pace::Pace;
 use protocol::types::Ieee;
 use protocol::zdo;
 use startup::{DEFAULT_RADIUS, MAX_SEND_TIMEOUT, Params};
@@ -65,6 +66,7 @@ impl DeconzAdapter {
         baudrate: u32,
         rtscts: bool,
         network: NetworkConfig,
+        pace: Pace,
         backup_path: &Path,
     ) -> Result<(Self, mpsc::Receiver<AdapterEvent>)> {
         let flow = if rtscts {
@@ -73,7 +75,7 @@ impl DeconzAdapter {
             tokio_serial::FlowControl::None
         };
         let io = Port::open(port, baudrate, flow).await?;
-        Self::start_with(io, port, network, backup_path).await
+        Self::start_with(io, port, network, pace, backup_path).await
     }
 
     /// [`DeconzAdapter::start`] over any byte stream (the tests use a simulator).
@@ -81,6 +83,7 @@ impl DeconzAdapter {
         io: T,
         port: &str,
         network: NetworkConfig,
+        pace: Pace,
         backup_path: &Path,
     ) -> Result<(Self, mpsc::Receiver<AdapterEvent>)>
     where
@@ -88,7 +91,7 @@ impl DeconzAdapter {
     {
         // herdsman `getStoredBackup`: any open coordinator backup
         let backup = CoordinatorBackup::load(backup_path)?;
-        let (driver, incoming) = Driver::spawn(io);
+        let (driver, incoming) = Driver::spawn(io, pace);
         let join_permitted = Arc::new(AtomicBool::new(false));
         let (events_tx, events_rx) = mpsc::channel(256);
         tokio::spawn(event_loop(incoming, events_tx, join_permitted.clone()));
@@ -120,7 +123,7 @@ impl DeconzAdapter {
         let (firmware, params, restored) = started
             .map_err(|_| anyhow::anyhow!("failed to start adapter connection to firmware"))?
             .with_context(|| format!("starting the deCONZ adapter on {port}"))?;
-        startup::wait_connected(&driver, CONNECT_TIMEOUT).await?;
+        startup::wait_connected(&driver, CONNECT_TIMEOUT, pace).await?;
 
         let (coordinator_type, revision) = version(firmware)?;
         tracing::info!("Connected to adapter: {coordinator_type} {revision}");

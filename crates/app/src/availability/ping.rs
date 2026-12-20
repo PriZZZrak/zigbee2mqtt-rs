@@ -42,7 +42,7 @@ pub(super) async fn ping(cx: ExtensionCx, dev: Arc<DeviceRecord>, available: boo
             Err(e) => {
                 tracing::warn!("Failed to ping '{name}' (attempt {i}/{attempts}, {e:#})");
                 if i != attempts {
-                    tokio::time::sleep(Duration::from_secs(3)).await;
+                    tokio::time::sleep(cx.pause(Duration::from_secs(3))).await;
                 }
             }
         }
@@ -83,6 +83,6 @@ pub(super) async fn read_state(cx: ExtensionCx, ieee: Ieee) {
                 break;
             }
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        tokio::time::sleep(cx.pause(Duration::from_millis(500))).await;
     }
 }
