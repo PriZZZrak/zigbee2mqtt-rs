@@ -6,10 +6,11 @@
 #
 # Settings (environment):
 #   IMAGES  the images to publish to, space separated (IMAGE=... for a single one)
-#   ARCHES  the architectures a complete image has (docker naming: amd64, arm64)
+#   ARCHES  the architectures a complete image has (docker naming: amd64, arm64; armv7
+#           is docker's linux/arm/v7)
 
 IMAGES="${IMAGES:-${IMAGE:-docker-registry-write.iotdomu.cz/founek2/zigbee2mqtt-rs docker.io/founek2/zigbee2mqtt-rs}}"
-ARCHES="${ARCHES:-amd64 arm64}"
+ARCHES="${ARCHES:-amd64 arm64 armv7}"
 read -ra images <<<"${IMAGES}"
 
 # ci/cross-build.sh's target directory: its own, so cross's containers don't share build scripts
@@ -22,12 +23,21 @@ CROSS_TARGET_DIR="${CROSS_TARGET_DIR:-target/cross}"
 BIN_DIR=target/cross/bin
 DIST_DIR=target/cross/dist
 
-# The docker architecture of this machine (amd64, arm64): the one whose binaries run here.
+# The architecture of this machine (named as in ARCHES): the one whose binaries run here.
 host_arch() {
     case "$(uname -m)" in
         x86_64) echo amd64 ;;
         aarch64|arm64) echo arm64 ;;
+        armv7l) echo armv7 ;;
         *) echo "unsupported machine '$(uname -m)'" >&2; exit 1 ;;
+    esac
+}
+
+# The docker platform of an architecture of ARCHES.
+docker_platform() {
+    case "$1" in
+        armv7) echo linux/arm/v7 ;;
+        *) echo "linux/$1" ;;
     esac
 }
 

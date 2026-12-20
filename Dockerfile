@@ -38,7 +38,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 # --- prebuilt: a binary compiled outside (only built with BINARY=prebuilt) ------------------
 FROM scratch AS prebuilt
 ARG TARGETARCH
-COPY --from=bin ${TARGETARCH}/zigbee2mqtt-rs /zigbee2mqtt-rs
+# linux/arm/v7 is `armv7`; the others have no variant
+ARG TARGETVARIANT
+COPY --from=bin ${TARGETARCH}${TARGETVARIANT}/zigbee2mqtt-rs /zigbee2mqtt-rs
 
 FROM ${BINARY} AS binary
 

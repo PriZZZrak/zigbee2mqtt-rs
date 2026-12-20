@@ -3,7 +3,8 @@
 zigbee2mqtt written in Rust. It uses the same WebSocket API and MQTT as the JavaScript version (the
 API that Home Assistant's integration uses), so it can replace zigbee2mqtt, with its web UI and
 your existing data directory. This makes it possible to run everything on a single computer with
-512 MB of RAM, such as a Raspberry Pi Zero.
+512 MB of RAM, such as a Raspberry Pi Zero, or even on your
+[OpenWrt router](https://founek2.github.io/zigbee2mqtt-rs/guide/getting-started#on-an-openwrt-router).
 
 The device converters stay dynamic: the definitions are ported 1:1 from
 [zigbee-herdsman-converters](https://github.com/Koenkk/zigbee-herdsman-converters) to

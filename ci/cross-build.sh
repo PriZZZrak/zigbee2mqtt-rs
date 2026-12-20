@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cross-compiles the static release binary for every architecture in ARCHES (docker naming:
-# amd64, arm64) with cross (https://github.com/cross-rs/cross), into
+# amd64, arm64; armv7 for 32-bit ARM) with cross (https://github.com/cross-rs/cross), into
 # target/cross/bin/<arch>/zigbee2mqtt-rs: the `bin` build context of the Dockerfile's `prebuilt`
 # stage (ci/build_all.sh) and the binaries of the GitHub release (ci/jenkins/github-release.sh).
 # ci/docs-data.sh --prebuilt generates the documentation's data with the one of this machine's
@@ -30,6 +30,7 @@ rust_target() {
     case "$1" in
         amd64) echo x86_64-unknown-linux-musl ;;
         arm64) echo aarch64-unknown-linux-musl ;;
+        armv7) echo armv7-unknown-linux-musleabihf ;;
         *) echo "unsupported architecture '$1'" >&2; exit 1 ;;
     esac
 }

@@ -13,7 +13,7 @@
 # (`<first image>:<hash>-<arch>`).
 #
 # Override the targets with IMAGES="registry/a registry/b" (or IMAGE=... for a single one) and the
-# architectures with ARCHES="amd64 arm64".
+# architectures with ARCHES="amd64 arm64 armv7".
 # Requires what ci/cross-build.sh does, `docker login` to every registry, and the buildx plugin.
 set -euo pipefail
 
@@ -31,7 +31,7 @@ source ci/lib.sh
 
 for arch in ${ARCHES}; do
     echo "Building $(local_tag "${arch}")"
-    docker build --platform "linux/${arch}" --build-arg BINARY=prebuilt \
+    docker build --platform "$(docker_platform "${arch}")" --build-arg BINARY=prebuilt \
         --build-context "bin=${BIN_DIR}" -t "$(local_tag "${arch}")" .
 done
 

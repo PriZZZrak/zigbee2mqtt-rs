@@ -8,12 +8,12 @@
 # architectures in ARCHES already have a `<hash>-<arch>` tag in the registry and (re)creates the
 # `<hash>` tag from all of them. `latest` is updated only when all ARCHES are present, and so is
 # `<version>` (Cargo.toml's), which is created once and never overwritten. Run it on
-# x86 first, then on arm64 (same commit): the second run merges both into one multi-arch image
-# and moves `latest` to it. Each image in IMAGES is handled on its own. ci/build_all.sh builds
-# both architectures on one machine instead.
+# one machine per architecture (same commit): the last run merges them all into one multi-arch
+# image and moves `latest` to it. Each image in IMAGES is handled on its own. ci/build_all.sh
+# builds every architecture on one machine instead.
 #
 # Override the targets with IMAGES="registry/a registry/b" (or IMAGE=... for a single one) and the
-# architectures with ARCHES="amd64 arm64".
+# architectures with ARCHES="amd64 arm64 armv7".
 # Requires `docker login` to every registry and the buildx plugin (for `imagetools`).
 set -euo pipefail
 
@@ -22,6 +22,8 @@ source ci/lib.sh
 
 # docker's own architecture naming (amd64, arm64, ...), not uname's (x86_64, aarch64)
 ARCH="$(docker version --format '{{.Server.Arch}}')"
+# as ARCHES names it
+[[ "${ARCH}" == arm ]] && ARCH=armv7
 
 echo "Building $(local_tag "${ARCH}")"
 docker build -t "$(local_tag "${ARCH}")" .

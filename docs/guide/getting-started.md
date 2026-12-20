@@ -67,6 +67,25 @@ WantedBy=multi-user.target
 Then `sudo systemctl enable --now zigbee2mqtt-rs`, and `journalctl -u zigbee2mqtt-rs -f` for the log.
 A restart from the web UI happens in the same process, so systemd keeps the service running meanwhile.
 
+### On an OpenWrt router
+
+A router with an ARM or x86 processor can run zigbee2mqtt-rs without Docker. The binaries of the
+[releases](https://github.com/founek2/zigbee2mqtt-rs/releases) are static, so they don't depend on OpenWrt's
+libraries. Pick one by the package architecture (`DISTRIB_ARCH` in `/etc/openwrt_release`):
+
+| OpenWrt | Binary |
+|---|---|
+| `aarch64_*` | `linux-arm64` |
+| `arm_cortex-a*` with `vfp` or `neon` in its name | `linux-armv7` (in releases after 0.19.0) |
+| `x86_64` | `linux-amd64` |
+
+There are no binaries for MIPS routers, nor for ARM ones without a floating-point unit.
+
+* The binary takes about 25 MB, plus the web UI if you want it. If the router's flash is too small, put it and the
+  data directory on a USB drive.
+* A USB coordinator needs the kernel module of its serial chip, for example `kmod-usb-serial-cp210x`,
+  `kmod-usb-serial-ch341` or `kmod-usb-acm`. A [network coordinator](coordinators.md#network-coordinators) needs none.
+
 ## Command line
 
 <<< ./help.txt
