@@ -17,12 +17,21 @@ impl Drop for Server {
     }
 }
 
+/// A port for the program, this test's until its process ends: each port has a lock file, so
+/// tests running at the same time never get the same one. The ports are below those the system
+/// gives to other sockets (from 32768).
 pub fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    let locks = Path::new(env!("CARGO_TARGET_TMPDIR")).join("ports");
+    std::fs::create_dir_all(&locks).unwrap();
+    for port in 20_000..30_000 {
+        let lock = std::fs::File::create(locks.join(port.to_string())).unwrap();
+        if lock.try_lock().is_ok() && std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            // never closed, which would unlock it
+            std::mem::forget(lock);
+            return port;
+        }
+    }
+    panic!("no free port");
 }
 
 /// Runs the binary on the data directory `dir`, with more arguments and environment variables.
