@@ -1,0 +1,29 @@
+// Lytko L101Ze.v2-TS — Thermostat + relay Lytko 101 NS, 2 channels, Zigbee
+// Not in zigbee-herdsman-converters 26.139.0. From Lytko's external converter L101Ze_z2m.js
+// (https://t.me/LytkoG).
+
+import "l101ze_v2";
+
+device(#{
+    zigbee_model: ["L101Ze.v2-TS"],
+    model: "L101Ze.v2-TS",
+    vendor: "Lytko",
+    description: "Thermostat + relay Lytko 101 NS, 2 channels, Zigbee",
+    endpoints: [["l1", 1], ["l2", 2]],
+    multi_endpoint: true,
+
+    from_zigbee: l101ze_v2::fz_multi(),
+    to_zigbee: l101ze_v2::tz_multi(),
+    exposes: l101ze_v2::thermo_exposes("l1")
+        + l101ze_v2::meter_exposes("l1")
+        + l101ze_v2::fault_exposes("l1")
+        + l101ze_v2::switch_exposes("l2")
+        + [l101ze_v2::contact_expose("l2")]
+        + l101ze_v2::meter_exposes("l2")
+        + l101ze_v2::fault_exposes("l2")
+        + [
+            e::action(["single_l2", "double_l2", "hold_l2", "press_l2", "release_l2"]),
+            l101ze_v2::recovery_expose(),
+        ],
+    configure: l101ze_v2::configure_ts(),
+});
