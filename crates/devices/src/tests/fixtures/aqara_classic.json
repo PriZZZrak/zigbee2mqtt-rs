@@ -1,0 +1,9740 @@
+[
+ {
+  "model": "ZNMS11LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": 285212674
+    },
+    "expected": {
+     "data": "11000002",
+     "action": "finger_open_admin_id0",
+     "action_user": 0
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": 570425365
+    },
+    "expected": {
+     "data": "22000015",
+     "action": "password_open_user_id1",
+     "action_user": 1
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": 301989903
+    },
+    "expected": {
+     "data": "1200000f",
+     "action": "finger_open_user_id0",
+     "action_user": 0
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": 822083585
+    },
+    "expected": {
+     "data": "31000001",
+     "action": "door_closed_admin_id0",
+     "action_user": 0
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": 1
+    },
+    "expected": {
+     "data": "1",
+     "action": "finger_open_user_idNaN",
+     "action_user": null
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": 805307392
+    },
+    "expected": {
+     "data": "30000400",
+     "action_action": "finger_not_match",
+     "action_repeat": 3
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": 1342177793
+    },
+    "expected": {
+     "data": "50000201"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": 268435456
+    },
+    "expected": {
+     "data": "10000000",
+     "action": "ring_bell"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": 536873360
+    },
+    "expected": {
+     "data": "20000990"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": 7
+    },
+    "expected": {
+     "data": "7"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 268436224
+     }
+    },
+    "expected": {
+     "action": "finger_add",
+     "action_user": 48
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 536873472
+     }
+    },
+    "expected": {
+     "action": "finger_delete",
+     "action_user": 160
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 805306624
+     }
+    },
+    "expected": {
+     "action": "password_add",
+     "action_user": 16
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 1073742080
+     }
+    },
+    "expected": {
+     "action": "password_delete",
+     "action_user": 16
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 1342177536
+     }
+    },
+    "expected": {
+     "action": "lock_opened_inside",
+     "action_user": 16
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "3": 1
+     }
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "0": 1
+    },
+    "expected": {}
+   }
+  ],
+  "model_id": "lumi.lock.aq1",
+  "sets": []
+ },
+ {
+  "model": "ZNMS12LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0003\u0001\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock_cancel",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0003A\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock_cancel",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0003\u0011\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock_cancel",
+     "state": "LOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0003Q\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock_cancel",
+     "state": "LOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0002\u0005\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock",
+     "state": "UNLOCK",
+     "reverse": "LOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0002E\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock",
+     "state": "UNLOCK",
+     "reverse": "LOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0002\u0015\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock",
+     "state": "LOCK",
+     "reverse": "LOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0002U\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock",
+     "state": "LOCK",
+     "reverse": "LOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0013U\u0005"
+    },
+    "expected": {
+     "action": "reverse_lock",
+     "state": "LOCK",
+     "reverse": "LOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0001\u0011\u0005"
+    },
+    "expected": {
+     "action": "locked",
+     "state": "LOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0013Q\u0005"
+    },
+    "expected": {
+     "action": "locked",
+     "state": "LOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0014Q\u0005"
+    },
+    "expected": {
+     "action": "locked",
+     "state": "LOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u000b\u0000\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_outside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0006@\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_outside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0006\u0000\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_outside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\f\u0000\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_inside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003#\u0000\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_inside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0005@\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_inside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0004@\u0005"
+    },
+    "expected": {
+     "action": "lock_opened_inside",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003$\u0000\u0005"
+    },
+    "expected": {
+     "action": "door_closed",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003$\u0001\u0005"
+    },
+    "expected": {
+     "action": "door_closed",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": "\u0001\u0002\u0003\u0005"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": [
+      1,
+      2,
+      3,
+      3,
+      1,
+      5
+     ]
+    },
+    "expected": {
+     "action": "reverse_lock_cancel",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": [
+      1,
+      2,
+      3,
+      2,
+      21,
+      5
+     ]
+    },
+    "expected": {
+     "action": "reverse_lock",
+     "state": "LOCK",
+     "reverse": "LOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": [
+      1,
+      2,
+      3,
+      36,
+      1,
+      5
+     ]
+    },
+    "expected": {
+     "action": "door_closed",
+     "state": "UNLOCK",
+     "reverse": "UNLOCK"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": "\u0001\u0002\u0003\u0001\u0010\u0000\u0005"
+    },
+    "expected": {
+     "action": "finger_open_admin_id5",
+     "action_user": 5
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": "\u0001\u0002\u0003\u0002 \u0000\u0012"
+    },
+    "expected": {
+     "action": "password_open_user_id18",
+     "action_user": 18
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": "\u0001\u0002\u0003\u0001\u0010\u0000ÿ"
+    },
+    "expected": {
+     "action": "finger_open_admin_id255",
+     "action_user": 255
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": "\u0001\u0002"
+    },
+    "expected": {
+     "action": "undefined_user_idNaN",
+     "action_user": null
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": "\u0001\u0002\u0003\u0003 \u0000È"
+    },
+    "expected": {
+     "action": "door_closed_user_id200",
+     "action_user": 200
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": [
+      1,
+      2,
+      3,
+      1,
+      16,
+      0,
+      5
+     ]
+    },
+    "expected": {
+     "action": "finger_open_admin_id5",
+     "action_user": 5
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": [
+      1,
+      2,
+      3,
+      2,
+      32,
+      0,
+      18
+     ]
+    },
+    "expected": {
+     "action": "password_open_user_id18",
+     "action_user": 18
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": "\u0001\u0002\u0003\u0003\u0000\u0000@"
+    },
+    "expected": {
+     "action": "finger_not_match",
+     "action_repeat": 3
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": "\u0001\u0002\u0003\u0005\u0000\u0000\u0002"
+    },
+    "expected": {
+     "action": "password_not_match",
+     "action_repeat": 5
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": "\u0001\u0002\u0003\u0001\u0000\u0000\u0000"
+    },
+    "expected": {
+     "action": "ring_bell",
+     "action_repeat": null
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": "\u0001\u0002\u0003\u0001\u0000\u0000U"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": [
+      1,
+      2,
+      3,
+      3,
+      0,
+      0,
+      64
+     ]
+    },
+    "expected": {
+     "action": "finger_not_match",
+     "action_repeat": 3
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65297": [
+      1,
+      2,
+      3,
+      5,
+      0,
+      0,
+      2
+     ]
+    },
+    "expected": {
+     "action": "password_not_match",
+     "action_repeat": 5
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": "\u0001\u0002\u0003\u0004\u0005\u0006\u0003\b\t\u0001"
+    },
+    "expected": {
+     "action": "finger_add",
+     "action_user": 3
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": "\u0001\u0002\u0003\u0004\u0005\u0006\u0004\b\t\u0002"
+    },
+    "expected": {
+     "action": "finger_delete",
+     "action_user": 4
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": "\u0001\u0002\u0003\u0004\u0005\u0006\u0003\b"
+    },
+    "expected": {
+     "action_user": 3
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65281": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      3,
+      8,
+      9,
+      1
+     ]
+    },
+    "expected": {
+     "action": "finger_add",
+     "action_user": 3
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65522": "\u0001\u0002\u0003\u0002\u0000"
+    },
+    "expected": {
+     "action": "change_language_to_chinese"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65522": "\u0001\u0002\u0003 \u0000"
+    },
+    "expected": {
+     "action": "change_language_to_chinese"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65522": "\u0001\u0002\u0003\u0001\u0000"
+    },
+    "expected": {
+     "action": "change_language_to_chinese"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65522": [
+      1,
+      2,
+      3,
+      32,
+      0
+     ]
+    },
+    "expected": {
+     "action": "change_language_to_chinese"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65526": ""
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "65296": "\u0001\u0002\u0003\u0002\u0010\u0000\u0007",
+     "65526": ""
+    },
+    "expected": {
+     "action": "password_open_admin_id7",
+     "action_user": 7
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryAlarmMask": 1
+    },
+    "expected": {
+     "battery_low": true
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryAlarmMask": 0
+    },
+    "expected": {
+     "battery_low": false
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryAlarmMask": 3
+    },
+    "expected": {
+     "battery_low": false
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryVoltage": 30
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 2900
+     }
+    },
+    "expected": {
+     "voltage": 2900,
+     "battery": 0
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3000
+     }
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 0
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3650
+     }
+    },
+    "expected": {
+     "voltage": 3650,
+     "battery": 54
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 4200
+     }
+    },
+    "expected": {
+     "voltage": 4200,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 4300
+     }
+    },
+    "expected": {
+     "voltage": 4300,
+     "battery": 100
+    }
+   }
+  ],
+  "model_id": "lumi.lock.acn02",
+  "sets": []
+ },
+ {
+  "model": "DJT11LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "85": 1
+    },
+    "expected": {
+     "action": "vibration",
+     "vibration": true
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "85": 2
+    },
+    "expected": {
+     "action": "tilt"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "85": 3
+    },
+    "expected": {
+     "action": "drop"
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "85": 4
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "85": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1283": 45
+    },
+    "expected": {
+     "angle": 45
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1283": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1285": 1179648
+    },
+    "expected": {
+     "strength": 18
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1285": 10597059
+    },
+    "expected": {
+     "strength": 45729
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1285": 2147483647
+    },
+    "expected": {
+     "strength": 65535
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1285": 4294967295
+    },
+    "expected": {
+     "strength": 65535
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1285": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 4294967296000
+    },
+    "expected": {
+     "x_axis": 0,
+     "y_axis": 0,
+     "z_axis": 1000,
+     "angle_x": 0,
+     "angle_y": 0,
+     "angle_z": 90,
+     "angle_x_absolute": 90,
+     "angle_y_absolute": 90
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 3865487408640
+    },
+    "expected": {
+     "x_axis": -512,
+     "y_axis": 256,
+     "z_axis": 900,
+     "angle_x": -29,
+     "angle_y": 14,
+     "angle_z": 58,
+     "angle_x_absolute": 119,
+     "angle_y_absolute": 76
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 4229432296
+    },
+    "expected": {
+     "x_axis": 1000,
+     "y_axis": -1000,
+     "z_axis": 0,
+     "angle_x": 45,
+     "angle_y": -45,
+     "angle_z": 0,
+     "angle_x_absolute": 45,
+     "angle_y_absolute": 135
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 281472829194240
+    },
+    "expected": {
+     "x_axis": -32768,
+     "y_axis": 32767,
+     "z_axis": -1,
+     "angle_x": -45,
+     "angle_y": 45,
+     "angle_z": 0,
+     "angle_x_absolute": 135,
+     "angle_y_absolute": 45
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 1
+    },
+    "expected": {
+     "x_axis": 1,
+     "y_axis": 0,
+     "z_axis": 0,
+     "angle_x": 90,
+     "angle_y": 0,
+     "angle_z": 0,
+     "angle_x_absolute": 0,
+     "angle_y_absolute": 90
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 4080232103836
+    },
+    "options": {
+     "x_calibration": 10,
+     "y_calibration": -5.5,
+     "z_calibration": "3"
+    },
+    "expected": {
+     "x_axis": -90,
+     "y_axis": 195,
+     "z_axis": 953,
+     "angle_x": -5,
+     "angle_y": 12,
+     "angle_z": 77,
+     "angle_x_absolute": 95,
+     "angle_y_absolute": 78
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "readResponse",
+    "data": {
+     "85": 1,
+     "1288": 21475098627
+    },
+    "expected": {
+     "action": "vibration",
+     "vibration": true,
+     "x_axis": 3,
+     "y_axis": 4,
+     "z_axis": 5,
+     "angle_x": 25,
+     "angle_y": 34,
+     "angle_z": 45,
+     "angle_x_absolute": 65,
+     "angle_y_absolute": 56
+    }
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "1288": 281474976710656
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "closuresDoorLock",
+    "type": "attributeReport",
+    "data": {
+     "85": 1,
+     "1288": 281474976710656
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 2850,
+      "3": 21,
+      "5": 13,
+      "152": 40
+     }
+    },
+    "expected": {
+     "voltage": 2850,
+     "battery": 0,
+     "device_temperature": 21,
+     "power_outage_count": 12
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 2990,
+      "3": 21,
+      "5": 13,
+      "152": 40
+     }
+    },
+    "expected": {
+     "voltage": 2990,
+     "battery": 93,
+     "device_temperature": 21,
+     "power_outage_count": 12
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3100,
+      "3": 21,
+      "5": 13,
+      "152": 40
+     }
+    },
+    "expected": {
+     "voltage": 3100,
+     "battery": 100,
+     "device_temperature": 21,
+     "power_outage_count": 12
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "sensitivity",
+    "value": "low",
+    "expected": {
+     "state": {
+      "sensitivity": 21
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65293": {
+         "value": 21,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "Medium",
+    "expected": {
+     "state": {
+      "sensitivity": 11
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65293": {
+         "value": 11,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "high",
+    "expected": {
+     "state": {
+      "sensitivity": 1
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65293": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": 7,
+    "expected": {
+     "state": {
+      "sensitivity": 7
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65293": {
+         "value": 7,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "bogus",
+    "expected": {
+     "error": "Key 'bogus' not found in: [low, medium, high]"
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": true,
+    "expected": {
+     "error": "Value is not a number, got boolean (true)"
+    }
+   }
+  ],
+  "model_id": "lumi.vibration.aq1"
+ },
+ {
+  "model": "JT-BZ-01AQ/A",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "160": 1
+    },
+    "expected": {
+     "gas": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "160": 0
+    },
+    "expected": {
+     "gas": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 0
+    },
+    "expected": {
+     "gas_density": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 7
+    },
+    "expected": {
+     "gas_density": 7
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "162": 1
+    },
+    "expected": {
+     "test": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "162": 0
+    },
+    "expected": {
+     "test": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "163": 1
+    },
+    "expected": {
+     "buzzer_manual_mute": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "163": 0
+    },
+    "expected": {
+     "buzzer_manual_mute": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "164": 0
+    },
+    "expected": {
+     "state": "work"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "164": 1
+    },
+    "expected": {
+     "state": "preparation"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "164": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "165": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "166": 1
+    },
+    "expected": {
+     "linkage_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "166": 0
+    },
+    "expected": {
+     "linkage_alarm": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "159": 1
+    },
+    "expected": {
+     "gas_sensitivity": "15%LEL"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "159": 2
+    },
+    "expected": {
+     "gas_sensitivity": "10%LEL"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "159": 3
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "150": 2301
+    },
+    "expected": {
+     "voltage": 230.10000000000002
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "240": 1
+    },
+    "expected": {
+     "flip_indicator_light": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "240": 0
+    },
+    "expected": {
+     "flip_indicator_light": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 1
+    },
+    "expected": {
+     "gas_sensitivity": "15%LEL"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 2
+    },
+    "expected": {
+     "gas_sensitivity": "10%LEL"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 3
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "294": 0
+    },
+    "expected": {
+     "buzzer_manual_mute": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "294": 1
+    },
+    "expected": {
+     "buzzer_manual_mute": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "295": 0
+    },
+    "expected": {
+     "test": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "295": 1
+    },
+    "expected": {
+     "test": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "313": 0
+    },
+    "expected": {
+     "state": "work"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "313": 1
+    },
+    "expected": {
+     "state": "preparation"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "313": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "314": 0
+    },
+    "expected": {
+     "gas": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "314": 1
+    },
+    "expected": {
+     "gas": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "315": 0
+    },
+    "expected": {
+     "gas_density": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "315": 9
+    },
+    "expected": {
+     "gas_density": 9
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "316": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "317": 1
+    },
+    "expected": {
+     "buzzer_manual_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "317": 0
+    },
+    "expected": {
+     "buzzer_manual_alarm": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "331": 1
+    },
+    "expected": {
+     "linkage_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "331": 0
+    },
+    "expected": {
+     "linkage_alarm": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "332": 1
+    },
+    "expected": {
+     "linkage_alarm_state": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "332": 0
+    },
+    "expected": {
+     "linkage_alarm_state": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "2": 1
+    },
+    "expected": {
+     "power_outage_count": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "2": 5
+    },
+    "expected": {
+     "power_outage_count": 4
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "5": 3
+    },
+    "expected": {
+     "power_outage_count": 2
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "3": 25
+    },
+    "expected": {
+     "device_temperature": 25
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 3000
+    },
+    "expected": {
+     "voltage": 3000
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "13": 21
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      194,
+      11,
+      3,
+      40,
+      251,
+      5,
+      33,
+      4,
+      0,
+      160,
+      32,
+      1,
+      161,
+      32,
+      3,
+      162,
+      16,
+      0,
+      163,
+      32,
+      1,
+      166,
+      32,
+      1
+     ]
+    },
+    "expected": {
+     "voltage": 3010,
+     "device_temperature": -5,
+     "power_outage_count": 3,
+     "gas": true,
+     "gas_density": 3,
+     "test": false,
+     "buzzer_manual_mute": true,
+     "linkage_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      194
+     ]
+    },
+    "expected": {}
+   }
+  ],
+  "sets": [
+   {
+    "key": "gas_sensitivity",
+    "value": "10%LEL",
+    "expected": {
+     "state": {
+      "gas_sensitivity": "10%LEL"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "268": {
+         "value": 2,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "gas_sensitivity",
+    "value": "15%LEL",
+    "expected": {
+     "state": {
+      "gas_sensitivity": "15%LEL"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "268": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "gas_sensitivity",
+    "value": "20%LEL",
+    "expected": {
+     "error": "Key '20%LEL' not found in: [15%LEL, 10%LEL]"
+    }
+   },
+   {
+    "key": "selftest",
+    "value": "",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "295": {
+         "value": true,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer",
+    "value": "mute",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "319": {
+         "value": [
+          "15360"
+         ],
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "294": {
+         "value": [
+          "1"
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer",
+    "value": "alarm",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "319": {
+         "value": [
+          "15361"
+         ],
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "294": {
+         "value": [
+          "0"
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer",
+    "value": "x",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "319": {
+         "value": [
+          "15360"
+         ],
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "294": {
+         "value": [
+          "1"
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer_manual_mute",
+    "value": true,
+    "expected": {
+     "error": "no converter for 'buzzer_manual_mute'"
+    }
+   },
+   {
+    "key": "linkage_alarm",
+    "value": true,
+    "expected": {
+     "state": {
+      "linkage_alarm": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "331": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm",
+    "value": false,
+    "expected": {
+     "state": {
+      "linkage_alarm": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "331": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "alarm",
+    "value": true,
+    "expected": {
+     "error": "no converter for 'alarm'"
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "gas",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        314
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "gas_density",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        315
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "gas_sensitivity",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        268
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer_manual_mute",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        294
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer_manual_alarm",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        317
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        331
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm_state",
+    "expected": {
+     "error": "no converter for 'linkage_alarm_state'"
+    }
+   },
+   {
+    "key": "state",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        313
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "power_outage_count",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        2
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "selftest",
+    "expected": {
+     "error": "no converter for 'selftest'"
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_gas.acn02"
+ },
+ {
+  "model": "JY-GZ-01AQ",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "160": 1
+    },
+    "expected": {
+     "smoke": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "160": 0
+    },
+    "expected": {
+     "smoke": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 0
+    },
+    "expected": {
+     "smoke_density": 0,
+     "smoke_density_dbm": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 7
+    },
+    "expected": {
+     "smoke_density": 7,
+     "smoke_density_dbm": 0.11
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "162": 1
+    },
+    "expected": {
+     "test": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "162": 0
+    },
+    "expected": {
+     "test": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "163": 1
+    },
+    "expected": {
+     "buzzer_manual_mute": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "163": 0
+    },
+    "expected": {
+     "buzzer_manual_mute": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "164": 0
+    },
+    "expected": {
+     "heartbeat_indicator": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "164": 1
+    },
+    "expected": {
+     "heartbeat_indicator": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "164": 2
+    },
+    "expected": {
+     "heartbeat_indicator": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "165": 1
+    },
+    "expected": {
+     "linkage_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "166": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "166": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "159": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "159": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "159": 3
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "150": 2301
+    },
+    "expected": {
+     "voltage": 230.1
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "240": 1
+    },
+    "expected": {
+     "flip_indicator_light": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "240": 0
+    },
+    "expected": {
+     "flip_indicator_light": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 3
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "294": 0
+    },
+    "expected": {
+     "buzzer_manual_mute": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "294": 1
+    },
+    "expected": {
+     "buzzer_manual_mute": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "295": 0
+    },
+    "expected": {
+     "test": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "295": 1
+    },
+    "expected": {
+     "test": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "313": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "313": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "313": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "314": 0
+    },
+    "expected": {
+     "smoke": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "314": 1
+    },
+    "expected": {
+     "smoke": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "315": 0
+    },
+    "expected": {
+     "smoke_density": 0,
+     "smoke_density_dbm": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "315": 9
+    },
+    "expected": {
+     "smoke_density": 9,
+     "smoke_density_dbm": 0.12
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "316": 1
+    },
+    "expected": {
+     "heartbeat_indicator": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "317": 1
+    },
+    "expected": {
+     "buzzer_manual_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "317": 0
+    },
+    "expected": {
+     "buzzer_manual_alarm": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "331": 1
+    },
+    "expected": {
+     "linkage_alarm": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "331": 0
+    },
+    "expected": {
+     "linkage_alarm": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "332": 1
+    },
+    "expected": {
+     "linkage_alarm_state": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "332": 0
+    },
+    "expected": {
+     "linkage_alarm_state": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "5": 3
+    },
+    "expected": {
+     "power_outage_count": 2
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "3": 25
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 3000
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "13": 21
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      194,
+      11,
+      3,
+      40,
+      251,
+      5,
+      33,
+      4,
+      0,
+      160,
+      32,
+      1,
+      161,
+      32,
+      3,
+      162,
+      16,
+      0,
+      163,
+      32,
+      1,
+      166,
+      32,
+      1
+     ]
+    },
+    "expected": {
+     "voltage": 3010,
+     "battery": 100,
+     "power_outage_count": 3,
+     "smoke": true,
+     "smoke_density": 3,
+     "smoke_density_dbm": 0.093,
+     "test": false,
+     "buzzer_manual_mute": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      194
+     ]
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 1
+    },
+    "expected": {
+     "smoke_density": 1,
+     "smoke_density_dbm": 0.085
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 2
+    },
+    "expected": {
+     "smoke_density": 2,
+     "smoke_density_dbm": 0.088
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 3
+    },
+    "expected": {
+     "smoke_density": 3,
+     "smoke_density_dbm": 0.093
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 4
+    },
+    "expected": {
+     "smoke_density": 4,
+     "smoke_density_dbm": 0.095
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 5
+    },
+    "expected": {
+     "smoke_density": 5,
+     "smoke_density_dbm": 0.1
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 6
+    },
+    "expected": {
+     "smoke_density": 6,
+     "smoke_density_dbm": 0.105
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 7
+    },
+    "expected": {
+     "smoke_density": 7,
+     "smoke_density_dbm": 0.11
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 8
+    },
+    "expected": {
+     "smoke_density": 8,
+     "smoke_density_dbm": 0.115
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 9
+    },
+    "expected": {
+     "smoke_density": 9,
+     "smoke_density_dbm": 0.12
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 10
+    },
+    "expected": {
+     "smoke_density": 10,
+     "smoke_density_dbm": 0.125
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "161": 11
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "315": 10
+    },
+    "expected": {
+     "smoke_density": 10,
+     "smoke_density_dbm": 0.125
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2400
+    },
+    "expected": {
+     "voltage": 2400,
+     "battery": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2475
+    },
+    "expected": {
+     "voltage": 2475,
+     "battery": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2800
+    },
+    "expected": {
+     "voltage": 2800,
+     "battery": 62
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 3100
+    },
+    "expected": {
+     "voltage": 3100,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryVoltage": 24
+    },
+    "expected": {
+     "voltage": 2400,
+     "battery": 0
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryVoltage": 28
+    },
+    "expected": {
+     "voltage": 2800,
+     "battery": 62
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryVoltage": 30
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "genPowerCfg",
+    "type": "attributeReport",
+    "data": {
+     "batteryVoltage": 28
+    },
+    "options": {
+     "battery_voltage_range": {
+      "min": 2000,
+      "max": 3000
+     }
+    },
+    "expected": {
+     "voltage": 2800,
+     "battery": 62
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2500
+    },
+    "options": {
+     "battery_voltage_range": {
+      "min": 2000,
+      "max": 3000
+     }
+    },
+    "expected": {
+     "voltage": 2500,
+     "battery": 50
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2500
+    },
+    "options": {
+     "battery_voltage_range": {
+      "min": 3000,
+      "max": 2000
+     }
+    },
+    "expected": {
+     "voltage": 2500,
+     "battery": 5
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "selftest",
+    "value": "",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "295": {
+         "value": true,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer",
+    "value": "mute",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "318": {
+         "value": [
+          "15360"
+         ],
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "294": {
+         "value": [
+          "1"
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer",
+    "value": "alarm",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "318": {
+         "value": [
+          "15361"
+         ],
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "294": {
+         "value": [
+          "0"
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer",
+    "value": "x",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "318": {
+         "value": [
+          "15360"
+         ],
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      },
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "294": {
+         "value": [
+          "1"
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "heartbeat_indicator",
+    "value": true,
+    "expected": {
+     "state": {
+      "heartbeat_indicator": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "316": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "heartbeat_indicator",
+    "value": false,
+    "expected": {
+     "state": {
+      "heartbeat_indicator": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "316": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm",
+    "value": true,
+    "expected": {
+     "state": {
+      "linkage_alarm": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "331": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm",
+    "value": false,
+    "expected": {
+     "state": {
+      "linkage_alarm": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "331": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "smoke",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        314
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "smoke_density",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        315
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "buzzer_manual_mute",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        294
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "heartbeat_indicator",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        316
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        331
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "linkage_alarm_state",
+    "expected": {
+     "error": "no converter for 'linkage_alarm_state'"
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_smoke.acn03"
+ },
+ {
+  "model": "RTCGQ14LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 0
+    },
+    "expected": {
+     "illuminance": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 300
+    },
+    "expected": {
+     "illuminance": 300
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 65000
+    },
+    "expected": {
+     "illuminance": 65000
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 65001
+    },
+    "expected": {
+     "illuminance": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": "12"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "100": 1
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "105": 5
+    },
+    "expected": {
+     "detection_interval": 5
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "105": 30
+    },
+    "expected": {
+     "detection_interval": 30
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "106": 1
+    },
+    "expected": {
+     "motion_sensitivity": "low"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "106": 2
+    },
+    "expected": {
+     "motion_sensitivity": "medium"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "106": 3
+    },
+    "expected": {
+     "motion_sensitivity": "high"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "106": 4
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "107": 1
+    },
+    "expected": {
+     "trigger_indicator": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "107": 0
+    },
+    "expected": {
+     "trigger_indicator": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "258": 2
+    },
+    "expected": {
+     "detection_interval": 2
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "258": 200
+    },
+    "expected": {
+     "detection_interval": 200
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 1
+    },
+    "expected": {
+     "motion_sensitivity": "low"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 2
+    },
+    "expected": {
+     "motion_sensitivity": "medium"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 3
+    },
+    "expected": {
+     "motion_sensitivity": "high"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "268": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "338": 1
+    },
+    "expected": {
+     "trigger_indicator": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "338": 0
+    },
+    "expected": {
+     "trigger_indicator": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      28,
+      12,
+      3,
+      40,
+      27,
+      5,
+      33,
+      9,
+      0,
+      100,
+      32,
+      1,
+      101,
+      33,
+      88,
+      0,
+      105,
+      32,
+      30,
+      106,
+      32,
+      2,
+      107,
+      32,
+      1
+     ]
+    },
+    "expected": {
+     "voltage": 3100,
+     "battery": 100,
+     "device_temperature": 27,
+     "power_outage_count": 8,
+     "illuminance": 88,
+     "detection_interval": 30,
+     "motion_sensitivity": "medium",
+     "trigger_indicator": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "illuminance": 0
+    },
+    "expected": {
+     "occupancy": true,
+     "illuminance": -65536
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "illuminance": 131
+    },
+    "expected": {
+     "occupancy": true,
+     "illuminance": -65405
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "illuminance": 65536
+    },
+    "expected": {
+     "occupancy": true,
+     "illuminance": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "illuminance": 65537
+    },
+    "expected": {
+     "occupancy": true,
+     "illuminance": 1
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "illuminance": 70000
+    },
+    "expected": {
+     "occupancy": true,
+     "illuminance": 4464
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "detection_interval",
+    "value": 2,
+    "expected": {
+     "state": {
+      "detection_interval": 2
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "258": {
+         "value": [
+          2
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "detection_interval",
+    "value": 200,
+    "expected": {
+     "state": {
+      "detection_interval": 200
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "258": {
+         "value": [
+          200
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "detection_interval",
+    "value": 1,
+    "expected": {
+     "state": {
+      "detection_interval": 1
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "258": {
+         "value": [
+          1
+         ],
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "detection_interval",
+    "value": "30",
+    "expected": {
+     "error": "'detection_interval' is not a number, got string (30)"
+    }
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "low",
+    "expected": {
+     "state": {
+      "motion_sensitivity": "low"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "268": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "HIGH",
+    "expected": {
+     "state": {
+      "motion_sensitivity": "high"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "268": {
+         "value": 3,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "medium",
+    "expected": {
+     "state": {
+      "motion_sensitivity": "medium"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "268": {
+         "value": 2,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "motion_sensitivity",
+    "value": "max",
+    "expected": {
+     "error": "Key 'max' not found in: [low, medium, high]"
+    }
+   },
+   {
+    "key": "trigger_indicator",
+    "value": true,
+    "expected": {
+     "state": {
+      "trigger_indicator": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "338": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "trigger_indicator",
+    "value": false,
+    "expected": {
+     "state": {
+      "trigger_indicator": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "338": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "detection_interval",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        258
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "motion_sensitivity",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        268
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "trigger_indicator",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        338
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "lumi.motion.ac02"
+ },
+ {
+  "model": "WSDCGQ11LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "3": 24,
+      "4": 5117,
+      "5": 12,
+      "6": [
+       0,
+       1
+      ],
+      "10": 0,
+      "100": 2134,
+      "101": 5678,
+      "102": 98765
+     }
+    },
+    "expected": {
+     "voltage": 3005,
+     "battery": 100,
+     "device_temperature": 24,
+     "power_outage_count": 11,
+     "temperature": 21.34,
+     "humidity": 56.78,
+     "pressure": 987.7
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "3": 24,
+      "4": 5117,
+      "5": 12,
+      "6": [
+       0,
+       1
+      ],
+      "10": 0,
+      "100": -1050,
+      "101": 0,
+      "102": 101325
+     }
+    },
+    "expected": {
+     "voltage": 3005,
+     "battery": 100,
+     "device_temperature": 24,
+     "power_outage_count": 11,
+     "temperature": -10.5,
+     "humidity": 0,
+     "pressure": 1013.3
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "3": 24,
+      "4": 5117,
+      "5": 12,
+      "6": [
+       0,
+       1
+      ],
+      "10": 0,
+      "100": -6500,
+      "101": 10001,
+      "102": 0
+     }
+    },
+    "expected": {
+     "voltage": 3005,
+     "battery": 100,
+     "device_temperature": 24,
+     "power_outage_count": 11,
+     "pressure": 0
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "3": 24,
+      "4": 5117,
+      "5": 12,
+      "6": [
+       0,
+       1
+      ],
+      "10": 0,
+      "100": 6499,
+      "101": 10000,
+      "102": 1
+     }
+    },
+    "expected": {
+     "voltage": 3005,
+     "battery": 100,
+     "device_temperature": 24,
+     "power_outage_count": 11,
+     "temperature": 64.99,
+     "humidity": 100,
+     "pressure": 0
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "3": 24,
+      "4": 5117,
+      "5": 12,
+      "6": [
+       0,
+       1
+      ],
+      "10": 0,
+      "100": 6500,
+      "101": -1,
+      "102": 95000
+     }
+    },
+    "expected": {
+     "voltage": 3005,
+     "battery": 100,
+     "device_temperature": 24,
+     "power_outage_count": 11,
+     "pressure": 950
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "3": 24,
+      "4": 5117,
+      "5": 12,
+      "6": [
+       0,
+       1
+      ],
+      "10": 0,
+      "100": "2150",
+      "101": "4400",
+      "102": 100000
+     }
+    },
+    "expected": {
+     "voltage": 3005,
+     "battery": 100,
+     "device_temperature": 24,
+     "power_outage_count": 11,
+     "temperature": 21.5,
+     "humidity": 44,
+     "pressure": 1000
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3005,
+      "100": 2000,
+      "102": "x"
+     }
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 2134
+    },
+    "expected": {
+     "temperature": 21.34
+    }
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": -10000
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "msTemperatureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 2134
+    },
+    "options": {
+     "temperature_calibration": 1.5,
+     "temperature_precision": 1
+    },
+    "expected": {
+     "temperature": 22.8
+    }
+   },
+   {
+    "cluster": "msRelativeHumidity",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 5512
+    },
+    "expected": {
+     "humidity": 55.12
+    }
+   },
+   {
+    "cluster": "msRelativeHumidity",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 10100
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "msPressureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "measuredValue": 987
+    },
+    "expected": {
+     "pressure": 987
+    }
+   },
+   {
+    "cluster": "msPressureMeasurement",
+    "type": "attributeReport",
+    "data": {
+     "scaledValue": 9876,
+     "scale": -1,
+     "measuredValue": 987
+    },
+    "expected": {
+     "pressure": 987.6
+    }
+   }
+  ],
+  "model_id": "lumi.weather",
+  "sets": []
+ },
+ {
+  "model": "MCCGQ11LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3055,
+      "3": 22,
+      "5": 1,
+      "6": 1,
+      "100": 1
+     }
+    },
+    "expected": {
+     "voltage": 3055,
+     "battery": 100,
+     "device_temperature": 22,
+     "power_outage_count": 0,
+     "trigger_count": 0,
+     "contact": false
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 2840,
+      "3": 22,
+      "5": 1,
+      "6": 65536,
+      "100": 0
+     }
+    },
+    "expected": {
+     "voltage": 2840,
+     "battery": 0,
+     "device_temperature": 22,
+     "power_outage_count": 0,
+     "trigger_count": -1,
+     "contact": true
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 2900,
+      "3": 22,
+      "5": 1,
+      "6": 74565,
+      "100": 1
+     }
+    },
+    "expected": {
+     "voltage": 2900,
+     "battery": 33,
+     "device_temperature": 22,
+     "power_outage_count": 0,
+     "trigger_count": 9028,
+     "contact": false
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 2930,
+      "3": 22,
+      "5": 1,
+      "6": 0,
+      "100": 0
+     }
+    },
+    "expected": {
+     "voltage": 2930,
+     "battery": 53,
+     "device_temperature": 22,
+     "power_outage_count": 0,
+     "trigger_count": -1,
+     "contact": true
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65282": [
+      {
+       "elmType": 33,
+       "elmVal": 1
+      },
+      {
+       "elmType": 33,
+       "elmVal": 3000
+      },
+      {
+       "elmType": 33,
+       "elmVal": 0
+      },
+      {
+       "elmType": 33,
+       "elmVal": 0
+      },
+      {
+       "elmType": 33,
+       "elmVal": 7
+      }
+     ]
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 100,
+     "power_outage_count": 6
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65282": [
+      {
+       "elmType": 33,
+       "elmVal": 1
+      },
+      {
+       "elmType": 33,
+       "elmVal": 2860
+      },
+      {
+       "elmType": 33,
+       "elmVal": 0
+      },
+      {
+       "elmType": 33,
+       "elmVal": 0
+      },
+      {
+       "elmType": 33,
+       "elmVal": 7
+      }
+     ]
+    },
+    "options": {
+     "battery_voltage_range": {
+      "min": 2000,
+      "max": 3000
+     }
+    },
+    "expected": {
+     "voltage": 2860,
+     "battery": 7,
+     "power_outage_count": 6
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65282": [
+      {
+       "elmType": 33,
+       "elmVal": 1
+      },
+      {
+       "elmType": 33,
+       "elmVal": 3000
+      }
+     ]
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65282": []
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "expected": {
+     "contact": false
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "expected": {
+     "contact": true
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3000
+     },
+     "modelId": "lumi.sensor_magnet.aq2"
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 100
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_magnet.aq2",
+  "sets": []
+ },
+ {
+  "model": "CTP-R01",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "328": 0
+    },
+    "expected": {
+     "operation_mode": "action_mode"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "328": 1
+    },
+    "expected": {
+     "operation_mode": "scene_mode"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "328": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "329": 0
+    },
+    "expected": {
+     "action": "side_up",
+     "side": 1
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "329": 5
+    },
+    "expected": {
+     "action": "side_up",
+     "side": 6
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      184,
+      11,
+      3,
+      40,
+      20,
+      155,
+      32,
+      0
+     ]
+    },
+    "expected": {
+     "operation_mode": "action_mode",
+     "voltage": 3000,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      184,
+      11,
+      3,
+      40,
+      20,
+      155,
+      32,
+      1
+     ]
+    },
+    "expected": {
+     "operation_mode": "scene_mode",
+     "voltage": 3000,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      1,
+      33,
+      184,
+      11,
+      3,
+      40,
+      20,
+      155,
+      32,
+      2
+     ]
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "mode": 0
+    },
+    "expected": {
+     "operation_mode": "command"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "mode": 1
+    },
+    "expected": {
+     "operation_mode": "event"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "mode": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2849
+    },
+    "expected": {
+     "voltage": 2849,
+     "battery": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 2950
+    },
+    "expected": {
+     "voltage": 2950,
+     "battery": 67
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "shake"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "throw"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "1_min_inactivity"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 1,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 4
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "hold"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 63
+    },
+    "endpoint": 1,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 64
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip90",
+     "side": 1,
+     "action_from_side": 1
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 77
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip90",
+     "side": 6,
+     "action_from_side": 2
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 127
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip90",
+     "side": 8,
+     "action_from_side": 8
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 128
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip180",
+     "side": 1,
+     "action_from_side": 6
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 131
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip180",
+     "side": 4,
+     "action_from_side": 3
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 256
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "slide",
+     "side": 1
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 261
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "slide",
+     "side": 6
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 512
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "tap",
+     "side": 1
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 517
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "tap",
+     "side": 6
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1024
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip_to_side",
+     "side": 1
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1027
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "flip_to_side",
+     "side": 4
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 12.345
+    },
+    "expected": {
+     "action": "rotate_right",
+     "action_angle": 12.34
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": -99.999
+    },
+    "expected": {
+     "action": "rotate_left",
+     "action_angle": -100
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "expected": {
+     "action": "rotate_right",
+     "action_angle": 0
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": -0.001
+    },
+    "expected": {
+     "action": "rotate_left",
+     "action_angle": -0.01
+    }
+   }
+  ],
+  "model_id": "lumi.remote.cagl02",
+  "sets": []
+ },
+ {
+  "model": "MFKZQ01LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "shake"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "throw"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "wakeup"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "fall"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 4
+    },
+    "endpoint": 2,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 63
+    },
+    "endpoint": 2,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 64
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "flip90",
+     "action_from_side": 0,
+     "action_to_side": 0,
+     "action_side": 0,
+     "from_side": 0,
+     "to_side": 0,
+     "side": 0
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 83
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "flip90",
+     "action_from_side": 2,
+     "action_to_side": 3,
+     "action_side": 3,
+     "from_side": 2,
+     "to_side": 3,
+     "side": 3
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 109
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "flip90",
+     "action_from_side": 5,
+     "action_to_side": 5,
+     "action_side": 5,
+     "from_side": 5,
+     "to_side": 5,
+     "side": 5
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 128
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "flip180",
+     "side": 0
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 133
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "flip180",
+     "side": 5
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 256
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "slide",
+     "side": 0
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 261
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "slide",
+     "side": 5
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 512
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "tap",
+     "side": 0
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 514
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "tap",
+     "side": 2
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 45.678
+    },
+    "endpoint": 3,
+    "expected": {
+     "action": "rotate_right",
+     "angle": 45.67,
+     "action_angle": 45.67
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": -17.005
+    },
+    "endpoint": 3,
+    "expected": {
+     "action": "rotate_left",
+     "angle": -17.01,
+     "action_angle": -17.01
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_cube",
+  "sets": []
+ },
+ {
+  "model": "QBKG25LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "state_left": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 1,
+    "expected": {
+     "state_left": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 0
+    },
+    "endpoint": 1,
+    "expected": {
+     "operation_mode_left": "decoupled"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "operation_mode_left": "control_relay"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 2
+    },
+    "endpoint": 1,
+    "expected": {}
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "state_center": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 2,
+    "expected": {
+     "state_center": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 0
+    },
+    "endpoint": 2,
+    "expected": {
+     "operation_mode_center": "decoupled"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "operation_mode_center": "control_relay"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 2
+    },
+    "endpoint": 2,
+    "expected": {}
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 3,
+    "expected": {
+     "state_right": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 3,
+    "expected": {
+     "state_right": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 0
+    },
+    "endpoint": 3,
+    "expected": {
+     "operation_mode_right": "decoupled"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 1
+    },
+    "endpoint": 3,
+    "expected": {
+     "operation_mode_right": "control_relay"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 2
+    },
+    "endpoint": 3,
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "4": 1
+    },
+    "expected": {
+     "mode_switch": "quick_mode"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "4": 4
+    },
+    "expected": {
+     "mode_switch": "anti_flicker_mode"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "4": 2
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "5": 1
+    },
+    "expected": {
+     "power_outage_count": 0
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "5": 8
+    },
+    "expected": {
+     "power_outage_count": 7
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "3": 31
+    },
+    "expected": {
+     "device_temperature": 31
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "100": 1
+    },
+    "expected": {
+     "state_left": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "100": 0
+    },
+    "expected": {
+     "state_left": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 1
+    },
+    "expected": {
+     "state_center": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 0
+    },
+    "expected": {
+     "state_center": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "102": 1
+    },
+    "expected": {
+     "state_right": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "102": 0
+    },
+    "expected": {
+     "state_right": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "240": 1
+    },
+    "expected": {
+     "flip_indicator_light": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "240": 0
+    },
+    "expected": {
+     "flip_indicator_light": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "513": 1
+    },
+    "expected": {
+     "power_outage_memory": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "513": 0
+    },
+    "expected": {
+     "power_outage_memory": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "515": 1
+    },
+    "expected": {
+     "led_disabled_night": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "515": 0
+    },
+    "expected": {
+     "led_disabled_night": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "152": 3.5
+    },
+    "expected": {
+     "power": 3.5
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "149": 0.25
+    },
+    "expected": {
+     "energy": 0.25,
+     "consumption": 0.25
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "550": 1
+    },
+    "expected": {
+     "button_switch_mode": "relay_and_usb"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "550": 0
+    },
+    "expected": {
+     "button_switch_mode": "relay"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "645": 1
+    },
+    "expected": {
+     "lock_relay": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1289": 1
+    },
+    "expected": {
+     "dimmer_mode": "dual_ct"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1289": 9
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 41,
+    "expected": {
+     "action": "hold_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 41,
+    "expected": {
+     "action": "single_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 41,
+    "expected": {
+     "action": "double_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 41,
+    "expected": {
+     "action": "triple_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 41,
+    "expected": {
+     "action": "release_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 41,
+    "expected": {
+     "action": "undefined_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 42,
+    "expected": {
+     "action": "hold_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 42,
+    "expected": {
+     "action": "single_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 42,
+    "expected": {
+     "action": "double_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 42,
+    "expected": {
+     "action": "triple_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 42,
+    "expected": {
+     "action": "release_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 42,
+    "expected": {
+     "action": "undefined_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 43,
+    "expected": {
+     "action": "hold_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 43,
+    "expected": {
+     "action": "single_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 43,
+    "expected": {
+     "action": "double_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 43,
+    "expected": {
+     "action": "triple_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 43,
+    "expected": {
+     "action": "release_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 43,
+    "expected": {
+     "action": "undefined_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 51,
+    "expected": {
+     "action": "hold_left_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 51,
+    "expected": {
+     "action": "single_left_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 51,
+    "expected": {
+     "action": "double_left_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 51,
+    "expected": {
+     "action": "triple_left_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 51,
+    "expected": {
+     "action": "release_left_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 51,
+    "expected": {
+     "action": "undefined_left_center"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 52,
+    "expected": {
+     "action": "hold_left_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 52,
+    "expected": {
+     "action": "single_left_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 52,
+    "expected": {
+     "action": "double_left_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 52,
+    "expected": {
+     "action": "triple_left_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 52,
+    "expected": {
+     "action": "release_left_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 52,
+    "expected": {
+     "action": "undefined_left_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 53,
+    "expected": {
+     "action": "hold_center_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 53,
+    "expected": {
+     "action": "single_center_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 53,
+    "expected": {
+     "action": "double_center_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 53,
+    "expected": {
+     "action": "triple_center_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 53,
+    "expected": {
+     "action": "release_center_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 53,
+    "expected": {
+     "action": "undefined_center_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 61,
+    "expected": {
+     "action": "hold_all"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 61,
+    "expected": {
+     "action": "single_all"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 61,
+    "expected": {
+     "action": "double_all"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 61,
+    "expected": {
+     "action": "triple_all"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 61,
+    "expected": {
+     "action": "release_all"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 61,
+    "expected": {
+     "action": "undefined_all"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 44,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 44,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 44,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 44,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 44,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 44,
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      3,
+      40,
+      29,
+      5,
+      33,
+      2,
+      0,
+      100,
+      16,
+      1,
+      101,
+      16,
+      0,
+      102,
+      16,
+      1,
+      149,
+      57,
+      0,
+      0,
+      192,
+      63,
+      150,
+      57,
+      0,
+      192,
+      15,
+      69,
+      152,
+      57,
+      0,
+      0,
+      68,
+      65
+     ]
+    },
+    "expected": {
+     "device_temperature": 29,
+     "power_outage_count": 1,
+     "state_left": "ON",
+     "state_center": "OFF",
+     "state_right": "ON",
+     "energy": 1.5,
+     "consumption": 1.5,
+     "voltage": 230,
+     "power": 12.25
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "operation_mode",
+    "value": "control_relay",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "x",
+    "expected": {
+     "error": "Key 'x' not found in: [control_relay, decoupled]"
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": {
+     "state": "decoupled"
+    },
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "endpoint_name": "center",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "power_outage_memory",
+    "value": true,
+    "expected": {
+     "state": {
+      "power_outage_memory": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "513": {
+         "value": 1,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "power_outage_memory",
+    "value": false,
+    "expected": {
+     "state": {
+      "power_outage_memory": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "513": {
+         "value": 0,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "value": true,
+    "expected": {
+     "state": {
+      "led_disabled_night": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "515": {
+         "value": 1,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "value": false,
+    "expected": {
+     "state": {
+      "led_disabled_night": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "515": {
+         "value": 0,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "mode_switch",
+    "value": "quick_mode",
+    "expected": {
+     "state": {
+      "mode_switch": "quick_mode"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "4": {
+         "value": 1,
+         "type": 33
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "mode_switch",
+    "value": "anti_flicker_mode",
+    "expected": {
+     "state": {
+      "mode_switch": "anti_flicker_mode"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "4": {
+         "value": 4,
+         "type": 33
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "mode_switch",
+    "value": "slow",
+    "expected": {
+     "error": "Key 'slow' not found in: [anti_flicker_mode, quick_mode]"
+    }
+   },
+   {
+    "key": "flip_indicator_light",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "flip_indicator_light": "ON"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "240": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "flip_indicator_light",
+    "value": "OFF",
+    "expected": {
+     "state": {
+      "flip_indicator_light": "OFF"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "240": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "flip_indicator_light",
+    "value": "on",
+    "expected": {
+     "state": {
+      "flip_indicator_light": "on"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "240": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "operation_mode",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        512
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "power_outage_memory",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        513
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        515
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "mode_switch",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        4
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "flip_indicator_light",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        240
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "lumi.switch.l3acn3"
+ },
+ {
+  "model": "QBCZ15LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "state_relay": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "state_usb": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "100": 1
+    },
+    "expected": {
+     "state_relay": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "100": 0
+    },
+    "expected": {
+     "state_relay": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 1
+    },
+    "expected": {
+     "state_usb": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "101": 0
+    },
+    "expected": {
+     "state_usb": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "149": 1.25
+    },
+    "expected": {
+     "energy": 1.25,
+     "consumption": 1.25
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "149": "2"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "150": 2315
+    },
+    "expected": {
+     "voltage": 231.5
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "151": 435
+    },
+    "expected": {
+     "current": 0.44
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "152": 99.5
+    },
+    "expected": {
+     "power": 99.5
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 0
+    },
+    "expected": {
+     "button_lock": "ON"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "512": 1
+    },
+    "expected": {
+     "button_lock": "OFF"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "513": 1
+    },
+    "expected": {
+     "power_outage_memory": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "514": 1
+    },
+    "expected": {
+     "auto_off": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "514": 0
+    },
+    "expected": {
+     "auto_off": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "515": 0
+    },
+    "expected": {
+     "led_disabled_night": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "519": 1
+    },
+    "expected": {
+     "consumer_connected": true
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "519": 0
+    },
+    "expected": {
+     "consumer_connected": false
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "523": 2299.999
+    },
+    "expected": {
+     "overload_protection": 2300
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "550": 0
+    },
+    "expected": {
+     "button_switch_mode": "relay"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "550": 1
+    },
+    "expected": {
+     "button_switch_mode": "relay_and_usb"
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 12.3
+    },
+    "endpoint": 21,
+    "expected": {
+     "power": 12.3
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 4.5
+    },
+    "endpoint": 31,
+    "expected": {
+     "power": 4.5
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "247": [
+      3,
+      40,
+      30,
+      100,
+      16,
+      1,
+      101,
+      16,
+      0,
+      149,
+      57,
+      0,
+      0,
+      0,
+      63,
+      150,
+      57,
+      0,
+      32,
+      15,
+      69,
+      151,
+      57,
+      0,
+      0,
+      240,
+      66,
+      152,
+      57,
+      0,
+      0,
+      220,
+      65
+     ]
+    },
+    "expected": {
+     "device_temperature": 30,
+     "state_relay": "ON",
+     "state_usb": "OFF",
+     "energy": 0.5,
+     "consumption": 0.5,
+     "voltage": 229,
+     "current": 0.12,
+     "power": 27.5
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "power_outage_memory",
+    "value": true,
+    "expected": {
+     "state": {
+      "power_outage_memory": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "513": {
+         "value": 1,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "power_outage_memory",
+    "value": false,
+    "expected": {
+     "state": {
+      "power_outage_memory": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "513": {
+         "value": 0,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "value": true,
+    "expected": {
+     "state": {
+      "led_disabled_night": true
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "515": {
+         "value": 1,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "value": false,
+    "expected": {
+     "state": {
+      "led_disabled_night": false
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "515": {
+         "value": 0,
+         "type": 16
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_switch_mode",
+    "value": "relay",
+    "expected": {
+     "state": {
+      "button_switch_mode": "relay"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "550": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_switch_mode",
+    "value": "relay_and_usb",
+    "expected": {
+     "state": {
+      "button_switch_mode": "relay_and_usb"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "550": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_switch_mode",
+    "value": "x",
+    "expected": {
+     "error": "Key 'x' not found in: [relay, relay_and_usb]"
+    }
+   },
+   {
+    "key": "overload_protection",
+    "value": 500,
+    "expected": {
+     "state": {
+      "overload_protection": 500
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "523": {
+         "value": [
+          500
+         ],
+         "type": 57
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "overload_protection",
+    "value": 2300.5,
+    "expected": {
+     "state": {
+      "overload_protection": 2300.5
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "523": {
+         "value": [
+          2300.5
+         ],
+         "type": 57
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "overload_protection",
+    "value": "9",
+    "expected": {
+     "error": "'overload_protection' is not a number, got string (9)"
+    }
+   },
+   {
+    "key": "button_lock",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "button_lock": "ON"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_lock",
+    "value": "OFF",
+    "expected": {
+     "state": {
+      "button_lock": "OFF"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 1,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_lock",
+    "value": "on",
+    "expected": {
+     "state": {
+      "button_lock": "on"
+     },
+     "actions": [
+      {
+       "write": "manuSpecificLumi",
+       "attributes": {
+        "512": {
+         "value": 0,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "power_outage_memory",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        513
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        515
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_switch_mode",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        550
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "overload_protection",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        523
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "button_lock",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        512
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "lumi.plug.sacn03"
+ },
+ {
+  "model": "ZNCZ11LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "expected": {
+     "state": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "61440": 1,
+     "onOff": 0
+    },
+    "expected": {
+     "state": "OFF"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "3": 33,
+      "100": 1,
+      "149": 12.5,
+      "150": 2310,
+      "151": 150,
+      "152": 34.5,
+      "154": 0
+     }
+    },
+    "expected": {
+     "device_temperature": 33,
+     "state": "ON",
+     "energy": 12.5,
+     "consumption": 12.5,
+     "voltage": 231,
+     "current": 0.15,
+     "power": 34.5
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 55.25
+    },
+    "expected": {
+     "power": 55.25
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": -1
+    },
+    "expected": {
+     "power": -1
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "power_outage_memory",
+    "value": true,
+    "expected": {
+     "state": {
+      "power_outage_memory": true
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65520": {
+         "value": [
+          170,
+          128,
+          5,
+          209,
+          71,
+          0,
+          1,
+          16,
+          1
+         ],
+         "type": 65
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "power_outage_memory",
+    "value": false,
+    "expected": {
+     "state": {
+      "power_outage_memory": false
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65520": {
+         "value": [
+          170,
+          128,
+          5,
+          209,
+          71,
+          1,
+          1,
+          16,
+          0
+         ],
+         "type": 65
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "value": true,
+    "expected": {
+     "state": {
+      "led_disabled_night": true
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65520": {
+         "value": [
+          170,
+          128,
+          5,
+          209,
+          71,
+          0,
+          3,
+          16,
+          0
+         ],
+         "type": 65
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "value": false,
+    "expected": {
+     "state": {
+      "led_disabled_night": false
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65520": {
+         "value": [
+          170,
+          128,
+          5,
+          209,
+          71,
+          1,
+          3,
+          16,
+          1
+         ],
+         "type": 65
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "auto_off",
+    "value": true,
+    "expected": {
+     "state": {
+      "auto_off": true
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65520": {
+         "value": [
+          170,
+          128,
+          5,
+          209,
+          71,
+          0,
+          2,
+          16,
+          1
+         ],
+         "type": 65
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "auto_off",
+    "value": false,
+    "expected": {
+     "state": {
+      "auto_off": false
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65520": {
+         "value": [
+          170,
+          128,
+          5,
+          209,
+          71,
+          1,
+          2,
+          16,
+          0
+         ],
+         "type": 65
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "power_outage_memory",
+    "expected": {
+     "actions": [
+      {
+       "read": "manuSpecificLumi",
+       "attributes": [
+        65520
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "led_disabled_night",
+    "expected": {
+     "error": "Not supported"
+    }
+   },
+   {
+    "key": "auto_off",
+    "expected": {
+     "error": "Not supported"
+    }
+   }
+  ],
+  "model_id": "lumi.plug.aq1"
+ },
+ {
+  "model": "QBKG03LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "hold_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "release_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "release_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 2
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "double_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 3
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "undefined_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "release_right"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "hold_right"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "release_right"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 2
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "double_both"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "release",
+     "state_left": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "hold",
+     "state_left": "OFF"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 3,
+    "expected": {
+     "action": "release",
+     "state_right": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 3,
+    "expected": {
+     "action": "hold",
+     "state_right": "OFF"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "61440": 1,
+     "onOff": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "state_left": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "61440": 1,
+     "onOff": 1
+    },
+    "endpoint": 4,
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 18
+    },
+    "expected": {
+     "operation_mode_left": "control_left_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 34
+    },
+    "expected": {
+     "operation_mode_left": "control_right_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 254
+    },
+    "expected": {
+     "operation_mode_left": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 9
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 18
+    },
+    "expected": {
+     "operation_mode_right": "control_left_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 34
+    },
+    "expected": {
+     "operation_mode_right": "control_right_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 254
+    },
+    "expected": {
+     "operation_mode_right": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 18,
+     "65315": 254
+    },
+    "expected": {
+     "operation_mode_left": "control_left_relay",
+     "operation_mode_right": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "3": 30,
+      "100": 1,
+      "101": 0,
+      "152": 5.5
+     }
+    },
+    "expected": {
+     "device_temperature": 30,
+     "state_left": "ON",
+     "state_right": "OFF",
+     "power": 5.5
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "operation_mode",
+    "value": "control_relay",
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "control_left_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_left_relay",
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "control_left_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "bad",
+    "endpoint_name": "left",
+    "expected": {
+     "error": "Key 'bad' not found in: [control_left_relay, control_right_relay, decoupled]"
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": {
+     "state": "decoupled"
+    },
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_relay",
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "control_right_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 34,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_left_relay",
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "control_left_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "bad",
+    "endpoint_name": "right",
+    "expected": {
+     "error": "Key 'bad' not found in: [control_left_relay, control_right_relay, decoupled]"
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": {
+     "state": "decoupled"
+    },
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "expected": {
+     "error": "Unsupported endpoint undefined for changing operation_mode."
+    }
+   }
+  ],
+  "model_id": "lumi.ctrl_neutral2"
+ },
+ {
+  "model": "QBKG04LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "state": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 2,
+    "expected": {
+     "state": "OFF"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "hold"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "release"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "release"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 2
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "double"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 5,
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 18
+    },
+    "expected": {
+     "operation_mode_left": "control_left_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 34
+    },
+    "expected": {
+     "operation_mode_left": "control_right_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 254
+    },
+    "expected": {
+     "operation_mode_left": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 9
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 18
+    },
+    "expected": {
+     "operation_mode_right": "control_left_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 34
+    },
+    "expected": {
+     "operation_mode_right": "control_right_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 254
+    },
+    "expected": {
+     "operation_mode_right": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 18,
+     "65315": 254
+    },
+    "expected": {
+     "operation_mode_left": "control_left_relay",
+     "operation_mode_right": "decoupled"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "operation_mode",
+    "value": "control_relay",
+    "expected": {
+     "state": {
+      "operation_mode": "control_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_left_relay",
+    "expected": {
+     "error": "Key 'control_left_relay' not found in: [control_relay, decoupled]"
+    }
+   }
+  ],
+  "model_id": "lumi.ctrl_neutral1"
+ },
+ {
+  "model": "QBKG12LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "single",
+     "state_left": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "single",
+     "state_left": "OFF"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "single",
+     "state_right": "ON"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "single_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 4,
+    "expected": {
+     "action": "single_left"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "single_right"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 7
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "undefined_right"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "single_both"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "single_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "double_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "hold_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 5,
+    "expected": {
+     "action": "release_left"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "single_right"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 7,
+    "expected": {
+     "action": "double_both"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 4,
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 18
+    },
+    "expected": {
+     "operation_mode_left": "control_left_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 34
+    },
+    "expected": {
+     "operation_mode_left": "control_right_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 254
+    },
+    "expected": {
+     "operation_mode_left": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 9
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 18
+    },
+    "expected": {
+     "operation_mode_right": "control_left_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 34
+    },
+    "expected": {
+     "operation_mode_right": "control_right_relay"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65315": 254
+    },
+    "expected": {
+     "operation_mode_right": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65314": 18,
+     "65315": 254
+    },
+    "expected": {
+     "operation_mode_left": "control_left_relay",
+     "operation_mode_right": "decoupled"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "3": 30,
+      "100": 0,
+      "101": 1,
+      "149": 1,
+      "150": 2300,
+      "151": 90,
+      "152": 20
+     }
+    },
+    "expected": {
+     "device_temperature": 30,
+     "state_left": "OFF",
+     "state_right": "ON",
+     "energy": 1,
+     "consumption": 1,
+     "voltage": 230,
+     "current": 0.09,
+     "power": 20
+    }
+   },
+   {
+    "cluster": "genAnalogInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 61.5
+    },
+    "endpoint": 3,
+    "expected": {
+     "power": 61.5
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "operation_mode",
+    "value": "control_relay",
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "control_left_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_left_relay",
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "control_left_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "bad",
+    "endpoint_name": "left",
+    "expected": {
+     "error": "Key 'bad' not found in: [control_left_relay, control_right_relay, decoupled]"
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": {
+     "state": "decoupled"
+    },
+    "endpoint_name": "left",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65314": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_relay",
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "control_right_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 34,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "control_left_relay",
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "control_left_relay"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 18,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "bad",
+    "endpoint_name": "right",
+    "expected": {
+     "error": "Key 'bad' not found in: [control_left_relay, control_right_relay, decoupled]"
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": {
+     "state": "decoupled"
+    },
+    "endpoint_name": "right",
+    "expected": {
+     "state": {
+      "operation_mode": "decoupled"
+     },
+     "actions": [
+      {
+       "write": "genBasic",
+       "attributes": {
+        "65315": {
+         "value": 254,
+         "type": 32
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "value": "decoupled",
+    "expected": {
+     "error": "Unsupported endpoint undefined for changing operation_mode."
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "operation_mode",
+    "endpoint_name": "left",
+    "expected": {
+     "actions": [
+      {
+       "read": "genBasic",
+       "attributes": [
+        65314
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "endpoint_name": "right",
+    "expected": {
+     "actions": [
+      {
+       "read": "genBasic",
+       "attributes": [
+        65315
+       ],
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "operation_mode",
+    "expected": {
+     "error": "Unsupported endpoint undefined for getting operation_mode."
+    }
+   }
+  ],
+  "model_id": "lumi.ctrl_ln2.aq1"
+ },
+ {
+  "model": "WXKG11LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "single"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 0
+    },
+    "endpoint": 1,
+    "expected": {}
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "32768": 1
+    },
+    "expected": {
+     "action": "single"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "32768": 2
+    },
+    "expected": {
+     "action": "double"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "32768": 3
+    },
+    "expected": {
+     "action": "triple"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "32768": 4
+    },
+    "expected": {
+     "action": "quadruple"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "32768": 5
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "32768": 0
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "hold"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "single"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "double"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "triple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 5
+    },
+    "endpoint": 1,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 6
+    },
+    "endpoint": 1,
+    "expected": {}
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "release"
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3022,
+      "3": 25,
+      "5": 2,
+      "6": 9,
+      "10": 0,
+      "100": 1
+     }
+    },
+    "expected": {
+     "voltage": 3022,
+     "battery": 100,
+     "device_temperature": 25,
+     "power_outage_count": 1,
+     "state": "ON"
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_switch.aq2",
+  "sets": []
+ },
+ {
+  "model": "WXCJKG13LM",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_hold"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_release"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_single"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_double"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_triple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 5
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_quintuple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 6
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_many"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 1,
+    "expected": {
+     "action": "button_1_undefined"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_hold"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_release"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_single"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_double"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_triple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 5
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_quintuple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 6
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_many"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 2,
+    "expected": {
+     "action": "button_2_undefined"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 0
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_hold"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 255
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_release"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 1
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_single"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 2
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_double"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 3
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_triple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 5
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_quintuple"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 6
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_many"
+    }
+   },
+   {
+    "cluster": "genMultistateInput",
+    "type": "attributeReport",
+    "data": {
+     "presentValue": 9
+    },
+    "endpoint": 6,
+    "expected": {
+     "action": "button_6_undefined"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOn",
+    "data": {},
+    "expected": {
+     "action": "button_2_single"
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "commandOff",
+    "data": {},
+    "expected": {
+     "action": "button_1_single"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "1": 3020
+    },
+    "expected": {
+     "voltage": 3020,
+     "battery": 100
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "mode": 0
+    },
+    "expected": {
+     "operation_mode": "command"
+    }
+   },
+   {
+    "cluster": "manuSpecificLumi",
+    "type": "attributeReport",
+    "data": {
+     "mode": 1
+    },
+    "expected": {
+     "operation_mode": "event"
+    }
+   }
+  ],
+  "model_id": "lumi.remote.b686opcn01",
+  "sets": []
+ },
+ {
+  "model": "JTYJ-GD-01LM/BW",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 0,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "smoke": false,
+     "tamper": false,
+     "battery_low": false,
+     "supervision_reports": false,
+     "restore_reports": false,
+     "trouble": false,
+     "ac_status": false,
+     "test": false,
+     "battery_defect": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 1,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "smoke": true,
+     "tamper": false,
+     "battery_low": false,
+     "supervision_reports": false,
+     "restore_reports": false,
+     "trouble": false,
+     "ac_status": false,
+     "test": false,
+     "battery_defect": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 2,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "smoke": false,
+     "tamper": false,
+     "battery_low": false,
+     "supervision_reports": false,
+     "restore_reports": false,
+     "trouble": false,
+     "ac_status": false,
+     "test": true,
+     "battery_defect": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 3,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "smoke": true,
+     "tamper": false,
+     "battery_low": false,
+     "supervision_reports": false,
+     "restore_reports": false,
+     "trouble": false,
+     "ac_status": false,
+     "test": true,
+     "battery_defect": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02010000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02020000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02030000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02040000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x01010000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3000,
+      "3": 25,
+      "100": 0
+     }
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 100,
+     "device_temperature": 25,
+     "smoke_density": 0
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3000,
+      "3": 25,
+      "100": 7
+     }
+    },
+    "expected": {
+     "voltage": 3000,
+     "battery": 100,
+     "device_temperature": 25,
+     "smoke_density": 7
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "sensitivity",
+    "value": "low",
+    "expected": {
+     "state": {
+      "sensitivity": "low"
+     },
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 67174400,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "Medium",
+    "expected": {
+     "state": {
+      "sensitivity": "medium"
+     },
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 67239936,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "high",
+    "expected": {
+     "state": {
+      "sensitivity": "high"
+     },
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 67305472,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "x",
+    "expected": {
+     "error": "Key 'x' not found in: [low, medium, high]"
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": 3,
+    "expected": {
+     "error": "'sensitivity' is not a string, got number (3)"
+    }
+   },
+   {
+    "key": "selftest",
+    "value": "",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 50397184,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_smoke"
+ },
+ {
+  "model": "JTQJ-BF-01LM/BW",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 0,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "gas": false,
+     "tamper": false,
+     "battery_low": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 1,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "gas": true,
+     "tamper": false,
+     "battery_low": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 2,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "gas": false,
+     "tamper": false,
+     "battery_low": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "commandStatusChangeNotification",
+    "data": {
+     "zonestatus": 3,
+     "extendedstatus": 0
+    },
+    "expected": {
+     "gas": true,
+     "tamper": false,
+     "battery_low": false
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02010000"
+    },
+    "expected": {
+     "sensitivity": "low"
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02020000"
+    },
+    "expected": {
+     "sensitivity": "medium"
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02030000"
+    },
+    "expected": {
+     "sensitivity": "high"
+    }
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x02040000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "ssIasZone",
+    "type": "attributeReport",
+    "data": {
+     "65520": "0x01010000"
+    },
+    "expected": {}
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3000,
+      "3": 25,
+      "100": 0
+     }
+    },
+    "expected": {
+     "gas_density": 0
+    }
+   },
+   {
+    "cluster": "genBasic",
+    "type": "attributeReport",
+    "data": {
+     "65281": {
+      "1": 3000,
+      "3": 25,
+      "100": 7
+     }
+    },
+    "expected": {
+     "gas_density": 7
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "sensitivity",
+    "value": "low",
+    "expected": {
+     "state": {
+      "sensitivity": "low"
+     },
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 67174400,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "Medium",
+    "expected": {
+     "state": {
+      "sensitivity": "medium"
+     },
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 67239936,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "high",
+    "expected": {
+     "state": {
+      "sensitivity": "high"
+     },
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 67305472,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": "x",
+    "expected": {
+     "error": "Key 'x' not found in: [low, medium, high]"
+    }
+   },
+   {
+    "key": "sensitivity",
+    "value": 3,
+    "expected": {
+     "error": "'sensitivity' is not a string, got number (3)"
+    }
+   },
+   {
+    "key": "selftest",
+    "value": "",
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "write": "ssIasZone",
+       "attributes": {
+        "65521": {
+         "value": 50397184,
+         "type": 35
+        }
+       },
+       "options": {
+        "manufacturerCode": 4447,
+        "disableDefaultResponse": true,
+        "timeout": 35000
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "lumi.sensor_natgas"
+ }
+]

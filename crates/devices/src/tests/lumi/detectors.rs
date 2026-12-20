@@ -6,6 +6,15 @@ use serde_json::json;
 
 use super::*;
 
+/// The request, whose response is waited for 35 s (the detectors wake up every 30 s).
+fn sleepy_request(a: &Action) -> &ZclAction {
+    let Action::WithOptions { options, action } = a else {
+        panic!("no options: {a:?}");
+    };
+    assert_eq!(options.timeout_ms, Some(35_000));
+    action
+}
+
 #[test]
 fn smoke_test_bit_and_gas_sensitivity() {
     let reg = registry();
@@ -32,7 +41,7 @@ fn smoke_test_bit_and_gas_sensitivity() {
     .unwrap();
     assert_eq!(r.state, data(json!({"sensitivity": "high"})));
     assert!(
-        matches!(&r.actions[0], Action::Zcl(ZclAction::Write { cluster, attributes, .. })
+        matches!(sleepy_request(&r.actions[0]), ZclAction::Write { cluster, attributes, .. }
         if cluster == "ssIasZone" && attributes[0] == ("65521".into(), Some(0x23), json!(0x0403_0000)))
     );
 
@@ -53,7 +62,7 @@ fn smoke_test_bit_and_gas_sensitivity() {
     )
     .unwrap();
     assert!(
-        matches!(&r.actions[0], Action::Zcl(ZclAction::Write { attributes, .. })
+        matches!(sleepy_request(&r.actions[0]), ZclAction::Write { attributes, .. }
         if attributes[0].2 == json!(0x0301_0000))
     );
 }

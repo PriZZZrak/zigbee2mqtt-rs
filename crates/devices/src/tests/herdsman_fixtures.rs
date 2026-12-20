@@ -3,18 +3,20 @@
 //! (`legacy_c2c`: the legacy Tuya converters; `inline_c4`: Tuya value converters written in a
 //! definition; `thermostats`: the vendors' thermostats and sensors of batch D1; `bosch`;
 //! `hue_ikea`: Philips Hue switches and sensors, IKEA remotes, motion sensor and air purifier;
-//! `aqara`: the devices of batch D2c).
+//! `aqara`: the devices of batch D2c; `aqara_classic`: Aqara locks, sensors, detectors, cubes and
+//! wall switches, whose converters are native; `tuya_led`: the Tuya LED controllers).
 //! Regenerate one with
 //! `node .claude/skills/migrate-converter/scripts/js/converter-fixture.js
 //! crates/devices/src/tests/fixtures/<name>.spec.json --out
 //! crates/devices/src/tests/fixtures/<name>.json`.
 
 use model::database::BindTarget;
+use protocol::js;
 use protocol::types::Ieee;
 use serde_json::{Map, Value as Json, json};
 
 use super::*;
-use crate::{Answer, CommandKey, CommandPayload, ZclCommand, ZclOptions};
+use crate::{Answer, CommandKey, CommandPayload, ConvertError, ZclCommand, ZclOptions};
 
 /// A message of the fixture: a manuSpecificTuya report of `dps`, or `data` of a cluster.
 fn message_of(m: &Json) -> ZclMessage {
@@ -201,6 +203,9 @@ fn with_options(mut action: Json, options: &ZclOptions) -> Json {
     if options.write_undivided {
         action["options"]["writeUndiv"] = json!(true);
     }
+    if let Some(ms) = options.timeout_ms {
+        action["options"]["timeout"] = json!(ms);
+    }
     action
 }
 
@@ -222,6 +227,18 @@ fn comparable_action(def: &Definition, action: &Json) -> Json {
         let name = (def.clusters()).cluster_name(u16::try_from(id).expect("cluster ID"));
         action["write"] = json!(name);
     }
+    // `{value: ["1"], type: 0x20}`: Node writes the number the list converts to
+    for attribute in (action.get_mut("attributes").and_then(Json::as_object_mut))
+        .into_iter()
+        .flat_map(Map::values_mut)
+    {
+        let numeric = attribute["type"]
+            .as_u64()
+            .is_some_and(|t| (0x20..=0x3a).contains(&t));
+        if numeric && attribute["value"].is_array() {
+            attribute["value"] = number_json(js::number(&attribute["value"]));
+        }
+    }
     let write = action.get("command").is_none();
     if let Some(Json::Object(options)) = action.get_mut("options") {
         if write || def.flags.disable_default_response {
@@ -236,10 +253,21 @@ fn comparable_action(def: &Definition, action: &Json) -> Json {
         return action;
     };
     let name = action["name"].as_str().expect("a command name");
+    // NaN, which is `null` in the fixture, is written as 0
+    let mut payload = payload.clone();
+    for value in payload
+        .as_object_mut()
+        .into_iter()
+        .flat_map(Map::values_mut)
+    {
+        if value.is_null() {
+            *value = json!(0);
+        }
+    }
     let command = ZclCommand::with(
         cluster,
         CommandKey::Name(name.into()),
-        CommandPayload::Params(data(payload.clone())),
+        CommandPayload::Params(data(payload)),
     );
     let mut out = json!({"command": cluster, "frame": wire_in(def.clusters(), &command)});
     for key in ["options", "endpoint"] {
@@ -260,11 +288,14 @@ fn comparable(def: &Definition, result: &Json) -> Json {
     result
 }
 
-/// Every number as JavaScript has it (`2050.0` is `2050`); a `BigInt` is exact.
+/// Every number as JavaScript has it (`2050.0` is `2050`), to 15 digits: `serde_json` reads the
+/// fixture's to the last but one bit. A `BigInt` is exact.
 fn js_numbers(v: &Json) -> Json {
     match v {
         Json::Number(n) if n.as_u64().is_some_and(|n| n > 1 << 53) => v.clone(),
-        Json::Number(n) => n.as_f64().map_or(v.clone(), number_json),
+        Json::Number(n) => (n.as_f64())
+            .and_then(|n| format!("{n:.14e}").parse().ok())
+            .map_or(v.clone(), number_json),
         Json::Array(a) => a.iter().map(js_numbers).collect(),
         Json::Object(o) => o.iter().map(|(k, v)| (k.clone(), js_numbers(v))).collect(),
         _ => v.clone(),
@@ -286,7 +317,18 @@ fn run_get(reg: &Registry, def: &Definition, dev: &DeviceRecord, g: &Json) -> Js
                 .collect();
             json!({ "actions": actions })
         }
-        Err(e) => json!({"error": format!("{e:#}")}),
+        Err(e) => convert_error(key, &e),
+    }
+}
+
+/// The fixture's text for a key without a converter (or without its `convertSet` /
+/// `convertGet`), else the error's.
+fn convert_error(key: &str, e: &ConvertError) -> Json {
+    match e {
+        ConvertError::NoConverter | ConvertError::NoConvert(_) => {
+            json!({"error": format!("no converter for '{key}'")})
+        }
+        e => json!({"error": format!("{e:#}")}),
     }
 }
 
@@ -325,7 +367,7 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
         .for_set(&message)
         .with_endpoint(s["endpoint_name"].as_str());
     let Some(index) = reg.find_converter_on(def, key, s["endpoint_name"].as_str()) else {
-        return json!({"error": format!("no converter for '{key}'")});
+        return convert_error(key, &ConvertError::NoConverter);
     };
     let mut sent = Sent {
         with_seq: s["seq"] == json!(true),
@@ -335,7 +377,7 @@ fn run_set(reg: &Registry, def: &Definition, dev: &DeviceRecord, s: &Json) -> Js
     };
     let result = match reg.run_set(def, index, key, &value, &meta) {
         Ok(r) => sent.run(def, &meta.meta, r),
-        Err(e) => Err(e.into()),
+        Err(e) => return convert_error(key, &e),
     };
     match result {
         Ok(()) => json!({"state": Json::Object(sent.state), "actions": sent.actions}),
@@ -478,9 +520,15 @@ fn replay(fixture: &str) {
         for m in device["messages"].as_array().into_iter().flatten() {
             let state = data(m.get("state").cloned().unwrap_or_else(|| json!({})));
             let options = data(m.get("options").cloned().unwrap_or_else(|| json!({})));
-            let dev = Arc::new(device_of(&dev, m));
+            let msg = message_of(m);
+            let mut dev = device_of(&dev, m);
+            if matches!(m["type"].as_str(), Some("attributeReport" | "readResponse")) {
+                dev.endpoint_mut(msg.endpoint)
+                    .cache_attributes(&msg.cluster, &msg.data);
+            }
+            let dev = Arc::new(dev);
             let meta = Meta::new(&def, &dev, reg.store(), &options, &state);
-            let got = Json::Object(received(&reg, &def, &message_of(m), &meta));
+            let got = Json::Object(received(&reg, &def, &msg, &meta));
             if js_numbers(&got) != js_numbers(&m["expected"]) {
                 failures.push(format!("{model} {m}\n  got {got}"));
             }
@@ -519,4 +567,14 @@ fn hue_and_ikea_match_herdsman() {
 #[test]
 fn aqara_matches_herdsman() {
     replay(include_str!("fixtures/aqara.json"));
+}
+
+#[test]
+fn aqara_classics_match_herdsman() {
+    replay(include_str!("fixtures/aqara_classic.json"));
+}
+
+#[test]
+fn tuya_led_controllers_match_herdsman() {
+    replay(include_str!("fixtures/tuya_led.json"));
 }

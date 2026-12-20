@@ -1,0 +1,3576 @@
+[
+ {
+  "model": "TYZS1L",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 300
+    },
+    "expected": {
+     "color_temp": 300,
+     "color": {},
+     "color_mode": "xy"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 154,
+     "tuyaBrightness": 200
+    },
+    "expected": {
+     "color_temp": 154,
+     "brightness": 200,
+     "color": {},
+     "color_mode": "xy"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 1
+    },
+    "expected": {
+     "color_mode": "hs",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 0
+    },
+    "expected": {
+     "color_mode": "color_temp",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 0
+    },
+    "expected": {
+     "color": {
+      "hue": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 127,
+     "currentSaturation": 254
+    },
+    "expected": {
+     "color": {
+      "hue": 180,
+      "saturation": 100
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 254,
+     "currentSaturation": 1
+    },
+    "expected": {
+     "color": {
+      "hue": 360,
+      "saturation": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentSaturation": 77
+    },
+    "expected": {
+     "color": {
+      "saturation": 30,
+      "s": 30
+     },
+     "color_mode": "xy"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 1,
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaBrightness": 12
+    },
+    "expected": {
+     "brightness": 12,
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 0,
+     "colorTemperature": 400
+    },
+    "expected": {
+     "color_temp": 400,
+     "color_mode": "color_temp",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "enhancedCurrentHue": 1
+    },
+    "expected": {
+     "color": {},
+     "color_mode": "xy"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color": {
+      "h": 10,
+      "s": 20,
+      "hue": 10,
+      "saturation": 20
+     },
+     "color_mode": "hs",
+     "color_temp": 300
+    },
+    "options": {},
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79
+     },
+     "color_temp": 135
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color": {
+      "x": 0.3,
+      "y": 0.3
+     },
+     "color_mode": "xy"
+    },
+    "options": {},
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79,
+      "x": 0.2437,
+      "y": 0.5486
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color_mode": "color_temp",
+     "color_temp": 250
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "h": 120,
+      "saturation": 79,
+      "s": 79
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 370,
+     "tuyaRgbMode": 0
+    },
+    "state": {
+     "color": {
+      "h": 10,
+      "s": 20,
+      "hue": 10,
+      "saturation": 20
+     },
+     "color_mode": "hs"
+    },
+    "expected": {
+     "color_temp": 370,
+     "color_mode": "color_temp",
+     "color": {
+      "hue": 32,
+      "saturation": 82
+     }
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "expected": {
+     "state": "ON"
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "state",
+    "value": "ON",
+    "expected": {
+     "state": {
+      "state": "ON"
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevelWithOnOff",
+       "payload": {
+        "level": 255,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "OFF",
+    "expected": {
+     "state": {
+      "state": "OFF"
+     },
+     "actions": [
+      {
+       "command": "genOnOff",
+       "name": "offWithEffect",
+       "payload": {
+        "effectid": 1,
+        "effectvariant": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "off",
+    "expected": {
+     "state": {
+      "state": "OFF"
+     },
+     "actions": [
+      {
+       "command": "genOnOff",
+       "name": "offWithEffect",
+       "payload": {
+        "effectid": 1,
+        "effectvariant": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "toggle",
+    "expected": {
+     "state": {
+      "state": "TOGGLE"
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevelWithOnOff",
+       "payload": {
+        "level": 255,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "state",
+    "value": "",
+    "expected": {
+     "state": {
+      "state": ""
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevelWithOnOff",
+       "payload": {
+        "level": 255,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 0,
+     "s": 0
+    },
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToHue",
+       "payload": {
+        "hue": 0,
+        "transtime": 0,
+        "direction": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToSaturation",
+       "payload": {
+        "saturation": 0,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 360,
+     "s": 100
+    },
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToHue",
+       "payload": {
+        "hue": 254,
+        "transtime": 0,
+        "direction": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToSaturation",
+       "payload": {
+        "saturation": 254,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 181,
+     "s": 33
+    },
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToHue",
+       "payload": {
+        "hue": 128,
+        "transtime": 0,
+        "direction": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToSaturation",
+       "payload": {
+        "saturation": 84,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 59.5,
+     "s": 99.5
+    },
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToHue",
+       "payload": {
+        "hue": 42,
+        "transtime": 0,
+        "direction": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToSaturation",
+       "payload": {
+        "saturation": 253,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 100
+    },
+    "expected": {
+     "state": {},
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToHue",
+       "payload": {
+        "hue": 71,
+        "transtime": 0,
+        "direction": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToSaturation",
+       "payload": {
+        "saturation": null,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": "red",
+    "expected": {
+     "error": "undefined is not a object, got string (\"red\")"
+    }
+   },
+   {
+    "key": "state",
+    "value": 5,
+    "expected": {
+     "error": "'state' is not a string, got number (5)"
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "state",
+    "expected": {
+     "actions": [
+      {
+       "read": "genOnOff",
+       "attributes": [
+        "onOff"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0503A"
+ },
+ {
+  "model": "TS0505A_led",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 300
+    },
+    "expected": {
+     "color_temp": 300,
+     "color": {},
+     "color_mode": "color_temp"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 154,
+     "tuyaBrightness": 200
+    },
+    "expected": {
+     "color_temp": 154,
+     "brightness": 200,
+     "color": {},
+     "color_mode": "color_temp"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 1
+    },
+    "expected": {
+     "color_mode": "hs",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 0
+    },
+    "expected": {
+     "color_mode": "color_temp",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 0
+    },
+    "expected": {
+     "color": {
+      "hue": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 127,
+     "currentSaturation": 254
+    },
+    "expected": {
+     "color": {
+      "hue": 180,
+      "saturation": 100
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 254,
+     "currentSaturation": 1
+    },
+    "expected": {
+     "color": {
+      "hue": 360,
+      "saturation": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentSaturation": 77
+    },
+    "expected": {
+     "color": {
+      "saturation": 30
+     },
+     "color_mode": "xy"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 1,
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaBrightness": 12
+    },
+    "expected": {
+     "brightness": 12,
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 0,
+     "colorTemperature": 400
+    },
+    "expected": {
+     "color_temp": 400,
+     "color_mode": "color_temp",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "enhancedCurrentHue": 1
+    },
+    "expected": {
+     "color": {
+      "hue": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color": {
+      "h": 10,
+      "s": 20,
+      "hue": 10,
+      "saturation": 20
+     },
+     "color_mode": "hs",
+     "color_temp": 300
+    },
+    "options": {},
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79
+     },
+     "color_temp": 135
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color": {
+      "x": 0.3,
+      "y": 0.3
+     },
+     "color_mode": "xy"
+    },
+    "options": {},
+    "expected": {
+     "color_mode": "xy",
+     "color": {
+      "x": 0.3,
+      "y": 0.3,
+      "hue": 233,
+      "saturation": 25
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color_mode": "color_temp",
+     "color_temp": 250
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "saturation": 79,
+      "hue": 120
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 370,
+     "tuyaRgbMode": 0
+    },
+    "state": {
+     "color": {
+      "h": 10,
+      "s": 20,
+      "hue": 10,
+      "saturation": 20
+     },
+     "color_mode": "hs"
+    },
+    "expected": {
+     "color_temp": 208,
+     "color_mode": "hs",
+     "color": {
+      "hue": 10,
+      "saturation": 20
+     }
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "expected": {
+     "state": "ON"
+    }
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentLevel": 100
+    },
+    "expected": {
+     "brightness": 100
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "color",
+    "value": {
+     "h": 0,
+     "s": 0
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 100,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 360,
+     "s": 100
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 360,
+       "saturation": 100
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 100,
+        "hue": 254,
+        "saturation": 254,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 181,
+     "s": 33
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 181,
+       "saturation": 33
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 100,
+        "hue": 128,
+        "saturation": 84,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 59.5,
+     "s": 99.5
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 60,
+       "saturation": 100
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 100,
+        "hue": 42,
+        "saturation": 253,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "hue": 200,
+     "saturation": 60
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 200,
+       "saturation": 60
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 100,
+        "hue": 141,
+        "saturation": 152,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 10,
+     "b": 99
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 10,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 99,
+        "hue": 7,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 10,
+     "s": 20,
+     "brightness": "150"
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 10,
+       "saturation": 20
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 150,
+        "hue": 7,
+        "saturation": 51,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": "x",
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 150,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 1,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 1
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 1,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 77,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 77
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 77,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 254,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 254
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 254,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": "60",
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 60
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 60,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 10,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 60,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 200,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 60,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 50,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "message": {
+     "brightness": 50,
+     "color": {
+      "h": 240,
+      "s": 80
+     }
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 240,
+       "saturation": 80
+      },
+      "color_temp": 138
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 60,
+        "hue": 169,
+        "saturation": 203,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 50,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "message": {
+     "brightness": 50,
+     "color": {
+      "h": 240,
+      "s": 80,
+      "brightness": 33
+     }
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 240,
+       "saturation": 80
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 33,
+        "hue": 169,
+        "saturation": 203,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 66,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "message": {
+     "brightness": 66,
+     "color_temp": 250
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 40,
+       "saturation": 49
+      },
+      "color_temp": 250
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 184,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 66,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "message": {
+     "brightness": 66,
+     "color_temp": "250"
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 30,
+       "saturation": 40
+      },
+      "color_temp": 243
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 21,
+        "saturation": 102,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 153,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 212,
+       "saturation": 10
+      },
+      "color_temp": 153
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 255,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 154,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 211,
+       "saturation": 9
+      },
+      "color_temp": 154
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 254,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 327,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 35,
+       "saturation": 74
+      },
+      "color_temp": 327
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 127,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 500,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 25,
+       "saturation": 95
+      },
+      "color_temp": 500
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 0,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 600,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 20,
+       "saturation": 98
+      },
+      "color_temp": 600
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": -73,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 300,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color_temp": 300
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 147,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": "warm",
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "error": "'color_temp' is not a number, got string (warm)"
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 200,
+     "s": 60
+    },
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "h": 200,
+       "hue": 200,
+       "s": 60,
+       "saturation": 60
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 141,
+        "saturation": 152,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 1,
+     "s": 2
+    },
+    "state": {},
+    "expected": {
+     "error": "Cannot read properties of undefined (reading 'h')"
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "color",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation",
+        "tuyaBrightness",
+        "tuyaRgbMode",
+        "colorTemperature"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation",
+        "tuyaBrightness",
+        "tuyaRgbMode",
+        "colorTemperature"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation",
+        "tuyaBrightness",
+        "tuyaRgbMode",
+        "colorTemperature"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0505A",
+  "manufacturer": "_TZ3000_sosdczdl"
+ },
+ {
+  "model": "14149505L/14149506L_2",
+  "buffers": true,
+  "messages": [
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 300
+    },
+    "expected": {
+     "color_temp": 300,
+     "color": {},
+     "color_mode": "color_temp"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 154,
+     "tuyaBrightness": 200
+    },
+    "expected": {
+     "color_temp": 154,
+     "brightness": 200,
+     "color": {},
+     "color_mode": "color_temp"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 1
+    },
+    "expected": {
+     "color_mode": "hs",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 0
+    },
+    "expected": {
+     "color_mode": "color_temp",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 0
+    },
+    "expected": {
+     "color": {
+      "hue": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 127,
+     "currentSaturation": 254
+    },
+    "expected": {
+     "color": {
+      "hue": 180,
+      "saturation": 100
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 254,
+     "currentSaturation": 1
+    },
+    "expected": {
+     "color": {
+      "hue": 360,
+      "saturation": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentSaturation": 77
+    },
+    "expected": {
+     "color": {
+      "saturation": 30
+     },
+     "color_mode": "xy"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 1,
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaBrightness": 12
+    },
+    "expected": {
+     "brightness": 12,
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "tuyaRgbMode": 0,
+     "colorTemperature": 400
+    },
+    "expected": {
+     "color_temp": 400,
+     "color_mode": "color_temp",
+     "color": {}
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "enhancedCurrentHue": 1
+    },
+    "expected": {
+     "color": {
+      "hue": 0
+     },
+     "color_mode": "hs"
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color": {
+      "h": 10,
+      "s": 20,
+      "hue": 10,
+      "saturation": 20
+     },
+     "color_mode": "hs",
+     "color_temp": 300
+    },
+    "options": {},
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "hue": 120,
+      "saturation": 79
+     },
+     "color_temp": 135
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color": {
+      "x": 0.3,
+      "y": 0.3
+     },
+     "color_mode": "xy"
+    },
+    "options": {},
+    "expected": {
+     "color_mode": "xy",
+     "color": {
+      "x": 0.3,
+      "y": 0.3,
+      "hue": 233,
+      "saturation": 25
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentHue": 85,
+     "currentSaturation": 200,
+     "tuyaRgbMode": 1
+    },
+    "state": {
+     "color_mode": "color_temp",
+     "color_temp": 250
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "color_mode": "hs",
+     "color": {
+      "saturation": 79,
+      "hue": 120
+     }
+    }
+   },
+   {
+    "cluster": "lightingColorCtrl",
+    "type": "attributeReport",
+    "data": {
+     "colorTemperature": 370,
+     "tuyaRgbMode": 0
+    },
+    "state": {
+     "color": {
+      "h": 10,
+      "s": 20,
+      "hue": 10,
+      "saturation": 20
+     },
+     "color_mode": "hs"
+    },
+    "expected": {
+     "color_temp": 208,
+     "color_mode": "hs",
+     "color": {
+      "hue": 10,
+      "saturation": 20
+     }
+    }
+   },
+   {
+    "cluster": "genOnOff",
+    "type": "attributeReport",
+    "data": {
+     "onOff": 1
+    },
+    "expected": {
+     "state": "ON"
+    }
+   },
+   {
+    "cluster": "genLevelCtrl",
+    "type": "attributeReport",
+    "data": {
+     "currentLevel": 100
+    },
+    "expected": {
+     "brightness": 100
+    }
+   }
+  ],
+  "sets": [
+   {
+    "key": "color",
+    "value": {
+     "h": 0,
+     "s": 0
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 360,
+     "s": 100
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 360,
+       "saturation": 100
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 254,
+        "saturation": 254,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 181,
+     "s": 33
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 181,
+       "saturation": 33
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 128,
+        "saturation": 84,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 59.5,
+     "s": 99.5
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 60,
+       "saturation": 100
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 42,
+        "saturation": 253,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "hue": 200,
+     "saturation": 60
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 200,
+       "saturation": 60
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 141,
+        "saturation": 152,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 10,
+     "b": 99
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 10,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 99,
+        "hue": 7,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 10,
+     "s": 20,
+     "brightness": "150"
+    },
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 10,
+       "saturation": 20
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 150,
+        "hue": 7,
+        "saturation": 51,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": "x",
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 150,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 1,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 1
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 1,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 77,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 77
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 77,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 254,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 254
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 254,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": "60",
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "expected": {
+     "state": {
+      "brightness": 60
+     },
+     "actions": [
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 60,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 10,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 60,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 200,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 120,
+       "saturation": 50
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 60,
+        "hue": 85,
+        "saturation": 127,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 50,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "message": {
+     "brightness": 50,
+     "color": {
+      "h": 240,
+      "s": 80
+     }
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 240,
+       "saturation": 80
+      },
+      "color_temp": 138
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 60,
+        "hue": 169,
+        "saturation": 203,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 50,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "message": {
+     "brightness": 50,
+     "color": {
+      "h": 240,
+      "s": 80,
+      "brightness": 33
+     }
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 240,
+       "saturation": 80
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 33,
+        "hue": 169,
+        "saturation": 203,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 66,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "message": {
+     "brightness": 66,
+     "color_temp": 250
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 40,
+       "saturation": 49
+      },
+      "color_temp": 250
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 250,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "value": 66,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "message": {
+     "brightness": 66,
+     "color_temp": "250"
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "hue": 30,
+       "saturation": 40
+      },
+      "color_temp": 243
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 21,
+        "saturation": 102,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 153,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 212,
+       "saturation": 10
+      },
+      "color_temp": 153
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 153,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 154,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 211,
+       "saturation": 9
+      },
+      "color_temp": 154
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 154,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 327,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 35,
+       "saturation": 74
+      },
+      "color_temp": 327
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 327,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 500,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 25,
+       "saturation": 95
+      },
+      "color_temp": 500
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 500,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 600,
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color": {
+       "hue": 20,
+       "saturation": 98
+      },
+      "color_temp": 600
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 600,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": 300,
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "state": {
+      "color_mode": "color_temp",
+      "color_temp": 300
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 0
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "moveToColorTemp",
+       "payload": {
+        "colortemp": 300,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      },
+      {
+       "command": "genLevelCtrl",
+       "name": "moveToLevel",
+       "payload": {
+        "level": 66,
+        "transtime": 0,
+        "optionsMask": 0,
+        "optionsOverride": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "value": "warm",
+    "state": {
+     "color": {
+      "h": 120,
+      "s": 50,
+      "hue": 120,
+      "saturation": 50
+     },
+     "color_mode": "hs",
+     "brightness": 80
+    },
+    "expected": {
+     "error": "'color_temp' is not a number, got string (warm)"
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 200,
+     "s": 60
+    },
+    "state": {
+     "color": {
+      "h": 30,
+      "s": 40,
+      "hue": 30,
+      "saturation": 40
+     },
+     "color_mode": "color_temp",
+     "color_temp": 300
+    },
+    "options": {
+     "color_sync": false
+    },
+    "expected": {
+     "state": {
+      "color_mode": "hs",
+      "color": {
+       "h": 200,
+       "hue": 200,
+       "s": 60,
+       "saturation": 60
+      }
+     },
+     "actions": [
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaRgbMode",
+       "payload": {
+        "enable": 1
+       }
+      },
+      {
+       "command": "lightingColorCtrl",
+       "name": "tuyaMoveToHueAndSaturationBrightness",
+       "payload": {
+        "brightness": 66,
+        "hue": 141,
+        "saturation": 152,
+        "transtime": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "key": "color",
+    "value": {
+     "h": 1,
+     "s": 2
+    },
+    "state": {},
+    "expected": {
+     "error": "Cannot read properties of undefined (reading 'h')"
+    }
+   }
+  ],
+  "gets": [
+   {
+    "key": "color",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation",
+        "tuyaBrightness",
+        "tuyaRgbMode",
+        "colorTemperature"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "brightness",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation",
+        "tuyaBrightness",
+        "tuyaRgbMode",
+        "colorTemperature"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "color_temp",
+    "expected": {
+     "actions": [
+      {
+       "read": "lightingColorCtrl",
+       "attributes": [
+        "currentHue",
+        "currentSaturation",
+        "tuyaBrightness",
+        "tuyaRgbMode",
+        "colorTemperature"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "model_id": "TS0505B",
+  "manufacturer": "_TZ3210_iystcadi"
+ }
+]

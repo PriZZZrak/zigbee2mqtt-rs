@@ -135,9 +135,11 @@ fn local_led_control_set(set: &SetMeta) -> Result<SetResult> {
     {
         actions.push(hue_saturation_brightness(set, &mut new)?);
     }
+    // `Object.assign(newState, libColor.syncColorState(newState, ..))`
+    new.extend(synced(set, &new));
     Ok(SetResult {
         actions,
-        state: synced(set, &new),
+        state: new,
     })
 }
 

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde_json::{Value as Json, json};
 
-use super::helpers::lumi;
+use super::helpers::lumi_sleepy;
 use crate::converters::{clear_after, fz, option_number};
 use crate::exposes::{Expose, presets};
 use crate::utils::{assert_number, calibrate_and_precision_round, get_from_lookup};
@@ -12,7 +12,10 @@ use crate::{
     Extend, MessageType, Meta, Payload, PayloadExt, RespondImpl, Responder, SetResult, ToZigbee,
     ZclAction, number_json,
 };
-use protocol::js;
+use protocol::js::{
+    self,
+    buffer::{Endian, IntFormat, int_bytes},
+};
 
 const TYPES: [MessageType; 2] = [MessageType::AttributeReport, MessageType::ReadResponse];
 
@@ -35,14 +38,9 @@ fn degrees(radians: f64) -> Json {
 }
 
 /// `1288`: three little endian int16 accelerations, calibrated, and the angles they make.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "Buffer.writeUIntLE(data, 0, 6): the low 48 bits, then int16 reads"
-)]
 fn axes(raw: &Json, meta: &Meta, p: &mut Payload) -> anyhow::Result<()> {
-    let bits = js::number(raw) as u64;
-    let axis = |i: u32| f64::from((bits >> (16 * i)) as u16 as i16);
+    let b = int_bytes(raw, IntFormat::unsigned(6, Endian::Little))?;
+    let axis = |i: usize| f64::from(i16::from_le_bytes([b[2 * i], b[2 * i + 1]]));
     let calibrate = |v: f64, name: &str| calibrate_and_precision_round(v, meta.options, name);
     let (x, y, z) = (
         calibrate(axis(0), "x")?,
@@ -61,7 +59,7 @@ fn axes(raw: &Json, meta: &Meta, p: &mut Payload) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn convert(data: &Payload, meta: &Meta) -> Payload {
+fn convert(data: &Payload, meta: &Meta) -> anyhow::Result<Payload> {
     let mut p = Payload::new();
     if let Some(v) = truthy(data, "85") {
         let action = match js::number(v) {
@@ -86,12 +84,9 @@ fn convert(data: &Payload, meta: &Meta) -> Payload {
         p.set("strength", json!(((d & 0xff) << 8) | ((d >> 8) & 0xff)));
     }
     if let Some(v) = truthy(data, "1288") {
-        // herdsman throws, so nothing of the axes is published
-        if let Err(e) = axes(v, meta, &mut p) {
-            tracing::error!("Failed to convert the vibration axes: {e:#}");
-        }
+        axes(v, meta, &mut p)?;
     }
-    p
+    Ok(p)
 }
 
 /// `lumi_vibration_analog`: vibration / tilt / drop, strength and the accelerometer; the device
@@ -101,7 +96,12 @@ pub fn vibration_analog() -> Extend {
         "closuresDoorLock",
         TYPES,
         options(),
-        Arc::new(|msg, meta| Some(convert(&msg.data, meta))),
+        Arc::new(|msg, meta| {
+            convert(&msg.data, meta)
+                // herdsman throws, so nothing of the message is published
+                .inspect_err(|e| tracing::error!("Failed to convert the vibration: {e:#}"))
+                .ok()
+        }),
     );
     let responder = Responder {
         cluster: "closuresDoorLock".into(),
@@ -140,10 +140,9 @@ pub fn tz_vibration_sensitivity() -> ToZigbee {
         let write = ZclAction::write(
             "genBasic",
             vec![("65293".into(), Some(0x20), value.clone())],
-        )
-        .disable_default_response(true);
+        );
         Ok(SetResult {
-            actions: vec![lumi(write)],
+            actions: vec![lumi_sleepy(write)],
             state: Payload::from_iter([("sensitivity".into(), value)]),
         })
     })

@@ -2,7 +2,7 @@
 //!
 //! The reports are hex digits read at fixed offsets, with herdsman's JavaScript semantics:
 //! `substr` past the end is shorter, `parseInt("", 16)` is NaN, a missing lookup entry prints as
-//! `undefined`.
+//! `undefined` in a template and is left out on its own.
 
 use std::sync::Arc;
 
@@ -10,7 +10,7 @@ use serde_json::{Value as Json, json};
 
 use crate::converters::fz;
 use crate::{FromZigbee, MessageType, Payload, number_json};
-use protocol::js;
+use protocol::js::{self, buffer};
 
 const TYPES: [MessageType; 2] = [MessageType::AttributeReport, MessageType::ReadResponse];
 
@@ -85,12 +85,16 @@ fn to_hex_string(v: &Json) -> String {
     }
 }
 
-/// `Buffer.from(value, "ascii").toString("hex")`: the low byte of each character.
+/// `Buffer.from(value, "ascii").toString("hex")`: the bytes of an octet string, the low byte of
+/// each character of a character string.
 fn ascii_hex(v: &Json) -> String {
-    js::string(v)
-        .encode_utf16()
-        .map(|c| format!("{:02x}", c & 0xff))
-        .collect()
+    match v {
+        Json::Array(bytes) => buffer::hex(&buffer::from_values(bytes)),
+        v => js::string(v)
+            .encode_utf16()
+            .map(|c| format!("{:02x}", c & 0xff))
+            .collect(),
+    }
 }
 
 fn opened_action(command: &str, user_type: &str, user: f64) -> String {
@@ -104,6 +108,13 @@ fn opened_action(command: &str, user_type: &str, user: f64) -> String {
 
 fn insert(p: &mut Payload, key: &str, v: Json) {
     p.insert(key.into(), v);
+}
+
+/// `result.action = lookup[n]`: `undefined` isn't published.
+fn insert_status(p: &mut Payload, n: f64) {
+    if let Some(name) = status(n) {
+        insert(p, "action", json!(name));
+    }
 }
 
 /// ZNMS11LM: numbers printed in hex.
@@ -141,7 +152,7 @@ fn report_znms11lm(data: &Payload, p: &mut Payload) {
     {
         // user added / deleted
         let d = to_hex_string(v);
-        insert(p, "action", json!(status_str(6.0 + hex(&substr(&d, 0, 1)))));
+        insert_status(p, 6.0 + hex(&substr(&d, 0, 1)));
         insert(p, "action_user", number_json(hex(&substr(&d, 5, 2))));
     }
 }
@@ -161,7 +172,7 @@ fn final_status(command: &str) -> Option<(f64, &'static str, &'static str)> {
     })
 }
 
-/// ZNMS12LM / ZNMS13LM: strings whose characters are the bytes.
+/// ZNMS12LM / ZNMS13LM: octet strings, or strings whose characters are the bytes.
 fn report_znms12lm(data: &Payload, p: &mut Payload) {
     let truthy = |k: &str| data.get(k).filter(|v| js::truthy(v)).map(ascii_hex);
     if let Some(d) = truthy("65526") {
@@ -193,11 +204,7 @@ fn report_znms12lm(data: &Payload, p: &mut Payload) {
             _ => {}
         }
     } else if let Some(d) = truthy("65281") {
-        insert(
-            p,
-            "action",
-            json!(status_str(6.0 + hex(&substr(&d, 18, 2)))),
-        );
+        insert_status(p, 6.0 + hex(&substr(&d, 18, 2)));
         insert(p, "action_user", number_json(hex(&substr(&d, 12, 2))));
     } else if let Some(d) = truthy("65522") {
         let language = if substr(&d, 6, 2) == "2" {
@@ -256,6 +263,7 @@ mod tests {
     fn hex_reading_and_actions() {
         assert_eq!(to_hex_string(&json!(0x1100_0102)), "11000102");
         assert_eq!(ascii_hex(&json!("\u{1}A")), "0141");
+        assert_eq!(ascii_hex(&json!([1, 0x41])), "0141");
         assert_eq!(opened_action("1", "1", 2.0), "finger_open_admin_id2");
         assert_eq!(opened_action("", "2", f64::NAN), "undefined_user_idNaN");
         assert_eq!(final_status("0311"), Some((4.0, "LOCK", "UNLOCK")));

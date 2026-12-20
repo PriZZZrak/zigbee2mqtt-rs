@@ -145,6 +145,10 @@ class Endpoint {
   supportsInputCluster() {
     return true;
   }
+  /** The attributes of the message being converted: herdsman caches them before it emits it. */
+  getClusterAttributeValue(cluster, attribute) {
+    return this.attributes?.[cluster]?.[attribute];
+  }
   async command() {}
   async read() {}
   async write() {}
@@ -181,12 +185,18 @@ function messageOf(m, device, buffers) {
     datatype,
     data: Buffer.from(data),
   }));
+  const cluster = m.cluster ?? 'manuSpecificTuya';
+  const type = m.type ?? 'commandDataReport';
+  // a `raw` message is the frame itself
+  const data = m.type === 'raw' ? Buffer.from(m.frame) : dps ? { seq: 1, dpValues: dps } : bigInts(buffers ? withBuffers(m.data) : m.data);
+  const endpoint = new Endpoint(device, m.endpoint ?? 1);
+  if (type === 'attributeReport' || type === 'readResponse')
+    endpoint.attributes = { [cluster]: data };
   return {
-    cluster: m.cluster ?? 'manuSpecificTuya',
-    type: m.type ?? 'commandDataReport',
-    // a `raw` message is the frame itself
-    data: m.type === 'raw' ? Buffer.from(m.frame) : dps ? { seq: 1, dpValues: dps } : bigInts(buffers ? withBuffers(m.data) : m.data),
-    endpoint: new Endpoint(device, m.endpoint ?? 1),
+    cluster,
+    type,
+    data,
+    endpoint,
     device,
     groupID: m.group_id ?? 0,
     linkquality: 100,
@@ -210,7 +220,12 @@ async function fromZigbee(def, device, m, buffers) {
     const types = [c.type].flat();
     if (String(c.cluster) !== msg.cluster || !types.includes(msg.type))
       continue;
-    const result = await c.convert(def, msg, publish, m.options ?? {}, meta);
+    let result;
+    try {
+      result = await c.convert(def, msg, publish, m.options ?? {}, meta);
+    } catch {
+      // zigbee2mqtt logs it and goes on with the next converter
+    }
     if (result && typeof result === 'object') Object.assign(payload, result);
   }
   const changed = Object.entries(state).filter(
@@ -242,7 +257,6 @@ function endpointOf(device, id) {
  */
 function recordingEndpoint(device, id, actions, withSeq, reads, buffers) {
   return Object.assign(endpointOf(device, id), {
-    getDevice: () => device,
     command: async (cluster, name, payload, options) => {
       const action =
         cluster === 'manuSpecificTuya' && payload?.dpValues
@@ -293,7 +307,9 @@ async function toZigbee(def, device, s, buffers, get = false) {
       (!c.key || c.key.includes(s.key)) &&
       (!c.endpoints || (s.endpoint_name && c.endpoints.includes(s.endpoint_name))),
   );
-  if (!converter) return { error: `no converter for '${s.key}'` };
+  // zigbee2mqtt treats a converter without the function as none
+  if (!converter?.[get ? 'convertGet' : 'convertSet'])
+    return { error: `no converter for '${s.key}'` };
   const actions = [];
   const id = def.endpoint?.(device)?.[s.endpoint_name] ?? 1;
   const entity = recordingEndpoint(
@@ -319,10 +335,8 @@ async function toZigbee(def, device, s, buffers, get = false) {
     endpoint_name: s.endpoint_name,
     publish: (payload) => actions.push({ publish: json(payload) }),
   };
-  if (s.device_meta) {
-    target.meta = structuredClone(s.device_meta);
-    entity.getDevice = () => target;
-  }
+  entity.getDevice = () => target;
+  if (s.device_meta) target.meta = structuredClone(s.device_meta);
   try {
     if (get) {
       await converter.convertGet(entity, s.key, meta);

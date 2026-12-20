@@ -4,13 +4,15 @@
 
 use std::sync::Arc;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Result, anyhow};
 use serde_json::{Value as Json, json};
 
 use crate::converters::{cluster_command, command, fz, read};
 use crate::exposes::presets;
-use crate::light::{ColorState, cached_color_temp_range, color_temp_range, map_number_range};
-use crate::utils::{assert_number, assert_string};
+use crate::light::{
+    ColorMode, ColorState, cached_color_temp_range, color_temp_range, map_number_range,
+};
+use crate::utils::{assert_number, assert_object, assert_string};
 use crate::{
     Action, Fields, FromZigbee, Meta, Payload, PayloadExt, REPORT, SetMeta, SetResult, ToZigbee,
     number_json,
@@ -60,12 +62,19 @@ pub fn fz_led_controller() -> FromZigbee {
                 color.set("s", saturation);
             }
             result.insert(meta.postfix("color", msg), Json::Object(color));
-            let synced = ColorState::of(&result).synced(
-                meta.state,
+            let mut new = ColorState::of(&result);
+            // herdsman's `color` is there even when the message has none: without a known mode
+            // that makes it "xy"
+            if new.mode.is_none() && ColorState::of(meta.state).mode.is_none() && new.hue.is_none()
+            {
+                new.mode = Some(ColorMode::Xy);
+            }
+            result.extend(sync_color(
+                &result,
+                new,
+                meta,
                 cached_color_temp_range(meta),
-                meta.options,
-            );
-            result.extend(synced);
+            ));
             Some(result)
         }),
     )
@@ -98,9 +107,7 @@ pub fn tz_led_controller() -> ToZigbee {
                     state: Payload::from_iter([("state".to_string(), json!(s.to_uppercase()))]),
                 });
             }
-            if !value.is_object() {
-                bail!("Value '{value}' is not an object");
-            }
+            assert_object(value, None)?;
             let num = |k: &str| value.get(k).map_or(f64::NAN, js::number);
             let hue = map(num("h"), (0.0, 360.0), (0.0, 254.0));
             let saturation = map(num("s"), (0.0, 100.0), (0.0, 254.0));
@@ -204,14 +211,27 @@ fn stored_brightness(meta: &Meta, set: Option<f64>) -> Option<f64> {
     )
 }
 
+/// `libColor.syncColorState(new, ..)` with the colors of `new` as `color`: only the color
+/// properties. With `color_sync: false` they are copied as they are, `h` and `s` included.
+fn sync_color(
+    new: &Payload,
+    color: ColorState,
+    meta: &Meta,
+    range: (Option<f64>, Option<f64>),
+) -> Payload {
+    if meta.options.get_bool("color_sync").unwrap_or(true) {
+        return color.synced(meta.state, range, meta.options);
+    }
+    ["color_mode", "color", "color_temp"]
+        .into_iter()
+        .filter_map(|k| Some((k.to_string(), new.get(k)?.clone())))
+        .collect()
+}
+
+/// The state `led_control` returns: what `syncColorState` gives, so not the brightness.
 pub(super) fn synced(set: &SetMeta, new: &Payload) -> Payload {
-    let mut state = new.clone();
-    state.extend(ColorState::of(new).synced(
-        set.meta.state,
-        color_temp_range(set),
-        set.meta.options,
-    ));
-    state
+    let color = ColorState::of(new);
+    sync_color(new, color, &set.meta, color_temp_range(set))
 }
 
 /// `|| 100`: NaN and 0 become 100

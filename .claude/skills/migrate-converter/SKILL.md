@@ -242,7 +242,7 @@ herdsman's own fromZigbee converters on the spec's messages (Tuya datapoints as 
 datatype, bytes]]`, or `cluster` / `type` / `data`) and its toZigbee converters on its `/set`
 values (`key`, `value`, `state`, `options`), recording the state, the commands sent or the error.
 `crates/devices/src/tests/herdsman_fixtures.rs` replays such fixtures
-(`fixtures/legacy_c2c.spec.json`, `fixtures/inline_c4.spec.json`, `fixtures/thermostats.spec.json`); add cases there, regenerate, and run it.
+(its header says what each `fixtures/<name>.spec.json` covers); add cases there, regenerate, and run it.
 A device whose behaviour goes on over several messages (events, options, polls, requests that
 fail, `device.meta`) gets `steps` instead, replayed by `tests/herdsman_steps.rs`: they also record
 what `configure` sends (the header of `converter-fixture.js` lists them).

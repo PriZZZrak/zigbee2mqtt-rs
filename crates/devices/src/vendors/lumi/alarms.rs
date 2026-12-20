@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use serde_json::{Value as Json, json};
 
-use super::helpers::{lumi, lumi_read, lumi_write};
+use super::helpers::{lumi, lumi_read, lumi_sleepy, lumi_write};
 use crate::converters::{fz, fz_ias_smoke_alarm_1};
 use crate::utils::{assert_string, get_from_lookup};
 use crate::{
@@ -17,16 +17,12 @@ use protocol::js;
 
 const REPORT_TYPES: [MessageType; 2] = [MessageType::AttributeReport, MessageType::ReadResponse];
 
-/// herdsman `manufacturerOptions.lumi`: the Lumi code without a default response. (herdsman also
-/// waits up to 35 s for the sleepy detectors; here the usual request timeout applies.)
+/// A setting of the sleepy Honeywell detectors.
 fn ias_write(value: u32) -> Action {
-    lumi(
-        ZclAction::write(
-            "ssIasZone",
-            vec![("65521".into(), Some(0x23), json!(value))],
-        )
-        .disable_default_response(true),
-    )
+    lumi_sleepy(ZclAction::write(
+        "ssIasZone",
+        vec![("65521".into(), Some(0x23), json!(value))],
+    ))
 }
 
 /// `lumi_smoke`: `fz.ias_smoke_alarm_1` of the zone status, with `test` from bit 1.

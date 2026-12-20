@@ -3,12 +3,23 @@
 use serde_json::{Value as Json, json};
 
 use super::MANUFACTURER_CODE;
-use crate::{Action, DeviceField, ZclAction};
+use crate::{Action, DeviceField, ZclAction, ZclOptions};
 use protocol::zcl::dt;
 
 /// A request with `manufacturerOptions.lumi` (the Lumi manufacturer code).
 pub(super) fn lumi(action: ZclAction) -> Action {
     Action::Zcl(action.manufacturer(MANUFACTURER_CODE))
+}
+
+/// `{...manufacturerOptions.lumi, timeout: 35000}`: for a device that wakes up every 30 s.
+pub(super) fn lumi_sleepy(action: ZclAction) -> Action {
+    Action::WithOptions {
+        options: ZclOptions {
+            timeout_ms: Some(35_000),
+            ..ZclOptions::default()
+        },
+        action: Box::new(action.manufacturer(MANUFACTURER_CODE)),
+    }
 }
 
 /// `entity.write(cluster, {id: {value, type}}, manufacturerOptions.lumi)`
