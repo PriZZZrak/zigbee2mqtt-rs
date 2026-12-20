@@ -26,14 +26,10 @@ pub fn free_port() -> u16 {
 }
 
 /// Runs the binary on the data directory `dir`, with more arguments and environment variables.
+/// It uses the bundled definitions: `--devices` evaluates every script, 2 s of CPU for each start.
 pub fn spawn(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Server {
     let child = Command::new(env!("CARGO_BIN_EXE_zigbee2mqtt-rs"))
-        .args([
-            "--data",
-            dir.to_str().unwrap(),
-            "--devices",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/crates/devices/definitions"),
-        ])
+        .args(["--data", dir.to_str().unwrap()])
         .args(args)
         .envs(env.iter().copied())
         .stdout(Stdio::null())
@@ -46,14 +42,13 @@ pub fn spawn(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Server {
 pub type Ws =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-/// Waits up to 20 s: a debug build takes about 5 s to index the device scripts, more when the
-/// tests' servers start together on a busy machine.
+/// Waits up to 20 s for the program to listen.
 pub async fn connect(url: &str) -> Ws {
-    for _ in 0..400 {
+    for _ in 0..2000 {
         if let Ok((ws, _)) = tokio_tungstenite::connect_async(url).await {
             return ws;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
     }
     panic!("could not connect to {url}");
 }

@@ -1,10 +1,21 @@
 # cargo nextest run --workspace: every test in its own process, test binaries in parallel.
 
-[test-groups]
-# Each test of tests/*.rs starts the server binary, which indexes every device
-# script on all cores: more than a few at once only slow each other down.
-servers = { max-threads = 3 }
+[profile.default]
+# More than the cores of most machines: the slowest tests wait for the program's and the
+# protocols' pauses and need little CPU.
+test-threads = 16
 
+[test-groups]
+# Each test of tests/*.rs starts the program and talks to it on the real clock.
+servers = { max-threads = 12 }
+
+# The slowest tests start first, so that the run doesn't end with waiting for them.
 [[profile.default.overrides]]
 filter = "binary_id(zigbee2mqtt-rs::websocket_api) | binary_id(zigbee2mqtt-rs::simulated_devices)"
 test-group = "servers"
+priority = 50
+
+# These load every device script, on one thread.
+[[profile.default.overrides]]
+filter = "test(=validate::tests::bundled_devices_directory_is_valid) | test(=tests::tuya::dp_extends::every_datapoint_key_has_a_converter)"
+priority = 100
