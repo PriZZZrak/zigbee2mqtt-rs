@@ -32,5 +32,8 @@ tower-http = { version = "0.7.1", features = ["fs"] }
 tracing = { workspace = true }
 webpki-roots = "1.0.12"
 
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "test-util"] }
+
 [lints]
 workspace = true

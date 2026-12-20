@@ -111,36 +111,11 @@ impl Client {
         Ok(())
     }
 
-    /// [`Self::publish`] without waiting for room in the request queue (for the event loop's
-    /// own task, which drains that queue).
-    pub(super) fn try_publish(&self, m: Message) -> Result<()> {
-        match self {
-            Self::V4(c) => c.try_publish(m.topic, qos4(m.qos), m.retain, m.payload)?,
-            Self::V5(c) => match m.expiry {
-                Some(e) => {
-                    let (q, p) = (qos5(m.qos), properties(e));
-                    c.try_publish_with_properties(m.topic, q, m.retain, m.payload, p)?;
-                }
-                None => c.try_publish(m.topic, qos5(m.qos), m.retain, m.payload)?,
-            },
-        }
-        Ok(())
-    }
-
     /// Subscribes with QoS 0.
     pub(super) async fn subscribe(&self, filter: String) -> Result<()> {
         match self {
             Self::V4(c) => c.subscribe(filter, qos4(0)).await?,
             Self::V5(c) => c.subscribe(filter, qos5(0)).await?,
-        }
-        Ok(())
-    }
-
-    /// [`Self::subscribe`] without waiting for room in the request queue.
-    pub(super) fn try_subscribe(&self, filter: String) -> Result<()> {
-        match self {
-            Self::V4(c) => c.try_subscribe(filter, qos4(0))?,
-            Self::V5(c) => c.try_subscribe(filter, qos5(0))?,
         }
         Ok(())
     }

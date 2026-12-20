@@ -228,7 +228,7 @@ impl Built {
         tracing::info!("Starting zigbee2mqtt-rs {}", model::VERSION);
         // checked (TLS files read) before the adapter runs: invalid settings stop the start
         let mqtt = (config.settings().mqtt.enabled)
-            .then(|| mqtt::Mqtt::new(config.settings().mqtt.clone()))
+            .then(|| mqtt::Mqtt::new(config.settings().mqtt.clone(), bus.clone()))
             .transpose()?;
         config.check_mqtt_retention()?;
         // zigbee2mqtt's homeassistant extension constructor
@@ -342,13 +342,8 @@ impl Built {
         );
 
         if let Some(mqtt) = mqtt {
-            let (bus, tx, stop) = (bus.clone(), inbound_tx.clone(), tasks.mqtt.clone());
             // not cancelled: it ends after sending what is on the bus and DISCONNECT
-            (tasks.mqtt).spawn_to_end(async move {
-                if let Err(e) = mqtt.run(bus, tx, stop).await {
-                    tracing::error!("MQTT stopped: {e:#}");
-                }
-            });
+            (tasks.mqtt).spawn_to_end(mqtt.run(inbound_tx.clone(), tasks.mqtt.clone()));
         }
         if frontend.enabled {
             let (bus, bridge, tx) = (bus.clone(), bridge.clone(), inbound_tx);
