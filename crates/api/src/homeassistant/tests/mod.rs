@@ -7,11 +7,13 @@ use super::*;
 use crate::bus::Published;
 use app::App;
 use app::config::Config;
-use app::test_support::spawn_extension;
+use app::test_support::{interviewed, on_adapter, spawn_extension};
 use devices::Registry;
 use model::database::Database;
 use model::tasks::Tasks;
 use protocol::types::Ieee;
+use zigbee_primitives::Ieee as SimIeee;
+use zigbee_sim::SimDevice;
 
 const COORDINATOR: &str = "0x00124b0011223344";
 const PLUG: &str = "0x00158d0001234567";
@@ -67,6 +69,30 @@ struct Setup {
 
 fn setup(name: &str, config: &str, records: &[String]) -> Setup {
     setup_with_bus(name, config, records, Bus::new())
+}
+
+/// An application on a simulated Z-Stack coordinator with `plugs`, both interviewed.
+async fn setup_on_sim(name: &str, config: &str, plugs: &[&str]) -> Setup {
+    use adapter::test_support::znp;
+    let dir = temp_dir(name);
+    std::fs::write(dir.join("configuration.yaml"), config).unwrap();
+    let plug = |p: &&str| SimDevice::plug(SimIeee(ieee(p).0));
+    let sim = znp::simulator(plugs.iter().map(plug).collect());
+    let backup = dir.join("coordinator_backup.json");
+    let (adapter, events) = znp::start(&sim, znp::network(), &backup).await;
+    let app = on_adapter(Box::new(adapter), events, &dir);
+    app.zigbee().permit_join(60, None).await.unwrap();
+    for plug in plugs {
+        interviewed(&app, ieee(plug)).await;
+    }
+    let bus = Arc::new(Bus::new());
+    let published = bus.subscribe();
+    Setup {
+        app,
+        bus,
+        published,
+        dir,
+    }
 }
 
 fn setup_with_bus(name: &str, config: &str, records: &[String], bus: Bus) -> Setup {
@@ -620,7 +646,11 @@ async fn groups_with_members_are_discovered() {
 
 #[tokio::test]
 async fn group_members_changes_rename_and_removal() {
-    let mut s = group_setup("groups-change", "", &[PLUG]);
+    let config = "homeassistant: true\nmqtt:\n  enabled: false\n";
+    let mut s = setup_on_sim("groups-change", config, &[PLUG, PLUG2]).await;
+    s.app.add_group("Plugs", Some(1)).unwrap();
+    let zigbee = s.app.zigbee();
+    zigbee.add_group_member(1, ieee(PLUG), 1).await.unwrap();
     s.spawn();
     wait().await;
     let topic = format!("homeassistant/switch/{GROUP1}/switch/config");
@@ -632,8 +662,8 @@ async fn group_members_changes_rename_and_removal() {
     );
 
     // a new member: rediscovered with both member entities
-    s.app.zigbee().insert_group_member(1, ieee(PLUG2), 1);
-    s.app.zigbee().notify_devices_changed();
+    let zigbee = s.app.zigbee();
+    zigbee.add_group_member(1, ieee(PLUG2), 1).await.unwrap();
     tokio::time::sleep(Duration::from_millis(50)).await;
     let switch = find(&s.external(), &topic).expect("rediscovered");
     assert_eq!(switch["group"].as_array().unwrap().len(), 2);
@@ -665,9 +695,9 @@ async fn group_members_changes_rename_and_removal() {
 
     // forgotten: the same group again is discovered again
     s.app.add_group("Sockets", Some(1)).unwrap();
-    s.app.zigbee().insert_group_member(1, ieee(PLUG), 1);
-    s.app.zigbee().insert_group_member(1, ieee(PLUG2), 1);
-    s.app.zigbee().notify_devices_changed();
+    let zigbee = s.app.zigbee();
+    zigbee.add_group_member(1, ieee(PLUG), 1).await.unwrap();
+    zigbee.add_group_member(1, ieee(PLUG2), 1).await.unwrap();
     tokio::time::sleep(Duration::from_millis(50)).await;
     let switch = find(&s.external(), &topic).expect("discovered again");
     assert_eq!(switch["state_topic"], "zigbee2mqtt/Sockets");

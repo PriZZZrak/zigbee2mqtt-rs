@@ -37,7 +37,7 @@ Unsupported requests get an error response (`Request '<name>' is not supported b
 | `device/unbind`                           | ✔  | 🟡     | Like `bind`. Unbinding from the coordinator disables the configured reportings of the cluster unless `skip_disable_reporting`.                                                        |
 | `device/binds/clear`                      | ✔  | ✅     | ZDO Clear_All_Bindings_req (Zigbee R23, few devices support it).                                                                                                                       |
 | `device/reporting/configure`              | ✔  | ✅     | Binds the cluster to the coordinator first, like zigbee2mqtt. Also as `device/configure_reporting`, zigbee2mqtt's older name.                                                          |
-| `device/reporting/read`                   | ✔  | ✅     | Updates `configured_reportings` from the device's answer. The response decoding is unit tested only (the simulator does not answer it).                                               |
+| `device/reporting/read`                   | ✔  | ✅     | Updates `configured_reportings` from the device's answer.                                               |
 | `group/add` | ✔ | ✅ | Name or `{friendly_name, id?}`; the lowest free ID unless one is given. Names are unique across devices and groups. |
 | `group/remove` | ✔ | ✅ | The members leave the group first (genGroups `remove`), `force` skips that. |
 | `group/rename` | ✔ | ✅ | Including `homeassistant_rename` (the group's Home Assistant configs are cleared first). |
@@ -49,7 +49,7 @@ Unsupported requests get an error response (`Request '<name>' is not supported b
 | `touchlink/factory_reset` | ✔ | ✅ | Like `touchlink/scan`; without `ieee_address` and `channel` the first device that answers a scan is reset. |
 | `group/members/remove_all` |    | ✅ | genGroups `removeAll` on one endpoint (not used by the UI). |
 | `action`                                  | ✔  | 🟡     | `raw` ZCL frames (herdsman `sendRaw`) to an endpoint or a group, global commands `read`, `write`, `writeUndiv`, `writeNoRsp`, `configReport`, `readReportConfig`; the response is herdsman's `ZclPayload`. `interpan` frames on EmberZNet and Z-Stack (to `ieee_address`, or broadcast with the response waited for `timeout`; the reply is the EmberZNet adapter's `ZclPayload`, from the IEEE address); like herdsman they go out on the channel the radio is on. `philips_hue_factory_reset` on EmberZNet and Z-Stack (like `touchlink/scan`; the response comes once the network's channel is restored). Not supported: raw ZDO requests, broadcasts, custom `timeout` of frames to the network. |
-| `install_code/add`                        | ✔  | ✅     | EmberZNet, Z-Stack and deCONZ (zigbee-sim only accepts hashed Z-Stack keys, so the Z-Stack path is not simulator tested).                                                                     |
+| `install_code/add`                        | ✔  | ✅     | EmberZNet, Z-Stack and deCONZ.                                                                     |
 | `extension/save`, `extension/remove`      | ✔  | ➖     | JavaScript extensions; `bridge/extensions` is always `[]`.                                                                                                                             |
 | `converter/save`, `converter/remove`      | ✔  | ✅     | Rhai device definitions in the external definitions directory ([Support new devices](../device-support/support-new-devices.md)): checked before they are written (zigbee2mqtt writes an invalid converter too), then every device gets its definition again and `bridge/devices` / `bridge/definitions` are published. A `.js` / `.mjs` / `.cjs` name (the frontend's editor) is saved as `.rhai`. Not with `advanced.enable_external_js: false`. |
 
@@ -95,9 +95,11 @@ before `bridge/state` goes offline at shutdown.
   settings rejected), `bridge/health`, `networkmap` (nodes, failed scans, graphviz), and the validation of the
   bind / reporting requests.
 * `crates/app/src/sim_tests/` sends bind / unbind (to devices and groups), configure reporting, the LQI /
-  routing table requests and group commands (multicast, optimistic state both ways) as real ZNP frames to
-  [`zigbee-sim`](https://crates.io/crates/zigbee-sim). The simulator does not implement genGroups, so joining a
-  group is checked only up to the device's (error) answer.
+  routing table requests and group commands (multicast, optimistic state both ways) as real ZNP frames to the
+  [simulated coordinator](https://github.com/founek2/zigbee2mqtt-rs/tree/main/crates/sim).
+* `tests/simulated_devices.rs` runs the binary on that simulator, over TCP, and drives it through the WebSocket:
+  a lamp on each coordinator family (pairing, binding, configuring and reading reporting, `set`, a change at the
+  lamp, removal), groups and bindings, sensors and Tuya datapoints, a sleeping device, availability, restarts and an
+  OTA update.
 * `tests/websocket_api.rs` also covers the group requests and `bridge/groups`.
-* Not yet verified on hardware: `networkmap`, bind / unbind, `binds/clear`, `reporting/read`, groups (EmberZNet
-  multicast is not covered by any test).
+* Not yet verified on hardware: `networkmap`, bind / unbind, `binds/clear`, `reporting/read`, groups.

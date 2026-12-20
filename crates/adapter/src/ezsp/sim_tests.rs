@@ -1,4 +1,4 @@
-//! Tests against a simulated EmberZNet 7.4.4 NCP (EZSP v13) from `zigbee-sim`, which speaks real
+//! Tests against a simulated EmberZNet 7.4.4 NCP (EZSP v13) from `crates/sim`, which speaks real
 //! ASH + EZSP bytes and validates what the host asks for (joins only succeed with the well-known
 //! transient key imported and the trust center policy allowing joins, ...). They cover
 //! zigbee-herdsman's network decision logic, permit join and backup. The end-to-end tests through

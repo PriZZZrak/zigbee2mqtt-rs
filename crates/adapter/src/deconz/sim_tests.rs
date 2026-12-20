@@ -1,4 +1,4 @@
-//! Tests against a simulated ConBee II (`zigbee-sim`), which speaks real deCONZ frames over a
+//! Tests against a simulated ConBee II (`crates/sim`), which speaks real deCONZ frames over a
 //! byte stream: bringing the network up, a restart, a changed configuration, restoring from a
 //! backup, permit join, joins and frames. The end-to-end tests through the application are in
 //! `app::sim_tests`.
@@ -19,7 +19,7 @@ const PLUG: u64 = 0x0017_8801_0203_0405;
 async fn writes_the_configured_network_and_backs_it_up() {
     let dir = temp_dir("deconz-form");
     let backup_path = dir.join("coordinator_backup.json");
-    let sim = simulator(vec![]).await;
+    let sim = simulator(vec![]);
     let (adapter, _events) = start(&sim, network(), &backup_path).await;
 
     assert_eq!(adapter.start_result(), StartResult::Resumed);
@@ -53,7 +53,7 @@ async fn writes_the_configured_network_and_backs_it_up() {
 async fn a_restart_resumes_the_network() {
     let dir = temp_dir("deconz-resume");
     let backup_path = dir.join("coordinator_backup.json");
-    let sim = simulator(vec![]).await;
+    let sim = simulator(vec![]);
     drop(start(&sim, network(), &backup_path).await);
     let first = sim.snapshot().network.unwrap();
 
@@ -71,7 +71,7 @@ async fn a_restart_resumes_the_network() {
 async fn a_changed_configuration_is_written() {
     let dir = temp_dir("deconz-changed");
     let backup_path = dir.join("coordinator_backup.json");
-    let sim = simulator(vec![]).await;
+    let sim = simulator(vec![]);
     drop(start(&sim, network(), &backup_path).await);
 
     let changed = NetworkConfig {
@@ -92,12 +92,12 @@ async fn a_changed_configuration_is_written() {
 async fn a_new_stick_takes_over_the_backed_up_network() {
     let dir = temp_dir("deconz-restore");
     let backup_path = dir.join("coordinator_backup.json");
-    let old = simulator(vec![]).await;
+    let old = simulator(vec![]);
     let (adapter, _events) = start(&old, network(), &backup_path).await;
     let backup = adapter.backup().await.unwrap();
     backup.file(&backup_path).unwrap().write().unwrap();
 
-    let new = simulator_with(0x0021_2eff_ff09_0909, vec![]).await;
+    let new = simulator_with(0x0021_2eff_ff09_0909, vec![]);
     let (adapter, _events) = start(&new, network(), &backup_path).await;
     assert_eq!(adapter.start_result(), StartResult::Restored);
     assert_eq!(adapter.info().ieee, Ieee(COORDINATOR));
@@ -115,7 +115,7 @@ async fn a_new_stick_takes_over_the_backed_up_network() {
 #[tokio::test]
 async fn a_device_joins_and_answers() {
     let dir = temp_dir("deconz-join");
-    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]).await;
+    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
     let (adapter, mut events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     adapter.permit_join(60, JoinScope::Network).await.unwrap();
     assert!(sim.snapshot().permit_join);
@@ -179,7 +179,7 @@ async fn a_device_joins_and_answers() {
 #[tokio::test]
 async fn confirms_are_awaited() {
     let dir = temp_dir("deconz-confirm");
-    let sim = simulator(vec![]).await;
+    let sim = simulator(vec![]);
     let (adapter, _events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let e = adapter
         .send_unicast(Unicast {
@@ -214,7 +214,7 @@ async fn confirms_are_awaited() {
 #[tokio::test]
 async fn install_codes_become_link_keys() {
     let dir = temp_dir("deconz-install-code");
-    let sim = simulator(vec![]).await;
+    let sim = simulator(vec![]);
     let (adapter, _events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let ieee = Ieee(0x0011_2233_4455_6677);
     adapter

@@ -5,24 +5,18 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 use futures::{SinkExt, StreamExt};
 use serde_json::{Value as Json, json};
 use tokio_tungstenite::tungstenite::Message;
 
+mod common;
+use common::{Server, Ws, connect, free_port, next_within};
+
 const DB: &str = r#"{"id":1,"type":"Coordinator","ieeeAddr":"0x00124b00aaaaaaaa","nwkAddr":0,"epList":[1],"endpoints":{"1":{"profId":260,"epId":1,"devId":5,"inClusterList":[],"outClusterList":[],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{}}
 {"id":2,"type":"Router","ieeeAddr":"0x54ef441000111111","nwkAddr":4660,"manufId":4447,"manufName":"LUMI","powerSource":"Mains (single phase)","modelId":"lumi.plug.maeu01","epList":[1,21],"endpoints":{"1":{"profId":260,"epId":1,"devId":81,"inClusterList":[0,2,3,4,5,6,9,1794,2820],"outClusterList":[10,25],"clusters":{},"binds":[{"cluster":6,"type":"endpoint","deviceIeeeAddress":"0x00124b00aaaaaaaa","endpointID":1}],"configuredReportings":[{"cluster":6,"attrId":0,"minRepIntval":0,"maxRepIntval":3600,"repChange":0}],"meta":{}},"21":{"profId":260,"epId":21,"devId":9,"inClusterList":[12],"outClusterList":[],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{"configured":1},"lastSeen":1700000000000}
 {"id":3,"type":"EndDevice","ieeeAddr":"0x00124b0022222222","nwkAddr":22136,"manufId":4742,"manufName":"eWeLink","powerSource":"Battery","modelId":"DS01","epList":[1],"endpoints":{"1":{"profId":260,"epId":1,"devId":1026,"inClusterList":[0,3,1280,1],"outClusterList":[3],"clusters":{},"binds":[],"configuredReportings":[],"meta":{}}},"interviewCompleted":true,"interviewState":"SUCCESSFUL","meta":{"configured":1},"lastSeen":1700000000000}"#;
-
-struct Server(Child);
-
-impl Drop for Server {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-    }
-}
 
 /// `configuration.yaml` once `written` holds for it (or as it is after 5 s). The server
 /// writes it right after a change, not before the response, so a test reading it at once can
@@ -38,14 +32,6 @@ async fn yaml_once(dir: &Path, written: impl Fn(&str) -> bool) -> String {
     }
 }
 
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
-
 fn start(dir: &Path, port: u16, extra_config: &str) -> Server {
     start_with_db(dir, port, extra_config, DB)
 }
@@ -53,6 +39,11 @@ fn start(dir: &Path, port: u16, extra_config: &str) -> Server {
 fn start_with_db(dir: &Path, port: u16, extra_config: &str, db: &str) -> Server {
     write_data(dir, port, extra_config, db);
     spawn(dir, &[])
+}
+
+/// Runs the binary without a coordinator.
+fn spawn(dir: &Path, env: &[(&str, &str)]) -> Server {
+    common::spawn(dir, &["--no-adapter"], env)
 }
 
 /// The data directory of [`start_with_db`].
@@ -74,57 +65,8 @@ fn write_data(dir: &Path, port: u16, extra_config: &str, db: &str) {
     .unwrap();
 }
 
-/// Runs the binary on the data directory `dir`, with environment variables `env`.
-fn spawn(dir: &Path, env: &[(&str, &str)]) -> Server {
-    let child = Command::new(env!("CARGO_BIN_EXE_zigbee2mqtt-rs"))
-        .args([
-            "--data",
-            dir.to_str().unwrap(),
-            "--devices",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/crates/devices/definitions"),
-            "--no-adapter",
-        ])
-        .envs(env.iter().copied())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    Server(child)
-}
-
-type Ws =
-    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
-
-/// Waits up to 20 s: a debug build takes about 5 s to index the device scripts, more when the
-/// tests' servers start together on a busy machine.
-async fn connect(url: &str) -> Ws {
-    for _ in 0..400 {
-        if let Ok((ws, _)) = tokio_tungstenite::connect_async(url).await {
-            return ws;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("could not connect to {url}");
-}
-
 async fn next(ws: &mut Ws) -> Option<(String, Json)> {
     next_within(ws, Duration::from_secs(2)).await
-}
-
-async fn next_within(ws: &mut Ws, timeout: Duration) -> Option<(String, Json)> {
-    loop {
-        match tokio::time::timeout(timeout, ws.next()).await {
-            Ok(Some(Ok(Message::Text(t)))) => {
-                let v: Json = serde_json::from_str(&t).unwrap();
-                return Some((
-                    v["topic"].as_str().unwrap().to_string(),
-                    v["payload"].clone(),
-                ));
-            }
-            Ok(Some(Ok(_))) => continue,
-            _ => return None,
-        }
-    }
 }
 
 async fn wait_for(ws: &mut Ws, topic: &str) -> Json {

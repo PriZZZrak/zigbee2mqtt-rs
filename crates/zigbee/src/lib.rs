@@ -375,8 +375,11 @@ mod tests {
             "manufName": "Shelly", "modelId": "BLU Remote Control ZB", "epList": [1],
             "endpoints": {}, "interviewCompleted": true, "meta": {}
         });
-        let (zigbee, _host) = test_core("forget", &[record]);
-        zigbee.insert_group_member(5, ieee, 1);
+        let group = json!({
+            "id": 3, "type": "Group", "groupID": 5, "meta": {},
+            "members": [{"deviceIeeeAddr": ieee, "endpointID": 1}]
+        });
+        let (zigbee, _host) = test_core("forget", &[record, group]);
         assert!(zigbee.lock().session.start_interview(ieee));
         let timer = Action::Timer {
             key: "t".into(),

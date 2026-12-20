@@ -24,6 +24,11 @@ Dependencies only point down the list (`src/lib.rs` documents the same order). E
 | `crates/api` (`api::`) | the zigbee2mqtt `bridge/*` API and device / group topics: parse the request, call `App` (names, options, state) or `app.zigbee()` (Zigbee work), shape the response; Home Assistant discovery (`homeassistant/`, zigbee2mqtt topics; an `Extension` the host runs like those in `crates/app`); the message bus (`api::bus`), the log forwarding (`api::log_layer`) and the log's outputs (`api::log_output`: console, file, syslog, each written on a thread of its own) | Zigbee logic (frames, retries, scans, ZCL encoding) |
 | `crates/transport` (`transport::`) | MQTT and WebSocket, carrying bus messages | anything topic specific beyond `base_topic` |
 
+`crates/sim` (`zigbee_sim::`) is beside the layers, for tests only: a simulated coordinator (EZSP,
+Z-Stack, deCONZ) with simulated devices. It takes its ZCL and ZDO codecs from other crates, never from
+`protocol`, so that a wrong encoding shows. What it simulates, and from which documents, is in
+`crates/sim/docs/`.
+
 **Rule of thumb:** if code would be the same with a different API on top (a REST API instead of
 zigbee2mqtt topics), it belongs in `crates/zigbee` or `crates/app`, not `crates/api`; Zigbee work goes in `crates/zigbee`,
 what needs names, options or state in `crates/app`. Examples: the network scan is
@@ -60,7 +65,7 @@ copied from the device executor silently ignored timers. **Extend the existing c
 | Settings liveness: read a setting where it is used, so a change applies right away | `App::settings()` (a `watch` of `Arc<Settings>`, `changed()` to react), `ExtensionCx::settings()` in extensions, `config.settings()` under the lock; never a copy taken at spawn | |
 | The settings reference of the documentation site (`reference/settings`) | the doc comment of each settings field, written for users, with `#[derive(SettingsDoc)]` (`crates/derive/`) on the settings struct; `zigbee2mqtt-rs print-definition --settings` writes it, `crates/app/src/config/reference.rs` builds it and checks it against zigbee2mqtt's schema | a doc comment on the new field; `#[settings_doc(own)]` for a setting zigbee2mqtt doesn't have, `unsupported("..")` on the struct for one that is read but has no effect |
 | `restart_required` of `bridge/request/options`, `device/options`, `group/options` | `#[derive(RequiresRestart)]` (`crates/derive/`), checked against zigbee2mqtt's schema in `crates/app/src/config/restart.rs` | `#[restart]` on a field or struct that is read only at start (a flag on a struct covers its fields), a line in that test. `Config` returns the flag in `Changed { paths, restart }` and keeps it in `restart_required()` |
-| An application (with its core) or a bridge for tests | `crates/zigbee/src/test_support.rs`: `test_core` (a core with a `TestHost`, which keeps what the core publishes; the core's tests use it), `crates/app/src/test_support.rs`: `controller_with`, `controller_in`, `on_adapter` on a simulated coordinator from `adapter::test_support` (the adapter's `test-support` feature: `znp::start`, `ezsp::start`; end-to-end tests in `crates/app/src/sim_tests/`); `crates/api/src/bridge/test_support.rs`: `test_bridge` | |
+| An application (with its core) or a bridge for tests | `crates/zigbee/src/test_support.rs`: `test_core` (a core with a `TestHost`, which keeps what the core publishes; the core's tests use it), `crates/app/src/test_support.rs`: `controller_with`, `controller_in`, `on_adapter` on a simulated coordinator from `adapter::test_support` (the adapter's `test-support` feature: `znp::start`, `ezsp::start`; end-to-end tests in `crates/app/src/sim_tests/`, the whole binary in `tests/simulated_devices.rs`); `crates/api/src/bridge/test_support.rs`: `test_bridge` | |
 | Converter context | `Meta::new(..).with_endpoint(..)`; in the core, `self.host().converter_context(target.entity()).meta(def, dev)` (options, state and the converters' store, which `App` reads under one lock; a group's for a group target) | |
 | Bindings and configured reportings in the database | `EndpointRecord::record_bind` / `record_reporting` | |
 | Device or group key (cached state, timers, scene owners) | `types::EntityId` | |
@@ -185,7 +190,7 @@ adapter's ASH / ZNP acknowledgements, which time out within about a second. So o
   that waits for a timer, a timeout or a pause (zigbee2mqtt's intervals, retries) runs on a
   paused clock, `#[tokio::test(start_paused = true)]`, so it takes no real time; assert the
   timing with `tokio::time::Instant`. Real waits belong only where the time passes in another
-  process (`tests/websocket_api.rs`).
+  process (`tests/websocket_api.rs`, `tests/simulated_devices.rs`).
 * Spawn through the component's `Tasks` (section 4), not `tokio::spawn`; only the adapter's
   own tasks and the log path are untracked.
 
@@ -239,6 +244,8 @@ A new `bridge/request/<area>/<name>`:
   `backup.rs`, not into one family for the other to copy.
 * Startup decisions that can destroy a network (form, restore) follow herdsman's strategy
   exactly and are covered by the `sim_tests.rs` of the family.
+* When the simulator (`crates/sim`) refuses or lacks something a test needs, extend it there, from
+  the protocol's document. Don't add a workaround for it to an adapter, and don't weaken the test.
 
 ## 8. Size, visibility, lints
 
@@ -263,7 +270,8 @@ cargo test --workspace --doc              # the doctests, which nextest doesn't 
 ```
 
 Run the tests with nextest (`cargo install cargo-nextest`): `.config/nextest.toml` limits how
-many `tests/websocket_api.rs` servers start at once. One crate or test while iterating:
+many servers of `tests/websocket_api.rs` and `tests/simulated_devices.rs` start at once. One crate
+or test while iterating:
 `cargo nextest run -p zigbee2mqtt-rs-devices <name filter>`. Plain `cargo test` runs the test
 binaries one after another and is several times slower.
 

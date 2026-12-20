@@ -1,4 +1,4 @@
-//! Tests against a simulated Z-Stack 3.x.0 coordinator (`zigbee-sim`), which speaks real ZNP
+//! Tests against a simulated Z-Stack 3.x.0 coordinator (`crates/sim`), which speaks real ZNP
 //! frames over a byte stream: commissioning, permit join, backup and restore. The end-to-end
 //! tests through the application are in `app::sim_tests`.
 
@@ -86,9 +86,10 @@ async fn restores_the_network_from_the_backup() {
         crate::test_support::simulator(SimNcp::Znp { product: 1 }, 0x0012_4b00_9999_0000, vec![]);
     let (adapter, _events) = start(&new, network(), &backup_path).await;
     assert_eq!(adapter.start_result(), StartResult::Restored);
-    // zigbee-sim keeps no NIB, so PAN id / channel / extended PAN id (restored through the NIB,
-    // see the nv tests) stay those of the provisioning network; the key material is restored
     let network = new.snapshot().network.expect("network restored");
+    assert_eq!(network.pan_id, old_network.pan_id);
+    assert_eq!(network.extended_pan_id, old_network.extended_pan_id);
+    assert_eq!(network.channel, old_network.channel);
     assert_eq!(network.network_key, old_network.network_key);
     assert!(
         network.frame_counter >= old_network.frame_counter + 2500,

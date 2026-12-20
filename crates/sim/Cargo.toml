@@ -22,6 +22,7 @@ name = "zigbee-ncp-sim"
 path = "src/bin/zigbee-ncp-sim.rs"
 
 [dependencies]
+aes = "0.8.4"
 parking_lot = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "io-util", "net", "signal"] }

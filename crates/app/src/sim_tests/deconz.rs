@@ -2,7 +2,6 @@
 
 use zigbee_primitives::Ieee as SimIeee;
 use zigbee_sim::SimDevice;
-use zigbee_zcl::Value;
 
 use super::configured;
 use crate::test_support::{interviewed, on_adapter};
@@ -18,10 +17,7 @@ const PLUG: u64 = 0x0012_4b00_0000_0001;
 #[tokio::test]
 async fn device_joins_is_interviewed_and_switched() {
     let dir = temp_dir("deconz-join");
-    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]).await;
-    for attribute in [0x0508, 0x0600, 0x0601, 0x0602, 0x0603] {
-        sim.set_attribute(SimIeee(PLUG), 1, 0x0b04, attribute, Value::u16(1));
-    }
+    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let c = on_adapter(Box::new(adapter), events, &dir);
     c.zigbee().permit_join(60, None).await.unwrap();

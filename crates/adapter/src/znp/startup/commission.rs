@@ -82,18 +82,11 @@ impl Manager<'_> {
         let mut settled = false;
         for _ in 0..10 {
             tokio::time::sleep(self.nib_settle_delay).await;
-            settled = match nv::read(self.znp, item::NIB)
+            settled = nv::read(self.znp, item::NIB)
                 .await?
                 .map(Nib::parse)
                 .transpose()?
-            {
-                Some(nib) => nib.pan_id() != 0xffff && nib.logical_channel() != 0,
-                // no NIB item (simulators): the running network tells the same
-                None => {
-                    let (pan, _, channel, _) = ext_nwk_info(self.znp).await?;
-                    pan != 0xffff && channel != 0
-                }
-            };
+                .is_some_and(|nib| nib.pan_id() != 0xffff && nib.logical_channel() != 0);
             if settled {
                 break;
             }

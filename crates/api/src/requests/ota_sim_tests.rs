@@ -1,6 +1,5 @@
 //! OTA end to end against a simulated device: check, update, and an update scheduled for the
-//! device's next query. The OTA extension is adapter independent; it runs on Z-Stack here because
-//! zigbee-sim's EZSP front refuses herdsman's joins (see the ignored EZSP join test).
+//! device's next query. The OTA extension is adapter independent; it runs on Z-Stack here.
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -12,13 +12,7 @@ use protocol::types::Ieee;
 
 /// Permit join imports the well-known transient key and allows joins (the simulator refuses
 /// the join otherwise); the plug is interviewed. Closing removes the key again.
-///
-/// zigbee-sim 0.4.0 only accepts the well-known key imported for EUI64 `0000000000000000`,
-/// while zigbee-herdsman (and this adapter) import it for `ZSpec.BLANK_EUI64`
-/// (`ffffffffffffffff`), which works on real EmberZNet NCPs; the joining path is covered by the
-/// Z-Stack tests (controller interview, OTA) until the simulator accepts it.
 #[tokio::test]
-#[ignore = "zigbee-sim 0.4.0 expects the well-known transient key for EUI64 0, herdsman uses ffffffffffffffff"]
 async fn device_joins_and_is_interviewed() {
     const PLUG: u64 = 0x0012_4b00_0000_0001;
     const LATE: u64 = 0x0012_4b00_0000_0002;
@@ -43,27 +37,13 @@ async fn device_joins_and_is_interviewed() {
     );
 }
 
-/// herdsman `addInstallCode` on EmberZNet: the install code (here the Base Device Behavior
-/// specification's example) is hashed into the device's link key and imported as a transient
-/// key; the simulator only lets a device with an install code join with exactly that key.
+/// herdsman `addInstallCode` on EmberZNet: the key made from the install code is imported as a
+/// transient key.
 #[tokio::test]
 async fn device_with_install_code_joins() {
-    const PLUG: u64 = 0x0012_4b00_0000_0003;
-    const CODE: &str = "83FED3407A939723A5C639B26916D505C3B5";
     let dir = temp_dir("install-code");
-    let key = protocol::install_code::aes128_mmo_hash(&hex::decode(CODE).unwrap());
-    let mut plug = SimDevice::plug(SimIeee(PLUG));
-    plug.install_code_key = Some(zigbee_primitives::Key(key));
-    let sim = simulator(vec![plug]);
+    let sim = simulator(vec![super::plug_with_install_code()]);
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
-    let c = on_adapter(Box::new(adapter), events, &dir);
-
-    c.zigbee()
-        .add_install_code(&format!("Z:{PLUG:016X}$I:{CODE}"))
-        .await
-        .unwrap();
-    c.zigbee().permit_join(60, None).await.unwrap();
-    let record = interviewed(&c, Ieee(PLUG)).await;
-    assert_eq!(record.model_id.as_deref(), Some("SIM-PLUG1"));
+    super::joins_with_its_install_code(&on_adapter(Box::new(adapter), events, &dir)).await;
     let _ = std::fs::remove_dir_all(dir);
 }

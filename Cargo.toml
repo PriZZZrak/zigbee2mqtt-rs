@@ -95,7 +95,10 @@ transport = { workspace = true }
 
 [dev-dependencies]
 futures = { workspace = true }
-tokio = { workspace = true, features = ["test-util"] }
+zigbee-primitives = { workspace = true }
+zigbee-zcl = { workspace = true }
+zigbee2mqtt-rs-sim = { workspace = true }
+tokio = { workspace = true, features = ["net", "test-util"] }
 tokio-tungstenite = "0.29"
 
 [lints]

@@ -1,4 +1,4 @@
-//! Simulated coordinators (`zigbee-sim`) for the adapter's tests and the end-to-end tests of
+//! Simulated coordinators (`crates/sim`) for the adapter's tests and the end-to-end tests of
 //! the layers above.
 
 use std::path::PathBuf;
@@ -174,17 +174,13 @@ pub mod deconz {
     }
 
     /// A stick with `devices` in range, as shipped: a coordinator without a network.
-    pub async fn simulator(devices: Vec<SimDevice>) -> Simulator {
-        simulator_with(COORDINATOR, devices).await
+    pub fn simulator(devices: Vec<SimDevice>) -> Simulator {
+        simulator_with(COORDINATOR, devices)
     }
 
     /// [`simulator`] with the factory IEEE address `ieee`.
-    pub async fn simulator_with(ieee: u64, devices: Vec<SimDevice>) -> Simulator {
-        let sim = super::simulator(SimNcp::Deconz, ieee, devices);
-        crate::deconz::designate_coordinator(super::connect(&sim))
-            .await
-            .expect("the simulator takes the coordinator role");
-        sim
+    pub fn simulator_with(ieee: u64, devices: Vec<SimDevice>) -> Simulator {
+        super::simulator(SimNcp::Deconz, ieee, devices)
     }
 
     /// The adapter started on `sim`.

@@ -1,10 +1,10 @@
-//! End to end through the application, its core and a simulated coordinator (`zigbee-sim`,
+//! End to end through the application, its core and a simulated coordinator (`crates/sim`,
 //! real ZNP / EZSP / deCONZ frames): interview and configure, multi endpoint set / reports, binds,
 //! reporting and network tables, groups, IAS enrollment, restored bindings, raw frames, the join
 //! policy and install codes.
 
 use zigbee_primitives::Ieee as SimIeee;
-use zigbee_sim::{SimDevice, Simulator};
+use zigbee_sim::{Addressing, Fault, SimDevice};
 use zigbee_zcl::Value;
 
 use super::test_support::{interviewed, on_adapter};
@@ -19,17 +19,6 @@ mod raw;
 mod read_then;
 
 const PLUG: u64 = 0x0012_4b00_0000_0001;
-
-/// A simulator with the plug, which the generated definition's configure can complete: it
-/// reads the AC current and voltage divisors and reports rmsCurrent, which the simulated plug
-/// lacks (a read of an unsupported attribute fails, as in herdsman).
-fn configurable_plug() -> Simulator {
-    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
-    for attribute in [0x0508, 0x0600, 0x0601, 0x0602, 0x0603] {
-        sim.set_attribute(SimIeee(PLUG), 1, 0x0b04, attribute, Value::u16(1));
-    }
-    sim
-}
 
 /// Waits (up to 5 s) until the configure that follows the interview is recorded. The interview
 /// completes before the configure runs, so the configure's binds and reports may still be on
@@ -49,7 +38,7 @@ async fn configured(c: &crate::App, ieee: Ieee) {
 #[tokio::test]
 async fn device_joins_and_is_interviewed() {
     let dir = temp_dir("znp-join");
-    let sim = configurable_plug();
+    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let c = on_adapter(Box::new(adapter), events, &dir);
     c.zigbee().permit_join(60, None).await.unwrap();
@@ -62,6 +51,41 @@ async fn device_joins_and_is_interviewed() {
     // the interview is followed by the configure (bind + reporting of genOnOff); with every
     // step successful it is recorded, so the plug's next messages do not configure it again
     configured(&c, Ieee(PLUG)).await;
+}
+
+/// The example of the Base Device Behavior specification.
+const INSTALL_CODE: &str = "83FED3407A939723A5C639B26916D505C3B5";
+
+/// The simulator lets it join only with the key made from its install code.
+fn plug_with_install_code() -> SimDevice {
+    let key = protocol::install_code::aes128_mmo_hash(&hex::decode(INSTALL_CODE).unwrap());
+    let mut plug = SimDevice::plug(SimIeee(PLUG));
+    plug.install_code_key = Some(zigbee_primitives::Key(key));
+    plug
+}
+
+/// The plug stays out of the open network until its install code is added.
+async fn joins_with_its_install_code(c: &crate::App) {
+    c.zigbee().permit_join(60, None).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert!(c.zigbee().device(Ieee(PLUG)).is_none(), "joined without it");
+    c.zigbee()
+        .add_install_code(&format!("Z:{PLUG:016X}$I:{INSTALL_CODE}"))
+        .await
+        .unwrap();
+    c.zigbee().permit_join(60, None).await.unwrap();
+    let record = interviewed(c, Ieee(PLUG)).await;
+    assert_eq!(record.model_id.as_deref(), Some("SIM-PLUG1"));
+}
+
+/// herdsman `addInstallCode` on Z-Stack: `BDB_ADD_INSTALLCODE`.
+#[tokio::test]
+async fn device_with_install_code_joins() {
+    let dir = temp_dir("znp-install-code");
+    let sim = simulator(vec![plug_with_install_code()]);
+    let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
+    joins_with_its_install_code(&on_adapter(Box::new(adapter), events, &dir)).await;
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// A Shelly Power strip 4 Gen4 with sockets on endpoints 1-3 (each with genOnOff).
@@ -154,7 +178,7 @@ async fn multi_endpoint_set_and_reports_end_to_end() {
 async fn bindings_reporting_and_network_tables() {
     const TARGET: Ieee = Ieee(0x0012_4b00_0000_00ff);
     let dir = temp_dir("znp-bindings");
-    let sim = configurable_plug();
+    let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let c = on_adapter(Box::new(adapter), events, &dir);
     c.zigbee().permit_join(60, None).await.unwrap();
@@ -241,9 +265,9 @@ async fn bindings_reporting_and_network_tables() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// Groups over real ZNP frames: membership requests reach the device (the simulator answers
-/// genGroups with UNSUP_COMMAND), `<group>/set` goes out as one multicast and the optimistic
-/// state flows group -> members and member -> group.
+/// Groups over real ZNP frames: the device is asked to join the group (and not recorded as a
+/// member when it refuses), `<group>/set` goes out as one multicast that switches the member,
+/// and the state flows group -> members and member -> group.
 #[tokio::test]
 async fn group_commands_and_state() {
     let dir = temp_dir("znp-groups");
@@ -256,16 +280,34 @@ async fn group_commands_and_state() {
 
     let id = c.add_group("living", None).unwrap();
     assert_eq!(id, 1);
+    const INSUFFICIENT_SPACE: u8 = 0x89;
+    sim.inject(
+        Fault::Status(INSUFFICIENT_SPACE)
+            .to(SimIeee(PLUG))
+            .cluster(0x0004),
+    );
     let e = c.zigbee().add_group_member(id, ieee, 1).await.unwrap_err();
-    assert!(format!("{e:#}").contains("Status 'UNSUP_COMMAND'"), "{e:#}");
+    assert!(
+        format!("{e:#}").contains("Status 'INSUFFICIENT_SPACE'"),
+        "{e:#}"
+    );
     assert!(
         c.groups()[0].members.is_empty(),
         "not recorded after a failure"
     );
 
-    c.zigbee().insert_group_member(id, ieee, 1);
+    c.zigbee().add_group_member(id, ieee, 1).await.unwrap();
+    assert_eq!(sim.snapshot().groups, [(SimIeee(PLUG), 1, id)]);
     let on = serde_json::Map::from_iter([("state".to_string(), serde_json::json!("ON"))]);
     c.set_group(id, on).await.unwrap();
+    assert_eq!(
+        sim.attribute(SimIeee(PLUG), 1, 0x0006, 0x0000),
+        Some(Value::bool(true)),
+        "the member switched on"
+    );
+    let multicasts = sim.snapshot().multicasts;
+    let to_group = |(to, _): &&(Addressing, _)| *to == Addressing::Group(id);
+    assert_eq!(multicasts.iter().filter(to_group).count(), 1);
     assert_eq!(
         c.group_state(id).get("state"),
         Some(&serde_json::json!("ON"))
@@ -351,12 +393,13 @@ async fn ias_enrollment_is_checked_and_repaired() {
 async fn recorded_bindings_and_reportings_are_restored() {
     use model::database::{BindRecord, BindTarget, ReportingRecord};
     const ELECTRICAL: u16 = 0x0b04;
-    const RMS_VOLTAGE: u16 = 0x0505;
-    // not configured by the interview (that binds / reports genOnOff)
+    const AC_FREQUENCY: u16 = 0x0300;
+    // not configured by the interview (that binds / reports genOnOff and the measurements)
     const IDENTIFY: u16 = 0x0003;
     const SCENES: u16 = 0x0005;
     let dir = temp_dir("znp-restore-binds");
     let sim = simulator(vec![SimDevice::plug(SimIeee(PLUG))]);
+    sim.set_attribute(SimIeee(PLUG), 1, ELECTRICAL, AC_FREQUENCY, Value::u16(50));
     let (adapter, events) = start(&sim, network(), &dir.join("coordinator_backup.json")).await;
     let c = on_adapter(Box::new(adapter), events, &dir);
     c.zigbee().permit_join(60, None).await.unwrap();
@@ -375,7 +418,7 @@ async fn recorded_bindings_and_reportings_are_restored() {
         s.bindings.contains(&(plug, 1, IDENTIFY)) && s.bindings.contains(&(plug, 1, SCENES))
     };
     let reports =
-        |s: &zigbee_sim::SimSnapshot| s.reporting.contains(&(plug, 1, ELECTRICAL, RMS_VOLTAGE));
+        |s: &zigbee_sim::SimSnapshot| s.reporting.contains(&(plug, 1, ELECTRICAL, AC_FREQUENCY));
     // the plug forgot them (power loss), the database still has them
     let s = sim.snapshot();
     assert!(
@@ -406,7 +449,7 @@ async fn recorded_bindings_and_reportings_are_restored() {
             ep.record_bind(scenes, false);
             ep.record_reporting(ReportingRecord::new(
                 ELECTRICAL,
-                RMS_VOLTAGE,
+                AC_FREQUENCY,
                 5,
                 300,
                 serde_json::json!(10),

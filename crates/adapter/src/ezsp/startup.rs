@@ -20,7 +20,7 @@ use rsezsp::types::security::{
     ExtendedSecurityBitmask, InitialSecurityBitmask, InitialSecurityState, SecurityKey,
     SecurityKeyType,
 };
-use rsezsp::{Eui64, EzspError, Ncp, SlStatus};
+use rsezsp::{Eui64, Ncp, SlStatus};
 
 use super::commands::{
     check, cmd, export_key, set_value, try_set_value, wait_stack_status, wire_to_hex,
@@ -150,19 +150,7 @@ async fn register_fixed_endpoints<T: Transport>(ncp: &mut Ncp<T>) -> Result<()> 
                 endpoint,
                 network_index: 0,
             };
-            let set = match ncp.command(entry).await {
-                Ok(set) => set,
-                // An NCP that doesn't know the command (a simulator) can't receive Green Power
-                // or group frames on this endpoint, but it still runs the network. herdsman
-                // never meets one: every EmberZNet it supports has the command.
-                Err(e @ EzspError::InvalidCommand { .. }) => {
-                    tracing::warn!(
-                        "Failed to register group '{multicast_id}' in multicast table: {e}"
-                    );
-                    continue;
-                }
-                Err(e) => bail!("set multicast table entry: {e}"),
-            };
+            let set = cmd(ncp, entry, "set multicast table entry").await?;
             if !set.status.is_ok() {
                 bail!(
                     "Failed to register group '{multicast_id}' in multicast table with status={}.",

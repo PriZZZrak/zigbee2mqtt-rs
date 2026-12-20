@@ -107,8 +107,9 @@ Most comparisons run zigbee2mqtt's own code on the same input and expect identic
   been tried with a live Home Assistant yet.
 * End-to-end tests start the program and use the WebSocket API like the web UI does
   ([API reference](api.md#tests)).
-* The adapters run against [`zigbee-sim`](https://crates.io/crates/zigbee-sim), a simulated coordinator that speaks
-  real EZSP, Z-Stack and deCONZ bytes: starting, resuming and restoring a network, backups, permit join, a device
-  joining and being interviewed (Z-Stack, deCONZ), OTA updates end to end. A device joining over EZSP isn't covered
-  yet, as the simulator doesn't accept zigbee-herdsman's transient key.
+* The program and its adapters run against a
+  [simulated coordinator](https://github.com/founek2/zigbee2mqtt-rs/tree/main/crates/sim) that speaks real EZSP,
+  Z-Stack and deCONZ bytes and has simulated devices behind it: starting, resuming and restoring a network, backups,
+  devices that join (also with an install code), report, sleep, lose power and rejoin, groups, bindings, Tuya
+  datapoints and OTA updates. Touchlink and Green Power aren't simulated.
 :::

@@ -72,19 +72,6 @@ impl Zigbee {
         Ok(left)
     }
 
-    /// Records a member without asking the device (tests: the simulator has no genGroups).
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn insert_group_member(&self, id: u16, ieee: Ieee, endpoint: u8) {
-        let mut inner = self.lock();
-        inner.db.add_group(id);
-        inner.db.update_group(id, |g| {
-            g.members.push(GroupMember {
-                device_ieee_addr: ieee,
-                endpoint_id: endpoint,
-            });
-        });
-    }
-
     pub async fn zcl_leave_group(&self, ieee: Ieee, endpoint: u8, id: u16) -> Result<()> {
         let dev = self.device_snapshot(ieee)?;
         let remove = gen_groups::Remove { groupid: id };

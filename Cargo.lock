@@ -2278,6 +2278,8 @@ dependencies = [
  "tokio-tungstenite",
  "tracing",
  "tracing-subscriber",
+ "zigbee-primitives",
+ "zigbee-zcl",
  "zigbee2mqtt-rs-adapter",
  "zigbee2mqtt-rs-api",
  "zigbee2mqtt-rs-app",
@@ -2285,6 +2287,7 @@ dependencies = [
  "zigbee2mqtt-rs-devices",
  "zigbee2mqtt-rs-model",
  "zigbee2mqtt-rs-protocol",
+ "zigbee2mqtt-rs-sim",
  "zigbee2mqtt-rs-transport",
  "zigbee2mqtt-rs-zigbee",
 ]
@@ -2450,6 +2453,7 @@ dependencies = [
 name = "zigbee2mqtt-rs-sim"
 version = "0.5.0"
 dependencies = [
+ "aes",
  "parking_lot",
  "thiserror",
  "tokio",

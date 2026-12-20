@@ -35,9 +35,12 @@ async fn forget_leaves_nothing_behind() {
     let yaml = format!(
         "homeassistant: false\ndevices:\n  '{ieee}':\n    friendly_name: remote\n    throttle: 60\n"
     );
-    let app = controller_with("forget", &yaml, &[record]);
+    let group = json!({
+        "id": 3, "type": "Group", "groupID": 5, "meta": {},
+        "members": [{"deviceIeeeAddr": ieee, "endpointID": 1}]
+    });
+    let app = controller_with("forget", &yaml, &[record, group]);
     let zigbee = app.zigbee();
-    zigbee.insert_group_member(5, ieee, 1);
     app.publish_state(
         ieee,
         Payload::from_iter([("battery".to_string(), json!(90))]),

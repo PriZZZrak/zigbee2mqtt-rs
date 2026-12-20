@@ -382,16 +382,5 @@ async fn event_loop(
     }
 }
 
-/// Gives a factory-new simulated stack the coordinator role (`APS_DESIGNED_COORDINATOR`), as a
-/// ConBee ships: herdsman never writes it.
-#[cfg(any(test, feature = "test-support"))]
-pub(crate) async fn designate_coordinator<T>(io: T) -> Result<()>
-where
-    T: AsyncRead + AsyncWrite + Send + 'static,
-{
-    let (driver, _incoming) = Driver::spawn(io);
-    driver.write(param::APS_DESIGNED_COORDINATOR, &[1]).await
-}
-
 #[cfg(test)]
 mod sim_tests;

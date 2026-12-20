@@ -1,7 +1,7 @@
 //! Serve the NCP simulator over TCP.
 //!
 //! ```text
-//! zigbee-ncp-sim [--listen 127.0.0.1:9999] [--ncp ezsp|znp|deconz] [--protocol 8|13..19] [--devices th,plug,door] [--report-every 30]
+//! zigbee-ncp-sim [--listen 127.0.0.1:9999] [--ncp ezsp|znp|deconz] [--protocol 8|13..19] [--devices th,plug,door,light,cover,trv] [--report-every 30]
 //! ```
 //!
 //! Point a host at `tcp://127.0.0.1:9999`. Devices join when the host opens
@@ -11,13 +11,16 @@ use std::time::Duration;
 
 use zigbee_primitives::Ieee;
 use zigbee_sim::{SimConfig, SimDevice, SimNcp, Simulator};
-use zigbee_zcl::{attr, cluster_id, Value};
+use zigbee_zcl::{Value, attr, cluster_id};
 
 fn usage() -> ! {
-    eprintln!("usage: zigbee-ncp-sim [--listen ADDR] [--ncp ezsp|znp|deconz] [--protocol 8|13..19] [--devices th,plug,door] [--report-every SECONDS]");
+    eprintln!(
+        "usage: zigbee-ncp-sim [--listen ADDR] [--ncp ezsp|znp|deconz] [--protocol 8|13..19] [--devices th,plug,door,light,cover,trv] [--report-every SECONDS]"
+    );
     std::process::exit(2)
 }
 
+#[expect(clippy::print_stdout, reason = "--version prints to stdout")]
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     tracing_subscriber::fmt()
@@ -58,7 +61,7 @@ async fn main() {
                     .unwrap_or_else(|| usage())
                     .split(',')
                     .map(str::to_string)
-                    .collect()
+                    .collect();
             }
             "--report-every" => report_every = args.next().and_then(|v| v.parse().ok()),
             _ => usage(),
@@ -70,6 +73,9 @@ async fn main() {
             "th" => SimDevice::temperature_humidity_sensor(ieee),
             "plug" => SimDevice::plug(ieee),
             "door" => SimDevice::contact_sensor(ieee),
+            "light" => SimDevice::light(ieee),
+            "cover" => SimDevice::cover(ieee),
+            "trv" => SimDevice::thermostat(ieee),
             _ => usage(),
         });
     }

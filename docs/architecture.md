@@ -46,10 +46,11 @@ zigbee2mqtt, but the frequency may differ.
 | `crates/protocol` | 3,100 | 3 % | ZCL / ZDO / OTA codecs |
 | `crates/app/src/config`, `crates/model` | 3,100 | 3 % | `configuration.yaml`, `database.db` |
 | `crates/transport`, `src/runtime.rs` | 2,100 | 2 % | MQTT, WebSocket, wiring |
+| `crates/sim` | 8,100 | tests | a simulated coordinator (EZSP, Z-Stack, deCONZ) with simulated devices, not part of the program |
 | `crates/devices/definitions/*.rhai` | 91,000 Rhai | | 3,868 device definition scripts |
 
-Around 650 tests pin zigbee2mqtt's behaviour, plus end-to-end WebSocket tests and adapter
-simulator tests.
+Around 650 tests pin zigbee2mqtt's behaviour, plus end-to-end WebSocket tests and tests on
+the simulated coordinator, from the adapters up to the whole program.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 480}}}%%
