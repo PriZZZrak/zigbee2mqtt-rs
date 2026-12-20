@@ -115,7 +115,16 @@ fi
 echo "Publishing: ${order[*]}"
 
 release_dir="$target_dir/release-publish"
-trap 'echo "Removing $release_dir"; rm -rf "$release_dir"' EXIT
+
+# Another program (an editor indexing the new files) may write into the directory while it is
+# deleted, so a failed deletion is tried again. It never changes the script's exit code.
+remove_release_dir() {
+    echo "Removing $release_dir"
+    rm -rf "$release_dir" 2>/dev/null && return
+    sleep 2
+    rm -rf "$release_dir" || echo "warning: $release_dir is left, delete it by hand" >&2
+}
+trap remove_release_dir EXIT
 
 dry_run=
 for arg in "${publish_args[@]}"; do
