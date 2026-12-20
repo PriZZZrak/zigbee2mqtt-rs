@@ -1604,7 +1604,7 @@
 "HG06338": {date: 2026-11-30}
 "HG06619": {date: 2026-11-30}
 "HG06620": {date: 2026-11-30}
-"HG08007": {date: 2026-11-29}
+"HG08007": {date: 2026-11-29, verified: "paired"}
 "HG08633": {date: 2026-11-30}
 "HGZB-01": {date: 2026-11-30}
 "HGZB-01A": {date: 2026-11-30}
@@ -1820,7 +1820,7 @@
 "MC-z": {date: 2026-11-30}
 "MCCGQ01LM": {date: 2026-12-04}
 "MCCGQ11LM": {date: 2026-11-29}
-"MCCGQ12LM": {date: 2026-11-29}
+"MCCGQ12LM": {date: 2026-11-29, verified: "paired"}
 "MCCGQ13LM": {date: 2026-12-04}
 "MCCGQ14LM": {date: 2026-11-29}
 "MCLH-02": {date: 2026-11-30}
@@ -2175,7 +2175,7 @@
 "rtsc11r": {date: 2026-11-30}
 "S093TH-ZG": {date: 2026-11-30}
 "S24013": {date: 2026-11-30}
-"S26R2ZB": {date: 2026-11-29}
+"S26R2ZB": {date: 2026-11-29, verified: "paired"}
 "S31ZB": {date: 2026-11-29}
 "S32052": {date: 2026-11-30}
 "S32053": {date: 2026-11-30}
@@ -2315,7 +2315,7 @@
 "SNZB-02_EFEKTA": {date: 2026-11-30}
 "SNZB-02B": {date: 2026-11-29}
 "SNZB-02D": {date: 2026-11-29}
-"SNZB-02DR2": {date: 2026-12-04}
+"SNZB-02DR2": {date: 2026-12-04, verified: "paired"}
 "SWV": {date: 2026-12-04}
 "SNZB-09P": {date: 2026-12-04}
 "SNZB-02UL": {date: 2026-12-04}
@@ -2327,7 +2327,7 @@
 "SWV-ZNE": {date: 2026-12-04}
 "SNZB-02LD": {date: 2026-11-27}
 "SNZB-02M": {date: 2026-11-29}
-"SNZB-02P": {date: 2026-11-29}
+"SNZB-02P": {date: 2026-11-29, verified: "paired"}
 "SNZB-02WD": {date: 2026-11-29}
 "SNZB-03": {date: 2026-11-29}
 "SNZB-03P": {date: 2026-11-29}
@@ -2350,7 +2350,7 @@
 "SP 224": {date: 2026-11-30}
 "SP 234": {date: 2026-11-30}
 "SP 240": {date: 2026-11-30}
-"SP-EUC01": {date: 2026-11-29}
+"SP-EUC01": {date: 2026-11-29, verified: "paired"}
 "SP-P06E": {date: 2026-11-29}
 "SP-PS1-02": {date: 2026-11-30}
 "SP-PS2-02": {date: 2026-11-30}
@@ -2534,7 +2534,7 @@
 "TS0202_3": {date: 2026-11-30}
 "TS0203_1": {date: 2026-11-30}
 "TS0204": {date: 2026-11-30}
-"TS0041": {date: 2026-12-04}
+"TS0041": {date: 2026-12-04, verified: "paired (_TZ3000_ajsypttg)"}
 "TS0205": {date: 2026-12-04}
 "TS0202": {date: 2026-12-04}
 "TS0203": {date: 2026-12-04}
@@ -2748,7 +2748,7 @@
 "WXCJKG11LM": {date: 2026-11-29}
 "WXCJKG12LM": {date: 2026-11-29}
 "WXCJKG13LM": {date: 2026-11-29}
-"WXKG01LM": {date: 2026-12-04}
+"WXKG01LM": {date: 2026-12-04, verified: "paired"}
 "WXKG02LM_rev1": {date: 2026-11-29}
 "WXKG02LM_rev2": {date: 2026-11-29}
 "WXKG03LM_rev1": {date: 2026-11-29}
@@ -2836,10 +2836,10 @@
 "ZBM5-2C-120": {date: 2026-11-30}
 "ZBM5-3C-120": {date: 2026-11-30}
 "ZBMicro": {date: 2026-11-29}
-"ZBMINI": {date: 2026-11-27}
+"ZBMINI": {date: 2026-11-27, verified: "paired"}
 "ZBMINI-L": {date: 2026-11-29}
 "ZBMINIL2": {date: 2026-11-29}
-"ZBMINIR2": {date: 2026-11-27}
+"ZBMINIR2": {date: 2026-11-27, verified: "paired"}
 "ZBPD23400": {date: 2026-11-30}
 "ZBT-CCTLight-Candle0904": {date: 2026-11-30}
 "ZBT-CCTLight-GLS0904": {date: 2026-11-30}
@@ -2893,7 +2893,7 @@
 "ZG-225Z": {date: 2026-11-30}
 "ZG-226Z": {date: 2026-11-30}
 "ZG-227Z-z": {date: 2026-11-30}
-"ZG-227ZL": {date: 2026-11-30}
+"ZG-227ZL": {date: 2026-11-30, verified: "paired (_TZE200_a8sdabtg)"}
 "ZG-227ZP": {date: 2026-11-30}
 "ZG-228Z": {date: 2026-11-30}
 "ZG-229Z": {date: 2026-11-30}
