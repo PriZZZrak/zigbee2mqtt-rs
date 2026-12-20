@@ -110,7 +110,8 @@ pub fn read_value(r: &mut Reader, data_type: u8) -> Option<Json> {
             if len == 0xff {
                 json!("")
             } else {
-                json!(String::from_utf8_lossy(r.take(len.into())?).trim_end_matches('\0'))
+                // trailing NULs included: some modelIDs and lock reports have them
+                json!(String::from_utf8_lossy(r.take(len.into())?))
             }
         }
         0x43 => {
@@ -334,6 +335,15 @@ mod tests {
         assert_eq!(m["3"], json!(30));
         assert_eq!(m["100"], json!(1));
         assert_eq!(m["152"], json!(12.5));
+    }
+
+    /// herdsman `readCharStr`: `buffer.toString("utf8")`, NUL bytes included.
+    #[test]
+    fn char_str_keeps_its_trailing_nuls() {
+        let read = |data: &[u8]| read_value(&mut Reader::new(data), dt::CHAR_STR);
+        assert_eq!(read(&[3, b'a', 0, 0]), Some(json!("a\0\0")));
+        assert_eq!(read(&[0]), Some(json!("")));
+        assert_eq!(read(&[0xff]), Some(json!("")));
     }
 
     #[test]

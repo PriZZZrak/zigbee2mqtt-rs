@@ -290,3 +290,20 @@ async fn interview_fails_when_the_ias_zone_does_not_enroll() {
     assert_eq!(j.sim.snapshot().ias_enrolled, [SimIeee(PLUG)]);
     j.end();
 }
+
+/// A model ID padded with NUL bytes is stored as the device sent it, as herdsman does, and
+/// finds the definition that lists it so (herdsman-converters' ALCANTARA2).
+#[tokio::test(start_paused = true)]
+async fn a_padded_model_id_finds_its_definition() {
+    const MODEL: &str = "ALCANTARA2 D1.00P1.01Z1.00\0\0\0\0\0\0";
+    let mut radiator = SimDevice::plug(SimIeee(PLUG));
+    let basic = radiator.endpoints[0].servers.get_mut(&BASIC).unwrap();
+    basic.insert(0x0005, Value::string(MODEL));
+    let mut j = join("interview-padded-model", radiator, vec![]).await;
+    assert_eq!(j.interview_events().await, SUCCEEDED);
+    let record = j.record();
+    assert_eq!(record.model_id.as_deref(), Some(MODEL));
+    let definition = (j.app.zigbee().definition_for(&record)).expect("a definition");
+    assert_eq!(definition.model, "ALCANTARA2");
+    j.end();
+}
