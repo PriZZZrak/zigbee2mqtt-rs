@@ -9,3 +9,5 @@ __pycache__/
 /docs/devices/devices.json
 /docs/reference/settings.json
 /docs/guide/help.txt
+/result
+/result-*

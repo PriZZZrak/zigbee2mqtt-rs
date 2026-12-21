@@ -92,6 +92,64 @@ FPU (MIPS, ARMv6 and soft-float ARM routers are not covered).
 * A USB coordinator needs the kernel module of its serial chip, for example `kmod-usb-serial-cp210x`,
   `kmod-usb-serial-ch341` or `kmod-usb-acm`. A [network coordinator](coordinators.md#network-coordinators) needs none.
 
+### With Nix or on NixOS
+
+The repository is a Nix flake (`x86_64-linux` and `aarch64-linux`). Its package includes the web UI:
+
+```sh
+nix run github:founek2/zigbee2mqtt-rs -- --data data     # run it once
+nix profile install github:founek2/zigbee2mqtt-rs        # or install it
+```
+
+On NixOS, its module runs it as a service. In your system's `flake.nix`:
+
+```nix
+{
+  inputs.zigbee2mqtt-rs.url = "github:founek2/zigbee2mqtt-rs";
+
+  outputs = { nixpkgs, zigbee2mqtt-rs, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        zigbee2mqtt-rs.nixosModules.default
+        {
+          services.zigbee2mqtt-rs = {
+            enable = true;
+            settings = {
+              mqtt.server = "mqtt://localhost:1883";
+              serial.port = "/dev/serial/by-id/usb-...";
+              advanced.network_key = "GENERATE";
+            };
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+| Option | Default | |
+|---|---|---|
+| `settings` | `{ }` | settings of `configuration.yaml`, merged into it before each start (see below) |
+| `dataDir` | `/var/lib/zigbee2mqtt-rs` | the data directory |
+| `user`, `group` | `zigbee2mqtt-rs` | who the service runs as (created when it's the default) |
+| `extraArgs` | `[ ]` | [command line](#command-line) options |
+| `package` | the flake's | |
+
+* The program changes `configuration.yaml` itself (friendly names and options from the web UI, generated network
+  parameters), so `settings` are merged into it rather than replacing it: what `settings` gives wins at each start,
+  the rest stays. A `GENERATE` network parameter never replaces the value generated from it.
+* `settings` end up in the Nix store, readable by every user. Give secrets as a reference to a file in the data
+  directory, such as `mqtt.password = "!secret password"` (read from `secret.yaml`).
+* To take over a zigbee2mqtt installation from nixpkgs' `services.zigbee2mqtt`, disable it and set
+  `dataDir = "/var/lib/zigbee2mqtt"` with `user` and `group` set to `zigbee2mqtt`. That module keeps devices and
+  groups in `devices.yaml` and `groups.yaml`, which zigbee2mqtt-rs doesn't read: move their content into the
+  `devices` and `groups` sections of `configuration.yaml` first.
+* The service runs sandboxed, with access to the configured serial port only (to any USB or UART serial port
+  when `settings` don't give `serial.port`).
+
+The flake also has an overlay (`overlays.default`, the package as `pkgs.zigbee2mqtt-rs`) and a development shell
+(`nix develop`).
+
 ## Command line
 
 <<< ./help.txt

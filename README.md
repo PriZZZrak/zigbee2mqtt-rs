@@ -27,7 +27,9 @@ Size is the size of the Docker image (`linux/amd64`, unpacked): `koenkk/zigbee2m
 
 Replace the Docker image `koenkk/zigbee2mqtt` with
 `docker.io/founek2/zigbee2mqtt-rs:latest`, or install it with
-`cargo install zigbee2mqtt-rs`. Your zigbee2mqtt data directory is used as it is.
+`cargo install zigbee2mqtt-rs` or
+[Nix](https://founek2.github.io/zigbee2mqtt-rs/guide/getting-started#with-nix-or-on-nixos) (a NixOS module
+included). Your zigbee2mqtt data directory is used as it is.
 
 > It should work out of the box, but always back up your data first.
 
