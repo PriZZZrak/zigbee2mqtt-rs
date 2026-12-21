@@ -1,11 +1,12 @@
 ---
-description: "Run zigbee2mqtt-rs in Docker: a 28 MB image for amd64, arm64 and armv7 with the bundled device definitions and the zigbee2mqtt web UI."
+description: "Run zigbee2mqtt-rs in Docker: a 28 MB image for amd64, arm64, armv7 and armv6 with the bundled device definitions and the zigbee2mqtt web UI."
 ---
 
 # Docker
 
 `docker.io/founek2/zigbee2mqtt-rs` is a ~28 MB image for `linux/amd64`, `linux/arm64` (e.g. a Raspberry Pi with
-a 64-bit OS) and `linux/arm/v7` (a 32-bit OS on a Raspberry Pi 2 or newer). It contains the program, its device definitions and the web UI.
+a 64-bit OS), `linux/arm/v7` (a 32-bit OS on a Raspberry Pi 2 or newer) and `linux/arm/v6` (a Raspberry Pi Zero,
+Zero W or 1). It contains the program, its device definitions and the web UI.
 
 ## Docker Compose
 
@@ -59,7 +60,7 @@ docker run -d --name zigbee2mqtt-rs --restart unless-stopped \
 
 ```sh
 docker build -t zigbee2mqtt-rs .
-# several architectures: docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7 -t zigbee2mqtt-rs .
+# several architectures: docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6 -t zigbee2mqtt-rs .
 ```
 
 The web UI is downloaded during the build. Then use `zigbee2mqtt-rs` as the image above.

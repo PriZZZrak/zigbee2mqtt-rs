@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cross-compiles the static release binary for every architecture in ARCHES (docker naming:
-# amd64, arm64; armv7 for 32-bit ARM) with cross (https://github.com/cross-rs/cross), into
+# amd64, arm64; armv7 and armv6 for 32-bit ARM) with cross (https://github.com/cross-rs/cross), into
 # target/cross/bin/<arch>/zigbee2mqtt-rs: the `bin` build context of the Dockerfile's `prebuilt`
 # stage (ci/build_all.sh) and the binaries of the GitHub release (ci/jenkins/github-release.sh).
 # ci/docs-data.sh --prebuilt generates the documentation's data with the one of this machine's
@@ -31,6 +31,8 @@ rust_target() {
         amd64) echo x86_64-unknown-linux-musl ;;
         arm64) echo aarch64-unknown-linux-musl ;;
         armv7) echo armv7-unknown-linux-musleabihf ;;
+        # ARMv6 with a hardware FPU: the Raspberry Pi Zero, Zero W and 1
+        armv6) echo arm-unknown-linux-musleabihf ;;
         *) echo "unsupported architecture '$1'" >&2; exit 1 ;;
     esac
 }

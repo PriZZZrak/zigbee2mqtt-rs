@@ -13,7 +13,7 @@
 # (`<first image>:<hash>-<arch>`).
 #
 # Override the targets with IMAGES="registry/a registry/b" (or IMAGE=... for a single one) and the
-# architectures with ARCHES="amd64 arm64 armv7".
+# architectures with ARCHES="amd64 arm64 armv7 armv6".
 # Requires what ci/cross-build.sh does, `docker login` to every registry, and the buildx plugin.
 set -euo pipefail
 

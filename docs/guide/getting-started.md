@@ -77,6 +77,7 @@ libraries. Pick one by the package architecture (`DISTRIB_ARCH` in `/etc/openwrt
 |---|---|
 | `aarch64_*` | `linux-arm64` |
 | `arm_cortex-a*` with `vfp` or `neon` in its name | `linux-armv7` (in releases after 0.19.0) |
+| `arm_arm1176jzf-s_vfp` | `linux-armv6` (in releases after 0.19.2) |
 | `x86_64` | `linux-amd64` |
 
 There are no binaries for MIPS routers, nor for ARM ones without a floating-point unit.

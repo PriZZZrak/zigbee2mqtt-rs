@@ -3,7 +3,7 @@
 // crates' tags, like `zigbee2mqtt-rs-ezsp-{version}`, don't match).
 //
 // On the Rust agent (`docker-rust`):
-//   1. the static binaries, cross-compiled for amd64, arm64 and armv7 (ci/cross-build.sh)
+//   1. the static binaries, cross-compiled for amd64, arm64, armv7 and armv6 (ci/cross-build.sh)
 //   2. the data of the documentation site (ci/docs-data.sh, run with the binaries of 1.),
 //      stashed for the node agent
 //   3. the GitHub release with its notes and the binaries (ci/jenkins/github-release.sh)
