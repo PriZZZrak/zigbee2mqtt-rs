@@ -1,7 +1,6 @@
-# Shared by the scripts of ci/: the cross-compiled binaries' directory, and (ci/build.sh,
-# ci/build_all.sh) publishing per-architecture images and the
-# multi-arch `<hash>`, `latest` and `<version>` manifests (`<version>`: the root package's version
-# in Cargo.toml, e.g. `0.9.1`, created once and never overwritten). Source it after
+# Shared by the scripts of ci/: the cross-compiled binaries' directory, and (ci/build_all.sh)
+# publishing the multi-arch image as `<hash>`, `latest` and `<version>` (`<version>`: the root
+# package's version in Cargo.toml, e.g. `0.9.1`, created once and never overwritten). Source it after
 # `set -euo pipefail` and `cd` to the repository root. Needs cargo, jq and docker buildx.
 #
 # Settings (environment):
@@ -54,22 +53,9 @@ if [[ -n "$(git status --porcelain)" ]]; then
     echo "warning: working tree is dirty, image ${GIT_HASH} will not match the commit" >&2
 fi
 
-# The local tag a build of ARCH gets before it is published.
+# The local tag of ARCH's image (ci/build_all.sh --no-push).
 local_tag() {
     echo "${images[0]}:${GIT_HASH}-$1"
-}
-
-# Pushes the local build of ARCH ($2) to IMAGE ($1) as `<hash>-<arch>`.
-push_arch() {
-    local image="$1" arch="$2"
-    local built tag
-    built="$(local_tag "${arch}")"
-    tag="${image}:${GIT_HASH}-${arch}"
-    if [[ "${tag}" != "${built}" ]]; then
-        docker tag "${built}" "${tag}"
-    fi
-    echo "Pushing ${tag}"
-    docker push "${tag}"
 }
 
 # Whether TAG ($1) is in the registry. Fails (exits) when the registry can't tell, so a tag that
@@ -86,42 +72,40 @@ tag_exists() {
     exit 1
 }
 
-# (Re)creates IMAGE's ($1) `<hash>` manifest from every `<hash>-<arch>` of ARCHES in the
-# registry; once all of them are there (so these are always multi-arch) also `latest`, and
-# `<version>` unless it already exists (a released version is never replaced).
-publish_manifest() {
-    local image="$1"
-    local sources=() arch tag
-    for arch in ${ARCHES}; do
-        tag="${image}:${GIT_HASH}-${arch}"
-        if docker buildx imagetools inspect "${tag}" >/dev/null 2>&1; then
-            echo "Found ${tag}"
-            sources+=("${tag}")
-        else
-            echo "Missing ${tag}, skipping"
-        fi
-    done
-
-    if [[ ${#sources[@]} -eq 0 ]]; then
-        echo "error: no ${image}:${GIT_HASH}-<arch> in the registry" >&2
-        exit 1
+# The buildx builder that publishes: docker's own builder can't push a multi-platform image
+# (without the containerd image store), a docker-container one can. Created when missing.
+BUILDER="${BUILDER:-zigbee2mqtt-rs}"
+ensure_builder() {
+    if ! docker buildx inspect "${BUILDER}" >/dev/null 2>&1; then
+        echo "Creating the buildx builder ${BUILDER}"
+        docker buildx create --name "${BUILDER}" --driver docker-container >/dev/null
     fi
+}
 
-    local tags=(-t "${image}:${GIT_HASH}") all_arches
-    read -ra all_arches <<<"${ARCHES}"
-    if [[ ${#sources[@]} -eq ${#all_arches[@]} ]]; then
-        tags+=(-t "${image}:latest")
-        echo "All architectures present, publishing ${image}:${GIT_HASH} and ${image}:latest"
+# Builds the image of every architecture in ARCHES from the binaries in BIN_DIR and pushes them as
+# one multi-arch image to every registry in IMAGES: `<hash>`, `latest`, and `<version>` unless it
+# already exists (a released version is never replaced). No per-architecture tag is published.
+publish_images() {
+    local platforms=() tags=() names=() arch image
+    for arch in ${ARCHES}; do
+        platforms+=("$(docker_platform "${arch}")")
+    done
+    for image in "${images[@]}"; do
+        names+=("${image}:${GIT_HASH}" "${image}:latest")
         if tag_exists "${image}:${VERSION}"; then
             echo "${image}:${VERSION} already exists, left unchanged"
         else
-            tags+=(-t "${image}:${VERSION}")
-            echo "Publishing ${image}:${VERSION}"
+            names+=("${image}:${VERSION}")
         fi
-    else
-        echo "Not all architectures present (${ARCHES}), publishing ${image}:${GIT_HASH} only, latest unchanged"
-    fi
-
-    # assembled in the registry from the per-arch manifests, nothing is pulled
-    docker buildx imagetools create "${tags[@]}" "${sources[@]}"
+    done
+    for image in "${names[@]}"; do
+        tags+=(-t "${image}")
+    done
+    ensure_builder
+    echo "Publishing ${names[*]} for ${platforms[*]}"
+    # --provenance=false: no attestation manifests, which registries list as an `unknown/unknown`
+    # platform
+    docker buildx build --builder "${BUILDER}" --platform "$(IFS=,; echo "${platforms[*]}")" \
+        --provenance=false --build-arg BINARY=prebuilt --build-context "bin=${BIN_DIR}" \
+        "${tags[@]}" --push .
 }
