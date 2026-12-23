@@ -26,7 +26,7 @@ Contents:
   `coordinator_backup.json`, zigbee2mqtt's `state.json` as an import source.
 * Home Assistant discovery messages identical to zigbee2mqtt's.
 * Startup decisions that can destroy a network (form, restore) exactly as zigbee-herdsman makes them.
-* The footprint: about 5 MB resident memory, one binary, Raspberry Pi Zero class hardware.
+* The footprint: 2–8 MB of memory of its own (no devices to 100), one binary, Raspberry Pi Zero class hardware.
 * Device support ported 1:1 from zigbee-herdsman-converters to Rhai, so porting stays mechanical.
 
 **Free to change:** everything internal. That covers module boundaries, who owns which state, the
@@ -191,7 +191,7 @@ runs them for devices and groups (`Target`).
 | Principle | Evidence | Why it is right |
 |---|---|---|
 | Converters as pure functions, side effects as data (`Action`) | 64k lines of device code without I/O; one executor for devices and groups | Device code can be tested without an adapter. Groups and devices share control flow (a copied group executor once dropped timers). Rhai closures stay sandboxed |
-| Lazy definition compilation behind an index | `Registry::find_device`, the index the build reads from the scripts' text (`registry/literal.rs`) | The main reason the footprint is 5 MB, not 130 MB |
+| Lazy definition compilation behind an index | `Registry::find_device`, the index the build reads from the scripts' text (`registry/literal.rs`) | The main reason the footprint is 2–8 MB, not 130 MB |
 | One `Adapter` trait, one family per zigbee-herdsman adapter | `adapter/ezsp`, `adapter/znp`, simulator tests | Startup strategy can be compared line by line with herdsman; nothing outside `adapter/` names EZSP or ZNP types |
 | Transport-independent bus | MQTT and WebSocket subscribe to the same `Bus` | A request behaves the same over both; `Scope` covers the rare differences |
 | Raw documents preserved | `configuration.yaml` as YAML, `extra` fields on database records | The data directory still works with zigbee2mqtt; nothing users wrote is lost |

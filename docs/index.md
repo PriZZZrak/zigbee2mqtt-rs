@@ -26,7 +26,7 @@ features:
     details: Same MQTT topics, payloads and WebSocket API, so the zigbee2mqtt web UI and Home Assistant work unchanged. Your configuration.yaml and database.db are used as they are.
     link: /reference/compatibility
   - title: Small footprint
-    details: About 5 MB of memory instead of 130 MB. Runs next to Home Assistant on small hosts such as a Raspberry Pi Zero, or even on an OpenWrt router.
+    details: 2–8 MB of memory instead of 130 MB. Runs next to Home Assistant on small hosts such as a Raspberry Pi Zero, or even on an OpenWrt router.
   - title: 4576 device definitions
     details: Ported 1:1 from zigbee-herdsman-converters to Rhai scripts, compiled only for the devices you pair.
     link: /devices/
@@ -47,7 +47,7 @@ What did this achieve? Lower memory usage, size and CPU usage.
 
 | Measurement  | zigbee2mqtt | zigbee2mqtt-rs | Improvement  |
 | ------------ | ----------- | -------------- | ------------ |
-| Memory usage | 130 MB      | 5 MB           | 26x less     |
+| Memory usage | 130 MB      | 2–8 MB         | 16–65x less  |
 | Files        | 7 361       | 1              | 7 361x fewer |
 | Size         | 146 MB      | 28 MB          | 5x smaller   |
 

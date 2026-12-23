@@ -14,7 +14,7 @@ startup, mostly into native Rust.
 
 | Measurement  | zigbee2mqtt | zigbee2mqtt-rs | Improvement  |
 | ------------ | ----------- | -------------- | ------------ |
-| Memory usage | 130 MB      | 5 MB           | 26x less     |
+| Memory usage | 130 MB      | 2–8 MB         | 16–65x less  |
 | Files        | 7 361       | 1              | 7 361x fewer |
 | Size         | 146 MB      | 28 MB          | 5x smaller   |
 
