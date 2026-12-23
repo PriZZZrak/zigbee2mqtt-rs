@@ -21,25 +21,23 @@ path = "src/lib.rs"
 default = ["client"]
 ## The async client.
 client = ["dep:tokio"]
-## Serial transport for the `startup` example.
-tokio-transport = ["client", "dep:tokio-serial"]
 
 [dependencies]
 thiserror = { workspace = true }
 tokio = { workspace = true, optional = true, features = ["sync", "time", "rt", "macros", "io-util"] }
-tokio-serial = { workspace = true, optional = true }
 parking_lot = { workspace = true }
 tracing = { workspace = true }
 zigbee-primitives = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "rt-multi-thread", "io-util"] }
+tokio-serial = { workspace = true }
 tracing-subscriber = { workspace = true }
 
 [[example]]
 name = "startup"
 path = "examples/startup/main.rs"
-required-features = ["tokio-transport"]
+required-features = ["client"]
 
 [lints.rust]
 missing_docs = "warn"

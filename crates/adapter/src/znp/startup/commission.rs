@@ -94,7 +94,7 @@ impl Manager<'_> {
         if !settled {
             bail!("network commissioning failed - timed out waiting for nib to settle");
         }
-        let (pan, ..) = ext_nwk_info(self.znp).await?;
+        let pan = ext_nwk_info(self.znp).await?.pan_id;
         if pan != options.pan_id && fail_on_collision {
             bail!(
                 "network commissioning failed - panId collision detected (expected={}, actual={pan})",

@@ -9,7 +9,8 @@
 //! exposes a protocol problem, add its minimised capture here and fix the
 //! implementation until this test passes again.
 
-use zigbee_znp::client::Version;
+use zigbee_znp::ids::state;
+use zigbee_znp::response::{DeviceInfo, NetworkInfo, Version};
 use zigbee_znp::{Decoded, Decoder, Frame, Kind, Request};
 
 /// `SYS_VERSION` response: Z-Stack 3.x.0, firmware 2.7.1.20250321.
@@ -70,19 +71,27 @@ fn bringup_responses_decode_as_captured() {
         device.data,
         [0x00, 0x00, 0xd4, 0xc2, 0x24, 0x00, 0x4b, 0x12, 0x00, 0x00, 0x00, 0x07, 0x09, 0x00]
     );
-    let ieee = u64::from_le_bytes(device.data[1..9].try_into().expect("8 bytes"));
-    assert_eq!(ieee, 0x0012_4b00_24c2_d400);
-    assert_eq!(device.data[12], 0x09);
+    assert_eq!(
+        DeviceInfo::parse(&device.data).expect("parses"),
+        DeviceInfo {
+            ieee: 0x0012_4b00_24c2_d400,
+            nwk: 0x0000,
+            state: state::ZB_COORD,
+        }
+    );
 
     let network = decode(EXT_NWK_INFO_FRAME);
     assert_eq!(network.kind, Kind::Srsp);
     assert_eq!((network.subsystem, network.id), (5, 0x50));
-    let pan = u16::from_le_bytes([network.data[3], network.data[4]]);
-    let mut extended: [u8; 8] = network.data[7..15].try_into().expect("8 bytes");
-    extended.reverse();
-    assert_eq!(pan, 0x1a62);
-    assert_eq!(u64::from_be_bytes(extended), 0x0012_4b00_24c2_d400);
-    assert_eq!(network.data[23], 11);
+    assert_eq!(
+        NetworkInfo::parse(&network.data).expect("parses"),
+        NetworkInfo {
+            state: state::ZB_COORD,
+            pan_id: 0x1a62,
+            extended_pan_id: [0x00, 0x12, 0x4b, 0x00, 0x24, 0xc2, 0xd4, 0x00],
+            channel: 11,
+        }
+    );
 }
 
 #[test]

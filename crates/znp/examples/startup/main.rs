@@ -1,10 +1,10 @@
 //! Coordinator bring-up against a real Z-Stack dongle.
 //!
 //! ```text
-//! cargo run -p zigbee2mqtt-rs-znp --features tokio-transport --example startup -- /dev/ttyUSB0
-//! cargo run -p zigbee2mqtt-rs-znp --features tokio-transport --example startup -- /dev/ttyUSB0 --permit-join
-//! cargo run -p zigbee2mqtt-rs-znp --features tokio-transport --example startup -- /dev/ttyUSB0 --close-join
-//! cargo run -p zigbee2mqtt-rs-znp --features tokio-transport --example startup -- /dev/ttyUSB0 --onoff 14913 on
+//! cargo run -p zigbee2mqtt-rs-znp --example startup -- /dev/ttyUSB0
+//! cargo run -p zigbee2mqtt-rs-znp --example startup -- /dev/ttyUSB0 --permit-join
+//! cargo run -p zigbee2mqtt-rs-znp --example startup -- /dev/ttyUSB0 --close-join
+//! cargo run -p zigbee2mqtt-rs-znp --example startup -- /dev/ttyUSB0 --onoff 14913 on
 //! ```
 //!
 //! ```text
@@ -17,7 +17,9 @@
 //! ```
 //!
 //! Read-only apart from `ZDO_STARTUP_FROM_APP`, which resumes a network the
-//! NCP already holds and never forms one, and `AF_REGISTER` for endpoint 1.
+//! NCP already holds, and `AF_REGISTER` for endpoint 1. It is sent only when
+//! the NV has zigbee-herdsman's "has configured" flag: without a commissioned
+//! network Z-Stack would form a new one.
 //! Nothing here writes to the dongle's tokens, so it is safe to run against a
 //! coordinator with devices joined to it.
 //!
@@ -36,7 +38,8 @@ use tokio_serial::SerialPortBuilderExt;
 use zigbee_znp::client::{ClientConfig, Znp};
 use zigbee_znp::ids::state;
 
-#[tokio::main]
+// single threaded, as zigbee2mqtt-rs runs
+#[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
         .with_env_filter(std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()))

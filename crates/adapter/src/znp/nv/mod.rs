@@ -10,36 +10,9 @@ use zigbee_znp::client::Znp;
 use zigbee_znp::ids::status;
 
 /// NV item ids (herdsman `NvItemsIds`).
-pub mod item {
-    pub const EXTADDR: u16 = 0x0001;
-    pub const STARTUP_OPTION: u16 = 0x0003;
-    pub const NIB: u16 = 0x0021;
-    pub const EXTENDED_PAN_ID: u16 = 0x002d;
-    pub const NWK_ACTIVE_KEY_INFO: u16 = 0x003a;
-    pub const NWK_ALTERN_KEY_INFO: u16 = 0x003b;
-    pub const APS_USE_EXT_PANID: u16 = 0x0047;
-    /// zigbee-herdsman's "has configured" flag for Z-Stack 3 (0x55 when set)
-    pub const HAS_CONFIGURED_ZSTACK3: u16 = 0x0060;
-    pub const PRECFGKEY: u16 = 0x0062;
-    pub const PRECFGKEYS_ENABLE: u16 = 0x0063;
-    /// Z-Stack 3.0.x: first of the network security material table items
-    pub const LEGACY_NWK_SEC_MATERIAL_TABLE_START: u16 = 0x0075;
-    pub const PANID: u16 = 0x0083;
-    pub const CHANLIST: u16 = 0x0084;
-    pub const LOGICAL_TYPE: u16 = 0x0087;
-    pub const ZDO_DIRECT_CB: u16 = 0x008f;
-    pub const TCLK_SEED: u16 = 0x0101;
-    /// Address manager table (Z-Stack 1.2 / 3.0.x)
-    pub const ADDRMGR: u16 = 0x0023;
-}
-
+pub use zigbee_znp::ids::nv as item;
 /// Extended NV (Z-Stack 3.x.0): system id and table ids.
-pub mod ex {
-    pub const SYSID_ZSTACK: u8 = 1;
-    pub const NWK_SEC_MATERIAL_TABLE: u16 = 0x0007;
-    /// `ZCD_NV_EX_ADDRMGR`: the address manager table, one entry per sub id
-    pub const ADDRMGR: u16 = 0x0001;
-}
+pub use zigbee_znp::ids::nv_ex as ex;
 
 /// Size of the network security material table on Z-Stack 3.0.x (legacy items).
 pub const LEGACY_SEC_MATERIAL_TABLE_SIZE: u16 = 12;

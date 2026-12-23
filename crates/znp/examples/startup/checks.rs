@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use tokio::sync::mpsc::UnboundedReceiver;
 use zigbee_znp::client::{Znp, ZnpEvent};
-use zigbee_znp::ids::{self, addr_mode, state, status};
+use zigbee_znp::ids::{self, addr_mode, nv, state, status};
+use zigbee_znp::response::{DeviceInfo, NetworkInfo};
 use zigbee_znp::{Indication, Request};
 
 /// AF_REGISTER: the endpoint already exists (also returned by a re-run).
@@ -47,41 +48,37 @@ fn status_name(value: u8) -> &'static str {
 
 /// Reads the coordinator's IEEE address and state (`UTIL_GET_DEVICE_INFO`).
 pub(super) async fn device_info(znp: &Znp, step: &mut Checklist) -> Option<u8> {
-    match znp.request_ok(Request::UtilGetDeviceInfo).await {
-        Ok(data) => match parse_device_info(&data) {
-            Ok((ieee, state)) => {
-                println!(
-                    "   coordinator 0x{ieee:016x}, state {state:#04x} ({})",
-                    state_name(state)
-                );
-                step.pass("UTIL_GET_DEVICE_INFO");
-                Some(state)
-            }
-            Err(e) => {
-                step.fail("UTIL_GET_DEVICE_INFO", &e);
-                None
-            }
-        },
+    let info = match znp.request_ok(Request::UtilGetDeviceInfo).await {
+        Ok(data) => DeviceInfo::parse(&data).map_err(|e| e.to_string()),
+        Err(e) => Err(e.to_string()),
+    };
+    match info {
+        Ok(info) => {
+            println!(
+                "   coordinator 0x{:016x}, state {:#04x} ({})",
+                info.ieee,
+                info.state,
+                state_name(info.state)
+            );
+            step.pass("UTIL_GET_DEVICE_INFO");
+            Some(info.state)
+        }
         Err(e) => {
-            step.fail("UTIL_GET_DEVICE_INFO", &e.to_string());
+            step.fail("UTIL_GET_DEVICE_INFO", &e);
             None
         }
     }
 }
 
-fn parse_device_info(data: &[u8]) -> Result<(u64, u8), String> {
-    // status (1), IEEE (8), short address (2), device type (1), state (1), ...
-    let ieee = data
-        .get(1..9)
-        .ok_or_else(|| format!("short UTIL_GET_DEVICE_INFO response ({} bytes)", data.len()))?;
-    let ieee = u64::from_le_bytes(
-        ieee.try_into()
-            .map_err(|_| "short UTIL_GET_DEVICE_INFO IEEE address".to_string())?,
-    );
-    let state = *data
-        .get(12)
-        .ok_or_else(|| format!("short UTIL_GET_DEVICE_INFO response ({} bytes)", data.len()))?;
-    Ok((ieee, state))
+/// Whether the NV holds a commissioned network (zigbee-herdsman's "has
+/// configured" flag), which `ZDO_STARTUP_FROM_APP` resumes. Without one it
+/// would form a new network.
+async fn has_network(znp: &Znp) -> Result<bool, String> {
+    let flag = znp
+        .nv_read(nv::HAS_CONFIGURED_ZSTACK3)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(flag.as_deref() == Some(&[nv::CONFIGURED]))
 }
 
 /// `ZDO_STARTUP_FROM_APP` resumes the network stored in the dongle.
@@ -91,16 +88,28 @@ pub(super) async fn resume_network(
     pending: &mut Vec<Indication>,
     step: &mut Checklist,
 ) {
+    const STEP: &str = "ZDO_STARTUP_FROM_APP (resume)";
+    match has_network(znp).await {
+        Ok(true) => {}
+        Ok(false) => {
+            step.fail(
+                STEP,
+                "no network commissioned (NV item 0x0060 unset): not started, it would form a new one",
+            );
+            return;
+        }
+        Err(e) => {
+            step.fail(STEP, &format!("reading NV item 0x0060: {e}"));
+            return;
+        }
+    }
     match znp.request(Request::ZdoStartupFromApp { delay: 100 }).await {
         Ok(response) => {
             let code = response.first().copied().unwrap_or(status::SUCCESS);
             // SUCCESS and FAILURE both mean "started or already starting" in
             // zigbee-herdsman's zstack adapter; other values are a real error.
             if code != status::SUCCESS && code != status::FAILURE {
-                step.fail(
-                    "ZDO_STARTUP_FROM_APP (resume)",
-                    &format!("status {code:#04x}"),
-                );
+                step.fail(STEP, &format!("status {code:#04x}"));
                 return;
             }
             match wait_for_indication(
@@ -114,55 +123,38 @@ pub(super) async fn resume_network(
             {
                 Ok(_) => {
                     println!("   resumed the stored network");
-                    step.pass("ZDO_STARTUP_FROM_APP (resume)");
+                    step.pass(STEP);
                 }
-                Err(e) => step.fail("ZDO_STARTUP_FROM_APP (resume)", &e),
+                Err(e) => step.fail(STEP, &e),
             }
         }
-        Err(e) => step.fail("ZDO_STARTUP_FROM_APP (resume)", &e.to_string()),
+        Err(e) => step.fail(STEP, &e.to_string()),
     }
 }
 
 /// Reads the PAN, extended PAN and channel (`ZDO_EXT_NWK_INFO`).
 pub(super) async fn ext_nwk_info(znp: &Znp, step: &mut Checklist) {
-    match znp.request(Request::ZdoExtNwkInfo).await {
-        Ok(data) => match parse_ext_nwk_info(&data) {
-            Ok((pan, extended_pan, channel, state)) => {
-                println!(
-                    "   PAN 0x{pan:04x}, channel {channel}, extended PAN 0x{extended_pan:016x}, state {state:#04x}"
-                );
-                if channel == 0 || pan == 0xffff {
-                    step.fail("ZDO_EXT_NWK_INFO", "the coordinator has no network");
-                } else {
-                    step.pass("ZDO_EXT_NWK_INFO");
-                }
-            }
-            Err(e) => step.fail("ZDO_EXT_NWK_INFO", &e),
-        },
-        Err(e) => step.fail("ZDO_EXT_NWK_INFO", &e.to_string()),
-    }
-}
-
-fn parse_ext_nwk_info(data: &[u8]) -> Result<(u16, u64, u8, u8), String> {
-    // status (2), state (1), PAN (2), 0xfffe (2), extended PAN (8), ...,
-    // channel (1).
-    let field = |range: std::ops::Range<usize>| {
-        data.get(range)
-            .ok_or_else(|| format!("short ZDO_EXT_NWK_INFO response ({} bytes)", data.len()))
+    let info = match znp.request(Request::ZdoExtNwkInfo).await {
+        Ok(data) => NetworkInfo::parse(&data).map_err(|e| e.to_string()),
+        Err(e) => Err(e.to_string()),
     };
-    let pan = field(3..5)?;
-    let pan = u16::from_le_bytes([pan[0], pan[1]]);
-    let mut extended: [u8; 8] = field(7..15)?
-        .try_into()
-        .map_err(|_| "short extended PAN id".to_string())?;
-    extended.reverse();
-    let state = *field(2..3)?
-        .first()
-        .ok_or_else(|| "short ZDO_EXT_NWK_INFO state".to_string())?;
-    let channel = *field(23..24)?
-        .first()
-        .ok_or_else(|| "short ZDO_EXT_NWK_INFO channel".to_string())?;
-    Ok((pan, u64::from_be_bytes(extended), channel, state))
+    match info {
+        Ok(info) => {
+            println!(
+                "   PAN 0x{:04x}, channel {}, extended PAN 0x{:016x}, state {:#04x}",
+                info.pan_id,
+                info.channel,
+                u64::from_be_bytes(info.extended_pan_id),
+                info.state
+            );
+            if info.channel == 0 || info.pan_id == 0xffff {
+                step.fail("ZDO_EXT_NWK_INFO", "the coordinator has no network");
+            } else {
+                step.pass("ZDO_EXT_NWK_INFO");
+            }
+        }
+        Err(e) => step.fail("ZDO_EXT_NWK_INFO", &e),
+    }
 }
 
 /// Registers the coordinator's endpoint 1, the source of the example's ZCL

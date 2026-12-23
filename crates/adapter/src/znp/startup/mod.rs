@@ -19,7 +19,9 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 use tokio::sync::mpsc;
 use zigbee_znp::client::{Znp, ZnpEvent};
+use zigbee_znp::ids::nv::CONFIGURED;
 use zigbee_znp::ids::{addr_mode, state, status};
+use zigbee_znp::response::{DeviceInfo, NetworkInfo};
 use zigbee_znp::{Indication, Request};
 
 use super::nv::{self, Nib, item};
@@ -30,9 +32,6 @@ use protocol::green_power;
 
 pub use restore::create_backup;
 pub use strategy::{AdapterState, NetworkOptions, Strategy, determine_strategy};
-
-/// zigbee-herdsman's `hasConfigured` value.
-const CONFIGURED: u8 = 0x55;
 
 /// Z-Stack logical type of a coordinator.
 const LOGICAL_TYPE_COORDINATOR: u8 = 0x00;
@@ -95,34 +94,22 @@ pub(super) fn source_endpoint(requested: u8, profile: u16) -> Result<u8> {
         })
 }
 
-/// `ZDO_EXT_NWK_INFO`: `(pan id, extended pan id in configuration order, channel, device state)`.
-pub async fn ext_nwk_info(znp: &Znp) -> Result<(u16, [u8; 8], u8, u8)> {
+/// `ZDO_EXT_NWK_INFO`: the network the coordinator runs.
+pub async fn ext_nwk_info(znp: &Znp) -> Result<NetworkInfo> {
     let r = znp
         .request(Request::ZdoExtNwkInfo)
         .await
         .context("reading network info")?;
-    if r.len() < 24 {
-        bail!("short ZDO_EXT_NWK_INFO response");
-    }
-    let pan = u16::from_le_bytes([r[3], r[4]]);
-    let mut epid: [u8; 8] = r[7..15].try_into().expect("8 bytes");
-    epid.reverse();
-    Ok((pan, epid, r[23], r[2]))
+    NetworkInfo::parse(&r).context("short ZDO_EXT_NWK_INFO response")
 }
 
-/// `UTIL_GET_DEVICE_INFO`: `(IEEE address, device state)`.
-pub async fn device_info(znp: &Znp) -> Result<(u64, u8)> {
+/// `UTIL_GET_DEVICE_INFO`: the coordinator's IEEE address and state.
+pub async fn device_info(znp: &Znp) -> Result<DeviceInfo> {
     let r = znp
         .request(Request::UtilGetDeviceInfo)
         .await
         .context("reading device info")?;
-    if r.len() < 13 {
-        bail!("short UTIL_GET_DEVICE_INFO response");
-    }
-    Ok((
-        u64::from_le_bytes(r[1..9].try_into().expect("8 bytes")),
-        r[12],
-    ))
+    DeviceInfo::parse(&r).context("short UTIL_GET_DEVICE_INFO response")
 }
 
 /// The startup sequence; keeps indications that are not part of it for the event loop.
@@ -208,8 +195,7 @@ impl Manager<'_> {
 
     /// herdsman `beginStartup`: start as coordinator unless already running.
     pub(super) async fn begin_startup(&mut self) -> Result<()> {
-        let (_, device_state) = device_info(self.znp).await?;
-        if device_state == state::ZB_COORD {
+        if device_info(self.znp).await?.state == state::ZB_COORD {
             tracing::debug!("adapter is already running in coordinator mode");
             return Ok(());
         }
@@ -295,8 +281,7 @@ impl Manager<'_> {
             has_default_extended_pan_id: false,
         };
         if options.extended_pan_id == [0xdd; 8] {
-            let (ieee, _) = device_info(self.znp).await?;
-            options.extended_pan_id = ieee.to_be_bytes();
+            options.extended_pan_id = device_info(self.znp).await?.ieee.to_be_bytes();
             options.has_default_extended_pan_id = true;
         }
         Ok(options)

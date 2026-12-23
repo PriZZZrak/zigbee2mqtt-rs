@@ -12,6 +12,7 @@ use zigbee_primitives::wire::Reader;
 use crate::frame::{Decoded, Decoder, Frame, FrameError, Kind};
 use crate::ids::{self, subsystem};
 use crate::message::{DecodeError, Indication, Request};
+pub use crate::response::Version;
 
 /// The serial bootloader on CC2652 sticks waits a few seconds for an image
 /// unless it sees this byte first.
@@ -79,63 +80,6 @@ pub enum ZnpError {
 impl From<zigbee_primitives::wire::Truncated> for ZnpError {
     fn from(e: zigbee_primitives::wire::Truncated) -> Self {
         ZnpError::Decode(DecodeError::Truncated(e))
-    }
-}
-
-/// `SYS_VERSION`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Version {
-    /// Transport revision.
-    pub transport: u8,
-    /// Product ([`ids::product`]).
-    pub product: u8,
-    /// Major release.
-    pub major: u8,
-    /// Minor release.
-    pub minor: u8,
-    /// Maintenance release.
-    pub maint: u8,
-    /// Firmware build, usually a date such as 20230507.
-    pub revision: Option<u32>,
-}
-
-impl Version {
-    /// Parse the response.
-    pub fn parse(data: &[u8]) -> Result<Version, DecodeError> {
-        let mut r = Reader::new(data);
-        Ok(Version {
-            transport: r.u8()?,
-            product: r.u8()?,
-            major: r.u8()?,
-            minor: r.u8()?,
-            maint: r.u8()?,
-            revision: if r.remaining() >= 4 {
-                Some(r.u32()?)
-            } else {
-                None
-            },
-        })
-    }
-
-    /// Z-Stack 3.0.x or 3.x.0.
-    pub fn is_supported(&self) -> bool {
-        matches!(
-            self.product,
-            ids::product::ZSTACK_3X0 | ids::product::ZSTACK_30X
-        )
-    }
-
-    /// Extended NV tables (3.x.0) rather than legacy items (3.0.x).
-    pub fn has_extended_nv(&self) -> bool {
-        self.product == ids::product::ZSTACK_3X0
-    }
-
-    /// `3.30.00.20230507`-style text.
-    pub fn firmware(&self) -> String {
-        match self.revision {
-            Some(rev) => format!("{}.{}.{}.{rev}", self.major, self.minor, self.maint),
-            None => format!("{}.{}.{}", self.major, self.minor, self.maint),
-        }
     }
 }
 

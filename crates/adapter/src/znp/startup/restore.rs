@@ -190,7 +190,7 @@ pub(super) async fn write_sec_material(
 
 /// herdsman `AdapterBackup.createBackup` (network part).
 pub async fn create_backup(znp: &Znp, product: u8) -> Result<CoordinatorBackup> {
-    let (ieee, _) = device_info(znp).await?;
+    let ieee = device_info(znp).await?.ieee;
     let (key_seq, network_key) = nv::read(znp, item::NWK_ACTIVE_KEY_INFO)
         .await?
         .as_deref()

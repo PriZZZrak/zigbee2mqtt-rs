@@ -210,6 +210,8 @@ pub mod nv {
     pub const STARTUP_OPTION: u16 = 0x0003;
     /// Network information base.
     pub const NIB: u16 = 0x0021;
+    /// The address manager table (Z-Stack 3.0.x).
+    pub const ADDRMGR: u16 = 0x0023;
     /// Extended PAN id.
     pub const EXTENDED_PAN_ID: u16 = 0x002D;
     /// Active network key and its sequence number.
@@ -218,6 +220,12 @@ pub mod nv {
     pub const NWK_ALTERN_KEY_INFO: u16 = 0x003B;
     /// Use the configured extended PAN id.
     pub const APS_USE_EXT_PANID: u16 = 0x0047;
+    /// zigbee-herdsman's "has configured" flag for Z-Stack 3: [`CONFIGURED`]
+    /// once a network was commissioned. Without it the NV holds no network
+    /// to resume, and `ZDO_STARTUP_FROM_APP` forms one.
+    pub const HAS_CONFIGURED_ZSTACK3: u16 = 0x0060;
+    /// The value of [`HAS_CONFIGURED_ZSTACK3`] when set.
+    pub const CONFIGURED: u8 = 0x55;
     /// The network key to form with.
     pub const PRECFGKEY: u16 = 0x0062;
     /// Distribute the network key in the clear (1) or under link keys (0).
@@ -242,6 +250,8 @@ pub mod nv_ex {
     pub const SYSID_ZSTACK: u8 = 1;
     /// The network security material table.
     pub const NWK_SEC_MATERIAL_TABLE: u16 = 0x0007;
+    /// `ZCD_NV_EX_ADDRMGR`: the address manager table, one entry per sub id.
+    pub const ADDRMGR: u16 = 0x0001;
 }
 
 /// Start-up option bits.

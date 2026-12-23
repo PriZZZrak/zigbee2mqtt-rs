@@ -129,22 +129,23 @@ impl ZnpAdapter {
         let start_result = manager.start(&network, backup_path).await?;
         let pending = std::mem::take(&mut manager.pending);
 
-        let (pan_id, extended_pan_id, mut channel, _) = startup::ext_nwk_info(&znp).await?;
-        let (ieee, _) = startup::device_info(&znp).await?;
+        let mut running = startup::ext_nwk_info(&znp).await?;
+        let ieee = startup::device_info(&znp).await?.ieee;
         // zigbee-herdsman controller: change the channel when the resumed network uses another one
-        if start_result == StartResult::Resumed && channel != network.channel {
+        if start_result == StartResult::Resumed && running.channel != network.channel {
             tracing::info!(
-                "Configured channel '{}' does not match adapter channel '{channel}', changing channel",
-                network.channel
+                "Configured channel '{}' does not match adapter channel '{}', changing channel",
+                network.channel,
+                running.channel
             );
             startup::change_channel(&znp, network.channel).await?;
             tokio::time::sleep(Duration::from_secs(12)).await;
-            channel = network.channel;
+            running.channel = network.channel;
         }
         let info = NetworkInfo {
-            pan_id,
-            extended_pan_id: Ieee(u64::from_be_bytes(extended_pan_id)).to_string(),
-            channel,
+            pan_id: running.pan_id,
+            extended_pan_id: Ieee(u64::from_be_bytes(running.extended_pan_id)).to_string(),
+            channel: running.channel,
             ieee: Ieee(ieee),
             firmware,
             coordinator_type,

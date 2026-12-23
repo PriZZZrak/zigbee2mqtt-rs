@@ -6,6 +6,7 @@ pub mod client;
 pub mod frame;
 pub mod ids;
 pub mod message;
+pub mod response;
 
 pub use frame::{Decoded, Decoder, Frame, FrameError, Kind};
 pub use message::{Beacon, DecodeError, IncomingMsg, Indication, Request};

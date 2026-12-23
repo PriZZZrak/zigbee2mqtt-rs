@@ -38,16 +38,17 @@ ZDO interview logic, no device definitions, no MQTT.
 - `frame`: MT frames and a streaming decoder.
 - `message`: the requests a host sends and the indications the NCP
   sends, typed in both directions.
+- `response`: the typed responses of `SYS_VERSION`, `UTIL_GET_DEVICE_INFO`
+  and `ZDO_EXT_NWK_INFO`.
 - `client` (feature `client`, default): an async client, one request at a
-  time as MT requires, and every asynchronous frame as an event.
-- `tokio-transport` (feature, for the example): opens the serial port with
-  `tokio-serial`. The codecs and the client stay independent of the transport:
-  `Znp` takes any `AsyncRead + AsyncWrite`.
+  time as MT requires, and every asynchronous frame as an event. It takes any
+  `AsyncRead + AsyncWrite`; the example opens the serial port with
+  `tokio-serial`, a dev-dependency.
 
 Try it against your own dongle:
 
 ```sh
-cargo run -p zigbee2mqtt-rs-znp --features tokio-transport --example startup -- /dev/ttyUSB0
+cargo run -p zigbee2mqtt-rs-znp --example startup -- /dev/ttyUSB0
 ```
 
 That runs coordinator bring-up and prints a pass/fail line per step. Add
