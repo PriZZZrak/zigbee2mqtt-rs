@@ -103,7 +103,7 @@ fn occupancy_reporting_and_pir_config() {
         .find(|e| e.name.as_deref() == Some("occupancy_timeout"))
         .expect("occupancy_timeout");
     assert_eq!(timeout.unit.as_deref(), Some("s"));
-    assert_eq!(timeout.value_max, Some(json!(65534)));
+    assert_eq!(timeout.value_max.as_deref(), Some(&json!(65534)));
     let Action::ForEachEndpoint { actions, .. } = &pir.configure[0] else {
         panic!("configure: {:?}", pir.configure)
     };

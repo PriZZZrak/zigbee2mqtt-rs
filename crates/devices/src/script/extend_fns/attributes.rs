@@ -203,10 +203,10 @@ pub(crate) fn action_enum_lookup(m: &Map) -> RhaiResult<Extend> {
 pub(super) fn with_value_range(mut ext: Extend, m: &Map) -> Extend {
     if let Some(e) = ext.exposes.first_mut() {
         if let Some(v) = m.get("value_min") {
-            e.value_min = Some(to_json(v));
+            e.value_min = Some(Box::new(to_json(v)));
         }
         if let Some(v) = m.get("value_max") {
-            e.value_max = Some(to_json(v));
+            e.value_max = Some(Box::new(to_json(v)));
         }
     }
     ext

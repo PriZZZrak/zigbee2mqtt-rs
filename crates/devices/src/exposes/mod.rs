@@ -37,21 +37,21 @@ pub struct Expose {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub homeassistant: Option<Json>,
+    pub homeassistant: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_on: Option<Json>,
+    pub value_on: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_off: Option<Json>,
+    pub value_off: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_toggle: Option<Json>,
+    pub value_toggle: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_max: Option<Json>,
+    pub value_max: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_min: Option<Json>,
+    pub value_min: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_step: Option<Json>,
+    pub value_step: Option<Box<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presets: Option<Vec<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -93,8 +93,8 @@ impl Expose {
 
     pub fn binary(name: &str, access: i64, value_on: Json, value_off: Json) -> Self {
         Self {
-            value_on: Some(value_on),
-            value_off: Some(value_off),
+            value_on: Some(Box::new(value_on)),
+            value_off: Some(Box::new(value_off)),
             ..Self::base("binary", name, access)
         }
     }
@@ -410,19 +410,19 @@ impl Expose {
         self
     }
     pub fn with_value_min(mut self, v: Json) -> Self {
-        self.value_min = Some(v);
+        self.value_min = Some(Box::new(v));
         self
     }
     pub fn with_value_max(mut self, v: Json) -> Self {
-        self.value_max = Some(v);
+        self.value_max = Some(Box::new(v));
         self
     }
     pub fn with_value_step(mut self, v: Json) -> Self {
-        self.value_step = Some(v);
+        self.value_step = Some(Box::new(v));
         self
     }
     pub fn with_value_toggle(mut self, v: Json) -> Self {
-        self.value_toggle = Some(v);
+        self.value_toggle = Some(Box::new(v));
         self
     }
     /// herdsman `setAccess(feature, access)`: the access of a feature of a composite / switch.
@@ -447,7 +447,7 @@ impl Expose {
         self
     }
     pub fn with_homeassistant(mut self, v: Json) -> Self {
-        self.homeassistant = Some(v);
+        self.homeassistant = Some(Box::new(v));
         self
     }
     pub fn with_endpoint(mut self, endpoint: &str) -> Self {
