@@ -27,13 +27,19 @@ COPY Cargo.toml Cargo.lock ./
 # (crates/devices/definitions/<brand>/<device>.rhai), crates/protocol/build.rs generates the ZCL commands
 COPY crates crates
 COPY src src
-# fail unless fully static (static-pie, no shared library dependencies)
+# not position independent (as ci/cross-build.sh): a static PIE patches ~2.5 MB of static data at
+# every start, which then stays private memory. `--target` keeps the flag off the build scripts
+# and proc macros, which must stay position independent. Fail unless fully static (no shared
+# library dependencies) and not a PIE.
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     --mount=type=cache,target=/src/target,id=z2m-rs-target-${RUST_VERSION},sharing=locked \
-    cargo build --release --locked --bin zigbee2mqtt-rs \
-    && ! readelf -d target/release/zigbee2mqtt-rs | grep -q '(NEEDED)' \
-    && cp target/release/zigbee2mqtt-rs /zigbee2mqtt-rs
+    target="$(rustc -vV | sed -n 's/^host: //p')" \
+    && RUSTFLAGS="-C relocation-model=static" \
+       cargo build --release --locked --target "${target}" --bin zigbee2mqtt-rs \
+    && ! readelf -d "target/${target}/release/zigbee2mqtt-rs" | grep -q '(NEEDED)' \
+    && readelf -h "target/${target}/release/zigbee2mqtt-rs" | grep -q 'EXEC' \
+    && cp "target/${target}/release/zigbee2mqtt-rs" /zigbee2mqtt-rs
 
 # --- prebuilt: a binary compiled outside (only built with BINARY=prebuilt) ------------------
 FROM scratch AS prebuilt
