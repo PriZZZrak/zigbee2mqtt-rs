@@ -2269,7 +2269,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "anyhow",
  "futures",
@@ -2294,7 +2294,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-adapter"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2390,7 +2390,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-devices"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2410,7 +2410,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-ezsp"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "thiserror",
  "tokio",
@@ -2514,7 +2514,7 @@ dependencies = [
 
 [[package]]
 name = "zigbee2mqtt-rs-znp"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "parking_lot",
  "thiserror",
