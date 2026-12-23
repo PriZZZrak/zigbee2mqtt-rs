@@ -20,7 +20,7 @@ the device runs.
 | Start (to the web UI accepting connections) | 0.2 s | 0.2 s | 0.2 s |
 | CPU while idle | 0 % | 0 % | 0.3 % |
 
-Measured on 24 December 2026 with the development version following 0.19.4 (the `linux-amd64` release build). The
+Measured on 24 December 2026 with zigbee2mqtt-rs 0.20.0 (the `linux-amd64` release build). The
 configuration was MQTT with [Home Assistant discovery](home-assistant.md), the web UI's WebSocket API, and an
 EmberZNet coordinator. The devices were real models (IKEA, Philips Hue, Aqara, SONOFF, Tuya) taken from a
 `database.db`, and the web UI had read every retained topic once. With 100 devices the idle CPU is still the
