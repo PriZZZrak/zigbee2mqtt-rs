@@ -11,7 +11,8 @@ use super::super::restrictions::AttributeRules;
 
 pub struct Attribute {
     pub id: u16,
-    pub name: String,
+    /// borrowed from the embedded table, as the cluster's name
+    pub name: &'static str,
     pub data_type: u8,
     /// Manufacturer specific attribute of a standard cluster
     pub manufacturer_code: Option<u16>,
@@ -22,7 +23,7 @@ pub struct Attribute {
 
 pub struct Cluster {
     pub id: u16,
-    pub name: String,
+    pub name: &'static str,
     pub attributes: Vec<Attribute>,
 }
 
@@ -73,7 +74,8 @@ pub fn herdsman_cluster_raw(name: &str) -> Option<&'static HerdsmanClusterRaw> {
 struct RawCluster {
     #[serde(rename = "ID")]
     id: Option<u64>,
-    attributes: Option<IndexMap<String, RawAttribute>>,
+    #[serde(borrow)]
+    attributes: Option<IndexMap<&'static str, RawAttribute>>,
 }
 
 #[derive(serde::Deserialize)]
@@ -89,7 +91,7 @@ fn u16_of(v: Option<u64>) -> Option<u16> {
     v.and_then(|n| u16::try_from(n).ok())
 }
 
-fn parse_cluster(name: String, c: RawCluster) -> Option<Cluster> {
+fn parse_cluster(name: &'static str, c: RawCluster) -> Option<Cluster> {
     let attributes = c
         .attributes?
         .into_iter()
@@ -112,7 +114,7 @@ fn parse_cluster(name: String, c: RawCluster) -> Option<Cluster> {
 /// custom cluster used by the Lumi converters).
 pub static CLUSTERS: LazyLock<Vec<Cluster>> = LazyLock::new(|| {
     // typed and in file order (the first of two clusters / attributes sharing an ID wins)
-    let raw: IndexMap<String, RawCluster> =
+    let raw: IndexMap<&'static str, RawCluster> =
         serde_json::from_str(HERDSMAN.clusters.get()).expect("herdsman_clusters.json clusters");
     let mut clusters: Vec<Cluster> = raw
         .into_iter()
@@ -120,10 +122,10 @@ pub static CLUSTERS: LazyLock<Vec<Cluster>> = LazyLock::new(|| {
         .collect();
     clusters.push(Cluster {
         id: 0xfcc0,
-        name: "manuSpecificLumi".into(),
+        name: "manuSpecificLumi",
         attributes: vec![Attribute {
             id: 0x0009,
-            name: "mode".into(),
+            name: "mode",
             data_type: dt::UINT8,
             manufacturer_code: None,
             rules: None,
@@ -143,7 +145,7 @@ pub fn cluster_by_name(name: &str) -> Option<&'static Cluster> {
 
 /// Cluster name as herdsman reports it, falling back to the numeric id.
 pub fn cluster_name(id: u16) -> String {
-    cluster_by_id(id).map_or_else(|| id.to_string(), |c| c.name.clone())
+    cluster_by_id(id).map_or_else(|| id.to_string(), |c| c.name.to_string())
 }
 
 /// Resolve a cluster given either by name or as a number.
@@ -161,7 +163,7 @@ pub fn attribute_name(cluster: u16, attr: u16) -> String {
 /// standard one (manufacturer specific attributes need their manufacturer code).
 pub fn attribute_name_for(cluster: u16, attr: u16, manufacturer_code: Option<u16>) -> String {
     find_table_attribute(cluster, attr, manufacturer_code)
-        .map_or_else(|| attr.to_string(), |a| a.name.clone())
+        .map_or_else(|| attr.to_string(), |a| a.name.to_string())
 }
 
 /// herdsman `getClusterAttribute` by ID in its table: the attribute of the frame's
@@ -269,8 +271,8 @@ mod tests {
                 let attrs = c
                     .attributes
                     .iter()
-                    .map(|a| (a.id, a.name.clone(), a.data_type, a.manufacturer_code));
-                (c.id, c.name.clone(), attrs.collect::<Vec<_>>())
+                    .map(|a| (a.id, a.name.to_string(), a.data_type, a.manufacturer_code));
+                (c.id, c.name.to_string(), attrs.collect::<Vec<_>>())
             })
             .collect();
         assert!(expected.len() > 100);
@@ -279,7 +281,7 @@ mod tests {
         let checked = |a: &Attribute| {
             a.rules
                 .as_ref()
-                .is_some_and(|r| (r.id, &r.name, r.data_type) == (a.id, &a.name, a.data_type))
+                .is_some_and(|r| (r.id, &*r.name, r.data_type) == (a.id, a.name, a.data_type))
         };
         let table = CLUSTERS[..CLUSTERS.len() - 1].iter();
         assert!(table.flat_map(|c| &c.attributes).all(checked));

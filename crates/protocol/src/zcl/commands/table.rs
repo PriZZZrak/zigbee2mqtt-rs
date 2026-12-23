@@ -17,15 +17,16 @@ use crate::zcl::status::status_name;
 struct RawCluster {
     #[serde(rename = "ID")]
     id: Option<u16>,
-    #[serde(default)]
-    commands: IndexMap<String, Command>,
-    #[serde(default, rename = "commandsResponse")]
-    commands_response: IndexMap<String, Command>,
+    #[serde(default, borrow)]
+    commands: IndexMap<&'static str, Command>,
+    #[serde(default, borrow, rename = "commandsResponse")]
+    commands_response: IndexMap<&'static str, Command>,
 }
 
 /// The commands of a cluster of herdsman's table.
 struct ClusterCommands {
-    name: String,
+    /// borrowed from the embedded table
+    name: &'static str,
     id: u16,
     /// client to server
     commands: Vec<Command>,
@@ -35,7 +36,7 @@ struct ClusterCommands {
 
 /// The clusters of herdsman's table in file order.
 static COMMANDS: LazyLock<Vec<ClusterCommands>> = LazyLock::new(|| {
-    let raw: IndexMap<String, RawCluster> =
+    let raw: IndexMap<&'static str, RawCluster> =
         serde_json::from_str(HERDSMAN.clusters.get()).expect("herdsman_clusters.json clusters");
     raw.into_iter()
         .filter_map(|(name, c)| {
@@ -75,7 +76,7 @@ fn merge<'a>(base: &'a [Command], added: &'a [Command]) -> Vec<&'a Command> {
 impl<'a> CommandSet<'a> {
     fn standard(c: &'a ClusterCommands) -> Self {
         Self {
-            name: &c.name,
+            name: c.name,
             id: c.id,
             commands: c.commands.iter().collect(),
             responses: c.responses.iter().collect(),

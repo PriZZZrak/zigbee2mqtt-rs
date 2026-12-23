@@ -4,7 +4,7 @@
 use serde_json::Value as Json;
 
 use super::super::commands::Command;
-use super::super::restrictions::{AttributeRules, Restrictions};
+use super::super::restrictions::{AttributeRules, Bounds, Restrictions};
 
 /// An attribute added by herdsman-converters `deviceAddCustomCluster`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -53,13 +53,13 @@ impl CustomAttribute {
             data_type: self.data_type,
             write: self.write,
             read: None,
-            default: self.default.clone(),
-            restrictions: Restrictions {
+            default: self.default.clone().map(Box::new),
+            restrictions: Restrictions::new(Bounds {
                 min: self.min.map(|m| m as f64),
                 max: self.max.map(|m| m as f64),
                 max_len: self.max_len.and_then(|l| usize::try_from(l).ok()),
-                ..Restrictions::default()
-            },
+                ..Bounds::default()
+            }),
         }
     }
 

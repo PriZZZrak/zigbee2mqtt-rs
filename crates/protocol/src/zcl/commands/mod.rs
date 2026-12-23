@@ -14,7 +14,7 @@ use anyhow::{Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
-use super::restrictions::Restrictions;
+use super::restrictions::{Bounds, Restrictions};
 use super::types::{dt, write_value};
 
 /// ZCL statuses of herdsman's `ZclStatusError`s thrown here.
@@ -110,7 +110,10 @@ impl Command {
     #[must_use]
     pub fn max(mut self, max: f64) -> Self {
         if let Some(p) = self.parameters.last_mut() {
-            p.restrictions.max = Some(max);
+            p.restrictions = Restrictions::new(Bounds {
+                max: Some(max),
+                ..Bounds::clone(&p.restrictions)
+            });
         }
         self
     }

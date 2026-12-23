@@ -15,11 +15,55 @@ use crate::js;
 const NOT_AUTHORIZED: u8 = 0x7e;
 const INVALID_VALUE: u8 = 0x87;
 
-/// herdsman's `Restrictions` of a value: bounds, lengths, and the values outside them with a
-/// special meaning.
+/// herdsman's `Restrictions` of a value: its [`Bounds`]. Most attributes and command parameters
+/// have none, so they are boxed: no restriction takes a pointer instead of the ~180 bytes of
+/// the bounds (herdsman's table has ~2,500 attributes and parameters). Written and read as the
+/// bounds' fields (`#[serde(flatten)]` in a parent).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Restrictions(Option<Box<Bounds>>);
+
+/// No bounds: what [`Restrictions`] without any reads as.
+static UNRESTRICTED: Bounds = Bounds {
+    min: None,
+    max: None,
+    min_excl: None,
+    max_excl: None,
+    length: None,
+    min_len: None,
+    max_len: None,
+    special: None,
+};
+
+impl Restrictions {
+    pub(crate) fn new(bounds: Bounds) -> Self {
+        Self((bounds != UNRESTRICTED).then(|| Box::new(bounds)))
+    }
+}
+
+impl std::ops::Deref for Restrictions {
+    type Target = Bounds;
+
+    fn deref(&self) -> &Bounds {
+        self.0.as_deref().unwrap_or(&UNRESTRICTED)
+    }
+}
+
+impl Serialize for Restrictions {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        (**self).serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Restrictions {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Bounds::deserialize(deserializer).map(Self::new)
+    }
+}
+
+/// The bounds, lengths, and the values outside them with a special meaning of a value.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Restrictions {
+pub(crate) struct Bounds {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) min: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -160,8 +204,9 @@ pub struct AttributeRules {
     /// herdsman's `read` (only `false` matters)
     #[serde(default)]
     pub(crate) read: Option<bool>,
+    /// boxed: few attributes have one
     #[serde(default)]
-    pub(crate) default: Option<Json>,
+    pub(crate) default: Option<Box<Json>>,
     #[serde(flatten)]
     pub(crate) restrictions: Restrictions,
 }
@@ -181,7 +226,7 @@ impl AttributeRules {
             );
         }
         if value.is_null() {
-            return Ok(self.default.clone().unwrap_or(Json::Null));
+            return Ok(self.default.as_deref().cloned().unwrap_or(Json::Null));
         }
         if self
             .default
@@ -287,29 +332,56 @@ mod tests {
         assert_eq!(excl.process_write(&Json::Null).unwrap(), Json::Null);
     }
 
+    /// Restrictions are boxed only when there are some, and read and write as the fields of
+    /// their parent, as herdsman's table has them.
+    #[test]
+    fn restrictions_are_boxed_only_when_given() {
+        #[derive(Deserialize, Serialize)]
+        struct Parent {
+            name: String,
+            #[serde(flatten)]
+            restrictions: Restrictions,
+        }
+        for (text, boxed) in [
+            (json!({"name": "x"}), false),
+            (
+                json!({"name": "x", "max": 10.5, "special": {"255": "Unknown"}}),
+                true,
+            ),
+            (json!({"name": "x", "minLen": 1, "maxLen": 32}), true),
+        ] {
+            let parent: Parent = serde_json::from_value(text.clone()).unwrap();
+            assert_eq!(parent.restrictions.0.is_some(), boxed, "{text}");
+            assert_eq!(serde_json::to_value(&parent).unwrap(), text);
+        }
+        let none = rules(json!({"ID": 0, "name": "x", "type": 32, "write": true, "default": 0}));
+        assert!(none.restrictions.0.is_none());
+        assert_eq!(none.process_write(&Json::Null).unwrap(), json!(0));
+    }
+
     #[test]
     fn special_values_pass_the_restrictions() {
-        let r = Restrictions {
+        let r = Restrictions::new(Bounds {
             max: Some(10.0),
             special: Some(Map::from_iter([("255".into(), json!("Unknown"))])),
-            ..Restrictions::default()
-        };
+            ..Bounds::default()
+        });
         assert!(r.is_special(&json!(255)));
         // `255.0 in special`: the key is `String(255.0)`, "255"
         assert!(r.is_special(&json!(255.0)));
         assert!(r.is_special(&json!("255")));
         // only strings and numbers (`isStringOrNumber`)
-        let null = Restrictions {
+        let null = Restrictions::new(Bounds {
             special: Some(Map::from_iter([("null".into(), json!("x"))])),
-            ..Restrictions::default()
-        };
+            ..Bounds::default()
+        });
         assert!(!null.is_special(&Json::Null));
         assert!(r.check("x", &json!(255)).is_err());
         // `"é".length` is 1, a surrogate pair 2
-        let len = Restrictions {
+        let len = Restrictions::new(Bounds {
             max_len: Some(2),
-            ..Restrictions::default()
-        };
+            ..Bounds::default()
+        });
         assert!(len.check("x", &json!("éé")).is_ok());
         assert!(len.check("x", &json!("😀😀")).is_err());
     }

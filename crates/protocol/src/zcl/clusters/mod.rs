@@ -28,7 +28,7 @@ impl<'a> AttributeRef<'a> {
     fn name(&self) -> &'a str {
         match self {
             Self::Custom(a) => &a.name,
-            Self::Table(a) => &a.name,
+            Self::Table(a) => a.name,
         }
     }
 
