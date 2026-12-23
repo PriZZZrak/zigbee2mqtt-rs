@@ -10,7 +10,7 @@ mod loader;
 
 pub use error::{ConvertError, Verb};
 pub use external::{ExternalError, ExternalFile};
-pub use index::{IndexEntry, ScriptRef};
+pub use index::{Indexed, ScriptRef};
 pub use loader::bundled;
 pub use loader::{Location, rhai_files};
 
@@ -52,9 +52,8 @@ pub struct Registry {
     collector: script::Collector,
     /// The definition sets, in order (a directory is where its scripts' imports are looked up)
     sets: Vec<(loader::LocationBuf, crate::Source)>,
-    index: Vec<IndexEntry>,
-    /// `(lower case modelID, index entry listing it)` (zigbee model or fingerprint), sorted
-    by_model: Vec<(std::borrow::Cow<'static, str>, u32)>,
+    index: Vec<Indexed>,
+    by_model: index::ModelIndex,
     loaded: Mutex<HashMap<ScriptRef, LoadedFile>>,
     /// `(entry, white label)` -> definition with the white label's model / vendor / description
     white_labels: Mutex<HashMap<(usize, usize), Arc<Definition>>>,
@@ -81,31 +80,24 @@ impl Registry {
 impl Registry {
     /// Index entries listing `model_id` (lower case) as zigbee model or in a fingerprint, else
     /// its normalized form (herdsman `getFromIndex`).
-    fn candidates(&self, model_id: &str) -> impl Iterator<Item = usize> + '_ {
-        let mut m = model_id.to_lowercase();
-        let listed = |m: &str| {
-            let start = self.by_model.partition_point(|(k, _)| **k < *m);
-            self.by_model.get(start).is_some_and(|(k, _)| **k == *m)
-        };
-        if !listed(&m) {
-            m = index::normalize_model_id(&m).to_string();
+    fn candidates(&self, model_id: &str) -> Vec<usize> {
+        let m = model_id.to_lowercase();
+        let listed = self.by_model.find(&m);
+        if listed.is_empty() {
+            return self.by_model.find(index::normalize_model_id(&m));
         }
-        let start = self.by_model.partition_point(|(k, _)| **k < *m);
-        self.by_model[start..]
-            .iter()
-            .take_while(move |(k, _)| **k == *m)
-            .map(|(_, i)| *i as usize)
+        listed
     }
 
     /// The index of the definitions: one entry per definition, in load order.
-    pub fn index(&self) -> &[IndexEntry] {
+    pub fn index(&self) -> &[Indexed] {
         &self.index
     }
 
     /// The model index (`(lower case modelID, index entry)`, sorted).
     #[cfg(test)]
-    pub(crate) fn models(&self) -> &[(std::borrow::Cow<'static, str>, u32)] {
-        &self.by_model
+    pub(crate) fn models(&self) -> Vec<(String, u32)> {
+        self.by_model.all()
     }
 
     /// Converter state per device (herdsman `globalStore`), for converter contexts in tests.
@@ -127,7 +119,7 @@ impl Registry {
     pub fn find_device(&self, dev: &DeviceRecord) -> Option<Arc<Definition>> {
         // a device without a modelID gets the fingerprints without one, as in herdsman
         let model_id = dev.model_id.as_deref().unwrap_or(NO_MODEL_ID);
-        let candidates: Vec<usize> = self.candidates(model_id).collect();
+        let candidates = self.candidates(model_id);
         if candidates.is_empty() {
             return None;
         }

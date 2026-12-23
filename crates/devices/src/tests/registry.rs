@@ -225,6 +225,33 @@ fn bundled_definitions_match_the_definitions_directory() {
     let _ = std::fs::remove_dir_all(ext_dir);
 }
 
+/// The bundled definitions' index is the static data the build wrote, borrowed, not copied to
+/// the heap; a directory's scripts are evaluated and their entries owned.
+#[test]
+fn bundled_index_entries_are_borrowed() {
+    let external = r#"device(#{ zigbee_model: ["01MINIZB"], model: "Mine", vendor: "Me", description: "x" });"#;
+    let dir = scripts_dir("borrowed-index", &[("mine.rhai", external)]);
+    let reg = Registry::load_dirs(&[
+        (Location::Dir(&dir), Source::External),
+        (Location::Bundled, Source::Native),
+    ])
+    .unwrap();
+    let (owned, bundled) = reg.index().split_at(1);
+    assert!(matches!(owned[0], crate::registry::Indexed::Owned(_)));
+    assert!(
+        (bundled.iter()).all(|e| matches!(e, crate::registry::Indexed::Static(_))),
+        "a bundled entry was copied"
+    );
+    // a model listed by both sets: the external definition comes first, as in herdsman's index
+    let listing: Vec<u32> = (reg.models().into_iter())
+        .filter(|(m, _)| m == "01minizb")
+        .map(|(_, i)| i)
+        .collect();
+    assert_eq!(listing.first(), Some(&0));
+    assert!(listing.len() > 1, "{listing:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// The index the build reads from the bundled scripts' text, and its model index, are the ones
 /// evaluating every script with Rhai gives.
 #[test]

@@ -1,14 +1,13 @@
 //! Loading definitions: bundled scripts and directories, compiled lazily per file.
 
 use parking_lot::Mutex;
-use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
 
 use crate::definition::{Definition, Source};
-use crate::registry::index::{IndexEntry, ScriptRef};
+use crate::registry::index::{IndexEntry, Indexed, ModelIndex, ScriptRef};
 use crate::registry::{NO_MODEL_ID, Registry};
 use crate::{DeviceStore, script};
 
@@ -174,17 +173,24 @@ fn index_script(
         .collect()
 }
 
-/// The index of the bundled scripts the build read from their text (`build.rs`), borrowed.
-fn bundled_index(source: Source) -> Vec<IndexEntry> {
-    let entry = |e: &&IndexEntry| IndexEntry {
-        source,
-        ..(*e).clone()
+/// The index of the bundled scripts the build read from their text (`build.rs`), borrowed (a
+/// copy only for a source other than the one the build wrote).
+fn bundled_index(source: Source) -> Vec<Indexed> {
+    let entry = |e: &&'static IndexEntry| {
+        if e.source == source {
+            Indexed::Static(e)
+        } else {
+            Indexed::Owned(Box::new(IndexEntry {
+                source,
+                ..(*e).clone()
+            }))
+        }
     };
     bundled::BUNDLED_INDEX.iter().map(entry).collect()
 }
 
 /// The model index of `entries`: `(lower case modelID, entry from first)`.
-fn models_of(entries: &[IndexEntry], first: u32) -> Result<Vec<(Cow<'static, str>, u32)>> {
+fn models_of(entries: &[Indexed], first: u32) -> Result<Vec<(Box<str>, u32)>> {
     let mut models = vec![];
     for (i, e) in entries.iter().enumerate() {
         let i = first + u32::try_from(i).context("too many definitions")?;
@@ -193,7 +199,7 @@ fn models_of(entries: &[IndexEntry], first: u32) -> Result<Vec<(Cow<'static, str
         let fingerprints =
             (e.fingerprint.iter()).map(|f| f.model_id.as_deref().unwrap_or(NO_MODEL_ID));
         for m in zigbee_models.chain(fingerprints) {
-            models.push((Cow::Owned(m.to_lowercase()), i));
+            models.push((m.to_lowercase().into(), i));
         }
     }
     Ok(models)
@@ -303,9 +309,8 @@ impl Registry {
     ) -> Result<Self> {
         let (engine, collector, import_cache) = script::engine_with_imports(store.clone());
         let engine = Arc::new(engine);
-        let mut index: Vec<IndexEntry> = vec![];
-        // lower case modelID -> index entries listing it (sorted below, by model, then index)
-        let mut by_model: Vec<(Cow<'static, str>, u32)> = vec![];
+        let mut index: Vec<Indexed> = vec![];
+        let mut by_model = ModelIndex::default();
         for (location, source) in dirs {
             let (location, source) = (*location, *source);
             let before = index.len();
@@ -327,8 +332,7 @@ impl Registry {
             let first = u32::try_from(before).context("too many definitions")?;
             if matches!(location, Location::Bundled) && indexing == Indexing::Text {
                 index.extend(bundled_index(source));
-                let models = bundled::BUNDLED_MODELS.iter();
-                by_model.extend(models.map(|(m, i)| (Cow::Borrowed(*m), first + i)));
+                by_model.push_bundled(first);
                 tracing::info!(
                     "Indexed {} {} device definition(s) from {} script(s) in {BUNDLED_WHERE}",
                     index.len() - before,
@@ -343,12 +347,14 @@ impl Registry {
             let count = scripts.len();
             for (script, entries) in scripts.iter().zip(evaluated) {
                 match entries {
-                    Ok(entries) => index.extend(entries),
+                    Ok(entries) => {
+                        index.extend(entries.into_iter().map(Box::new).map(Indexed::Owned));
+                    }
                     Err(e) if source == Source::External => set_aside_invalid(script, &e),
                     Err(e) => return Err(e),
                 }
             }
-            by_model.extend(models_of(&index[before..], first)?);
+            by_model.push(models_of(&index[before..], first)?);
             tracing::info!(
                 "Indexed {} {} device definition(s) from {count} script(s) in {what}",
                 index.len() - before,
@@ -358,9 +364,6 @@ impl Registry {
         // Evaluating scripts imported their base modules, but only the devices in use are
         // compiled again: drop the modules instead of keeping all of them for the whole run.
         import_cache.clear();
-        by_model.sort_unstable();
-        by_model.dedup();
-        by_model.shrink_to_fit();
         let sets = dirs
             .iter()
             .map(|(location, source)| (LocationBuf::of(*location), *source))
