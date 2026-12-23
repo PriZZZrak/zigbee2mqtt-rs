@@ -52,4 +52,5 @@ What did this achieve? Lower memory usage, size and CPU usage.
 | Size         | 146 MB      | 28 MB          | 5x smaller   |
 
 Size is the size of the Docker image (`linux/amd64`, unpacked): `koenkk/zigbee2mqtt` 2.14.4 and
-`founek2/zigbee2mqtt-rs`.
+`founek2/zigbee2mqtt-rs`. How memory grows with the number of devices, and why it fits on a router, is in
+[Memory and small devices](guide/memory.md).

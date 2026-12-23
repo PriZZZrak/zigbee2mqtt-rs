@@ -89,6 +89,8 @@ FPU (MIPS, ARMv6 and soft-float ARM routers are not covered).
 
 * The binary takes about 25 MB, plus the web UI if you want it. If the router's flash is too small, put it and the
   data directory on a USB drive.
+* It needs about 2 MB of RAM of its own with no devices and 8 MB with 100 (see
+  [Memory and small devices](memory.md)).
 * A USB coordinator needs the kernel module of its serial chip, for example `kmod-usb-serial-cp210x`,
   `kmod-usb-serial-ch341` or `kmod-usb-acm`. A [network coordinator](coordinators.md#network-coordinators) needs none.
 

@@ -151,6 +151,7 @@ export default defineConfig({
         items: [
           { text: 'Getting started', link: '/guide/getting-started' },
           { text: 'Docker', link: '/guide/docker' },
+          { text: 'Memory and small devices', link: '/guide/memory' },
           { text: 'Coordinators', link: '/guide/coordinators' },
           { text: 'Configuration', link: '/guide/configuration' },
           { text: 'OTA updates', link: '/guide/ota' },
