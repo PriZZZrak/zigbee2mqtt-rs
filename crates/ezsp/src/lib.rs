@@ -92,7 +92,7 @@
 #![cfg_attr(feature = "tokio-transport", doc = "")]
 #![cfg_attr(
     feature = "tokio-transport",
-    doc = "`examples/startup.rs` is the full version: bringup, opening the network for"
+    doc = "`examples/startup/` is the full version: bringup, opening the network for"
 )]
 #![cfg_attr(
     feature = "tokio-transport",

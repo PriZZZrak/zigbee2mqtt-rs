@@ -33,7 +33,7 @@ path = "src/lib.rs"
 
 [[example]]
 name = "startup"
-path = "examples/startup.rs"
+path = "examples/startup/main.rs"
 required-features = ["tokio-transport"]
 
 [[test]]

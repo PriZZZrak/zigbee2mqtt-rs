@@ -1,174 +1,24 @@
-//! Milestone 1 against a real dongle.
-//!
-//! ```text
-//! cargo run --example startup -- /dev/ttyUSB0
-//! cargo run --example startup -- /dev/ttyUSB0 --permit-join
-//! cargo run --example startup -- /dev/ttyUSB0 --close-join
-//! cargo run --example startup -- /dev/ttyUSB0 --onoff 14913 on
-//! ```
-//!
-//! ```text
-//! open serial
-//!   -> ASH reset/handshake
-//!   -> negotiate EZSP version
-//!   -> read the NCP's EUI64
-//!   -> resume the stored network
-//!   -> clean shutdown
-//! ```
-//!
-//! Read-only apart from `networkInit`, which resumes a network the NCP already
-//! holds and never forms one. Nothing here writes to the dongle's tokens, so it
-//! is safe to run against a coordinator with devices joined to it.
-//!
-//! `--permit-join` opens the network for four minutes and installs the
-//! well-known commissioning key for the duration, then reports whatever
-//! callbacks arrive. That is the only mode that changes anything observable
-//! from outside, and it undoes itself when the window closes.
+//! The bring-up checks, one per EZSP conversation.
 
 use std::time::Duration;
 
 use rsezsp::ezsp::callback::Callback;
 use rsezsp::ezsp::command::{
-    AddEndpoint, ClearTransientLinkKeys, GetEui64, ImportTransientKey, NetworkInit, PermitJoining,
-    SendUnicast, SetConfigurationValue, SetPolicy,
+    AddEndpoint, ClearTransientLinkKeys, ImportTransientKey, PermitJoining, SendUnicast,
+    SetConfigurationValue, SetPolicy,
 };
 use rsezsp::transport::Transport;
-use rsezsp::transport::serial::{SerialSettings, SerialTransport};
 use rsezsp::types::aps::{ApsFrame, ApsOptions, UnicastType};
-use rsezsp::types::network::{ConfigId, Decision, NetworkInitBitmask, NodeId, PolicyId};
+use rsezsp::types::network::{ConfigId, Decision, NodeId, PolicyId};
 use rsezsp::types::security::{SecurityKey, SecurityManFlags};
 use rsezsp::{Eui64, Ncp};
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tracing_subscriber::fmt()
-        .with_env_filter(std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()))
-        .init();
-
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let path = args
-        .iter()
-        .find(|a| !a.starts_with("--"))
-        .ok_or(
-            "usage: startup <serial-path> [--permit-join] [--close-join] \
-             [--onoff <nwk> on|off]",
-        )?
-        .clone();
-    let permit_join = args.iter().any(|a| a == "--permit-join");
-    let close_join = args.iter().any(|a| a == "--close-join");
-    // `--onoff <nwk> <on|off>`: the short address comes from a join callback,
-    // which `--permit-join` prints.
-    let onoff = args.iter().position(|a| a == "--onoff").and_then(|i| {
-        let nwk = args.get(i + 1)?.parse::<u16>().ok()?;
-        let on = matches!(args.get(i + 2).map(String::as_str), Some("on"));
-        Some((NodeId(nwk), on))
-    });
-
-    let mut step = Checklist::new();
-
-    println!("=== rsezsp startup, {path} ===\n");
-
-    // Flow control off: on a dongle that does not wire RTS/CTS, enabling it
-    // blocks in open(2) until CTS is asserted, and no timeout can interrupt a
-    // blocking syscall.
-    let transport = match SerialTransport::open(&path, SerialSettings::default()) {
-        Ok(transport) => {
-            step.pass("serial open");
-            transport
-        }
-        Err(e) => {
-            step.fail("serial open", &e.to_string());
-            step.report();
-            return Ok(());
-        }
-    };
-
-    // `connect` performs the ASH handshake and the version negotiation
-    // together, because neither is useful alone.
-    let mut ncp = match Ncp::connect(transport).await {
-        Ok(ncp) => {
-            step.pass("ASH reset");
-            step.pass(&format!("EZSP version ({})", ncp.version()));
-            ncp
-        }
-        Err(e) => {
-            // Which of the two failed is in the error: an ASH failure names
-            // ASH, a version failure names the version.
-            step.fail("ASH reset / EZSP version", &e.to_string());
-            step.report();
-            return Ok(());
-        }
-    };
-
-    // `version` is deliberately *not* sent again. It is a negotiation command,
-    // and this firmware treats a second one as re-opening negotiation: every
-    // command after it is answered `INVALID_COMMAND` with
-    // `ERROR_VERSION_NOT_SET`. Found on hardware -- see the note in
-    // `ezsp::command::Version`.
-
-    match ncp.command(GetEui64).await {
-        Ok(response) => {
-            println!("   coordinator {}", response.eui64);
-            step.pass("getEui64 (and correlation past the bootstrap)");
-        }
-        Err(e) => step.fail(
-            "getEui64 (and correlation past the bootstrap)",
-            &e.to_string(),
-        ),
-    }
-
-    register_endpoint(&mut ncp, &mut step).await;
-    configure_stack(&mut ncp, &mut step).await;
-    configure_policies(&mut ncp, &mut step).await;
-
-    // Resumes; never forms. A failure status here means "this NCP holds no
-    // network", which is information rather than an error.
-    match ncp
-        .command(NetworkInit {
-            bitmask: NetworkInitBitmask::PARENT_INFO_IN_TOKEN,
-        })
-        .await
-    {
-        Ok(response) if response.status.is_ok() => {
-            println!("   resumed the stored network");
-            step.pass("networkInit (resume)");
-        }
-        Ok(response) => {
-            println!("   no stored network to resume: {}", response.status);
-            step.pass("networkInit (no network, reported cleanly)");
-        }
-        Err(e) => step.fail("networkInit", &e.to_string()),
-    }
-
-    if permit_join {
-        open_for_joining(&mut ncp, &mut step).await;
-    }
-
-    if close_join {
-        close_joining(&mut ncp, &mut step).await;
-    }
-
-    if let Some((node_id, on)) = onoff {
-        println!("\n=== commanding {node_id} ===");
-        send_onoff(&mut ncp, node_id, on, &mut step).await;
-    }
-
-    // Callbacks that arrived during startup. A stack coming up emits at least
-    // one, and seeing them proves they were not mistaken for responses.
-    tokio::time::sleep(Duration::from_millis(500)).await;
-    let callbacks = ncp.take_callbacks();
-    if callbacks.is_empty() {
-        println!("\nno callbacks during startup");
-    } else {
-        println!("\ncallbacks during startup:");
-        for callback in &callbacks {
-            println!("   {callback:?}");
-        }
-    }
-
-    step.report();
-    Ok(())
-}
+/// How long an imported transient key stays valid (zigbee-herdsman's value):
+/// the commissioning key expires on its own even if the window is never
+/// closed with `--close-join`.
+const TRANSIENT_KEY_TIMEOUT_S: u16 = 300;
+/// The `messageSent` tag of the example's unicast.
+const MESSAGE_TAG: u16 = 0x01;
 
 /// Registers the coordinator's application endpoint.
 ///
@@ -176,7 +26,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// coordinator with no endpoint answers an active-endpoint request with an
 /// empty list -- so it reads as a node with no functionality rather than as a
 /// misconfiguration.
-async fn register_endpoint<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
+pub(super) async fn register_endpoint<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
     // Endpoint 1, Home Automation profile, and the clusters a coordinator
     // serves. Deliberately minimal: what a device needs to see, not a
     // complete descriptor.
@@ -210,7 +60,7 @@ async fn register_endpoint<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist)
 ///
 /// EZSP also refuses these writes once the network is up, so before is the
 /// only time they can be sent at all.
-async fn configure_stack<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
+pub(super) async fn configure_stack<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
     let items = [
         // Both are advertised in beacons and both must match what a joining
         // device expects. The NCP defaults STACK_PROFILE to 0, which is not
@@ -228,6 +78,8 @@ async fn configure_stack<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
         // child table. Once that happens its short address is gone and the
         // device has to rejoin, so this wants to outlive a host restart.
         (ConfigId::END_DEVICE_POLL_TIMEOUT, 8),
+        // The commissioning key `--permit-join` imports expires after this.
+        (ConfigId::TRANSIENT_KEY_TIMEOUT_S, TRANSIENT_KEY_TIMEOUT_S),
     ];
     let mut ok = true;
     for (config_id, value) in items {
@@ -247,7 +99,7 @@ async fn configure_stack<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
         }
     }
     if ok {
-        step.pass("setConfigurationValue (stack profile, security level)");
+        step.pass("setConfigurationValue (stack, timeouts)");
     } else {
         step.fail(
             "setConfigurationValue",
@@ -259,19 +111,19 @@ async fn configure_stack<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
 /// Sets the trust-centre policies that decide whether a device may join.
 ///
 /// `permitJoining` only opens the MAC association window. Whether a device is
-/// *admitted*, and whether it is given the network key, is this decision.
+/// *admitted*, and whether it is given the network key, is this decision. It
+/// starts closed (rejoins only, zigbee-herdsman's `emberSetJoinPolicy` with
+/// joins not allowed); only [`open_for_joining`] allows joins, and
+/// [`close_joining`] closes it again.
 ///
 /// The value is assembled from named bits rather than taken from a composite
 /// constant, because the historical trap is that a legacy enumeration called
 /// 0x00 `ALLOW_JOINS` while 0x00 on modern firmware is the default
 /// configuration -- which denies every join. A library offering that name for
 /// that value sets deny and logs allow.
-async fn configure_policies<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
+pub(super) async fn configure_policies<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
     let policies = [
-        (
-            PolicyId::TRUST_CENTER,
-            Decision::ALLOW_JOINS.union(Decision::ALLOW_UNSECURED_REJOINS),
-        ),
+        (PolicyId::TRUST_CENTER, join_decision(false)),
         (
             PolicyId::TC_KEY_REQUEST,
             Decision::ALLOW_TC_KEY_REQUEST_SAME_KEY,
@@ -299,10 +151,36 @@ async fn configure_policies<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist
         }
     }
     if ok {
-        println!("   trust centre: joins and unsecured rejoins allowed, link keys answered");
+        println!("   trust centre: rejoins only, link keys answered");
         step.pass("setPolicy (trust centre, key requests)");
     } else {
         step.fail("setPolicy", "the NCP refused a policy");
+    }
+}
+
+/// The trust-centre decision: joins and rejoins while the window is open,
+/// rejoins only otherwise.
+fn join_decision(allow_joins: bool) -> Decision {
+    if allow_joins {
+        Decision::ALLOW_JOINS.union(Decision::ALLOW_UNSECURED_REJOINS)
+    } else {
+        Decision::ALLOW_UNSECURED_REJOINS
+    }
+}
+
+/// Sets the trust-centre join policy.
+async fn set_join_policy<T: Transport>(ncp: &mut Ncp<T>, allow_joins: bool) -> Result<(), String> {
+    let response = ncp
+        .command(SetPolicy {
+            policy_id: PolicyId::TRUST_CENTER,
+            decision: join_decision(allow_joins),
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+    if response.status.is_ok() {
+        Ok(())
+    } else {
+        Err(response.status.to_string())
     }
 }
 
@@ -316,8 +194,10 @@ async fn configure_policies<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist
 ///
 /// The key is well-known and public by design (`ZigBeeAlliance09`). The
 /// security it provides is that the window in which it is accepted is short
-/// and operator-initiated.
-async fn open_for_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
+/// and operator-initiated: the trust centre admits joins only from here to
+/// [`close_joining`], and the key expires after
+/// [`TRANSIENT_KEY_TIMEOUT_S`] even if the window is never closed.
+pub(super) async fn open_for_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
     match ncp
         .command(ImportTransientKey {
             // Whichever device joins: which one that will be is not known
@@ -331,6 +211,11 @@ async fn open_for_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) 
         Ok(response) if response.status.is_ok() => step.pass("importTransientKey"),
         Ok(response) => step.fail("importTransientKey", &response.status.to_string()),
         Err(e) => step.fail("importTransientKey", &e.to_string()),
+    }
+
+    match set_join_policy(ncp, true).await {
+        Ok(()) => step.pass("setPolicy (trust centre admits joins)"),
+        Err(e) => step.fail("setPolicy (trust centre admits joins)", &e),
     }
 
     match ncp.command(PermitJoining::for_seconds(240)).await {
@@ -348,8 +233,12 @@ async fn open_for_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(240);
     let mut joined = None;
     while tokio::time::Instant::now() < deadline {
-        let Ok(callbacks) = ncp.poll(Duration::from_secs(5)).await else {
-            break;
+        let callbacks = match ncp.poll(Duration::from_secs(5)).await {
+            Ok(callbacks) => callbacks,
+            Err(e) => {
+                step.fail("device join", &e.to_string());
+                return;
+            }
         };
         for callback in callbacks {
             println!("   {callback:?}");
@@ -366,7 +255,7 @@ async fn open_for_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) 
         Some((node_id, eui64)) => {
             step.pass("device join (trustCenterJoin callback)");
             println!("\n   joined: {eui64} at {node_id}");
-            println!("   to command it:  --onoff {} on\n", node_id.0);
+            println!("   to command it:  --onoff {:#06x} on\n", node_id.0);
         }
         None => step.fail("device join", "no trustCenterJoin callback within 240s"),
     }
@@ -383,7 +272,7 @@ async fn open_for_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) 
 /// where the boundary is.
 ///
 /// This physically actuates the device.
-async fn send_onoff<T: Transport>(
+pub(super) async fn send_onoff<T: Transport>(
     ncp: &mut Ncp<T>,
     node_id: NodeId,
     on: bool,
@@ -413,7 +302,7 @@ async fn send_onoff<T: Transport>(
         // Echoed back by the matching `messageSent` callback, which is how
         // delivery is learned. The command's own response only says the NCP
         // accepted the frame for sending.
-        message_tag: 0x01,
+        message_tag: MESSAGE_TAG,
         message: zcl,
     };
 
@@ -448,7 +337,12 @@ async fn send_onoff<T: Transport>(
             Ok(callbacks) => {
                 for callback in callbacks {
                     println!("   {callback:?}");
-                    if let Callback::MessageSent { status, .. } = callback {
+                    if let Callback::MessageSent {
+                        status,
+                        message_tag: MESSAGE_TAG,
+                        ..
+                    } = callback
+                    {
                         outcome = Some(status);
                     }
                 }
@@ -472,20 +366,26 @@ async fn send_onoff<T: Transport>(
     }
 }
 
-/// Closes the join window and removes the commissioning key.
+/// Closes the join window, the trust centre's admission and the
+/// commissioning key.
 ///
 /// The other half of opening one. `permitJoining(0)` shuts the association
-/// window, but the transient link key stays installed and valid until it is
-/// cleared -- so a window that is only "closed" still leaves the well-known
-/// `ZigBeeAlliance09` key accepted, which is the difference between a window
-/// and an unlocked door.
-async fn close_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
+/// window, but the trust centre would still admit a device joining through a
+/// router that opens its own, and the transient link key stays accepted until
+/// it is cleared or expires -- so a window that is only "closed" still leaves
+/// the well-known `ZigBeeAlliance09` key usable.
+pub(super) async fn close_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
     println!("\n=== closing the join window ===");
 
     match ncp.command(PermitJoining { duration: 0 }).await {
         Ok(response) if response.status.is_ok() => step.pass("permitJoining(0) (window closed)"),
         Ok(response) => step.fail("permitJoining(0)", &response.status.to_string()),
         Err(e) => step.fail("permitJoining(0)", &e.to_string()),
+    }
+
+    match set_join_policy(ncp, false).await {
+        Ok(()) => step.pass("setPolicy (trust centre: rejoins only)"),
+        Err(e) => step.fail("setPolicy (trust centre: rejoins only)", &e),
     }
 
     // Answers with no parameters at all, not even a status: the absence of an
@@ -498,26 +398,26 @@ async fn close_joining<T: Transport>(ncp: &mut Ncp<T>, step: &mut Checklist) {
 }
 
 /// Records what actually passed, so the summary cannot overstate it.
-struct Checklist {
+pub(super) struct Checklist {
     lines: Vec<(String, bool)>,
 }
 
 impl Checklist {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self { lines: Vec::new() }
     }
 
-    fn pass(&mut self, name: &str) {
+    pub(super) fn pass(&mut self, name: &str) {
         println!("{name:<34} PASS");
         self.lines.push((name.to_owned(), true));
     }
 
-    fn fail(&mut self, name: &str, reason: &str) {
+    pub(super) fn fail(&mut self, name: &str, reason: &str) {
         println!("{name:<34} FAIL  {reason}");
         self.lines.push((name.to_owned(), false));
     }
 
-    fn report(&self) {
+    pub(super) fn report(&self) {
         let passed = self.lines.iter().filter(|(_, ok)| *ok).count();
         println!("\n=== {passed}/{} passed ===", self.lines.len());
         for (name, ok) in &self.lines {
