@@ -64,9 +64,12 @@ impl Body {
     /// array is written again with its keys sorted ([`protocol::js::stable_stringify`]); any other
     /// payload (`ON`, `21.5`, `"text"`) is kept as it is.
     pub fn new(text: String) -> Self {
-        match Self::document(&text) {
-            Some(doc) => Self {
-                text: protocol::js::stable_stringify(&doc).into(),
+        let sorted = Self::is_document(&text)
+            .then(|| protocol::js::stable_stringify_str(&text))
+            .flatten();
+        match sorted {
+            Some(sorted) => Self {
+                text: sorted.into(),
                 json: true,
                 unsorted: false,
             },
@@ -78,7 +81,7 @@ impl Body {
     /// with `JSON.stringify` (`bridge/state`, `bridge/health`, `<name>/availability`).
     pub fn verbatim(text: String) -> Self {
         let json = serde_json::from_str::<serde::de::IgnoredAny>(&text).is_ok();
-        let unsorted = json && Self::document(&text).is_some();
+        let unsorted = json && Self::is_document(&text);
         Self {
             text: text.into(),
             json,
@@ -86,19 +89,21 @@ impl Body {
         }
     }
 
-    /// The payload parsed, when it is a JSON object or array.
-    fn document(text: &str) -> Option<Json> {
-        if !text.starts_with(['{', '[']) {
-            return None;
-        }
-        serde_json::from_str(text).ok()
+    /// Whether the payload, if it is JSON, is an object or array (whose keys are sorted). Its
+    /// keys are sorted from the text ([`protocol::js::stable_stringify_str`]): no tree of a
+    /// large payload (`bridge/definitions`) is built.
+    fn is_document(text: &str) -> bool {
+        text.starts_with(['{', '['])
     }
 
     /// The payload as zigbee2mqtt's `stringify` writes it (its frontend writes every message
     /// with it): keys sorted.
     pub fn sorted(&self) -> std::borrow::Cow<'_, str> {
-        match self.unsorted.then(|| Self::document(&self.text)).flatten() {
-            Some(doc) => protocol::js::stable_stringify(&doc).into(),
+        match (self.unsorted)
+            .then(|| protocol::js::stable_stringify_str(&self.text))
+            .flatten()
+        {
+            Some(sorted) => sorted.into(),
             None => (*self.text).into(),
         }
     }
